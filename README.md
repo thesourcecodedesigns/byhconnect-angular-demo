@@ -19,6 +19,8 @@ npm run build        # static files in dist/byh-partner/browser
 These commands build the layout library in `projects/byh/layout` first, because the app uses its built files.
 After a change to the library, run `npm run build:layout`. A running `npm start` picks it up.
 
+Open `/layout-demo` to try the layout library without an account.
+
 To host the build, serve `dist/byh-partner/browser` and send unknown paths to `index.html`.
 
 ## Demo accounts
