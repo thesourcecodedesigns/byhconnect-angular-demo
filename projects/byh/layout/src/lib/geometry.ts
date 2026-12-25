@@ -33,10 +33,45 @@ export const freeSpot = (floor: LayoutFloor, w: number, h: number): { x: number;
   const items = [...floor.units, ...floor.landmarks];
   for (let y = 1; ; y++) {
     if (y + h > floor.height) floor.height = y + h + 1;
-    for (let x = 1; x + w <= floor.width; x++) {
+    // Something as wide as the floor has no gap at its sides.
+    for (let x = Math.max(0, Math.min(1, floor.width - w)); x === 0 || x + w <= floor.width; x++) {
       if (!items.some((i) => boxesOverlap({ x: x - 1, y: y - 1, w: w + 2, h: h + 2 }, i)))
         return { x, y };
     }
+  }
+};
+
+/** Moves several items at once. Seats move with their row, which is called `row:` and its letter. */
+export const moveItems = (
+  floor: LayoutFloor,
+  ids: readonly string[],
+  dx: number,
+  dy: number,
+): void => {
+  const moving = new Set(ids);
+  const items = [
+    ...floor.units.filter((u) => moving.has(u.row ? `row:${u.row}` : u.unitId)),
+    ...floor.landmarks.filter((l) => moving.has(l.id)),
+  ];
+  for (const item of items) {
+    item.x += dx;
+    item.y += dy;
+  }
+};
+
+export type Edge = 'left' | 'right' | 'top' | 'bottom';
+
+/** Puts items in one line along an edge of the outermost one. */
+export const alignItems = (items: readonly Box[], edge: Edge): void => {
+  const left = Math.min(...items.map((i) => i.x));
+  const right = Math.max(...items.map((i) => i.x + i.w));
+  const top = Math.min(...items.map((i) => i.y));
+  const bottom = Math.max(...items.map((i) => i.y + i.h));
+  for (const item of items) {
+    if (edge === 'left') item.x = left;
+    else if (edge === 'right') item.x = right - item.w;
+    else if (edge === 'top') item.y = top;
+    else item.y = bottom - item.h;
   }
 };
 

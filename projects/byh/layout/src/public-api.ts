@@ -4,6 +4,7 @@ export * from './lib/format';
 export * from './lib/geometry';
 export * from './lib/history';
 export * from './lib/ids';
+export * from './lib/placement';
 export * from './lib/rows';
 export * from './lib/service';
 export * from './lib/stands';

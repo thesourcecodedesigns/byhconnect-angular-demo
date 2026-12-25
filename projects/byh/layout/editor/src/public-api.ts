@@ -2,6 +2,7 @@ export * from './context-menu';
 export * from './editor-frame';
 export * from './fields';
 export * from './floor-controls';
+export * from './group-editing';
 export * from './icon';
 export * from './item-form';
 export * from './layout-editing';

@@ -50,14 +50,19 @@ Then show a layout. The viewer finds the design from the category:
 | `statuses`     | What is free, chosen, taken or closed, by unit ID. A stadium map then counts the free seats |
 | `outOfService` | What is broken or under repair. Guests cannot choose it, whatever its status is             |
 | `selectedId`   | The unit with a ring around it                                                              |
+| `selectedIds`  | While editing, several items that are selected together and move together                   |
+| `selectMany`   | While editing, every click adds an item or takes it away, without holding Shift             |
 | `openId`       | The unit, landmark or stand whose popover is open. Screen readers say so                    |
 | `problemIds`   | Units, landmarks or stands to mark in red                                                   |
 | `pickAny`      | Taken units can be chosen too                                                               |
-| `editable`     | Items can be dragged, or moved with the arrow keys                                          |
+| `editable`     | Items can be dragged, or moved with the arrow keys once they are selected                   |
 | `backdrop`     | A photo under the drawing                                                                   |
 
 Outputs are `pick`, `floorIdChange`, `moved` and, while editing, `opened` after a
 click that was not a drag. While `openId` is set, `menu` tells where an item was right clicked.
+
+The drawing is one stop for the Tab key. The arrow keys go from item to item, Home and End go to the ends of a line, and
+with Ctrl to the first and the last item.
 
 ### Zoom
 
@@ -84,6 +89,19 @@ floor or stand starts at its full size again. So do not give the viewer a `min-w
 Text marked `editorStatus` is shown beside the undo buttons, and other content above the checks. Undo steps are
 forgotten when the app shows another drawing. On a phone, the editor shows a list instead of the drawing.
 Ctrl+Z undoes, and Ctrl+Y or Ctrl+Shift+Z redoes.
+
+### Several items at once
+
+Hold Shift and click, draw a box on empty floor, or turn on "Select several", which also works on a touch screen. With
+the keyboard, use Shift and Enter, or Ctrl+A. A bar then offers to line up, copy, disable or remove all of them, or to
+change their section. Dragging one of them, or the arrow keys, moves them all, and seats move with their row. Each change
+is one step to undo. Esc lets go of them. The arrow keys move an item only while it is selected.
+
+### Rows
+
+`rowShape` of a floor curves its rows, or angles the blocks at the sides to the stage. The saved positions stay the ones
+of straight rows, and `placementOf` gives the place where each seat is drawn. An app that does not know `rowShape` draws
+the rows straight. A row that is longer than the plan makes the plan wider, up to the limit `seatsPerRow`.
 
 A row keeps its place and its removed seats when its size or aisles change. Its popover can put removed seats back.
 
@@ -191,18 +209,18 @@ that the messages of the editor stay below it.
 Pass any of these to a category in `provideLayouts`, or to one viewer or editor with `[config]`. What you leave out
 keeps its value.
 
-| Setting      | Meaning                                                                                              |
-| ------------ | ---------------------------------------------------------------------------------------------------- |
-| `words`      | `one` and `many`, such as "table" and "tables", the word for each `status`, and `outOfService`       |
-| `limits`     | `label` length, `capacity` of one table or space, `unitsPerFloor`, price `tiers` and `stands`        |
-| `landmarks`  | What a partner can add, with a starting size                                                         |
-| `templates`  | The drawings to start from                                                                           |
-| `fromCounts` | Draws a first layout from the number of tables of each size. The editor asks for them if this is set |
-| `features`   | `floors`: floors or levels can be added. `trace`: a photo can be traced                              |
-| `pitch`      | `cricket` or `field`, for a stadium                                                                  |
-| `design`     | The drawing and the tools to load                                                                    |
+| Setting      | Meaning                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------ |
+| `words`      | `one` and `many`, such as "table" and "tables", the word for each `status`, and `outOfService`               |
+| `limits`     | `label` length, `capacity` of one table or space, `unitsPerFloor`, `seatsPerRow`, price `tiers` and `stands` |
+| `landmarks`  | What a partner can add, with a starting size                                                                 |
+| `templates`  | The drawings to start from                                                                                   |
+| `fromCounts` | Draws a first layout from the number of tables of each size. The editor asks for them if this is set         |
+| `features`   | `floors`: floors or levels can be added. `trace`: a photo can be traced                                      |
+| `pitch`      | `cricket` or `field`, for a stadium                                                                          |
+| `design`     | The drawing and the tools to load                                                                            |
 
-The limits start at 1,000 units on a floor, 6 price tiers and 40 stands.
+The limits start at 1,000 units on a floor, 60 seats in a row, 6 price tiers and 40 stands.
 
 ## Add a category
 
@@ -232,7 +250,7 @@ design: {
 ```
 
 - The drawing injects `LAYOUT_VIEW` from `@byh/layout/viewer`. Extending `FloorDrawing` gives it choosing, dragging
-  and the keyboard. `seats/src/seats-drawing.ts` is the shortest example.
+  and the keyboard. Put the ID of each item in `data-item`. `seats/src/seats-drawing.ts` is the shortest example.
 - The editor injects `LAYOUT_EDITING` from `@byh/layout/editor` and fills `<byh-editor-frame>` with its own tools. Its
   `[open]` input is what the popover shows and what the menu adds, and its `item` and `itemActions` templates are the default fields and buttons.
   `seats/edit/src/seats-editor.ts` is the shortest example. Leave `edit` out for a category that is only shown.

@@ -9,9 +9,11 @@ import {
 } from '@angular/core';
 import {
   type Aisles,
+  type LayoutUnit,
+  type RowShape,
   addRows,
   allUnits,
-  maxSeatsPerRow,
+  copyRows,
   newId,
   redrawRow,
   removedSeats,
@@ -110,6 +112,7 @@ export class RowEditing {
           newId('s'),
           rowsOf(f).find((r) => r.row === row)!,
           { size, aisles },
+          this.editing.category().limits.seatsPerRow,
         );
       if (next !== row)
         for (const u of f.units)
@@ -125,6 +128,14 @@ export class RowEditing {
     const next = this.row()!.seats.find((s) => s.unitId !== id)?.unitId ?? null;
     this.editing.edit((f) => void (f.units = f.units.filter((u) => u.unitId !== id)));
     this.editing.select(next);
+  }
+
+  /** Copies the rows of these seats. */
+  copy(seats: readonly LayoutUnit[]): void {
+    const names = seats.flatMap((s) => s.row ?? []);
+    let ids: string[] = [];
+    this.editing.edit((f, layout) => void (ids = copyRows(f, layout, newId('s'), names)));
+    this.editing.selectAll(ids);
   }
 
   /** How many seats were removed from the row of the seat that is selected. */
@@ -179,7 +190,7 @@ export class RowEditing {
         />
         <byh-number-field
           label="Seats"
-          [max]="most(r.aisles)"
+          [max]="editing.category().limits.seatsPerRow"
           [value]="r.size"
           (changed)="rows.edit({ size: $event })"
         />
@@ -204,7 +215,6 @@ export class RowForm {
   protected readonly editing = inject(LAYOUT_EDITING);
   protected readonly rows = inject(RowEditing);
   protected readonly aisles = AISLES;
-  protected readonly most = maxSeatsPerRow;
 }
 
 /** What can be done with the seat that is selected, or with its row. */
@@ -286,6 +296,39 @@ export class RowList {
   protected readonly rows = inject(RowEditing);
 }
 
+const SHAPES: { id: RowShape; label: string }[] = [
+  { id: 'straight', label: 'Straight' },
+  { id: 'gentle', label: 'Slightly curved' },
+  { id: 'strong', label: 'Strongly curved' },
+  { id: 'angled', label: 'Sides angled' },
+];
+
+/** Curves or angles all rows of the open level or stand. */
+@Component({
+  selector: 'byh-row-shape',
+  imports: [ChoiceField],
+  template: `
+    <byh-choice-field
+      label="Shape of the rows"
+      [choices]="shapes"
+      [value]="editing.floor().rowShape ?? 'straight'"
+      (changed)="set($any($event))"
+    />
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class RowShapeField {
+  protected readonly editing = inject(LAYOUT_EDITING);
+  protected readonly shapes = SHAPES;
+
+  protected set(shape: RowShape): void {
+    this.editing.edit((f) => {
+      if (shape === 'straight') delete f.rowShape;
+      else f.rowShape = shape;
+    });
+  }
+}
+
 /** Adds several rows behind the last one. */
 @Component({
   selector: 'byh-add-rows',
@@ -303,7 +346,7 @@ export class RowList {
         />
         <byh-number-field
           label="Seats in each"
-          [max]="most(a.aisles)"
+          [max]="editing.category().limits.seatsPerRow"
           [value]="a.seats"
           (changed)="set({ seats: $event })"
         />
@@ -335,7 +378,6 @@ export class AddRows {
   protected readonly rows = inject(RowEditing);
   protected readonly aisles = AISLES;
   protected readonly maxRows = MAX_ROWS;
-  protected readonly most = maxSeatsPerRow;
 
   private readonly firstTier = computed(() => this.editing.floor().sections[0].id);
   protected readonly adding = linkedSignal({
@@ -344,9 +386,6 @@ export class AddRows {
   });
 
   protected set(patch: Partial<ReturnType<typeof this.adding>>): void {
-    this.adding.update((a) => {
-      const next = { ...a, ...patch };
-      return { ...next, seats: Math.min(next.seats, maxSeatsPerRow(next.aisles)) };
-    });
+    this.adding.update((a) => ({ ...a, ...patch }));
   }
 }

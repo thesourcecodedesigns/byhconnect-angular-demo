@@ -1,3 +1,4 @@
+import { DEFAULT_LIMITS } from './checks';
 import type { Layout, LayoutFloor, LayoutUnit } from './format';
 import { allUnits } from './units';
 
@@ -12,7 +13,19 @@ export type Aisles = 0 | 1 | 2;
 /** One aisle is two squares wide in the middle. Two aisles are one square each. */
 const aisleSpace = (aisles: Aisles): number => (aisles ? 2 : 0);
 
-export const maxSeatsPerRow = (aisles: Aisles): number => SEAT_FLOOR_WIDTH - aisleSpace(aisles);
+/** The longest row that fits on a plan of this width. A longer one makes the plan wider. */
+export const maxSeatsPerRow = (aisles: Aisles, width = SEAT_FLOOR_WIDTH): number =>
+  width - aisleSpace(aisles);
+
+/** Makes the plan wide enough for a row, and keeps everything on it in the middle. */
+const widenFor = (floor: LayoutFloor, seats: number, aisles: Aisles): void => {
+  if (seats <= maxSeatsPerRow(aisles, floor.width)) return;
+  // One square at each side for the row letters. An even step keeps everything on whole squares.
+  const missing = seats + aisleSpace(aisles) + 2 - floor.width;
+  const side = Math.ceil(missing / 2);
+  floor.width += side * 2;
+  for (const item of [...floor.units, ...floor.landmarks]) item.x += side;
+};
 
 /** A centred row of numbered seats. */
 export const seatRow = (
@@ -22,8 +35,9 @@ export const seatRow = (
   aisles: Aisles,
   sectionId: string,
   y: number,
+  width = SEAT_FLOOR_WIDTH,
 ): LayoutUnit[] => {
-  const start = (SEAT_FLOOR_WIDTH - count - aisleSpace(aisles)) / 2;
+  const start = (width - count - aisleSpace(aisles)) / 2;
   const breaks =
     aisles === 1
       ? [{ after: Math.ceil(count / 2), by: 2 }]
@@ -127,14 +141,39 @@ export const addRows = (
     const inFront = last ? l.y <= last.y : l.kind === 'stage';
     if (!inFront && l.y < start + add.count + 2) l.y = start + add.count + 2;
   }
+  widenFor(floor, add.seats, add.aisles);
   names.forEach((row, i) =>
-    floor.units.push(...seatRow(idPrefix, row, add.seats, add.aisles, add.tierId, start + i)),
+    floor.units.push(
+      ...seatRow(idPrefix, row, add.seats, add.aisles, add.tierId, start + i, floor.width),
+    ),
   );
   floor.height = Math.max(
     floor.height,
     start + add.count + 1,
     ...floor.landmarks.map((l) => l.y + l.h + 1),
   );
+};
+
+/** A row as it was drawn at first: in the middle, with every seat. */
+const plainRow = (
+  floor: LayoutFloor,
+  idPrefix: string,
+  { row, tierId, y }: SeatRow,
+  size: number,
+  aisles: Aisles,
+): LayoutUnit[] => seatRow(idPrefix, row, size, aisles, tierId, y, floor.width);
+
+/** How far a row was moved to the side. */
+const movedBy = (floor: LayoutFloor, row: SeatRow): number => {
+  const [first] = row.seats;
+  return first.x - plainRow(floor, '', row, row.size, row.aisles)[seatNumber(first) - 1].x;
+};
+
+/** Moves the seats of a row to the side, but not off the plan. */
+const shifted = (floor: LayoutFloor, seats: LayoutUnit[], by: number): LayoutUnit[] => {
+  const last = seats.at(-1)!;
+  const step = Math.max(-seats[0].x, Math.min(by, floor.width - last.x - last.w));
+  return seats.map((s) => ({ ...s, x: s.x + step }));
 };
 
 /**
@@ -146,31 +185,42 @@ export const redrawRow = (
   idPrefix: string,
   row: SeatRow,
   change: { size?: number; aisles?: Aisles; restore?: boolean },
+  most = DEFAULT_LIMITS.seatMap.seatsPerRow,
 ): void => {
   const aisles = change.aisles ?? row.aisles;
-  const size = Math.max(
-    1,
-    Math.min(maxSeatsPerRow(aisles), Math.floor(change.size ?? row.size) || 1),
-  );
+  const size = Math.max(1, Math.min(most, Math.floor(change.size ?? row.size) || 1));
+  widenFor(floor, size, aisles);
   const ids = new Map(row.seats.map((s) => [s.label, s.unitId]));
-  const draw = (count: number, a: Aisles) =>
-    seatRow(idPrefix, row.row, count, a, row.tierId, row.y);
-  const all = draw(size, aisles);
   const removed = new Set(change.restore ? [] : removedSeats(row));
+  const all = shifted(floor, plainRow(floor, idPrefix, row, size, aisles), movedBy(floor, row));
   const kept = all.filter((s) => !removed.has(seatNumber(s)));
-
-  const first = row.seats[0];
-  const moved = first.x - draw(row.size, row.aisles)[seatNumber(first) - 1].x;
-  const last = all.at(-1)!;
-  const by = Math.max(-all[0].x, Math.min(moved, floor.width - last.x - last.w));
   // A row that would have no seats left gets all of them back.
   const seats = (kept.length ? kept : all).map((s) => ({
     ...s,
-    x: s.x + by,
     unitId: ids.get(s.label) ?? s.unitId,
   }));
   floor.units = [...floor.units.filter((u) => u.row !== row.row), ...seats];
 };
+
+/** Copies rows behind the last one, under the next free names. Gives the IDs of the new seats. */
+export const copyRows = (
+  floor: LayoutFloor,
+  layout: Layout,
+  idPrefix: string,
+  names: readonly string[],
+): string[] =>
+  rowsOf(floor)
+    .filter((r) => names.includes(r.row))
+    .flatMap((from) => {
+      const { size: seats, aisles, tierId } = from;
+      const by = movedBy(floor, from);
+      addRows(floor, layout, idPrefix, { count: 1, seats, aisles, tierId });
+      const { row, seats: drawn } = rowsOf(floor).at(-1)!;
+      const removed = new Set(removedSeats(from));
+      const copy = shifted(floor, drawn, by).filter((s) => !removed.has(seatNumber(s)));
+      floor.units = [...floor.units.filter((u) => u.row !== row), ...copy];
+      return copy.map((s) => s.unitId);
+    });
 
 export const newLevel = (id: string, label: string, like: LayoutFloor): LayoutFloor => ({
   id,
