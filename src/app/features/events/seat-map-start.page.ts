@@ -15,7 +15,6 @@ import { IconComponent } from '../../ui/icon.component';
   imports: [IconComponent, MatFormFieldModule, MatInputModule, MatSelectModule, RouterLink],
   template: `
     <div class="page page--narrow">
-      <a class="btn btn--text back" routerLink="/events"><app-icon name="arrow-left" />Events</a>
       <div class="page-head">
         <div>
           <h1>New seat map</h1>
@@ -73,11 +72,7 @@ import { IconComponent } from '../../ui/icon.component';
       }
     </div>
   `,
-  styles: `
-    .back {
-      justify-self: start;
-    }
-  `,
+  styles: ``,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SeatMapStartPage {

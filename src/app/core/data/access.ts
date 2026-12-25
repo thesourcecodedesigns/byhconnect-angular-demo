@@ -50,7 +50,7 @@ export const AREAS: Area[] = [
   {
     id: 'settings',
     name: 'App settings',
-    change: 'Change cancellation policies, limits, amenities and property types',
+    change: 'Change policies, limits, amenities, property types and the app colours',
   },
   { id: 'activity', name: 'Activity log', change: '', seeOnly: true },
 ];

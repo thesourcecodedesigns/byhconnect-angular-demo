@@ -23,7 +23,6 @@ import { USER_STATUS } from './admin-labels';
       <div class="page">
         <div class="page-head">
           <div>
-            <a class="link small" routerLink="/admin/users">All users</a>
             <h1>{{ r.user.name }}</h1>
             <p>{{ kindLabels[r.user.kind] }}</p>
           </div>

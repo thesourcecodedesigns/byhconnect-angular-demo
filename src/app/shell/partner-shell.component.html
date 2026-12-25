@@ -1,62 +1,27 @@
-<button type="button" class="skip" (click)="main.focus()">Skip to content</button>
-
-<ng-template #navigation>
-  @for (group of groups(); track group.label) {
-    <div class="group">
-      <h2>{{ group.label }}</h2>
-      <ul>
-        @for (item of group.items; track item.path) {
-          <li>
-            <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">
-              <app-icon [name]="item.icon" />
-              <span>{{ item.label }}</span>
-              @if (badges()[item.path]; as count) {
-                <span class="badge" [attr.aria-label]="count + ' waiting'">{{ count }}</span>
-              }
-            </a>
-          </li>
-        }
-      </ul>
-    </div>
-  }
-</ng-template>
-
-<ng-template #account>
-  <div class="account">
-    <div>
-      <strong>{{ session.account()?.name }}</strong>
-      <button type="button" (click)="reset()">Reset demo data</button>
-    </div>
-    <button type="button" class="icon" (click)="signOut()" aria-label="Sign out">
-      <app-icon name="log-out" />
-    </button>
-  </div>
-</ng-template>
-
-<aside class="side">
-  <a class="brand" routerLink="/today"
-    ><img src="/logo/logo-mark-cream.svg" alt="" width="26" height="26" />BYHConnect</a
+<ng-template #switcher let-slim="slim">
+  <button
+    type="button"
+    class="switcher"
+    [class.slim]="slim"
+    [matMenuTriggerFor]="propertyMenu"
+    [matTooltip]="session.property()?.name || 'New property'"
+    matTooltipPosition="right"
+    [matTooltipDisabled]="!slim"
   >
-  <button type="button" class="switcher" [matMenuTriggerFor]="propertyMenu">
-    <span>
+    @if (slim) {
+      <app-icon name="building-2" />
+    }
+    <span [class.sr-only]="slim">
       <strong>{{ session.property()?.name || 'New property' }}</strong>
-      <span>{{
+      <span class="place">{{
         session.property()?.location?.locality || session.property()?.type || 'No property yet'
       }}</span>
     </span>
-    <app-icon name="chevron-down" />
+    @if (!slim) {
+      <app-icon name="chevron-down" />
+    }
   </button>
-  <nav aria-label="Main"><ng-container [ngTemplateOutlet]="navigation" /></nav>
-  <ng-container [ngTemplateOutlet]="account" />
-</aside>
-
-<header class="top">
-  <img src="/logo/logo-mark-cream.svg" alt="BYHConnect" width="24" height="24" />
-  <button type="button" class="switcher" [matMenuTriggerFor]="propertyMenu">
-    <strong>{{ session.property()?.name || 'New property' }}</strong>
-    <app-icon name="chevron-down" />
-  </button>
-</header>
+</ng-template>
 
 <mat-menu #propertyMenu="matMenu">
   @for (p of session.myProperties(); track p.id) {
@@ -72,7 +37,7 @@
   }
 </mat-menu>
 
-<main #main tabindex="-1">
+<app-shell [groups]="groups()" [badges]="badges()" [context]="switcher">
   @if (session.vendor()?.status === 'suspended') {
     <p class="notice notice--bad vendor-off">
       <app-icon name="triangle-alert" />
@@ -83,39 +48,4 @@
     </p>
   }
   <router-outlet />
-</main>
-
-@if (moreOpen()) {
-  <div class="more">
-    <nav aria-label="More pages"><ng-container [ngTemplateOutlet]="navigation" /></nav>
-    <ng-container [ngTemplateOutlet]="account" />
-  </div>
-}
-
-<nav class="bottom" aria-label="Quick access">
-  @for (item of primary(); track item.path) {
-    <a
-      [routerLink]="item.path"
-      [routerLinkActive]="moreOpen() ? '' : 'active'"
-      ariaCurrentWhenActive="page"
-    >
-      <app-icon [name]="item.icon" [size]="22" />
-      {{ item.label }}
-      @if (badges()[item.path]) {
-        <span class="dot"><span class="sr-only">Needs a reply</span></span>
-      }
-    </a>
-  }
-  <button
-    type="button"
-    [class.active]="moreOpen()"
-    [attr.aria-expanded]="moreOpen()"
-    (click)="moreOpen.set(!moreOpen())"
-  >
-    <app-icon [name]="moreOpen() ? 'x' : 'menu'" [size]="22" />
-    More
-    @if (badges()['/notices']) {
-      <span class="dot"><span class="sr-only">Unread notices</span></span>
-    }
-  </button>
-</nav>
+</app-shell>

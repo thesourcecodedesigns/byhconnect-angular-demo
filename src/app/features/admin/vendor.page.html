@@ -2,11 +2,6 @@
   <div class="page">
     <div class="page-head">
       <div>
-        @if (joined()) {
-          <a class="link small" routerLink="/admin/vendors">All vendors</a>
-        } @else {
-          <a class="link small" routerLink="/admin/registrations">New registrations</a>
-        }
         <h1>{{ v.businessName }}</h1>
         <p>{{ kindText() }} in {{ v.city }}</p>
       </div>

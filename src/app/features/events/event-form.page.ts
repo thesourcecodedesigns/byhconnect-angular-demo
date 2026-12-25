@@ -17,7 +17,6 @@ import { PHOTO_LIBRARY } from '../../core/data/reference.data';
 import type { EventCategory, VenueEvent } from '../../core/models';
 import { EventsService } from '../../core/services/events.service';
 import { ToastService } from '../../core/services/toast.service';
-import { IconComponent } from '../../ui/icon.component';
 
 const text = (max: number) =>
   new FormControl('', {
@@ -28,19 +27,9 @@ const text = (max: number) =>
 /** Creates an event, or changes one when the route has an ID. */
 @Component({
   selector: 'app-event-form-page',
-  imports: [
-    IconComponent,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    ReactiveFormsModule,
-    RouterLink,
-  ],
+  imports: [MatFormFieldModule, MatInputModule, MatSelectModule, ReactiveFormsModule, RouterLink],
   templateUrl: './event-form.page.html',
   styles: `
-    .back {
-      justify-self: start;
-    }
     .photos {
       display: grid;
       gap: 0.5rem;

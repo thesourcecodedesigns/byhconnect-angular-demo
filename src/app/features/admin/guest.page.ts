@@ -25,7 +25,6 @@ const OPEN = ['awaiting', 'awaiting-payment', 'confirmed', 'checked-in'];
       <div class="page">
         <div class="page-head">
           <div>
-            <a class="link small" routerLink="/admin/guests">All guests</a>
             <h1>{{ r.guest.name }}</h1>
             <p>Joined {{ r.guest.joinedAt | date: 'd MMMM y' }}</p>
           </div>

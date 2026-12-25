@@ -1,7 +1,4 @@
 <div class="page page--narrow">
-  <a class="btn btn--text back" [routerLink]="id() ? ['/events', id()] : '/events'"
-    ><app-icon name="arrow-left" />{{ event()?.title ?? 'Events' }}</a
-  >
   <h1>{{ id() ? 'Edit event' : 'New event' }}</h1>
   @if (id() && !event()) {
     <p class="empty">This event is not part of the property that is open now.</p>

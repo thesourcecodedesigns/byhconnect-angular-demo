@@ -112,7 +112,7 @@ export interface ChartPoint {
     .bar {
       width: min(1.75rem, 60%);
       border-radius: 4px 4px 0 0;
-      background: #1b5e20;
+      background: var(--byh-text-success);
       transition: opacity 150ms;
     }
     .dim .bar {

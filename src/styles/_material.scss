@@ -3,6 +3,7 @@
 // Angular Material, mapped onto the Book Your Hour tokens.
 html {
   color-scheme: light;
+  scroll-padding-top: 5rem;
 
   @include mat.theme(
     (
@@ -21,7 +22,7 @@ html {
   --mat-sys-on-primary-container: var(--byh-bg-dark);
   --mat-sys-secondary-container: var(--byh-bg-app-warm);
   --mat-sys-on-secondary-container: var(--byh-bg-dark);
-  --mat-sys-error: var(--byh-bg-brand);
+  --mat-sys-error: var(--byh-text-brand);
   --mat-sys-surface: var(--byh-bg-surface);
   --mat-sys-surface-container: var(--byh-bg-surface);
   --mat-sys-surface-container-high: var(--byh-bg-surface);
@@ -45,6 +46,11 @@ html {
       text-container-shape: var(--byh-radius-md),
     )
   );
+}
+
+// Shadows hardly show in dark mode, so menus also get an edge.
+.mat-mdc-menu-panel.mat-mdc-menu-panel {
+  border: 1px solid var(--byh-border-cream);
 }
 
 .mat-mdc-form-field {
