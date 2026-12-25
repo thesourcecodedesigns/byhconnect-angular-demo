@@ -52,6 +52,18 @@
           </button>
         }
       </div>
+      <div class="row" role="group" aria-label="Bills">
+        @for (f of billFilters; track f.label) {
+          <button
+            type="button"
+            class="chip"
+            [attr.aria-pressed]="bill() === f.id"
+            (click)="bill.set(f.id)"
+          >
+            {{ f.label }}
+          </button>
+        }
+      </div>
       <mat-form-field style="max-width: 20rem">
         <mat-label>Name, code or phone</mat-label>
         <input
@@ -89,7 +101,10 @@
                 {{ b.guests }} {{ b.guests === 1 ? 'guest' : 'guests' }}
               </div>
             </td>
-            <td class="end num">{{ b.amount | inr }}</td>
+            <td class="end num">
+              {{ b.amount | inr }}
+              <div class="small muted">{{ pending(b) }}</div>
+            </td>
             <td><app-status-tag [status]="b.status" [kind]="b.kind" /></td>
           </tr>
         }

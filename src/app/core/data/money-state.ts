@@ -24,7 +24,9 @@ export const moneyState = (b: Booking): MoneyState | null => {
   if (b.paymentStatus === 'refunded') return 'refunded';
   if (b.payment === 'at-property') {
     if (b.paymentStatus === 'paid') return 'collected';
-    return b.status === 'confirmed' || b.status === 'checked-in' ? 'collect' : null;
+    return b.paymentStatus === 'due' && ['confirmed', 'checked-in', 'completed'].includes(b.status)
+      ? 'collect'
+      : null;
   }
   if (b.paymentStatus !== 'paid') return null;
   // Whatever was not refunded after a no-show or a cancellation is owed like a finished visit.

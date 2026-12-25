@@ -1,4 +1,5 @@
 import type { TypeOption } from '../data/reference.data';
+import type { PriceVersion } from './pricing.models';
 import type { CancellationPolicyId, PropertyKind } from './property.models';
 
 /** Someone who books in the guest app. */
@@ -22,14 +23,32 @@ export interface CancellationPolicy {
   name: string;
   /** Vendors can choose it. Listings that already use it keep it when this is off. */
   on: boolean;
-  /** Hours before check-in. */
+  /** Free until this many hours before check-in. */
   stayHours: number;
+  /** Then half is charged until this many hours before. 0 skips this step. */
+  stayHalfHours: number;
+  /** What is charged after that. */
   stayCharge: StayCharge;
-  /** Hours before a table booking. */
+  /** The hold is returned until this many hours before a table booking. */
   tableHours: number;
+  /** The same, for a table booked later than that. Equal to `tableHours` when there is no such rule. */
+  tableLateHours: number;
+  /** Then half the hold is returned until this many hours before. 0 skips this step. */
+  tableHalfHours: number;
   /** Days before an event with the whole advance back, then with half of it back. */
   hallDays: number;
   hallHalfDays: number;
+}
+
+/** Refund steps and order limits for tickets. They are the same for every vendor. */
+export interface TicketRules {
+  /** Movies: a full refund until this many hours before the show. */
+  movieHours: number;
+  /** Events and seminars: days before with everything back, then with half of it back. */
+  fullDays: number;
+  halfDays: number;
+  /** Seats in one order. */
+  maxSeats: Record<'hall' | 'cinema' | 'seminar', number>;
 }
 
 /**
@@ -40,6 +59,7 @@ export interface PolicyVersion {
   from: string;
   by: string;
   policies: CancellationPolicy[];
+  tickets: TicketRules;
 }
 
 export interface AmenityGroup {
@@ -72,6 +92,7 @@ export interface AppSettings {
   /** Days before a licence or lease ends when the alerts start. */
   alertDays: number;
   policyVersions: PolicyVersion[];
+  priceVersions: PriceVersion[];
   amenities: Record<PropertyKind, AmenityGroup[]>;
   types: TypeSetting[];
   /** The Book Your Hour colours apply while this is not set. */

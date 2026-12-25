@@ -1,5 +1,6 @@
 import { inr } from '../../ui/inr.pipe';
 import type { Coupon, PropertyKind, Schedule } from '../models';
+import { isSeated } from './reference.data';
 
 export type ShowState = 'running' | 'scheduled' | 'paused' | 'ended' | 'used-up';
 
@@ -30,7 +31,7 @@ const placesOf = (kinds: PropertyKind[]): string =>
         .map((k) => PLACES[k])
         .join(', ')
         .replace(/, ([^,]*)$/, ' and $1')
-    : 'every booking';
+    : 'every room, table and hall booking';
 
 /** For example "15% off, up to ₹750". */
 export const discountText = (c: Pick<Coupon, 'type' | 'value' | 'maxDiscount'>): string =>
@@ -44,7 +45,7 @@ export const conditionText = (c: Pick<Coupon, 'kinds' | 'minSpend'>): string =>
 
 export interface CouponOrder {
   kind: PropertyKind;
-  /** What the guest pays in the app, in rupees. */
+  /** The price before tax, after the vendor's offer and the pay-now discount. */
   amount: number;
   day: string;
   /** Times this guest has already used the code. */
@@ -65,6 +66,7 @@ const NOT_RUNNING: Record<Exclude<ShowState, 'running'>, string> = {
 export const tryCoupon = (c: Coupon, o: CouponOrder): { off: number } | { problem: string } => {
   const state = couponState(c, o.day);
   if (state !== 'running') return { problem: NOT_RUNNING[state] };
+  if (isSeated(o.kind)) return { problem: 'Codes do not work on tickets.' };
   if (c.kinds.length && !c.kinds.includes(o.kind))
     return { problem: `This code works only on ${placesOf(c.kinds)}.` };
   if (o.amount < c.minSpend) return { problem: `Spend at least ${inr(c.minSpend)} to use it.` };

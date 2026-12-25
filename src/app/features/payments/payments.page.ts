@@ -10,6 +10,7 @@ import { PayoutsService } from '../../core/services/payouts.service';
 import { SessionService } from '../../core/services/session.service';
 import { IconComponent } from '../../ui/icon.component';
 import { InrPipe, inr } from '../../ui/inr.pipe';
+import { BillsComponent } from './bills.component';
 
 const LABELS: Record<MoneyState, { label: string; tone: string }> = {
   owed: { label: 'Owed to you', tone: 'tag--good' },
@@ -22,7 +23,7 @@ const LABELS: Record<MoneyState, { label: string; tone: string }> = {
 
 @Component({
   selector: 'app-payments-page',
-  imports: [DatePipe, IconComponent, InrPipe, RouterLink],
+  imports: [BillsComponent, DatePipe, IconComponent, InrPipe, RouterLink],
   templateUrl: './payments.page.html',
   styles: `
     .cell-label {
@@ -46,6 +47,7 @@ export class PaymentsPage {
   protected readonly rate = computed(() => this.fees.rate(this.vendorId()));
   private readonly vendorId = computed(() => this.session.property()?.vendorId ?? '');
 
+  protected readonly tab = signal<'app' | 'bills'>('app');
   protected readonly filter = signal<MoneyState | null>(null);
   protected readonly limit = signal(25);
   protected readonly labels = LABELS;

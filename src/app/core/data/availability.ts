@@ -1,5 +1,5 @@
-import type { Booking, BookingStatus, RateDays, RoomType, UnitClosure } from '../models';
-import { toMinutes } from '../dates';
+import type { Booking, BookingStatus, Property, RateDays, RoomType, UnitClosure } from '../models';
+import { parseIsoDate, toMinutes } from '../dates';
 
 /** Bookings in these states hold a room or a table. */
 const HOLDING: ReadonlySet<BookingStatus> = new Set([
@@ -11,6 +11,12 @@ const HOLDING: ReadonlySet<BookingStatus> = new Set([
 ]);
 
 export const holdsStock = (b: Booking): boolean => HOLDING.has(b.status);
+
+/** Why a property cannot be booked for a date because it opens later, or null when it can. */
+export const openingProblem = (property: Pick<Property, 'opensOn'>, date: string): string | null =>
+  date < property.opensOn
+    ? `Bookings start on ${parseIsoDate(property.opensOn).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}.`
+    : null;
 
 export const rateKey = (roomTypeId: string, date: string): string => `${roomTypeId}|${date}`;
 

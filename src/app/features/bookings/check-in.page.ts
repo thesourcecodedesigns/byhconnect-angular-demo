@@ -11,6 +11,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 
+import { billOf, toCollect } from '../../core/data/bill';
 import { today } from '../../core/dates';
 import type { Booking } from '../../core/models';
 import { BookingsService } from '../../core/services/bookings.service';
@@ -52,6 +53,10 @@ export class CheckInPage {
   protected readonly booking = computed(() =>
     this.searched() ? this.service.byCode(this.searched()) : undefined,
   );
+  protected readonly pending = computed(() => {
+    const b = this.booking();
+    return (b && toCollect(b) && billOf(b).pending) || 0;
+  });
   protected readonly day = today();
   protected readonly text = KIND_TEXT;
   protected readonly limit = signal(25);

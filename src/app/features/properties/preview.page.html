@@ -22,9 +22,9 @@
         <input
           matInput
           type="date"
-          [min]="day"
+          [min]="from()"
           [value]="date()"
-          (change)="date.set($any($event.target).value || day)"
+          (change)="setDate($any($event.target).value)"
         />
       </mat-form-field>
     }
@@ -49,7 +49,25 @@
             }}<span class="muted">({{ rating().count | number }} reviews)</span>
           </p>
         }
+        @if (opensLater(); as text) {
+          <p class="small strong">{{ text }}</p>
+        }
+        @if (offer(); as o) {
+          <p class="offer">
+            <strong
+              >{{ offerName(o) }}{{ p.kind === 'restaurant' ? ', on the food bill' : '' }}</strong
+            >
+            <span class="small">until {{ o.to | date: 'd MMM' }}</span>
+          </p>
+        }
         <p>{{ p.basic.description || 'Your description appears here.' }}</p>
+        @if (tags().length) {
+          <div class="row">
+            @for (t of tags(); track t) {
+              <span class="tag tag--good">{{ t }}</span>
+            }
+          </div>
+        }
         @if (p.amenities.length) {
           <div class="row">
             @for (a of p.amenities; track a) {
@@ -75,9 +93,19 @@
                 }
               </div>
               <p class="end">
-                <strong class="num">{{ r.night.price | inr }}</strong><span class="small muted">
+                @if (r.now < r.night.price) {
+                  <s class="small muted num"
+                    ><span class="sr-only">Usual price </span>{{ r.night.price | inr }}</s
+                  >&ngsp;
+                }
+                <strong class="num">{{ r.now | inr }}</strong><span class="small muted">
                   a night</span
                 >
+                @if (r.night.free) {
+                  <button type="button" class="btn btn--outline btn--sm" (click)="checkout(r.room)">
+                    Book<span class="sr-only"> {{ r.name }}</span>
+                  </button>
+                }
               </p>
             </div>
           }
@@ -115,7 +143,12 @@
                 </div>
                 <p class="end">
                   @if (s.rate) {
-                    <strong class="num">{{ s.rate | inr }}</strong><span class="small muted">
+                    @if (s.now < s.rate) {
+                      <s class="small muted num"
+                        ><span class="sr-only">Usual price </span>{{ s.rate | inr }}</s
+                      >&ngsp;
+                    }
+                    <strong class="num">{{ s.now | inr }}</strong><span class="small muted">
                       a day</span
                     >
                   } @else {
@@ -168,7 +201,7 @@
             }
           }
         }
-        <p class="small muted">{{ policy() }}.</p>
+        <p class="small muted">{{ taxNote() }} {{ policy() }}.</p>
       </div>
     </article>
   </div>

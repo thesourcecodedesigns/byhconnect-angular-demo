@@ -53,6 +53,7 @@ const rupees = (value: number) =>
         <mat-label>Take bookings from</mat-label>
         <input matInput type="date" [formControl]="opensOn" />
       </mat-form-field>
+      <p class="small muted">Guests cannot check in before this date.</p>
     </div>
   `,
   styles: `

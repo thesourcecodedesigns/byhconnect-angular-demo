@@ -125,6 +125,7 @@ export class AdminBookingsService {
       {
         ...b,
         status: 'cancelled',
+        cancelled: { by: this.me(), reason },
         paymentStatus: b.paymentStatus === 'paid' ? 'paid' : 'none',
         expiresAt: null,
         change: null,
@@ -145,6 +146,12 @@ export class AdminBookingsService {
       {
         ...b,
         status,
+        // Nobody recorded how the guest paid, or the payment was entered by mistake.
+        collected:
+          status === 'completed' && atProperty
+            ? { amount: b.amount, method: null, at: new Date().toISOString() }
+            : null,
+        bill: null,
         paymentStatus: atProperty ? (status === 'completed' ? 'paid' : 'none') : b.paymentStatus,
       },
       `${this.me()} changed this to ${status === 'completed' ? 'a finished visit' : 'a no-show'}`,

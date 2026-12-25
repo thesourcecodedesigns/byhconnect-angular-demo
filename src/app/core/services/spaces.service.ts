@@ -4,19 +4,14 @@ import { guestProblem } from '../data/guests';
 import { MockStore } from '../data/mock-store';
 import { DEMO_GUEST } from '../data/oversight-seed';
 import { emptyBooking } from '../data/seed.data';
-import {
-  SPACE_DURATIONS,
-  type SpaceSlot,
-  isSpaceClosed,
-  slotsOverlap,
-  spaceAdvance,
-  spacePrice,
-  spaceSlots,
-  spacesOf,
-} from '../data/spaces';
+import { openingProblem } from '../data/availability';
+import { spacePrice } from '../data/price';
+import { type SpaceSlot, isSpaceClosed, slotsOverlap, spaceSlots, spacesOf } from '../data/spaces';
 import { toMinutes, toTime, today } from '../dates';
 import { newId } from '../ids';
-import type { Booking, SpaceDuration } from '../models';
+import type { Booking, EventType, SpaceDuration } from '../models';
+import { PricingService, type Quote } from './pricing.service';
+import { SettingsService } from './settings.service';
 
 export interface SpaceRequest {
   propertyId: string;
@@ -24,13 +19,19 @@ export interface SpaceRequest {
   date: string;
   time: string;
   duration: SpaceDuration;
+  /** Set for a booking that is moving. A new one lasts as long as the price rules say. */
+  hours?: number;
   guests: number;
+  eventType?: EventType;
+  code?: string;
 }
 
 /** When each space of a hall is free, and what it costs. */
 @Injectable({ providedIn: 'root' })
 export class SpacesService {
   private readonly store = inject(MockStore);
+  private readonly pricing = inject(PricingService);
+  private readonly settings = inject(SettingsService);
   private readonly views = this.store.select('views');
   private readonly bookings = this.store.select('bookings');
   private readonly use = computed(() => ({
@@ -53,6 +54,10 @@ export class SpacesService {
     return this.views().find((v) => v.propertyId === propertyId)?.dayRates[spaceId] ?? 0;
   }
 
+  private hours(r: SpaceRequest): number {
+    return r.hours ?? this.settings.prices().durations[r.duration].hours;
+  }
+
   /** Why this space cannot be booked then, or null when it can. `ignore` is a booking that is moving. */
   problem(
     r: SpaceRequest,
@@ -65,7 +70,9 @@ export class SpacesService {
       .select('properties')()
       .find((p) => p.id === r.propertyId);
     const from = toMinutes(r.time);
-    const to = from + SPACE_DURATIONS[r.duration].hours * 60;
+    const to = from + this.hours(r) * 60;
+    const early = property && openingProblem(property, r.date);
+    if (early) return other(early);
     if (
       property &&
       (r.time < property.policies.opens || to > this.closing(property.policies.closes))
@@ -90,6 +97,19 @@ export class SpacesService {
       : null;
   }
 
+  quote(r: SpaceRequest): Quote {
+    const rate = this.dayRate(r.propertyId, r.spaceId);
+    return this.pricing.quote({
+      propertyId: r.propertyId,
+      guestId: DEMO_GUEST.id,
+      kind: 'space',
+      start: r.date,
+      day: today(),
+      base: spacePrice(rate, r.duration, this.settings.prices()),
+      code: r.code,
+    });
+  }
+
   /** Demo only: a guest books one space in the Book Your Hour app. */
   book(r: SpaceRequest, guestName = 'Demo guest'): { bookingId: string } | { problem: string } {
     const blocked = guestProblem(this.store.select('guests')(), DEMO_GUEST.id);
@@ -98,8 +118,9 @@ export class SpacesService {
     if (problem) return { problem: problem.text };
     const rate = this.dayRate(r.propertyId, r.spaceId);
     if (!rate) return { problem: 'This space has no day rate yet.' };
+    const quote = this.quote(r);
+    if (quote.couponProblem) return { problem: quote.couponProblem };
     const id = newId('b');
-    const amount = spacePrice(rate, r.duration);
     const booking: Booking = {
       ...emptyBooking(id, r.propertyId, 'space', r.date),
       guestName,
@@ -108,12 +129,16 @@ export class SpacesService {
       time: r.time,
       unitId: r.spaceId,
       duration: r.duration,
-      amount,
-      advance: spaceAdvance(amount),
+      hours: this.hours(r),
+      eventType: r.eventType ?? null,
+      amount: quote.total,
+      price: quote.parts,
+      advance: quote.now,
       payment: 'advance',
+      payMethod: 'UPI',
       paymentStatus: 'paid',
     };
-    this.store.update('bookings', (list) => [...list, booking]);
+    this.pricing.save(booking);
     return { bookingId: id };
   }
 

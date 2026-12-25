@@ -129,10 +129,12 @@ export interface Payout {
   id: string;
   propertyId: string;
   vendorId: string;
-  /** The sum transferred: what guests paid, less commission, GST and money taken back. */
+  /** The sum transferred: what guests paid and our discounts, less commission, GST and money taken back. */
   amount: number;
   /** What guests paid in the app for the bookings covered. */
   paid: number;
+  /** Discounts Book Your Hour paid for on those bookings. */
+  topUp: number;
   commission: number;
   gst: number;
   /** Refunds on bookings that an earlier payout had already covered. */

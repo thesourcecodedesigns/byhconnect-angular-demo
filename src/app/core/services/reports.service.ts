@@ -47,11 +47,11 @@ export class ReportsService {
         const base = { property, vendor, city: property.location.city };
         const past = monthlyFigures(property.id, 0, day).map((f) => {
           const at = `${f.month}T00:00:00.000Z`;
-          const { net: _net, ...sums } = split(
-            f.paidInApp,
-            commissionAt(rules, vendor.id, at),
-            gstAt(rules, at),
-          );
+          const {
+            net: _net,
+            topUp: _topUp,
+            ...sums
+          } = split(f.paidInApp, commissionAt(rules, vendor.id, at), gstAt(rules, at));
           return { ...base, month: f.month, bookings: f.bookings, ...sums };
         });
         const visits = bookings.filter(
@@ -62,7 +62,11 @@ export class ReportsService {
             ['confirmed', 'checked-in', 'completed', 'no-show'].includes(b.status),
         );
         if (!visits.length) return past;
-        const { net: _net, ...sums } = visits
+        const {
+          net: _net,
+          topUp: _topUp,
+          ...sums
+        } = visits
           .filter((b) => b.payment !== 'at-property' && moneyState(b))
           .map((b) => this.fees.split(vendor.id, b))
           .reduce(addSplits, split(0, 0, 0));

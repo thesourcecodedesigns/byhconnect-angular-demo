@@ -18,6 +18,7 @@ import { hasStarted, ticketRules } from '../../core/data/event-rules';
 import { addDays, today } from '../../core/dates';
 import { EventsService } from '../../core/services/events.service';
 import { SessionService } from '../../core/services/session.service';
+import { SettingsService } from '../../core/services/settings.service';
 import { ToastService } from '../../core/services/toast.service';
 import { LayoutViewComponent } from '../../layout-view/layout-view.component';
 import { ConfirmService } from '../../ui/confirm.service';
@@ -55,6 +56,7 @@ export class EventDetailPage {
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
   private readonly dialog = inject(MatDialog);
+  private readonly settings = inject(SettingsService);
 
   protected readonly day = today();
   protected readonly cinema = this.service.isCinema;
@@ -65,7 +67,7 @@ export class EventDetailPage {
   );
   protected readonly max = this.service.maxTickets;
   protected readonly refunds = computed(() => {
-    const rules = ticketRules(this.session.property()?.kind);
+    const rules = ticketRules(this.session.property()?.kind, this.settings.tickets());
     return this.cinema() ? rules : `${rules}, then no refund`;
   });
   protected readonly event = computed(() => this.service.event(this.id()));

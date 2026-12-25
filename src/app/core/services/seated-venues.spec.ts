@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import { defaultTickets } from '../data/app-settings';
 import { availability, hasStarted, pickTogether, ticketRules } from '../data/event-rules';
 import { allUnits } from '../data/layout-checks';
 import { listingQuality } from '../data/listing-quality';
@@ -184,7 +185,7 @@ describe('cinemas and seminar halls', () => {
   });
 
   it('gives cinemas their own refund rule', () => {
-    expect(ticketRules('cinema')).toContain('4 hours');
-    expect(ticketRules('seminar')).toContain('7 days');
+    expect(ticketRules('cinema', defaultTickets())).toContain('4 hours');
+    expect(ticketRules('seminar', defaultTickets())).toContain('7 days');
   });
 });

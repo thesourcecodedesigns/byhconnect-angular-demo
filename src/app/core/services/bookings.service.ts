@@ -1,17 +1,30 @@
 import { DestroyRef, Injectable, computed, inject } from '@angular/core';
 
-import { holdsStock, isClosed, isTableTaken, nightState } from '../data/availability';
+import {
+  holdsStock,
+  isClosed,
+  isTableTaken,
+  nightState,
+  openingProblem,
+} from '../data/availability';
 import { allUnits, sectionKey } from '../data/layout-checks';
 import { MockStore } from '../data/mock-store';
 import { countOf } from '../data/app-settings';
 import { eachDate, today } from '../dates';
-import type { Booking, ChangeProposal, LayoutUnit, RoomType } from '../models';
-import { SPACE_DURATIONS } from '../data/spaces';
+import type { Booking, ChangeProposal, LayoutUnit, RoomType, VenuePayMethod } from '../models';
+import { billOf, toCollect } from '../data/bill';
 import { mapIdOf, seatsLabel, showLayout } from '../data/event-rules';
+import { inr } from '../../ui/inr.pipe';
 import { ActivityService } from './activity.service';
 import { SessionService } from './session.service';
 import { SettingsService } from './settings.service';
 import { SpacesService } from './spaces.service';
+
+/** What the property records when the guest pays it. The food bill is for tables only. */
+export interface Collection {
+  method: VenuePayMethod;
+  bill?: number;
+}
 
 const now = (): string => new Date().toISOString();
 
@@ -130,6 +143,7 @@ export class BookingsService {
       ...b,
       status: 'confirmed',
       paymentStatus: 'paid',
+      payMethod: b.payMethod ?? 'UPI',
       expiresAt: null,
       events: [...b.events, { at: now(), text: 'Paid by the guest' }],
     }));
@@ -140,6 +154,7 @@ export class BookingsService {
     this.change(id, (b) => ({
       ...b,
       status: 'declined',
+      cancelled: { by: this.me(), reason },
       paymentStatus: 'none',
       expiresAt: null,
       events: [...b.events, { at: now(), text: `Declined by ${this.me()}: ${reason}` }],
@@ -152,6 +167,7 @@ export class BookingsService {
     this.change(id, (b) => ({
       ...b,
       status: 'cancelled',
+      cancelled: { by: this.me(), reason },
       paymentStatus: b.paymentStatus === 'paid' ? 'refunded' : 'none',
       expiresAt: null,
       change: null,
@@ -169,31 +185,49 @@ export class BookingsService {
     this.move(id, 'no-show', `Marked as a no-show by ${this.me()}`);
   }
 
-  complete(id: string): void {
+  /** Ends a visit. Without a payment, anything still to collect stays on the list of bills. */
+  complete(id: string, paid?: Collection): void {
     this.log(id, 'Finished');
-    this.change(id, (b) => ({
-      ...b,
-      status: 'completed',
-      paymentStatus: b.payment === 'at-property' ? 'paid' : b.paymentStatus,
-      events: [
-        ...b.events,
-        {
-          at: now(),
-          text:
-            b.kind === 'stay'
-              ? 'Checked out'
-              : b.payment === 'advance'
-                ? 'Finished. The balance was paid at the venue.'
-                : 'Visit finished',
-        },
-      ],
-    }));
+    this.move(id, 'completed', this.byId(id)?.kind === 'stay' ? 'Checked out' : 'Visit finished');
+    if (paid) this.collect(id, paid);
+  }
+
+  /** Why this food bill cannot be entered, or null when it can. */
+  foodBillProblem(bill: number | undefined): string | null {
+    return Number.isInteger(bill) && bill! >= 1 && bill! <= 1_000_000
+      ? null
+      : 'Enter the food bill in whole rupees.';
+  }
+
+  /** Records what the guest paid at the property. The whole of what is left is paid at once. */
+  collect(id: string, paid: Collection): void {
+    const old = this.byId(id);
+    if (!old || !toCollect(old)) return;
+    if (old.kind === 'table' && this.foodBillProblem(paid.bill)) return;
+    this.change(id, (b) => {
+      const next = b.kind === 'table' ? { ...b, bill: paid.bill! } : b;
+      const amount = billOf(next).pending ?? 0;
+      const at = now();
+      const text = amount
+        ? `${inr(amount)} paid at the property by ${paid.method === 'UPI' ? 'UPI' : paid.method.toLowerCase()}, recorded by ${this.me()}`
+        : `Food bill of ${inr(paid.bill ?? 0)} covered by the hold, recorded by ${this.me()}`;
+      return {
+        ...next,
+        paymentStatus: b.payment === 'at-property' ? 'paid' : b.paymentStatus,
+        collected: { amount, method: amount ? paid.method : null, at },
+        events: [...b.events, { at, text }],
+      };
+    });
+    this.log(id, 'Recorded a payment');
   }
 
   /** Why the new dates or time cannot be offered, or null when they can. */
   changeProblem(b: Booking, start: string, end: string, time: string | null): string | null {
     const others = this.bookings().filter((o) => o.id !== b.id);
     if (start < today()) return 'Choose a date from today onwards.';
+    const property = this.properties().find((p) => p.id === b.propertyId);
+    const early = property && openingProblem(property, start);
+    if (early) return early;
     if (b.kind === 'stay') {
       if (end <= start) return 'Check-out must be after check-in.';
       const room = this.roomOf(b);
@@ -205,7 +239,7 @@ export class BookingsService {
     }
     if (b.kind === 'ticket') return 'Tickets are for one show and cannot move.';
     if (b.kind === 'space') {
-      if (!SPACE_DURATIONS[b.duration!] || !time) return 'Choose a time.';
+      if (!b.duration || !time) return 'Choose a time.';
       return (
         this.spaces.problem(
           {
@@ -213,7 +247,8 @@ export class BookingsService {
             spaceId: b.unitId!,
             date: start,
             time,
-            duration: b.duration!,
+            duration: b.duration,
+            hours: b.hours ?? undefined,
             guests: b.guests,
           },
           b.id,

@@ -88,12 +88,19 @@ export interface Photo {
   category: PhotoCategory;
 }
 
+/** When guests pay for a room: they choose, always in the app, or always at the property. */
+export type PaymentChoice = 'either' | 'now' | 'property';
+
 export interface Policies {
   checkIn: string;
   checkOut: string;
   houseRules: string;
   idRules: string;
   petsAllowed: boolean;
+  /** Stays and restaurants. Guests can look for it. */
+  coupleFriendly: boolean;
+  /** Stays only. Tables, spaces and tickets each have their own way to pay. */
+  payment: PaymentChoice;
   cancellation: CancellationPolicyId;
   opens: string;
   closes: string;

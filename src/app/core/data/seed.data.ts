@@ -1,6 +1,7 @@
 import type {
   ActivityEntry,
   Announcement,
+  AppPayMethod,
   AppSettings,
   Booking,
   BookingKind,
@@ -37,6 +38,7 @@ import type {
   Vendor,
   VendorPlan,
   VenueEvent,
+  VenuePayMethod,
 } from '../models';
 import { addDays, daysBetween, toIsoDate, today } from '../dates';
 import {
@@ -61,7 +63,8 @@ import { img, poster } from './reference.data';
 import { doorsOpen } from './showtimes';
 import { mapIdOf, showLayout, soldSeats, ticketTotal } from './event-rules';
 import { SEAT_MAP_TEMPLATES } from './seat-map-templates';
-import { SPACE_DURATIONS, slotsOverlap, spaceAdvance, spacePrice, spaceSlots } from './spaces';
+import { slotsOverlap, spaceSlots } from './spaces';
+import { plainPrice, priceOf, promotionOn, spaceAdvance, spacePrice, totalOf } from './price';
 
 export interface DbState {
   /** The local date the relative dates below were written for. */
@@ -136,6 +139,8 @@ export const defaultPolicies = (): Policies => ({
   houseRules: '',
   idRules: 'Every adult shows a government photo ID at check-in.',
   petsAllowed: false,
+  coupleFriendly: false,
+  payment: 'either',
   cancellation: 'flexible',
   opens: '12:00',
   closes: '23:00',
@@ -326,6 +331,7 @@ const buildProperties = (day: string): Property[] => {
       photos: photos('marina', HOTEL_PHOTOS),
       policies: {
         ...defaultPolicies(),
+        coupleFriendly: true,
         houseRules: 'No smoking indoors. Quiet hours from 10 PM to 7 AM.',
       },
       documents: filedDocuments('Marina Hospitality LLP'),
@@ -406,6 +412,8 @@ const buildProperties = (day: string): Property[] => {
       photos: photos('amber', AMBER_PHOTOS),
       policies: {
         ...defaultPolicies(),
+        coupleFriendly: true,
+        cancellation: 'standard',
         closes: '23:30',
         cuisines: 'Italian, Wine bar',
         dressCode: 'Smart casual',
@@ -1357,15 +1365,22 @@ export const emptyBooking = (
     units: 1,
     unitId: null,
     duration: null,
+    hours: null,
+    eventType: null,
     showId: null,
     seatIds: [],
     amount: 0,
+    price: plainPrice(0),
     advance: 0,
     payment: 'at-property',
+    payMethod: null,
     paymentStatus: 'due',
     refunded: 0,
     payoutId: null,
+    bill: null,
+    collected: null,
     status: 'confirmed',
+    cancelled: null,
     createdAt,
     expiresAt: null,
     note: '',
@@ -1374,14 +1389,20 @@ export const emptyBooking = (
   };
 };
 
+const APP_METHODS: AppPayMethod[] = ['UPI', 'Card', 'UPI', 'Net banking'];
+const VENUE_METHODS: VenuePayMethod[] = ['UPI', 'Card', 'Cash'];
+
 const buildBookings = (
   day: string,
   properties: Property[],
   tables: LayoutUnit[],
   hall: Pick<DbState, 'seatMaps' | 'events' | 'shows'>,
   guests: Guest[],
-  tableHold: number,
+  settings: AppSettings,
+  offers: { promotions: Promotion[]; coupons: Coupon[] },
 ): Booking[] => {
+  const { tableHold } = settings;
+  const { rules } = settings.priceVersions[0];
   const rnd = randomFrom(20261224);
   const pick = <T>(list: T[]): T => list[Math.floor(rnd() * list.length)];
   const out: Booking[] = [];
@@ -1410,6 +1431,42 @@ const buildBookings = (
     };
   };
 
+  /** Prices one booking as the guest app does. Now and then a guest uses a coupon or tokens. */
+  const usedCode = new Set<string>();
+  const setPrice = (b: Booking, amount: number): void => {
+    const day = b.createdAt.slice(0, 10);
+    const kind = properties.find((p) => p.id === b.propertyId)!.kind;
+    const inApp = b.payment !== 'at-property';
+    const coupon = offers.coupons.find(
+      (c) => c.id === (b.kind === 'stay' ? 'cp-welcome' : 'cp-event'),
+    )!;
+    const { parts } = priceOf({
+      base: amount,
+      taxRate: { stay: rules.stayTax, space: rules.spaceTax, ticket: rules.ticketTax, table: 0 }[
+        b.kind
+      ],
+      promotion: promotionOn(offers.promotions, b.propertyId, b.start),
+      payNowOff: b.kind === 'stay' && inApp ? rules.payNowOff : 0,
+      coupon:
+        inApp && b.kind !== 'ticket' && serial % 5 === 0 && !usedCode.has(b.guestId)
+          ? { coupon, kind, day, usedByGuest: 0 }
+          : undefined,
+      tokens: inApp && serial % 17 === 0 ? 100 : 0,
+    });
+    if (parts.coupon) usedCode.add(b.guestId);
+    b.price = parts;
+    b.amount = totalOf(parts);
+    b.payMethod = inApp ? APP_METHODS[serial % APP_METHODS.length] : null;
+  };
+  /** What the property took itself when the visit ended. */
+  const collect = (b: Booking, amount: number): void => {
+    b.collected = {
+      amount,
+      method: VENUE_METHODS[serial % VENUE_METHODS.length],
+      at: `${b.end}T05:20:00.000Z`,
+    };
+  };
+
   const stayStatus = (start: string, end: string): BookingStatus => {
     if (end < day) return rnd() < 0.05 ? 'no-show' : 'completed';
     return start < day ? 'checked-in' : 'confirmed';
@@ -1435,11 +1492,16 @@ const buildBookings = (
       Math.min(r.maxGuests * units, 1 + Math.floor(rnd() * r.maxGuests * units)),
     );
     if (b.group === 'Solo') b.guests = 1;
-    b.amount = r.basePrice * nights * units;
     b.payment = rnd() < 0.55 ? 'prepaid' : 'at-property';
+    setPrice(b, r.basePrice * nights * units);
     b.status = stayStatus(start, end);
     b.paymentStatus = b.payment === 'prepaid' || b.status === 'completed' ? 'paid' : 'due';
     if (b.status === 'no-show' && b.payment === 'at-property') b.paymentStatus = 'none';
+    if (b.status === 'completed' && b.payment === 'at-property') {
+      // A company stay that is still to be settled.
+      if (serial % 7 === 0 && end >= addDays(day, -5)) b.paymentStatus = 'due';
+      else collect(b, b.amount);
+    }
     out.push(b);
     return b;
   };
@@ -1472,6 +1534,8 @@ const buildBookings = (
     if (!b) continue;
     b.status = 'awaiting';
     b.payment = payment;
+    setPrice(b, r.basePrice * nights);
+    b.payMethod = null;
     b.paymentStatus = 'due';
     b.createdAt = hoursFromNow(hours - 2);
     b.expiresAt = hoursFromNow(hours);
@@ -1493,13 +1557,26 @@ const buildBookings = (
       b.unitId = table.unitId;
       b.guests = Math.max(1, table.seats - Math.floor(rnd() * 2));
       b.amount = tableHold;
+      // The offer comes off the food bill, not off the hold.
+      const offer = promotionOn(offers.promotions, 'amber', start);
+      b.price = {
+        ...plainPrice(tableHold),
+        promotion: offer && { id: offer.id, name: offer.name, percent: offer.percent, off: 0 },
+      };
       b.payment = 'hold';
+      b.payMethod = APP_METHODS[serial % APP_METHODS.length];
       b.paymentStatus = 'paid';
       if (offset < 0) b.status = rnd() < 0.08 ? 'no-show' : 'completed';
       if (offset >= 0 && rnd() < 0.05) {
         b.status = 'cancelled';
         b.paymentStatus = 'refunded';
-        b.events.push({ at: b.createdAt, text: 'Cancelled by the guest' });
+        b.cancelled = { by: 'the guest', reason: 'Change of plans' };
+        b.events.push({ at: b.createdAt, text: 'Cancelled by the guest: change of plans' });
+      }
+      // A few food bills are still to be entered.
+      if (b.status === 'completed' && serial % 9) {
+        b.bill = b.guests * 1950 + (serial % 8) * 85;
+        collect(b, Math.max(0, b.bill - tableHold));
       }
       if (b.guests > 3 && offset === 0) b.note = 'Birthday dinner. A quiet corner would be lovely.';
       out.push(b);
@@ -1518,21 +1595,30 @@ const buildBookings = (
     const space = HALL_SPACES.find((x) => x.unitId === `amber-hall-${name}`)!;
     const [h, m] = time.split(':').map(Number);
     const from = h * 60 + m;
-    const slot = { from, to: from + SPACE_DURATIONS[duration].hours * 60 };
+    const slot = { from, to: from + rules.durations[duration].hours * 60 };
     const taken = spaceSlots(space.unitId, start, { ...hall, bookings: out });
     if (taken.some((x) => slotsOverlap(x, slot))) return;
     const b = base('amber-hall', 'space', start, 20 + Math.floor(rnd() * 40));
     b.unitId = space.unitId;
     b.time = time;
     b.duration = duration;
+    b.hours = rules.durations[duration].hours;
     b.group = rnd() < 0.5 ? 'Business' : 'Family';
     b.guests = Math.round((space.seats * (0.5 + rnd() * 0.45)) / 5) * 5;
-    b.amount = spacePrice(HALL_RATES[space.unitId], duration);
-    b.advance = spaceAdvance(b.amount);
+    b.eventType = (
+      b.group === 'Business'
+        ? (['Conference', 'Corporate'] as const)
+        : (['Wedding', 'Reception', 'Birthday', 'Other'] as const)
+    )[serial % (b.group === 'Business' ? 2 : 4)];
     b.payment = 'advance';
+    setPrice(b, spacePrice(HALL_RATES[space.unitId], duration, rules));
+    b.advance = spaceAdvance(b.amount, rules);
     b.paymentStatus = 'paid';
     b.note = note;
-    if (offset < 0) b.status = 'completed';
+    if (offset < 0) {
+      b.status = 'completed';
+      if (serial % 6) collect(b, b.amount - b.advance);
+    }
     out.push(b);
   };
   addSpace(0, 'main-hall', '10:00', 'half-day', 'We need the stage and two mics from 10 AM.');
@@ -1574,8 +1660,8 @@ const buildBookings = (
       b.showId = show.id;
       b.seatIds = group.map((u) => u.unitId);
       b.guests = group.length;
-      b.amount = ticketTotal(layout, show, b.seatIds);
       b.payment = 'prepaid';
+      setPrice(b, ticketTotal(layout, show, b.seatIds));
       b.paymentStatus = 'paid';
       if (show.date < day) b.status = rnd() < 0.06 ? 'no-show' : 'completed';
       out.push(b);
@@ -1869,7 +1955,7 @@ const buildPromotions = (day: string): Promotion[] => [
   {
     id: 'pr4',
     propertyId: 'amber',
-    name: 'Weekday lunch',
+    name: 'Winter table offer',
     kind: 'Special rate',
     percent: 15,
     from: addDays(day, -14),
@@ -1916,13 +2002,16 @@ export const buildSeed = (day = today()): DbState => {
   const hall = buildEvents(day);
   const guests = buildGuests(day);
   const settings = buildSettings(`${addDays(day, -400)}T05:00:00.000Z`);
+  const promotions = buildPromotions(day);
+  const coupons = buildCoupons(day);
   const bookings = buildBookings(
     day,
     properties,
     allUnits(views[0].draft),
     hall,
     guests,
-    settings.tableHold,
+    settings,
+    { promotions, coupons },
   );
   const fees = buildFees(day);
   const { disputes, refunds } = buildDisputes(day, bookings);
@@ -1943,7 +2032,7 @@ export const buildSeed = (day = today()): DbState => {
     views,
     ...hall,
     conversations: buildConversations(day, bookings),
-    promotions: buildPromotions(day),
+    promotions,
     reviews: buildReviews(day, guests),
     calendarLinks: [
       {
@@ -1960,7 +2049,7 @@ export const buildSeed = (day = today()): DbState => {
     announcements: buildAnnouncements(day),
     plans: buildPlans(),
     homepage: buildHomepage(day),
-    coupons: buildCoupons(day),
+    coupons,
   };
 };
 

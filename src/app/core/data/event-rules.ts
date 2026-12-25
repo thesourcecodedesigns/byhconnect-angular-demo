@@ -1,4 +1,4 @@
-import { addDays, toIsoDate, toMinutes } from '../dates';
+import { toIsoDate, toMinutes } from '../dates';
 import type {
   Booking,
   EventShow,
@@ -6,19 +6,25 @@ import type {
   LayoutUnit,
   PropertyKind,
   SeatMap,
+  TicketRules,
   UnitStatus,
   VenueEvent,
 } from '../models';
 import { holdsStock } from './availability';
 import { type LayoutProblem, MAX_UNITS_PER_FLOOR, allUnits } from './layout-checks';
+import { isSeated } from './reference.data';
 
-/** The refund steps guests already see in the Book Your Hour app. */
-export const TICKET_REFUNDS = 'Full refund until 7 days before, half until 2 days before';
-/** Nobody plans a movie a week ahead, so a cinema has its own rule. A sample, still to be decided. */
-export const MOVIE_REFUNDS = 'Full refund until 4 hours before the show, then no refund';
+const count = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-export const ticketRules = (kind: PropertyKind | undefined): string =>
-  kind === 'cinema' ? MOVIE_REFUNDS : TICKET_REFUNDS;
+/** The refund steps as guests read them. Nobody plans a movie a week ahead, so it has its own rule. */
+export const ticketRules = (kind: PropertyKind | undefined, rules: TicketRules): string =>
+  kind === 'cinema'
+    ? `Full refund until ${count(rules.movieHours, 'hour')} before the show, then no refund`
+    : `Full refund until ${count(rules.fullDays, 'day')} before, half until ${count(rules.halfDays, 'day')} before`;
+
+/** Seats one guest can buy in one order. */
+export const maxTickets = (kind: PropertyKind | undefined, rules: TicketRules): number =>
+  rules.maxSeats[isSeated(kind) ? kind : 'hall'];
 
 /** The seat map of a show. A movie names its screen on each show, other events have one map. */
 export const mapIdOf = (show: EventShow, event: VenueEvent): string =>
@@ -141,10 +147,6 @@ export const ticketTotal = (layout: Layout, show: EventShow, seatIds: string[]):
     .filter((u) => wanted.has(u.unitId))
     .reduce((sum, u) => sum + (show.prices[u.sectionId] ?? 0), 0);
 };
-
-/** What a guest who cancels today would get back. */
-export const ticketRefundShare = (showDate: string, day: string): 1 | 0.5 | 0 =>
-  day <= addDays(showDate, -7) ? 1 : day <= addDays(showDate, -2) ? 0.5 : 0;
 
 /** Checks a seat map before it is published. Seats sit on one line per row, so rows are compared line by line. */
 export const checkSeatMap = (draft: Layout, space: LayoutUnit | undefined): LayoutProblem[] => {
