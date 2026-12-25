@@ -5,8 +5,10 @@ import { RouterLink } from '@angular/router';
 import { countOf } from '../../core/data/app-settings';
 import type { Guest } from '../../core/models';
 import { BLOCK_REASONS, GuestsService } from '../../core/services/guests.service';
+import { PrivacyService } from '../../core/services/privacy.service';
 import { PropertiesService } from '../../core/services/properties.service';
 import { SessionService } from '../../core/services/session.service';
+import { SupportService, TICKET_LABELS } from '../../core/services/support.service';
 import { ToastService } from '../../core/services/toast.service';
 import { today } from '../../core/dates';
 import { BookingWhenPipe } from '../../ui/booking-text';
@@ -14,12 +16,21 @@ import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
 import { InrPipe } from '../../ui/inr.pipe';
 import { StatusTagComponent } from '../../ui/status-tag.component';
+import { GuestTokensComponent } from './guest-tokens.component';
 
 const OPEN = ['awaiting', 'awaiting-payment', 'confirmed', 'checked-in'];
 
 @Component({
   selector: 'app-guest-page',
-  imports: [BookingWhenPipe, DatePipe, IconComponent, InrPipe, RouterLink, StatusTagComponent],
+  imports: [
+    BookingWhenPipe,
+    DatePipe,
+    GuestTokensComponent,
+    IconComponent,
+    InrPipe,
+    RouterLink,
+    StatusTagComponent,
+  ],
   template: `
     @if (row(); as r) {
       <div class="page">
@@ -28,11 +39,22 @@ const OPEN = ['awaiting', 'awaiting-payment', 'confirmed', 'checked-in'];
             <h1>{{ r.guest.name }}</h1>
             <p>Joined {{ r.guest.joinedAt | date: 'd MMMM y' }}</p>
           </div>
-          <span class="tag" [class]="r.guest.blocked ? 'tag--bad' : 'tag--good'">{{
-            r.guest.blocked ? 'Blocked' : 'Active'
-          }}</span>
+          <span
+            class="tag"
+            [class]="r.guest.deletedAt ? '' : r.guest.blocked ? 'tag--bad' : 'tag--good'"
+            >{{ r.guest.deletedAt ? 'Deleted' : r.guest.blocked ? 'Blocked' : 'Active' }}</span
+          >
         </div>
 
+        @if (r.guest.deletion && !r.guest.deletedAt) {
+          <p class="notice notice--wait">
+            <app-icon name="trash-2" />
+            <span
+              >Asked to delete this account on {{ r.guest.deletion.askedAt | date: 'd MMM y' }}.
+              <a class="link" routerLink="/admin/account-requests">Open account requests</a></span
+            >
+          </p>
+        }
         @if (r.guest.blocked; as b) {
           <p class="notice notice--bad">
             <app-icon name="ban" />
@@ -139,7 +161,7 @@ const OPEN = ['awaiting', 'awaiting-payment', 'confirmed', 'checked-in'];
           </div>
 
           <div class="stack" style="gap: 1.5rem">
-            @if (session.can('guests')) {
+            @if (session.can('guests') && !r.guest.deletedAt) {
               <section class="panel">
                 <h2>Account</h2>
                 @if (r.guest.blocked) {
@@ -154,17 +176,46 @@ const OPEN = ['awaiting', 'awaiting-payment', 'confirmed', 'checked-in'];
                     Stops new bookings and reviews. Bookings already made still stand.
                   </p>
                 }
+                @if (!r.guest.deletion) {
+                  <button type="button" class="btn btn--text" (click)="askDeletion(r.guest)">
+                    Record a request to delete
+                  </button>
+                }
+              </section>
+            }
+            @if (!r.guest.deletedAt && session.can('tokens', 'see')) {
+              <app-guest-tokens [guestId]="r.guest.id" />
+            }
+            @if (!r.guest.deletedAt && session.can('support', 'see')) {
+              <section class="panel">
+                <h2>Support tickets</h2>
+                @for (t of tickets(); track t.id) {
+                  <p>
+                    <a class="link" [routerLink]="['/admin/tickets', t.id]">{{ t.title }}</a>
+                    <span class="small muted">, {{ labels[t.status].label.toLowerCase() }}</span>
+                  </p>
+                } @empty {
+                  <p class="muted">None.</p>
+                }
+                @if (session.can('support')) {
+                  <a
+                    class="btn btn--outline btn--sm"
+                    routerLink="/admin/tickets"
+                    [queryParams]="{ guest: r.guest.phone }"
+                    >New ticket</a
+                  >
+                }
               </section>
             }
             <section class="panel">
               <h2>Details</h2>
               <dl class="facts">
                 <dt>Mobile</dt>
-                <dd class="num">{{ r.guest.phone }}</dd>
+                <dd class="num">{{ r.guest.phone || 'Deleted' }}</dd>
                 <dt>Email</dt>
-                <dd>{{ r.guest.email }}</dd>
+                <dd>{{ r.guest.email || 'Deleted' }}</dd>
                 <dt>City</dt>
-                <dd>{{ r.guest.city }}</dd>
+                <dd>{{ r.guest.city || 'Deleted' }}</dd>
                 <dt>Bookings</dt>
                 <dd class="num">{{ r.bookings.length }}</dd>
                 <dt>No-shows</dt>
@@ -190,6 +241,8 @@ export class GuestPage {
 
   protected readonly session = inject(SessionService);
   private readonly service = inject(GuestsService);
+  private readonly support = inject(SupportService);
+  private readonly privacy = inject(PrivacyService);
   private readonly properties = inject(PropertiesService);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
@@ -222,6 +275,20 @@ export class GuestPage {
     if (!reason) return;
     this.service.block(g.id, reason);
     this.toast.show(`${g.name} is blocked`);
+  }
+
+  protected readonly labels = TICKET_LABELS;
+  protected readonly tickets = computed(() => this.support.ofGuest(this.id()));
+
+  protected async askDeletion(g: Guest): Promise<void> {
+    const ok = await this.confirm.ask({
+      title: `Did ${g.name} ask to delete their account?`,
+      body: 'This only records the request. You delete the account under Account requests.',
+      action: 'Record request',
+    });
+    if (!ok) return;
+    this.privacy.ask(g.id);
+    this.toast.show('Recorded. See it under Account requests.');
   }
 
   protected unblock(g: Guest): void {

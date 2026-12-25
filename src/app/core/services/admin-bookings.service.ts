@@ -7,6 +7,7 @@ import type { Booking, Property, Refund, Vendor } from '../models';
 import { bookingWhen } from '../../ui/booking-text';
 import { inr } from '../../ui/inr.pipe';
 import { ActivityService } from './activity.service';
+import { BookingUpdatesService } from './booking-updates.service';
 import { BookingsService } from './bookings.service';
 import { FeesService } from './fees.service';
 import { SessionService } from './session.service';
@@ -32,6 +33,7 @@ export class AdminBookingsService {
   private readonly activity = inject(ActivityService);
   private readonly bookings = inject(BookingsService);
   private readonly fees = inject(FeesService);
+  private readonly updates = inject(BookingUpdatesService);
 
   /** The newest booking first, because that is what people call about. */
   readonly all = computed<BookingRow[]>(() => {
@@ -110,7 +112,8 @@ export class AdminBookingsService {
     ].filter(Boolean);
     if (!changes.length) return null;
     const change = this.moved(b, c) ? null : b.change;
-    this.save({ ...next, change }, `${this.me()} corrected the ${changes.join(', ')}`);
+    const extend = this.moved(b, c) ? null : b.extend;
+    this.save({ ...next, change, extend }, `${this.me()} corrected the ${changes.join(', ')}`);
     this.log(b, 'Corrected');
     return null;
   }
@@ -129,6 +132,7 @@ export class AdminBookingsService {
         paymentStatus: b.paymentStatus === 'paid' ? 'paid' : 'none',
         expiresAt: null,
         change: null,
+        extend: null,
       },
       `Cancelled by ${this.me()}: ${reason}`,
     );
@@ -217,8 +221,6 @@ export class AdminBookingsService {
 
   private save(b: Booking, text: string): void {
     const events = [...b.events, { at: new Date().toISOString(), text }];
-    this.store.update('bookings', (list) =>
-      list.map((x) => (x.id === b.id ? { ...b, events } : x)),
-    );
+    this.updates.save((list) => list.map((x) => (x.id === b.id ? { ...b, events } : x)));
   }
 }

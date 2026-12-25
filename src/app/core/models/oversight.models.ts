@@ -12,6 +12,10 @@ export interface Guest {
   joinedAt: string;
   /** Set while the guest is blocked: no new bookings or reviews. */
   blocked: { at: string; by: string; reason: string } | null;
+  /** Set while the guest waits for their account to be deleted. */
+  deletion: { askedAt: string; via: string } | null;
+  /** The account is gone. Only the bookings stay, without anything that names the guest. */
+  deletedAt: string | null;
 }
 
 /** What a guest is charged after the free period, for a stay. */
@@ -91,6 +95,8 @@ export interface AppSettings {
   payHours: number;
   /** Days before a licence or lease ends when the alerts start. */
   alertDays: number;
+  /** Days after a visit when the guest's shared ID is removed from the booking. */
+  idDays: number;
   policyVersions: PolicyVersion[];
   priceVersions: PriceVersion[];
   amenities: Record<PropertyKind, AmenityGroup[]>;

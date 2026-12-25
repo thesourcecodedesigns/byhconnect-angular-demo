@@ -6,6 +6,8 @@ import { pickTogether } from '../../core/data/event-rules';
 import { MAX_DRINKS, pickDrinks } from '../../core/data/drinks';
 import type { UnitStatus, VenueEvent } from '../../core/models';
 import { EventsService } from '../../core/services/events.service';
+import { DEMO_GUEST } from '../../core/data/oversight-seed';
+import { TokensService } from '../../core/services/tokens.service';
 import { ToastService } from '../../core/services/toast.service';
 import { IconComponent } from '../../ui/icon.component';
 import { PriceBreakdownComponent } from '../../ui/price-breakdown.component';
@@ -148,6 +150,16 @@ import { ClockPipe } from '../../ui/time.pipe';
             [drinks]="quoteDrinks()"
             [detail]="picked().length + (picked().length === 1 ? ' seat' : ' seats')"
           />
+          @if (tokens()) {
+            <label class="tokens small"
+              ><input
+                type="checkbox"
+                [checked]="useTokens()"
+                (change)="useTokens.set($any($event.target).checked)"
+              />
+              Use {{ tokens() }} tokens</label
+            >
+          }
         } @else {
           <p>
             {{
@@ -189,6 +201,16 @@ import { ClockPipe } from '../../ui/time.pipe';
   `,
   styleUrls: ['../spaces/guest-phone.scss', './tier-dot.scss'],
   styles: `
+    .tokens {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-height: 2.75rem;
+    }
+    .tokens input {
+      width: 1.25rem;
+      min-height: 1.25rem;
+    }
     .key {
       gap: 0.375rem;
     }
@@ -243,6 +265,7 @@ import { ClockPipe } from '../../ui/time.pipe';
 export class TicketPreviewComponent {
   protected readonly data = inject<{ event: VenueEvent; showId: string }>(MAT_DIALOG_DATA);
   private readonly service = inject(EventsService);
+  private readonly wallet = inject(TokensService);
   private readonly toast = inject(ToastService);
 
   protected readonly max = this.service.maxTickets();
@@ -277,8 +300,12 @@ export class TicketPreviewComponent {
   protected readonly maxDrinks = MAX_DRINKS;
   /** How many of each drink, by ID. */
   protected readonly order = signal<Record<string, number>>({});
+  /** What the demo guest can use on this order. */
+  protected readonly tokens = computed(() => this.wallet.usable(DEMO_GUEST.id));
+  protected readonly useTokens = signal(false);
+  private readonly spend = computed(() => (this.useTokens() ? this.tokens() : 0));
   protected readonly quote = computed(() =>
-    this.service.quote(this.show(), this.picked(), this.order()),
+    this.service.quote(this.show(), this.picked(), this.order(), this.spend()),
   );
   protected readonly quoteDrinks = computed(() => {
     const order = pickDrinks(this.menu(), this.order());
@@ -314,7 +341,13 @@ export class TicketPreviewComponent {
 
   protected buy(): void {
     const seats = this.seatsText();
-    const result = this.service.buy(this.data.showId, this.picked(), undefined, this.order());
+    const result = this.service.buy(
+      this.data.showId,
+      this.picked(),
+      undefined,
+      this.order(),
+      this.spend(),
+    );
     if ('problem' in result) {
       this.toast.show(result.problem);
       return;

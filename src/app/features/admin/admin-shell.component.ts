@@ -5,10 +5,14 @@ import { RouterOutlet } from '@angular/router';
 import type { AreaId } from '../../core/models';
 import { DisputesService } from '../../core/services/disputes.service';
 import { DocumentsService } from '../../core/services/documents.service';
+import { PaymentAttemptsService } from '../../core/services/payment-attempts.service';
 import { PlansService } from '../../core/services/plans.service';
+import { PrivacyService } from '../../core/services/privacy.service';
 import { PropertiesService } from '../../core/services/properties.service';
+import { RefundTracksService } from '../../core/services/refund-tracks.service';
 import { ReviewsService } from '../../core/services/reviews.service';
 import { SessionService } from '../../core/services/session.service';
+import { SupportService } from '../../core/services/support.service';
 import { VendorsService } from '../../core/services/vendors.service';
 import { AppShellComponent } from '../../shell/app-shell.component';
 import { IconComponent } from '../../ui/icon.component';
@@ -49,6 +53,12 @@ const GROUPS: { label: string; items: AdminLink[] }[] = [
         icon: 'flag',
         area: 'disputes',
       },
+      {
+        path: '/admin/tickets',
+        label: 'Support tickets',
+        icon: 'message-square',
+        area: 'support',
+      },
       { path: '/admin/reviews', label: 'Guest reviews', icon: 'star', area: 'reviews' },
     ],
   },
@@ -88,6 +98,19 @@ const GROUPS: { label: string; items: AdminLink[] }[] = [
         icon: 'house',
         area: 'homepage',
       },
+      {
+        path: '/admin/tokens',
+        label: 'Tokens and scratch cards',
+        icon: 'ticket',
+        area: 'tokens',
+      },
+      {
+        path: '/admin/notifications',
+        label: 'Guest notifications',
+        icon: 'bell',
+        area: 'notifications',
+      },
+      { path: '/admin/help', label: 'Help and legal pages', icon: 'info', area: 'help' },
     ],
   },
   {
@@ -108,6 +131,12 @@ const GROUPS: { label: string; items: AdminLink[] }[] = [
     label: 'People',
     items: [
       { path: '/admin/guests', label: 'Guests', icon: 'contact', area: 'guests' },
+      {
+        path: '/admin/account-requests',
+        label: 'Account requests',
+        icon: 'trash-2',
+        area: 'guests',
+      },
       { path: '/admin/users', label: 'Users', icon: 'users', area: 'users' },
       {
         path: '/admin/access',
@@ -178,6 +207,10 @@ export class AdminShellComponent {
   private readonly reviews = inject(ReviewsService);
   private readonly documents = inject(DocumentsService);
   private readonly plans = inject(PlansService);
+  private readonly support = inject(SupportService);
+  private readonly privacy = inject(PrivacyService);
+  private readonly refunds = inject(RefundTracksService);
+  private readonly attempts = inject(PaymentAttemptsService);
 
   protected readonly roleName = computed(() =>
     this.session.isAdmin() ? 'Super admin' : 'Book Your Hour staff',
@@ -191,6 +224,9 @@ export class AdminShellComponent {
     '/admin/registrations': this.vendors.all().filter((v) => v.status === 'pending').length,
     '/admin/listings': this.properties.waiting().length,
     '/admin/disputes': this.disputes.open().length,
+    '/admin/tickets': this.support.toAnswer().length,
+    '/admin/account-requests': this.privacy.requests().length,
+    '/admin/payments': this.refunds.toCheck().length + this.attempts.pending().length,
     '/admin/reviews': this.reviews.reported().length,
     '/admin/documents': this.documents.alerts().length,
     '/admin/plans': this.plans.requests().length,

@@ -2,6 +2,7 @@ import { renderSVG } from 'uqr';
 
 import { billOf } from '../../core/data/bill';
 import { qrText } from '../../core/data/gate';
+import { tokensOff } from '../../core/data/price';
 import type { Booking, Property } from '../../core/models';
 import { KIND_TEXT, bookingWhen } from '../../ui/booking-text';
 import { inr } from '../../ui/inr.pipe';
@@ -27,7 +28,7 @@ const priceRows = (b: Booking): [string, string][] => {
     ]),
     ['Pay-now discount', price.payNow?.off && `−${inr(price.payNow.off)}`],
     [`Coupon ${price.coupon?.code}`, price.coupon && `−${inr(price.coupon.off)}`],
-    ['Tokens', price.tokens && `−${inr(price.tokens)}`],
+    ['Tokens', price.tokens && `−${inr(tokensOff(price))}`],
     ['Total', b.kind === 'table' ? null : inr(b.amount)],
     ['Paid', inr(bill.inApp + bill.atVenue)],
     ['Still to pay', bill.pending === null ? 'The food bill' : inr(bill.pending)],

@@ -2,11 +2,12 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 
 import { countOf } from '../../core/data/app-settings';
-import { DEMO_ID } from '../../core/data/oversight-seed';
+import { DEMO_GUEST, DEMO_ID } from '../../core/data/oversight-seed';
 import { addDays, daysBetween } from '../../core/dates';
 import type { AppPayMethod, Property, RoomType } from '../../core/models';
 import { SettingsService } from '../../core/services/settings.service';
 import { StaysService } from '../../core/services/stays.service';
+import { TokensService } from '../../core/services/tokens.service';
 import { ToastService } from '../../core/services/toast.service';
 import { sharedIdText } from '../../ui/booking-text';
 import { inr } from '../../ui/inr.pipe';
@@ -73,6 +74,15 @@ import { PriceBreakdownComponent } from '../../ui/price-breakdown.component';
             <option value="later">Show my ID at check-in</option>
           </select>
         </label>
+        @if (tokens() && pay() !== 'property') {
+          <label class="wide"
+            >Tokens
+            <select (change)="useTokens.set($any($event.target).value === 'use')">
+              <option value="keep">Keep my tokens</option>
+              <option value="use">Use {{ tokens() }} tokens</option>
+            </select>
+          </label>
+        }
       </header>
       <div class="plan" aria-live="polite">
         @if (problem() ?? quote().couponProblem; as why) {
@@ -125,6 +135,7 @@ export class StayCheckoutComponent {
     canBook: boolean;
   }>(MAT_DIALOG_DATA);
   private readonly stays = inject(StaysService);
+  private readonly wallet = inject(TokensService);
   private readonly toast = inject(ToastService);
   private readonly settings = inject(SettingsService);
   private readonly ref = inject(MatDialogRef);
@@ -151,6 +162,9 @@ export class StayCheckoutComponent {
   protected readonly code = signal('');
   protected readonly savedId = sharedIdText(DEMO_ID);
   protected readonly shareId = signal(true);
+  /** What the demo guest can use on this order. */
+  protected readonly tokens = computed(() => this.wallet.usable(DEMO_GUEST.id));
+  protected readonly useTokens = signal(false);
 
   private readonly request = computed(() => {
     const way = this.pay();
@@ -164,6 +178,7 @@ export class StayCheckoutComponent {
       payMethod: way === 'property' ? null : way,
       code: this.code(),
       shareId: this.shareId(),
+      tokens: this.useTokens() ? this.tokens() : 0,
     };
   });
   protected readonly problem = computed(() => this.stays.problem(this.request()));

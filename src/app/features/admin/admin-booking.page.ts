@@ -13,6 +13,7 @@ import { BookingsService } from '../../core/services/bookings.service';
 import { DisputesService } from '../../core/services/disputes.service';
 import { FeesService } from '../../core/services/fees.service';
 import { GuestsService } from '../../core/services/guests.service';
+import { PaymentAttemptsService } from '../../core/services/payment-attempts.service';
 import { SessionService } from '../../core/services/session.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -21,8 +22,9 @@ import { BookingMoneyComponent } from '../../ui/booking-money.component';
 import { CancelStepsComponent } from '../../ui/cancel-steps.component';
 import { IconComponent } from '../../ui/icon.component';
 import { InrPipe, inr } from '../../ui/inr.pipe';
+import { RefundTrackComponent } from '../../ui/refund-track.component';
 import { StatusTagComponent } from '../../ui/status-tag.component';
-import { DISPUTE_TOPICS, MONEY_LABELS } from './admin-labels';
+import { ATTEMPT_LABELS, DISPUTE_TOPICS, MONEY_LABELS } from './admin-labels';
 import { RefundFieldComponent } from './refund-field.component';
 
 type Panel = 'correct' | 'cancel' | 'refund' | 'case';
@@ -40,6 +42,7 @@ type Panel = 'correct' | 'cancel' | 'refund' | 'case';
     MatInputModule,
     MatSelectModule,
     RefundFieldComponent,
+    RefundTrackComponent,
     RouterLink,
     StatusTagComponent,
   ],
@@ -52,6 +55,7 @@ export class AdminBookingPage {
   protected readonly service = inject(AdminBookingsService);
   protected readonly bookings = inject(BookingsService);
   protected readonly session = inject(SessionService);
+  private readonly payments = inject(PaymentAttemptsService);
   private readonly disputes = inject(DisputesService);
   private readonly fees = inject(FeesService);
   private readonly settings = inject(SettingsService);
@@ -62,6 +66,8 @@ export class AdminBookingPage {
   protected readonly text = KIND_TEXT;
   protected readonly moneyLabels = MONEY_LABELS;
   protected readonly topics = DISPUTE_TOPICS;
+  protected readonly attemptLabels = ATTEMPT_LABELS;
+  protected readonly attempts = computed(() => this.payments.ofBooking(this.id()));
 
   protected readonly row = computed(() => this.service.byId(this.id()));
   private readonly booking = computed(() => this.row()!.booking);

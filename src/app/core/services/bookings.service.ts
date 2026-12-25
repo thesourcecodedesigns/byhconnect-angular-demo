@@ -14,10 +14,13 @@ import { eachDate, today } from '../dates';
 import type { Booking, ChangeProposal, LayoutUnit, RoomType, VenuePayMethod } from '../models';
 import { billOf, toCollect } from '../data/bill';
 import { drinksLeft, handOverProblem } from '../data/drinks';
+import { removeOldIds } from '../data/privacy';
 import { mapIdOf, seatsLabel, showLayout } from '../data/event-rules';
 import { type GateScan, gateScan } from '../data/gate';
 import { inr } from '../../ui/inr.pipe';
 import { ActivityService } from './activity.service';
+import { BookingUpdatesService } from './booking-updates.service';
+import { PaymentAttemptsService } from './payment-attempts.service';
 import { SessionService } from './session.service';
 import { SettingsService } from './settings.service';
 import { SpacesService } from './spaces.service';
@@ -45,6 +48,8 @@ export class BookingsService {
   private readonly activity = inject(ActivityService);
   private readonly settings = inject(SettingsService);
   private readonly spaces = inject(SpacesService);
+  private readonly updates = inject(BookingUpdatesService);
+  private readonly attempts = inject(PaymentAttemptsService);
   private readonly bookings = this.store.select('bookings');
   private readonly properties = this.store.select('properties');
   private readonly views = this.store.select('views');
@@ -60,6 +65,7 @@ export class BookingsService {
   readonly awaiting = computed(() => this.mine().filter((b) => b.status === 'awaiting'));
 
   constructor() {
+    removeOldIds(this.store);
     this.expireOld();
     const timer = setInterval(() => this.expireOld(), 30_000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
@@ -149,14 +155,7 @@ export class BookingsService {
 
   /** Demo only: the payment gateway will report this once it exists. */
   markPaid(id: string): void {
-    this.change(id, (b) => ({
-      ...b,
-      status: 'confirmed',
-      paymentStatus: 'paid',
-      payMethod: b.payMethod ?? 'UPI',
-      expiresAt: null,
-      events: [...b.events, { at: now(), text: 'Paid by the guest' }],
-    }));
+    this.attempts.pay(id);
   }
 
   decline(id: string, reason: string): void {
@@ -181,6 +180,7 @@ export class BookingsService {
       paymentStatus: b.paymentStatus === 'paid' ? 'refunded' : 'none',
       expiresAt: null,
       change: null,
+      extend: null,
       events: [...b.events, { at: now(), text: `Cancelled by ${this.me()}: ${reason}` }],
     }));
   }
@@ -411,6 +411,7 @@ export class BookingsService {
       end,
       time,
       change: null,
+      extend: null,
       events: [...x.events, { at: now(), text: 'The guest agreed to the change' }],
     }));
     return null;
@@ -441,7 +442,7 @@ export class BookingsService {
     const at = now();
     const late = (b: Booking) => !!b.expiresAt && b.expiresAt <= at;
     if (!this.bookings().some(late)) return;
-    this.store.update('bookings', (list) =>
+    this.updates.save((list) =>
       list.map((b) =>
         late(b)
           ? {
@@ -484,11 +485,12 @@ export class BookingsService {
       ...b,
       ...more,
       status,
+      extend: status === 'checked-in' ? b.extend : null,
       events: [...b.events, { at: now(), text }],
     }));
   }
 
   private change(id: string, fn: (b: Booking) => Booking): void {
-    this.store.update('bookings', (list) => list.map((b) => (b.id === id ? fn(b) : b)));
+    this.updates.save((list) => list.map((b) => (b.id === id ? fn(b) : b)));
   }
 }

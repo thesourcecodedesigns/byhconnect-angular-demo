@@ -34,6 +34,18 @@ export interface ChangeProposal {
   status: 'waiting' | 'agreed';
 }
 
+/** A guest asks to stay longer. Nothing changes until the property answers. */
+export interface ExtendRequest {
+  /** Stays: the new check-out date. */
+  end: string;
+  /** Spaces: the hours in all. */
+  hours: number | null;
+  /** The price of the whole booking after the change, and how much it adds. */
+  price: PriceParts;
+  extra: number;
+  at: string;
+}
+
 export type IdType = 'Aadhaar card' | 'Driving licence' | 'Voter ID' | 'Passport';
 
 /** All a property ever sees of a guest's ID. The full number and the photo stay on the phone. */
@@ -86,6 +98,8 @@ export interface Booking {
   drinks: OrderedDrink[];
   /** Rooms and halls only. Null when the guest shows the ID on arrival instead. */
   sharedId: SharedId | null;
+  /** When the shared ID was removed, because the visit was long ago. */
+  idRemovedAt: string | null;
   /** When the guests came and went. */
   arrivedAt: string | null;
   leftAt: string | null;
@@ -114,6 +128,10 @@ export interface Booking {
   note: string;
   events: BookingEvent[];
   change: ChangeProposal | null;
+  /** A guest changes a booking by making a new one in its place. These point both ways. */
+  replaces: string | null;
+  replacedBy: string | null;
+  extend: ExtendRequest | null;
 }
 
 /** A change to one night of one room type. Missing fields fall back to the room type. */

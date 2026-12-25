@@ -105,6 +105,15 @@ export const disputeCrumbs = under(
     return code && `Case ${code}`;
   },
 );
+export const ticketCrumbs = under(
+  { label: 'Support tickets', link: '/admin/tickets' },
+  (params, store) => {
+    const code = store
+      .select('tickets')()
+      .find((t) => t.id === params['id'])?.code;
+    return code && `Ticket ${code}`;
+  },
+);
 export const guestCrumbs = under(
   { label: 'Guests', link: '/admin/guests' },
   (params, store) =>
