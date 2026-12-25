@@ -1,7 +1,7 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { LayoutCategories, type LayoutProblem, allUnits, sectionKey, tiersOf } from '@byh/layout';
 
-import { checkPlan } from '../data/layout-checks';
+import { bookingProblems, checkPlan } from '../data/layout-checks';
 import { planCategory } from '../data/layout-category';
 import { MockStore } from '../data/mock-store';
 import { newId } from '../ids';
@@ -88,21 +88,31 @@ export class BookingViewService {
     this.change(propertyId, (v) => ({ ...v, options }));
   }
 
+  /** What keeps a draft from going live. */
   problems(view: BookingView, draft: Layout): LayoutProblem[] {
-    const bookings = this.bookings().filter((b) => b.propertyId === view.propertyId);
-    const found = checkPlan(
-      draft,
-      view.versions[0]?.layout ?? null,
-      bookings,
-      today(),
-      this.categories.get(planCategory(draft.viewType))?.limits,
-    );
-    return draft.viewType === 'spacePlan' ? [...found, ...this.spaceProblems(view, draft)] : found;
+    const limits = this.categories.get(planCategory(draft.viewType))?.limits;
+    return [
+      ...checkPlan(draft, view.versions[0]?.layout ?? null, this.bookingsOf(view), today(), limits),
+      ...this.spaceProblems(view, draft),
+    ];
+  }
+
+  /** The problems that are not in the drawing itself: bookings, rates and shows. */
+  saleProblems(view: BookingView, draft: Layout): LayoutProblem[] {
+    return [
+      ...bookingProblems(draft, view.versions[0]?.layout ?? null, this.bookingsOf(view), today()),
+      ...this.spaceProblems(view, draft),
+    ];
+  }
+
+  private bookingsOf(view: BookingView): Booking[] {
+    return this.bookings().filter((b) => b.propertyId === view.propertyId);
   }
 
   /** A space needs a rate, and must stay on the plan while a show has tickets on sale there. */
   private spaceProblems(view: BookingView, draft: Layout): LayoutProblem[] {
     const out: LayoutProblem[] = [];
+    if (draft.viewType !== 'spacePlan') return out;
     for (const f of draft.floors)
       for (const u of f.units)
         if (!(view.dayRates[u.unitId] > 0))

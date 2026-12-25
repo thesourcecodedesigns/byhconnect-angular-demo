@@ -1,21 +1,7 @@
-// The colours of every design. An app replaces them with the --byh-layout-* variables.
-// Each default has a light and a dark value, chosen by the CSS `color-scheme` of the page.
+@use '../../styles/theme';
+
 :host {
-  --lv-font: var(--byh-layout-font, inherit);
-  --lv-text: var(--byh-layout-text, light-dark(#111827, #eef1e6));
-  --lv-muted: var(--byh-layout-muted, light-dark(#4b5563, #b9c0ae));
-  --lv-surface: var(--byh-layout-surface, light-dark(#fff, #1b2117));
-  --lv-landmark: var(--byh-layout-landmark, light-dark(#e8ecd1, #363f2b));
-  --lv-grid: var(--byh-layout-grid, light-dark(#d6ddb8, #3d4732));
-  --lv-hover: var(--byh-layout-hover, light-dark(#eef0dc, #293121));
-  --lv-strong: var(--byh-layout-strong, light-dark(#162311, #d3dcb9));
-  --lv-on-strong: var(--byh-layout-on-strong, light-dark(#fff, #162311));
-  --lv-entrance-text: var(--byh-layout-entrance-text, light-dark(#e8ecd1, #162311));
-  --lv-picked: var(--byh-layout-picked, light-dark(#e8f5e9, #1f3a22));
-  --lv-held: var(--byh-layout-held, light-dark(#fef3c7, #40310f));
-  --lv-held-line: var(--byh-layout-held-line, light-dark(#92400e, #f3c56b));
-  --lv-focus: var(--byh-layout-focus, light-dark(#0065ad, #7cc0f5));
-  --lv-problem: var(--byh-layout-problem, light-dark(#ba0001, #ff9b8f));
+  @include theme.theme;
 
   display: block;
 }

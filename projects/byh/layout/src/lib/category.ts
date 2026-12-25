@@ -35,9 +35,17 @@ export interface LayoutDesign {
   id: string;
   /** The component that draws it. It reads what to draw from `LAYOUT_VIEW`. */
   view: () => Promise<Type<unknown>>;
+  /** The component with its editing tools. It works on `LAYOUT_EDITING`, and guests never download it. */
+  edit?: () => Promise<Type<unknown>>;
 }
 
-/** Everything the viewer needs to know about one kind of place. */
+/** How many tables of one size a partner has. */
+export interface TableCount {
+  seats: number;
+  count: number;
+}
+
+/** Everything the viewer and the editor need to know about one kind of place. */
 export interface LayoutCategory {
   id: string;
   /** The kind of drawing this category saves. */
@@ -47,6 +55,8 @@ export interface LayoutCategory {
   limits: LayoutLimits;
   landmarks: readonly LandmarkChoice[];
   templates: readonly LayoutTemplate[];
+  /** Draws a first layout from the number of tables of each size. The editor asks for them if this is set. */
+  fromCounts?: (idPrefix: string, counts: TableCount[]) => Layout;
   /** Stadiums only. */
   pitch: Pitch;
 }

@@ -6,7 +6,6 @@ import {
   inject,
   linkedSignal,
   signal,
-  viewChild,
 } from '@angular/core';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
@@ -29,7 +28,7 @@ import { ClockPipe } from '../../ui/time.pipe';
 import { GuestPreviewComponent } from './guest-preview.component';
 import { SpacePreviewComponent } from '../spaces/space-preview.component';
 import { SpaceRatesComponent } from '../spaces/space-rates.component';
-import { LayoutEditorComponent } from './layout-editor.component';
+import { PlanEditorComponent } from './plan-editor.component';
 
 const FILTERS: { id: TableFilter; label: string }[] = [
   { id: 'section', label: 'Section, such as the terrace' },
@@ -56,12 +55,12 @@ type Tab = 'plan' | 'rates' | 'options' | 'closures' | 'versions';
     DatePipe,
     IconComponent,
     InrPipe,
-    LayoutEditorComponent,
     MatCheckboxModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
     MatSlideToggleModule,
+    PlanEditorComponent,
     SpaceRatesComponent,
   ],
   templateUrl: './booking-view.page.html',
@@ -84,7 +83,6 @@ export class BookingViewPage {
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
   private readonly dialog = inject(MatDialog);
-  private readonly editor = viewChild(LayoutEditorComponent);
 
   protected readonly property = this.session.property;
   protected readonly view = this.service.current;
@@ -249,7 +247,6 @@ export class BookingViewPage {
     });
     if (!ok) return;
     this.service.saveDraft(this.property()!.id, structuredClone(v.layout));
-    this.editor()?.resetHistory();
     this.chosenTab.set('plan');
     this.toast.show(`Version ${v.number} is now your draft`);
   }

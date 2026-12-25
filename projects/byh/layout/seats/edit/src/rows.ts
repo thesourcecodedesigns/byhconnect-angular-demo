@@ -1,0 +1,271 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Injectable,
+  computed,
+  inject,
+  linkedSignal,
+} from '@angular/core';
+import {
+  type Aisles,
+  addRows,
+  allUnits,
+  maxSeatsPerRow,
+  newId,
+  redrawRow,
+  rowsOf,
+} from '@byh/layout';
+import {
+  ChoiceField,
+  Icon,
+  LAYOUT_EDITING,
+  LandmarkMenu,
+  NumberField,
+  TextField,
+} from '@byh/layout/editor';
+import type { ItemMove } from '@byh/layout/viewer';
+
+const AISLES = [
+  { id: '0', label: 'None' },
+  { id: '1', label: 'Middle' },
+  { id: '2', label: 'Two sides' },
+];
+const MAX_ROWS = 20;
+
+/** Changes the rows of the open level or stand. An editor of seats provides it. */
+@Injectable()
+export class RowEditing {
+  private readonly editing = inject(LAYOUT_EDITING);
+
+  readonly rows = computed(() => rowsOf(this.editing.floor()));
+  /** The row of the seat that is selected. */
+  readonly row = computed(
+    () => this.rows().find((r) => r.row === this.editing.unit()?.row) ?? null,
+  );
+  /** Stadiums call a price tier a category. */
+  readonly tierWord = computed(() => (this.editing.floor().stand ? 'Category' : 'Tier'));
+
+  tier(id: string): { label: string; index: number } {
+    const { sections } = this.editing.floor();
+    const index = sections.findIndex((s) => s.id === id);
+    return { index, label: sections[index]?.label ?? 'No tier' };
+  }
+
+  add(rows: { count: number; seats: number; aisles: Aisles; tierId: string }): void {
+    const prefix = newId('s');
+    this.editing.edit((floor, layout) => addRows(floor, layout, prefix, rows));
+    const first = this.editing.floor().units.find((u) => u.unitId.startsWith(prefix));
+    this.editing.select(first?.unitId ?? null);
+  }
+
+  redraw(change: { size?: number; aisles?: Aisles }): void {
+    const row = this.row()!;
+    this.editing.edit((floor) => redrawRow(floor, newId('s'), row, change));
+    if (!this.editing.unit())
+      this.editing.select(this.editing.floor().units.find((u) => u.row === row.row)!.unitId);
+  }
+
+  rename(name: string): void {
+    const { row } = this.row()!;
+    const next = name.toUpperCase();
+    if (next === row) return;
+    // Every stand of a stadium has its own row names.
+    const floor = this.editing.floor();
+    const rivals = floor.stand ? floor.units : allUnits(this.editing.layout());
+    if (rivals.some((u) => u.row === next)) return this.editing.say(`Row ${next} already exists.`);
+    if (!/^[A-Z]{1,3}$/.test(next)) return this.editing.say('Use 1 to 3 letters for a row.');
+    this.editing.edit((f) => {
+      for (const u of f.units)
+        if (u.row === row) Object.assign(u, { row: next, label: next + u.label.slice(row.length) });
+    });
+  }
+
+  setTier(tierId: string): void {
+    const { row } = this.row()!;
+    this.editing.edit((f) => {
+      for (const u of f.units) if (u.row === row) u.sectionId = tierId;
+    });
+  }
+
+  removeSeat(): void {
+    const id = this.editing.selectedId();
+    const next = this.row()!.seats.find((s) => s.unitId !== id)?.unitId ?? null;
+    this.editing.edit((f) => void (f.units = f.units.filter((u) => u.unitId !== id)));
+    this.editing.select(next);
+  }
+
+  remove(row: string): void {
+    this.editing.edit((f) => void (f.units = f.units.filter((u) => u.row !== row)));
+    this.editing.select(null);
+  }
+
+  /** The drawing moves a row as a whole and calls it `row:` and its letter. */
+  move(m: ItemMove): void {
+    const row = m.id.replace(/^row:/, '');
+    this.editing.edit((f) => {
+      for (const u of f.units)
+        if (u.row === row) {
+          u.x += m.dx;
+          u.y += m.dy;
+        }
+    });
+  }
+}
+
+/** Changes the row of the seat that is selected. */
+@Component({
+  selector: 'byh-row-form',
+  imports: [ChoiceField, Icon, NumberField, TextField],
+  template: `
+    @if (rows.row(); as r) {
+      <div class="lv-stack">
+        <div class="lv-pair">
+          <byh-text-field label="Row" [max]="3" [value]="r.row" (changed)="rows.rename($event)" />
+          <byh-number-field
+            label="Seats"
+            [max]="most(r.aisles)"
+            [value]="r.size"
+            (changed)="rows.redraw({ size: $event })"
+          />
+          <byh-choice-field
+            [label]="rows.tierWord()"
+            [choices]="editing.floor().sections"
+            [value]="r.tierId"
+            (changed)="rows.setTier($event)"
+          />
+          <byh-choice-field
+            label="Aisles"
+            [choices]="aisles"
+            [value]="'' + r.aisles"
+            (changed)="rows.redraw({ aisles: $any(+$event) })"
+          />
+        </div>
+        <div class="lv-row">
+          @if (!editing.phone()) {
+            <button type="button" class="lv-btn" (click)="rows.removeSeat()">
+              Remove seat {{ editing.unit()?.label }}
+            </button>
+          }
+          <button type="button" class="lv-btn lv-btn--danger" (click)="rows.remove(r.row)">
+            <byh-icon name="remove" />Remove row {{ r.row }}
+          </button>
+        </div>
+      </div>
+    }
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class RowForm {
+  protected readonly editing = inject(LAYOUT_EDITING);
+  protected readonly rows = inject(RowEditing);
+  protected readonly aisles = AISLES;
+  protected readonly most = maxSeatsPerRow;
+}
+
+/** The rows as a list, for a phone. */
+@Component({
+  selector: 'byh-row-list',
+  imports: [Icon, RowForm],
+  template: `
+    <div class="lv-stack">
+      <h2>Rows in {{ editing.floor().label }}</h2>
+      <ul class="lv-list">
+        @for (r of rows.rows(); track r.row) {
+          @let open = rows.row()?.row === r.row;
+          @let tier = rows.tier(r.tierId);
+          <li [class.lv-bad]="editing.problemIds().has(r.seats[0].unitId)">
+            <button
+              type="button"
+              class="lv-pick"
+              [attr.aria-expanded]="open"
+              (click)="editing.select(open ? null : r.seats[0].unitId)"
+            >
+              <span class="lv-dot" [attr.data-tier]="tier.index"></span>
+              <strong>Row {{ r.row }}</strong>
+              <span class="lv-muted lv-small">{{ r.seats.length }} seats, {{ tier.label }}</span>
+            </button>
+            @if (open) {
+              <byh-row-form />
+            }
+          </li>
+        } @empty {
+          <li class="lv-muted">No rows here yet.</li>
+        }
+      </ul>
+      <p class="lv-note">
+        <byh-icon name="info" />Open this page on a tablet or computer to move rows and take out
+        single seats.
+      </p>
+    </div>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class RowList {
+  protected readonly editing = inject(LAYOUT_EDITING);
+  protected readonly rows = inject(RowEditing);
+}
+
+/** Adds several rows behind the last one. */
+@Component({
+  selector: 'byh-add-rows',
+  imports: [ChoiceField, Icon, LandmarkMenu, NumberField],
+  template: `
+    @let a = adding();
+    <section class="lv-panel">
+      <h2>Add rows</h2>
+      <div class="lv-pair">
+        <byh-number-field
+          label="Rows"
+          [max]="maxRows"
+          [value]="a.count"
+          (changed)="set({ count: $event })"
+        />
+        <byh-number-field
+          label="Seats in each"
+          [max]="most(a.aisles)"
+          [value]="a.seats"
+          (changed)="set({ seats: $event })"
+        />
+        <byh-choice-field
+          [label]="rows.tierWord()"
+          [choices]="editing.floor().sections"
+          [value]="a.tierId"
+          (changed)="set({ tierId: $event })"
+        />
+        <byh-choice-field
+          label="Aisles"
+          [choices]="aisles"
+          [value]="'' + a.aisles"
+          (changed)="set({ aisles: $any(+$event) })"
+        />
+      </div>
+      <div class="lv-row">
+        <button type="button" class="lv-btn lv-btn--strong" (click)="rows.add(a)">
+          <byh-icon name="plus" />Add {{ a.count * a.seats }} seats
+        </button>
+        <byh-landmark-menu />
+      </div>
+    </section>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class AddRows {
+  protected readonly editing = inject(LAYOUT_EDITING);
+  protected readonly rows = inject(RowEditing);
+  protected readonly aisles = AISLES;
+  protected readonly maxRows = MAX_ROWS;
+  protected readonly most = maxSeatsPerRow;
+
+  private readonly firstTier = computed(() => this.editing.floor().sections[0].id);
+  protected readonly adding = linkedSignal({
+    source: this.firstTier,
+    computation: (tierId) => ({ count: 2, seats: 12, aisles: 1 as Aisles, tierId }),
+  });
+
+  protected set(patch: Partial<ReturnType<typeof this.adding>>): void {
+    this.adding.update((a) => {
+      const next = { ...a, ...patch };
+      return { ...next, seats: Math.min(next.seats, maxSeatsPerRow(next.aisles)) };
+    });
+  }
+}

@@ -3,16 +3,18 @@
 Draws table plans, hall spaces, seat maps and stadiums. It uses Angular signals, and each design is downloaded
 only when a layout needs it.
 
-| Entry point              | What is in it                                                               |
-| ------------------------ | --------------------------------------------------------------------------- |
-| `@byh/layout`            | The saved format, drawing checks, undo history, limits and `provideLayouts` |
-| `@byh/layout/viewer`     | `<byh-layout-viewer>`                                                       |
-| `@byh/layout/categories` | Ready categories, with their starting templates                             |
-| `@byh/layout/tables`     | The design for tables and hall spaces. Loaded by the viewer                 |
-| `@byh/layout/seats`      | The design for rows of seats. Loaded by the viewer                          |
-| `@byh/layout/stadium`    | The design for stands around a pitch. Loaded by the viewer                  |
+| Entry point                                             | What is in it                                                               |
+| ------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `@byh/layout`                                           | The saved format, drawing checks, undo history, limits and `provideLayouts` |
+| `@byh/layout/viewer`                                    | `<byh-layout-viewer>`                                                       |
+| `@byh/layout/editor`                                    | `<byh-layout-editor>`, and the parts its tools are made of                  |
+| `@byh/layout/categories`                                | Ready categories, with their starting templates                             |
+| `@byh/layout/tables`                                    | The design for tables and hall spaces. Loaded by the viewer                 |
+| `@byh/layout/seats`                                     | The design for rows of seats. Loaded by the viewer                          |
+| `@byh/layout/stadium`                                   | The design for stands around a pitch. Loaded by the viewer                  |
+| `@byh/layout/tables/edit`, `seats/edit`, `stadium/edit` | The tools of each design. Loaded by the editor                              |
 
-Import from the three design entry points only inside `import()`, or they join the first download.
+Import from the design entry points and their tools only inside `import()`, or they join the first download.
 
 ## Set up
 
@@ -52,11 +54,30 @@ Then show a layout. The viewer finds the design from the category:
 
 Outputs are `pick`, `floorIdChange` and `moved`.
 
+## Edit a layout
+
+```html
+<byh-layout-editor category="cinema" [(layout)]="draft" [extraProblems]="problems()">
+  <span editorStatus>Draft saved</span>
+</byh-layout-editor>
+```
+
+| Input or output | Meaning                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------ |
+| `category`      | As for the viewer                                                                                      |
+| `config`        | As for the viewer                                                                                      |
+| `layout`        | The draft. Every change comes back at once. While it is `null`, the editor offers the templates        |
+| `extraProblems` | What the app found wrong, such as a table with upcoming bookings. The editor checks the drawing itself |
+
+Text marked `editorStatus` is shown beside the undo buttons, and other content above the checks. Undo steps are
+forgotten when the app shows another drawing. On a phone, the editor shows a list instead of the drawing.
+
 ## Colours
 
 The drawing follows the page's light or dark `color-scheme`. To use your own colours, set any of these on `:root`
 or on a parent: `--byh-layout-` followed by `font`, `text`, `muted`, `surface`, `landmark`, `grid`, `hover`, `strong`,
-`on-strong`, `entrance-text`, `picked`, `held`, `held-line`, `focus` or `problem`.
+`on-strong`, `entrance-text`, `picked`, `held`, `held-line`, `focus`, `problem`, `panel-line`,
+`control-line`, `off` or `radius`.
 
 ## Work on it
 
