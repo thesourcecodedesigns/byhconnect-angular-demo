@@ -60,6 +60,8 @@ The super admin owns the app and has pages for:
   and has to wait until no bookings are open.
 - **Listing reviews.** Approve a listing, or send it back with comments.
 - **All bookings.** Search every vendor's bookings, correct the guest or the date, or cancel and choose the refund.
+- **Support tickets.** Questions from guests, from open to in progress to resolved, with replies and private notes.
+- **Tokens, guest notifications, help and legal pages, account requests.** See [Guest care](#guest-care).
 - **Refunds and disputes.** Complaints from guests and vendors, private notes, and a decision with or without a refund.
 - **Payments.** What guests paid, what each property is owed after commission and GST, and payouts. A payout only records a transfer made at the bank.
 - **Guests.** Everyone with a guest account. Block one to stop new bookings and reviews. Bookings already made still stand.
@@ -119,7 +121,7 @@ The rules are in `core/data/price.ts`, in this order:
 - A table takes a hold, which is set against the food bill. A promotion comes off that bill at the restaurant.
 - A hotel chooses if guests pay now, at the property, or either. Guests cannot book a date before **Take bookings from**.
 - Drinks ordered with tickets are added after tax, because their prices include it. Commission is taken from them like the rest of the sale.
-- Tokens appear on sample bookings only. Earning and spending them is not built yet.
+- Tokens come off last, and only on what is paid in the app. See [Guest care](#guest-care).
 - **Payments**, **Bills of guests** lists what is paid and pending, with hall balances and food bills. The rules are in `core/data/bill.ts`.
 - What a guest gets back on each date is worked out in `core/data/cancellation.ts`. New listings start on the Standard policy.
 
@@ -197,6 +199,42 @@ The rules are in `core/data/event-rules.ts` and `core/data/showtimes.ts`.
 
 These are samples until the product decides: 10 seats an order for movies and 6 for seminars, a full movie refund until 4 hours before the show,
 and the event refund steps for seminars. Free seminars are not supported yet. The movies and posters are invented.
+
+## Guest care
+
+**Changes by guests**
+
+- A guest can change the date, time or party of a confirmed room, table or hall. A new booking takes the place of the old one and is confirmed at once.
+  The money and tokens move with it, and the guest pays or gets back only the difference. Tickets cannot be changed.
+- A guest can ask to stay longer in a room or hall. The property accepts or declines. Extra nights cost the rate of those nights, and extra hours cost
+  the same as the hours booked. A prepaid guest pays the extra in the app; anyone else pays at the property.
+- When a booking is confirmed, the guest gets the property's welcome note, a scratch card and a message. `BookingUpdatesService` does this for
+  every change to a booking, so always save bookings through it.
+
+**Payments and refunds**
+
+- **Payments** in the super admin shows payments that failed or wait for the bank. Money that arrives after a booking has ended goes back to the guest.
+- Each refund is followed until the guest has it. It needs attention when the bank refuses it or has had it for more than 7 working days.
+
+**Tokens**
+
+- One scratch card for each confirmed booking: 10 tokens, worth ₹1 each, for 365 days. A guest needs 100 to use them, and uses up to 100 on one order.
+  The super admin changes these numbers. Cards must be scratched before the tokens count.
+- A cancelled booking returns the tokens used on it and takes back the ones it earned.
+
+**Notifications, help and legal pages**
+
+- The super admin chooses push, SMS and email for each event and edits the words. Cancellations and refunds keep at least one of them.
+  The demo lists each message and sends nothing. Reminders that depend on the time need a server.
+- A changed help answer starts again with no votes. Legal pages have a draft, a preview and their earlier versions. The texts are samples, not legal advice.
+
+**Guest accounts**
+
+- An account is deleted only when the guest asked and has no open booking, refund, case or support ticket. Amounts and reviews stay, without the name.
+- Shared IDs are removed 90 days after a visit. This is a sample. Check the law on guest records before going live.
+
+To try it, sign in as Anjali and open a confirmed booking of The Marina Hotel. **Demo: act as the guest** changes it or asks to stay longer.
+Then sign in as the super admin and open **Payments**, **Support tickets** and **Account requests**.
 
 ## Structure
 

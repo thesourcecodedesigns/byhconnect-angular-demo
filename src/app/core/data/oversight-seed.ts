@@ -45,6 +45,8 @@ export const buildGuests = (day: string): Guest[] => {
     city,
     joinedAt: at(day, joined, '07:15'),
     blocked: null,
+    deletion: null,
+    deletedAt: null,
   });
   const regulars = Array.from({ length: FIRST.length * ROUNDS }, (_, i) => {
     const first = FIRST[i % FIRST.length][0];

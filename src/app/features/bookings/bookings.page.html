@@ -105,7 +105,14 @@
               {{ b.amount | inr }}
               <div class="small muted">{{ pending(b) }}</div>
             </td>
-            <td><app-status-tag [status]="b.status" [kind]="b.kind" /></td>
+            <td>
+              <app-status-tag [status]="b.status" [kind]="b.kind" />
+              @if (b.extend) {
+                <span class="tag tag--wait extra">Wants to stay longer</span>
+              } @else if (b.replaces) {
+                <span class="tag extra">Changed by the guest</span>
+              }
+            </td>
           </tr>
         }
       </tbody>

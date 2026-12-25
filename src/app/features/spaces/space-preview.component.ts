@@ -10,7 +10,7 @@ import {
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 
 import { allUnits } from '../../core/data/layout-checks';
-import { DEMO_ID } from '../../core/data/oversight-seed';
+import { DEMO_GUEST, DEMO_ID } from '../../core/data/oversight-seed';
 import { ADVANCE_PARTS } from '../../core/data/price';
 import { EVENT_TYPES } from '../../core/data/reference.data';
 import { DURATION_IDS, durationLabel } from '../../core/data/spaces';
@@ -19,6 +19,7 @@ import type { BookingView, EventType, SpaceDuration, UnitStatus } from '../../co
 import { PropertiesService } from '../../core/services/properties.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { SpacesService } from '../../core/services/spaces.service';
+import { TokensService } from '../../core/services/tokens.service';
 import { ToastService } from '../../core/services/toast.service';
 import { LayoutViewComponent } from '../../layout-view/layout-view.component';
 import { sharedIdText } from '../../ui/booking-text';
@@ -44,6 +45,7 @@ import { ClockPipe } from '../../ui/time.pipe';
 export class SpacePreviewComponent {
   protected readonly data = inject<{ name: string; view: BookingView }>(MAT_DIALOG_DATA);
   private readonly spaces = inject(SpacesService);
+  private readonly wallet = inject(TokensService);
   private readonly toast = inject(ToastService);
   private readonly property = inject(PropertiesService).byId(this.data.view.propertyId)!;
 
@@ -64,6 +66,10 @@ export class SpacePreviewComponent {
   protected readonly code = signal('');
   protected readonly savedId = sharedIdText(DEMO_ID);
   protected readonly shareId = signal(true);
+  /** What the demo guest can use on this order. */
+  protected readonly tokens = computed(() => this.wallet.usable(DEMO_GUEST.id));
+  protected readonly useTokens = signal(false);
+  private readonly spend = computed(() => (this.useTokens() ? this.tokens() : 0));
   protected readonly duration = signal<SpaceDuration>('4-hours');
   protected readonly guests = signal(20);
   /** Start times that finish before the venue closes. */
@@ -123,7 +129,11 @@ export class SpacePreviewComponent {
   protected readonly picked = computed(() => {
     const unit = allUnits(this.data.view.draft).find((u) => u.unitId === this.pickedId());
     if (!unit) return null;
-    const quote = this.spaces.quote({ ...this.request(unit.unitId), code: this.code() });
+    const quote = this.spaces.quote({
+      ...this.request(unit.unitId),
+      code: this.code(),
+      tokens: this.spend(),
+    });
     return { ...unit, quote };
   });
   protected readonly canBook = this.property.status === 'live' && !!this.data.view.versions.length;
@@ -139,6 +149,7 @@ export class SpacePreviewComponent {
       eventType: this.eventType(),
       code: this.code(),
       shareId: this.shareId(),
+      tokens: this.spend(),
     });
     this.toast.show(
       'problem' in result

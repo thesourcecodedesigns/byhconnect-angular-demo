@@ -25,6 +25,8 @@ export interface StayRequest {
   code: string;
   /** The guest shares the ID saved in their app. */
   shareId?: boolean;
+  /** How many tokens the guest uses. */
+  tokens?: number;
 }
 
 /** Room bookings as the guest app makes them. */
@@ -73,6 +75,7 @@ export class StaysService {
       base: nights.reduce((sum, d) => sum + this.rates.night(room!, d).price, 0) * r.units,
       payNow: !!r.payMethod,
       code: r.code,
+      tokens: r.tokens,
     });
   }
 

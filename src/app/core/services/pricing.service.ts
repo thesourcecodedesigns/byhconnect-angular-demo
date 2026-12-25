@@ -3,6 +3,7 @@ import { Injectable, computed, inject } from '@angular/core';
 import { MockStore } from '../data/mock-store';
 import { priceOf, promotionOn, spaceAdvance, totalOf } from '../data/price';
 import type { Booking, PriceParts, Promotion } from '../models';
+import { BookingUpdatesService } from './booking-updates.service';
 import { SettingsService } from './settings.service';
 
 export interface QuoteOrder {
@@ -19,6 +20,10 @@ export interface QuoteOrder {
   code?: string;
   /** Tickets only: what the drinks cost. */
   drinks?: number;
+  /** The most tokens to use. They work only on what is paid in the app. */
+  tokens?: number;
+  /** A booking that this one takes the place of, so its coupon does not count. */
+  ignore?: string;
 }
 
 export interface Quote {
@@ -34,6 +39,7 @@ export interface Quote {
 export class PricingService {
   private readonly store = inject(MockStore);
   private readonly settings = inject(SettingsService);
+  private readonly updates = inject(BookingUpdatesService);
   private readonly promotions = this.store.select('promotions');
   private readonly coupons = this.store.select('coupons');
   private readonly bookings = this.store.select('bookings');
@@ -76,10 +82,12 @@ export class PricingService {
               coupon,
               kind: this.kinds().get(o.propertyId)!,
               day: o.day,
-              usedByGuest: this.timesUsed(coupon.id, o.guestId),
+              usedByGuest: this.timesUsed(coupon.id, o.guestId, o.ignore),
             }
           : undefined,
       drinks: o.drinks,
+      tokens: o.kind === 'stay' && !o.payNow ? 0 : o.tokens,
+      tokenValue: this.store.select('tokenRules')().value,
     });
     const total = totalOf(parts);
     return {
@@ -95,15 +103,21 @@ export class PricingService {
     };
   }
 
-  /** Saves a new booking, and counts the offer and the coupon it used. */
-  save(booking: Booking): void {
+  /**
+   * Saves a new booking, and counts the offer and the coupon it used. `replaced` is the booking
+   * whose place it takes, already closed. What that one used is not counted again.
+   */
+  save(booking: Booking, replaced?: Booking): void {
     const { promotion, coupon } = booking.price;
-    this.store.update('bookings', (list) => [...list, booking]);
-    if (promotion)
+    this.updates.save((list) => [
+      ...(replaced ? list.map((b) => (b.id === replaced.id ? replaced : b)) : list),
+      booking,
+    ]);
+    if (promotion && promotion.id !== replaced?.price.promotion?.id)
       this.store.update('promotions', (list) =>
         list.map((p) => (p.id === promotion.id ? { ...p, bookings: p.bookings + 1 } : p)),
       );
-    if (coupon)
+    if (coupon && coupon.id !== replaced?.price.coupon?.id)
       this.store.update('coupons', (list) =>
         list.map((c) =>
           c.id === coupon.id ? { ...c, used: c.used + 1, given: c.given + coupon.off } : c,
@@ -112,10 +126,11 @@ export class PricingService {
   }
 
   /** A booking that did not go ahead gives the code back to the guest. */
-  private timesUsed(couponId: string, guestId: string): number {
+  private timesUsed(couponId: string, guestId: string, ignore?: string): number {
     return this.bookings().filter(
       (b) =>
         b.guestId === guestId &&
+        b.id !== ignore &&
         b.price.coupon?.id === couponId &&
         !['cancelled', 'declined', 'expired'].includes(b.status),
     ).length;

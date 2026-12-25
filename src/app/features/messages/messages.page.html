@@ -101,7 +101,7 @@
       @if (editingNote()) {
         <form class="stack" (submit)="$event.preventDefault(); saveNote(note.value)">
           <mat-form-field>
-            <mat-label>Sent when a booking is confirmed</mat-label>
+            <mat-label>Sent by itself when a booking is confirmed</mat-label>
             <textarea
               matInput
               #note
@@ -119,7 +119,9 @@
         </form>
       } @else {
         <p>{{ session.property()?.welcomeNote }}</p>
-        <p class="small muted">Sent when a booking is confirmed.</p>
+        <p class="small muted">
+          Every guest gets it in their chat as soon as the booking is confirmed.
+        </p>
       }
     </section>
   }

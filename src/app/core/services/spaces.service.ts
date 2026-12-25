@@ -26,6 +26,8 @@ export interface SpaceRequest {
   code?: string;
   /** The guest shares the ID saved in their app. */
   shareId?: boolean;
+  /** How many tokens the guest uses. */
+  tokens?: number;
 }
 
 /** When each space of a hall is free, and what it costs. */
@@ -109,6 +111,7 @@ export class SpacesService {
       day: today(),
       base: spacePrice(rate, r.duration, this.settings.prices()),
       code: r.code,
+      tokens: r.tokens,
     });
   }
 
