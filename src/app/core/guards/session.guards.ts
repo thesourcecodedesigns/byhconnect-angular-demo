@@ -42,7 +42,8 @@ export const superAdminGuard: CanActivateFn = () =>
 export const featureGuard =
   (id: FeatureId): CanActivateFn =>
   async () => {
-    if (inject(SessionService).hasFeature(id)) return true;
+    const session = inject(SessionService);
+    if (session.hasFeature(id)) return true;
     const injector = inject(Injector);
     const today = inject(Router).parseUrl('/today');
     // Loaded only when needed, because messages bring in a large part of Angular Material.
@@ -50,7 +51,9 @@ export const featureGuard =
     injector
       .get(ToastService)
       .show(
-        `${featureName(id)} is turned off for your account. Contact Book Your Hour to turn it on.`,
+        session.vendor()?.featureOverrides[id] === false
+          ? `${featureName(id)} is turned off for your account. Contact Book Your Hour to turn it on.`
+          : `${featureName(id)} is not part of your plan. The business owner can ask for another plan.`,
       );
     return today;
   };

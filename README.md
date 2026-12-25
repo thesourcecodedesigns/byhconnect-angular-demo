@@ -62,6 +62,8 @@ The super admin owns the app and has pages for:
 - **Refunds and disputes.** Complaints from guests and vendors, private notes, and a decision with or without a refund.
 - **Payments.** What guests paid, what each property is owed after commission and GST, and payouts. A payout only records a transfer made at the bank.
 - **Guests.** Everyone with a guest account. Block one to stop new bookings and reviews. Bookings already made still stand.
+- **Vendor plans.** Paid tiers. A vendor's plan switches its features on, and owners ask for another plan on their **Plan** page.
+- **Homepage and coupons.** Banners, featured listings and codes for the guest app, with dates and a preview for any day.
 - **Guest reviews.** Reviews that vendors reported, and all others. A hidden review leaves the rating too, and can be put back.
 - **Document expiry.** FSSAI licences and leases that have ended or end soon, with a button that reminds the vendor.
 - **Announcements.** Notices to all vendors, to one kind, or to chosen ones, with who has read them.
@@ -86,6 +88,18 @@ Staff use the same pages, limited to what a super admin allows. Only super admin
 
 To try them, sign in as Anjali and open **Reviews** to report one, then hide it as the super admin.
 Block **Demo guest** under **Guests**, and the demo buttons that book as a guest are refused.
+
+### Plans and coupons
+
+- The plans (Starter free, Growth ₹999, Premium ₹2,499 a month) are samples in `core/data/plans.ts`. No fee is collected.
+- A feature is on when the plan includes it. A switch made by hand on a vendor's page wins until the vendor changes plan.
+- Changing what a plan includes reaches every vendor on it at once. A plan in use cannot be removed.
+- A request from an owner changes nothing until it is approved. The vendor gets a notice with the answer.
+- Coupons work at every vendor, and Book Your Hour pays the discount. The demo's bookings do not take codes yet, so uses and amounts are samples.
+  The checks are in `tryCoupon` in `core/data/homepage.ts`, and the real API must repeat them at payment.
+- A banner is hidden while its coupon or listing is not available. A featured listing is left out while it is offline.
+
+To try plans, sign in as the super admin and answer the request from Highrange Stays under **Vendor plans**.
 
 ### How money is worked out
 

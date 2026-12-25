@@ -49,6 +49,8 @@ export const ACTIVITY_LABELS: Record<ActivityType, string> = {
   reviews: 'Guest reviews',
   announcements: 'Announcements',
   settings: 'App settings',
+  plans: 'Vendor plans',
+  homepage: 'Homepage and coupons',
 };
 
 export const EXPIRY_LABELS: Record<ExpiryState, Label> = {

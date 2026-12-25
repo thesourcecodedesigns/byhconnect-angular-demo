@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { addActivity } from '../data/activity';
 import { featureName } from '../data/features';
 import { MockStore } from '../data/mock-store';
+import { defaultPlan, isFeatureOn, planOf } from '../data/plans';
 import { today } from '../dates';
 import { newId } from '../ids';
 import type { Booking, FeatureId, Property, Vendor, VendorDetails } from '../models';
@@ -18,6 +19,7 @@ export class VendorsService {
   private readonly activity = inject(ActivityService);
   private readonly properties = this.store.select('properties');
   private readonly bookings = this.store.select('bookings');
+  private readonly plans = this.store.select('plans');
 
   readonly all = this.store.select('vendors');
 
@@ -114,13 +116,17 @@ export class VendorsService {
     this.activity.log('vendors', `Reactivated ${this.byId(id)!.businessName}`, id);
   }
 
+  hasFeature(v: Vendor, feature: FeatureId): boolean {
+    return isFeatureOn(v, this.plans(), feature);
+  }
+
+  /** Switches a feature by hand. Going back to what the plan says ends the exception. */
   setFeature(id: string, feature: FeatureId, on: boolean): void {
-    this.change(id, (v) => ({
-      ...v,
-      featuresOff: on
-        ? v.featuresOff.filter((f) => f !== feature)
-        : [...new Set([...v.featuresOff, feature])],
-    }));
+    this.change(id, (v) => {
+      const { [feature]: _, ...others } = v.featureOverrides;
+      const inPlan = planOf(v, this.plans()).features.includes(feature);
+      return { ...v, featureOverrides: on === inPlan ? others : { ...others, [feature]: on } };
+    });
     this.activity.log(
       'features',
       `Turned ${on ? 'on' : 'off'} ${featureName(feature)} for ${this.byId(id)!.businessName}`,
@@ -136,7 +142,10 @@ export class VendorsService {
       status,
       registeredAt: new Date().toISOString(),
       reason: '',
-      featuresOff: [],
+      planId: defaultPlan(this.plans()).id,
+      planSince: new Date().toISOString(),
+      featureOverrides: {},
+      planRequest: null,
     };
     this.store.update('vendors', (list) => [...list, vendor]);
     return vendor;

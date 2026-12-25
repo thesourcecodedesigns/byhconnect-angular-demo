@@ -27,7 +27,7 @@
               <div>
                 <h2>Features</h2>
                 <p class="small muted">
-                  Turn a feature off to hide it from everyone on this vendor’s team.
+                  The plan switches these on. A change you make here applies to this vendor only.
                 </p>
               </div>
             </div>
@@ -35,7 +35,12 @@
               @for (f of features; track f.id) {
                 <li>
                   <div class="grow">
-                    <strong [id]="'feature-' + f.id">{{ f.name }}</strong>
+                    <strong [id]="'feature-' + f.id">{{ f.name }}</strong>&ngsp;
+                    @if (byHand(f)) {
+                      <span class="tag tag--info">{{
+                        isOn(f) ? 'Added by hand' : 'Turned off by hand'
+                      }}</span>
+                    }
                     @if (!isOn(f)) {
                       <p class="small">{{ f.whenOff }}</p>
                     } @else if (unused(f)) {
@@ -120,6 +125,9 @@
       </div>
 
       <div class="stack" style="gap: 1.5rem">
+        @if (joined() && session.can('plans', 'see')) {
+          <app-vendor-plan [vendor]="v" />
+        }
         @if (actions.allowed()) {
           <section class="panel">
             <h2>Account</h2>
