@@ -30,6 +30,7 @@ import {
   type ServiceTarget,
   checkLayout,
   putBack,
+  restoreService,
   takeOut,
   withOverrides,
 } from '@byh/layout';
@@ -135,6 +136,7 @@ export class LayoutEditor implements Omit<LayoutEditing, 'layout'> {
   readonly status = viewChild.required<TemplateRef<unknown>>('status');
   readonly extra = viewChild.required<TemplateRef<unknown>>('extra');
   readonly message = signal<string | null>(null);
+  readonly undoMessage = signal<(() => void) | null>(null);
   readonly refusal = signal<string | null>(null);
   readonly refusalId = `byh-refusal-${count++}`;
   readonly forms = contentChildren<ItemForm<ItemKind>>(ItemForm);
@@ -251,6 +253,10 @@ export class LayoutEditor implements Omit<LayoutEditing, 'layout'> {
     this.outOfService.update((out) => putBack(out, target));
   }
 
+  restoreService(before: OutOfService, target: ServiceTarget): void {
+    this.outOfService.update((out) => restoreService(out, before, target));
+  }
+
   openFloor(id: string): void {
     this.openId.set(id);
     this.select(null);
@@ -277,8 +283,9 @@ export class LayoutEditor implements Omit<LayoutEditing, 'layout'> {
     this.dialog().nativeElement.showModal();
   }
 
-  say(message: string): void {
+  say(message: string, undo?: () => void): void {
     this.message.set(message);
+    this.undoMessage.set(undo ?? null);
   }
 
   refuse(message: string): void {
@@ -288,6 +295,7 @@ export class LayoutEditor implements Omit<LayoutEditing, 'layout'> {
 
   private hush(): void {
     this.message.set(null);
+    this.undoMessage.set(null);
     this.refusal.set(null);
   }
 }

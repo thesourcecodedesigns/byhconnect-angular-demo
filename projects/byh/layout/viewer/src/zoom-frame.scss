@@ -1,0 +1,61 @@
+:host {
+  display: block;
+}
+
+.bar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.5rem;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--lv-control-line);
+  border-radius: var(--lv-radius);
+  background: var(--lv-surface);
+  color: var(--lv-text);
+  font: inherit;
+  font-family: var(--lv-font);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--lv-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--lv-focus);
+    outline-offset: 2px;
+  }
+
+  // It stays in reach of the keyboard, so the focus is not lost at the last step.
+  &[aria-disabled='true'] {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+// One finger scrolls. Two fingers zoom the drawing instead of the page.
+.offered {
+  touch-action: pan-x pan-y;
+}
+
+.zoomed {
+  overflow: auto;
+}

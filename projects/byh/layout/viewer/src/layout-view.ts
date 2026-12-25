@@ -44,6 +44,8 @@ export interface LayoutView {
   readonly editable: Signal<boolean>;
   readonly pickAny: Signal<boolean>;
   readonly backdrop: Signal<string | null>;
+  /** Goes up when two fingers start to zoom. A drag that the first finger began must stop. */
+  readonly pinches: Signal<number>;
   choose(id: string | null): void;
   /** An item was clicked, not dragged, while editing. */
   openItem(id: string): void;

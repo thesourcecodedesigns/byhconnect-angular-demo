@@ -48,7 +48,12 @@
 }
 <div role="status">
   @if (editing.message(); as m) {
-    <p class="lv-note"><byh-icon name="alert" />{{ m }}</p>
+    <p class="lv-note">
+      <byh-icon name="alert" />{{ m }}
+      @if (editing.undoMessage(); as undo) {
+        <button type="button" class="lv-link" (click)="undo()">Undo</button>
+      }
+    </p>
   }
 </div>
 

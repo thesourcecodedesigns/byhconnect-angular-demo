@@ -59,6 +59,12 @@ Then show a layout. The viewer finds the design from the category:
 Outputs are `pick`, `floorIdChange`, `moved` and, while editing, `opened` after a
 click that was not a drag. While `openId` is set, `menu` tells where an item was right clicked.
 
+### Zoom
+
+While the smallest item is less than 24 pixels wide, such as a seat on a phone, buttons to zoom appear above the
+drawing. Two fingers, or Ctrl and the mouse wheel, zoom too. The drawing then scrolls inside its own frame, and another
+floor or stand starts at its full size again. So do not give the viewer a `min-width`, or the zoom is not offered.
+
 ## Edit a layout
 
 ```html
@@ -77,6 +83,9 @@ click that was not a drag. While `openId` is set, `menu` tells where an item was
 
 Text marked `editorStatus` is shown beside the undo buttons, and other content above the checks. Undo steps are
 forgotten when the app shows another drawing. On a phone, the editor shows a list instead of the drawing.
+Ctrl+Z undoes, and Ctrl+Y or Ctrl+Shift+Z redoes.
+
+A row keeps its place and its removed seats when its size or aisles change. Its popover can put removed seats back.
 
 ## The popover
 
@@ -121,8 +130,8 @@ A right click with a mouse opens a menu at the pointer instead. It offers to edi
 remove the item. For a seat it can disable just that seat or its whole row. A long touch and the keyboard do not open
 it, and everything in it can be done from the popover or `<byh-out-of-service>` too.
 
-Disabling takes the item out of service without a reason. It counts at once, so Undo does not bring it back, but the
-same menu does. The editor sends `outOfServiceChange`, and the app must save it.
+Disabling takes the item out of service without a reason. It counts at once and is not one of the undo steps. The
+message about it has its own Undo button, and the same menu enables the item again. The editor sends `outOfServiceChange`, and the app must save it.
 
 ### Use it elsewhere
 
@@ -174,7 +183,8 @@ const out: OutOfService = {
 The drawing follows the page's light or dark `color-scheme`. To use your own colours, set any of these on `:root`
 or on a parent: `--byh-layout-` followed by `font`, `text`, `muted`, `surface`, `landmark`, `grid`, `hover`, `strong`,
 `on-strong`, `entrance-text`, `picked`, `held`, `held-line`, `out-line`, `focus`, `problem`, `panel-line`,
-`control-line`, `off` or `radius`.
+`control-line`, `off` or `radius`. Set `--byh-layout-top` to the height of a bar that stays at the top of your page, so
+that the messages of the editor stay below it.
 
 ## Settings of a category
 
