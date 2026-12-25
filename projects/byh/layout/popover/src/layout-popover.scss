@@ -1,0 +1,83 @@
+@use '../../styles/theme';
+
+:host {
+  @include theme.theme;
+
+  display: contents;
+}
+
+dialog {
+  position: fixed;
+  z-index: 30;
+  inset: 0 auto auto 0;
+  box-sizing: border-box;
+  width: min(20rem, 100vw - 1rem);
+  max-width: none;
+  max-height: calc(100dvh - 1rem);
+  margin: 0;
+  padding: 1rem;
+  overflow: auto;
+  border: 1px solid var(--lv-control-line);
+  border-radius: calc(var(--lv-radius) * 1.33);
+  background: var(--lv-surface);
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 0.22);
+  color: var(--lv-text);
+  font-family: var(--lv-font);
+
+  &[open] {
+    display: grid;
+    gap: 0.875rem;
+    align-content: start;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+
+.body {
+  display: grid;
+  gap: 0.875rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.close {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: var(--lv-radius);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--lv-hover);
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  @media (pointer: coarse) {
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0.75rem;
+  }
+}

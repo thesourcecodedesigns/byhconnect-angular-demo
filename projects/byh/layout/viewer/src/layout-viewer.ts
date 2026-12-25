@@ -22,7 +22,13 @@ import {
 } from '@byh/layout';
 
 import { DesignLoader } from './design-loader';
-import { type ItemMove, LAYOUT_VIEW, type LayoutPart, type LayoutView } from './layout-view';
+import {
+  type ItemMenu,
+  type ItemMove,
+  LAYOUT_VIEW,
+  type LayoutPart,
+  type LayoutView,
+} from './layout-view';
 
 /** Draws a layout with the design of its category. */
 @Component({
@@ -73,6 +79,8 @@ export class LayoutViewer implements LayoutView {
   /** What is broken or under repair, such as a damaged seat or a whole stand. */
   readonly outOfService = input<OutOfService>(ALL_IN_SERVICE);
   readonly selectedId = input<string | null>(null);
+  /** The item or stand whose popover is open. Leave it out when items open neither a popover nor a menu. */
+  readonly openId = input<string | null>();
   readonly problemIds = input<ReadonlySet<string>>(new Set());
   /** Lets a partner choose taken units too. */
   readonly pickAny = input(false);
@@ -83,6 +91,10 @@ export class LayoutViewer implements LayoutView {
 
   /** The unit or landmark that was chosen, or null after a click on empty floor while editing. */
   readonly pick = output<string | null>();
+  /** While editing, a unit or landmark was clicked without dragging it, or Enter was pressed on it. */
+  readonly opened = output<string>();
+  /** An item or stand was right clicked. Only sent while `openId` is set, so that others keep the menu of the browser. */
+  readonly menu = output<ItemMenu>();
   /** Somebody chose a stand. The app decides whether to open it. */
   readonly floorIdChange = output<string>();
   readonly moved = output<ItemMove>();
@@ -140,6 +152,14 @@ export class LayoutViewer implements LayoutView {
 
   choose(id: string | null): void {
     this.pick.emit(id);
+  }
+
+  openItem(id: string): void {
+    this.opened.emit(id);
+  }
+
+  openMenu(menu: ItemMenu): void {
+    this.menu.emit(menu);
   }
 
   move(move: ItemMove): void {

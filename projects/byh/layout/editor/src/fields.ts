@@ -17,6 +17,8 @@ abstract class Field<T extends string | number> {
   readonly value = input.required<T>();
   /** The label is for screen readers only. */
   readonly bare = input(false);
+  /** The ID of a text about this field, such as why its last value was refused. */
+  readonly describedBy = input<string | null>(null);
   readonly changed = output<T>();
 
   protected settle(field: HTMLInputElement): void {
@@ -32,7 +34,12 @@ abstract class Field<T extends string | number> {
   template: `
     <label class="lv-field">
       <span [class.lv-hidden]="bare()">{{ label() }}</span>
-      <input [attr.maxlength]="max()" [value]="value()" (change)="change($any($event.target))" />
+      <input
+        [attr.maxlength]="max()"
+        [attr.aria-describedby]="describedBy()"
+        [value]="value()"
+        (change)="change($any($event.target))"
+      />
     </label>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,6 +65,7 @@ export class TextField extends Field<string> {
         type="number"
         [min]="min()"
         [max]="max()"
+        [attr.aria-describedby]="describedBy()"
         [value]="value()"
         (change)="change($any($event.target))"
       />

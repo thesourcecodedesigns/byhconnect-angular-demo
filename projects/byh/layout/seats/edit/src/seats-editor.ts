@@ -2,24 +2,38 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { newId, newLevel } from '@byh/layout';
 import { EditorFrame, FloorLength, FloorTabs, LAYOUT_EDITING, TextField } from '@byh/layout/editor';
 
-import { AddRows, RowEditing, RowForm, RowList } from './rows';
+import { AddRows, RowActions, RowEditing, RowForm, RowList } from './rows';
 import { Tiers } from './tiers';
 
 /** Changes the levels, rows and price tiers of a seat map. */
 @Component({
   selector: 'byh-seats-editor',
-  imports: [AddRows, EditorFrame, FloorLength, FloorTabs, RowForm, RowList, TextField, Tiers],
+  imports: [
+    AddRows,
+    EditorFrame,
+    FloorLength,
+    FloorTabs,
+    RowActions,
+    RowForm,
+    RowList,
+    TextField,
+    Tiers,
+  ],
   template: `
     @let f = editing.floor();
-    <byh-editor-frame (unitMoved)="rows.move($event)" (unitRemoved)="rows.removeSeat()">
+    <byh-editor-frame
+      [open]="rows.open()"
+      (unitMoved)="rows.move($event)"
+      (unitRemoved)="rows.removeSeat()"
+    >
       <ng-template #bar>
         <byh-floor-tabs label="Levels" one="Level" (added)="addLevel()" />
       </ng-template>
       <ng-template #list><byh-row-list /></ng-template>
       <ng-template #item>
-        <h2>Row {{ rows.row()?.row }}</h2>
         <byh-row-form />
       </ng-template>
+      <ng-template #itemActions><byh-row-actions /></ng-template>
       <ng-template #place>
         <h2>{{ f.label }}</h2>
         <p class="lv-muted lv-small">

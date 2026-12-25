@@ -16,7 +16,7 @@ import {
   allUnits,
   outOfServiceIds,
 } from '@byh/layout';
-import { LayoutEditor } from '@byh/layout/editor';
+import { ItemForm, LayoutEditor, NumberField } from '@byh/layout/editor';
 import { OutOfServiceEditor } from '@byh/layout/out-of-service';
 import { LayoutViewer } from '@byh/layout/viewer';
 
@@ -34,7 +34,14 @@ const TAKEN = 7;
 /** One draft in the editor and the viewer of the layout library. Nothing here is saved. */
 @Component({
   selector: 'app-layout-demo-page',
-  imports: [LayoutEditor, LayoutViewer, MatSlideToggleModule, OutOfServiceEditor],
+  imports: [
+    ItemForm,
+    LayoutEditor,
+    LayoutViewer,
+    MatSlideToggleModule,
+    NumberField,
+    OutOfServiceEditor,
+  ],
   template: `
     <main class="page">
       <div class="page-head">
@@ -81,15 +88,38 @@ const TAKEN = 7;
             >
               Out of service
             </button>
+            @if (category().id === 'restaurant' && !servicing()) {
+              <mat-slide-toggle [checked]="ownForm()" (change)="ownForm.set($event.checked)"
+                >Use this page's own table form</mat-slide-toggle
+              >
+            }
           </div>
           @if (servicing() && layout(); as l) {
             <byh-out-of-service [category]="category().id" [layout]="l" [(outOfService)]="out" />
           } @else {
             <byh-layout-editor
               [category]="category().id"
-              [outOfService]="out()"
+              [(outOfService)]="out"
               [(layout)]="layout"
-            />
+            >
+              @if (ownForm()) {
+                <ng-template byhItemForm="table" let-table let-edit="edit">
+                  <byh-number-field
+                    label="Guests"
+                    [max]="12"
+                    [value]="table.seats"
+                    (changed)="edit({ seats: $event })"
+                  />
+                  <byh-number-field
+                    label="Minimum spend in rupees"
+                    [min]="0"
+                    [max]="100000"
+                    [value]="spend()[table.unitId] ?? 0"
+                    (changed)="setSpend(table.unitId, $event)"
+                  />
+                </ng-template>
+              }
+            </byh-layout-editor>
           }
         </section>
         <section class="stack guest" aria-label="Guest view">
@@ -187,6 +217,9 @@ export class LayoutDemoPage {
     source: this.category,
     computation: () => ALL_IN_SERVICE,
   });
+  /** Shows how an app puts its own fields in the popover, also for a value the drawing does not have. */
+  protected readonly ownForm = signal(false);
+  protected readonly spend = signal<Record<string, number>>({});
   protected readonly sales = signal(true);
   private readonly chosen = linkedSignal<unknown, ReadonlySet<string>>({
     source: this.category,
@@ -221,6 +254,10 @@ export class LayoutDemoPage {
       ? `${names.length} ${names.length === 1 ? one : many} chosen: ${names.join(', ')}`
       : `Choose a ${one}.`;
   });
+
+  protected setSpend(unitId: string, rupees: number): void {
+    this.spend.update((old) => ({ ...old, [unitId]: rupees }));
+  }
 
   protected toggle(id: string | null): void {
     if (!id) return;

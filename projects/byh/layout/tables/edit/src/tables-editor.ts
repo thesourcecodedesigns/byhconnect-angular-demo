@@ -1,6 +1,6 @@
+import { Toolbar, ToolbarWidget } from '@angular/aria/toolbar';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import {
-  type Box,
   type LayoutFloor,
   type LayoutUnit,
   type UnitShape,
@@ -22,6 +22,7 @@ import {
   LandmarkMenu,
   Menu,
   NumberField,
+  type OpenItem,
   TextField,
 } from '@byh/layout/editor';
 import type { ItemMove } from '@byh/layout/viewer';
@@ -55,6 +56,8 @@ const sizeOf = (shape: UnitShape) => (shape === 'long' ? { w: 8, h: 4 } : { w: 4
     Menu,
     NumberField,
     TextField,
+    Toolbar,
+    ToolbarWidget,
   ],
   templateUrl: './tables-editor.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -71,9 +74,28 @@ export class TablesEditor {
   );
   protected readonly limits = computed(() => this.editing.category().limits);
 
-  protected called(u: LayoutUnit): string {
-    return this.isSpaces() ? u.label : `Table ${u.label}`;
-  }
+  protected readonly open = computed<OpenItem<'table' | 'space'> | null>(() => {
+    const unit = this.editing.unit();
+    return (
+      unit && {
+        title: this.isSpaces() ? unit.label : `Table ${unit.label}`,
+        item: unit,
+        menu: [
+          { label: 'Duplicate', icon: 'copy', run: () => this.duplicate(unit) },
+          ...(unit.shape === 'long' || this.isSpaces()
+            ? [{ label: 'Turn', icon: 'turn' as const, run: () => this.turn(unit.unitId) }]
+            : []),
+          {
+            label: `Remove ${this.isSpaces() ? unit.label : `table ${unit.label}`}`,
+            icon: 'remove',
+            danger: true,
+            run: () => this.remove(unit.unitId),
+          },
+        ],
+        edit: (patch) => this.editUnit(unit.unitId, patch),
+      }
+    );
+  });
 
   protected addFloor(): void {
     const { floors } = this.editing.layout();
@@ -128,7 +150,7 @@ export class TablesEditor {
         ids.push(unitId);
       }
     });
-    this.editing.select(ids[0]);
+    this.editing.open(ids[0]);
   }
 
   protected addSpace(): void {
@@ -150,25 +172,22 @@ export class TablesEditor {
         rotation: 0,
       });
     });
-    this.editing.select(unitId);
+    this.editing.open(unitId);
   }
 
-  protected editUnit(id: string, patch: Partial<LayoutUnit>): void {
+  protected editUnit(id: string, { w, h, ...patch }: Partial<LayoutUnit>): void {
     this.change(id, (unit, floor) => {
       Object.assign(unit, patch);
       if (patch.shape) {
         Object.assign(unit, sizeOf(patch.shape));
         keepInside(unit, floor);
       }
+      if (w || h) resizeItem(unit, floor, { w: w ?? unit.w, h: h ?? unit.h });
     });
   }
 
   protected setShape(id: string, shape: string): void {
     this.editUnit(id, { shape: shape as UnitShape });
-  }
-
-  protected resize(id: string, size: Partial<Box>): void {
-    this.change(id, (unit, floor) => resizeItem(unit, floor, size));
   }
 
   protected turn(id: string): void {
@@ -191,7 +210,7 @@ export class TablesEditor {
         : this.nextNumber(used, floor);
       floor.units.push({ ...source, unitId, label, ...freeSpot(floor, source.w, source.h) });
     });
-    this.editing.select(unitId);
+    this.editing.open(unitId);
   }
 
   protected remove(id = this.editing.selectedId()): void {

@@ -119,10 +119,17 @@ import { SeatPricesComponent } from './seat-prices.component';
             [outOfService]="m.outOfService ?? allIn"
             [extraProblems]="service.mapSpaceProblems(m)"
             (layoutChange)="service.saveMapDraft(m.id, $event!)"
+            (outOfServiceChange)="service.setOutOfService(m.id, $event)"
           >
             <span editorStatus class="small muted"
               >Draft saved {{ m.draftSavedAt | date: 'd MMM, h:mm a' }}</span
             >
+            @if (service.outOrders(m.id).length; as n) {
+              <p class="small">
+                {{ n }} upcoming {{ n === 1 ? 'order has' : 'orders have' }} a seat that is out of
+                service. The “Out of service” tab lists them.
+              </p>
+            }
             @if (!service.seated()) {
               <mat-form-field>
                 <mat-label>Set up in</mat-label>

@@ -7,6 +7,7 @@ import {
   type TemplateRef,
   ViewEncapsulation,
   computed,
+  contentChildren,
   effect,
   forwardRef,
   inject,
@@ -26,13 +27,19 @@ import {
   type LayoutOverrides,
   type LayoutProblem,
   type OutOfService,
+  type ServiceTarget,
   checkLayout,
+  putBack,
+  takeOut,
   withOverrides,
 } from '@byh/layout';
 import { DesignLoader } from '@byh/layout/viewer';
 
+import { ItemActions, ItemForm, type ItemKind } from './item-form';
 import { LAYOUT_EDITING, type LayoutEditing } from './layout-editing';
 import { LayoutStart } from './layout-start';
+
+let count = 0;
 
 interface Question {
   title: string;
@@ -45,7 +52,8 @@ interface Question {
  * Draws and changes a layout with the tools of its category. Every change goes out through `layout`
  * at once. While `layout` is null, it offers the templates of the category.
  *
- * Content marked `editorStatus` is shown beside the undo buttons. Other content goes above the checks.
+ * Content marked `editorStatus` is shown beside the undo buttons. A `byhItemForm` or `byhItemActions` template
+ * replaces a part of the popover. Other content goes above the checks.
  */
 @Component({
   selector: 'byh-layout-editor',
@@ -93,8 +101,8 @@ export class LayoutEditor implements Omit<LayoutEditing, 'layout'> {
   /** What the app found wrong, such as a table with upcoming bookings. Shown after the drawing's own problems. */
   readonly extraProblems = input<readonly LayoutProblem[]>([]);
 
-  /** Shown on the drawing. `<byh-out-of-service>` changes it. */
-  readonly outOfService = input<OutOfService>(ALL_IN_SERVICE);
+  /** Shown on the drawing. The right-click menu and `<byh-out-of-service>` change it. */
+  readonly outOfService = model<OutOfService>(ALL_IN_SERVICE);
 
   private readonly found = computed(() => {
     const base = this.categories.get(this.categoryId());
@@ -127,7 +135,23 @@ export class LayoutEditor implements Omit<LayoutEditing, 'layout'> {
   readonly status = viewChild.required<TemplateRef<unknown>>('status');
   readonly extra = viewChild.required<TemplateRef<unknown>>('extra');
   readonly message = signal<string | null>(null);
+  readonly refusal = signal<string | null>(null);
+  readonly refusalId = `byh-refusal-${count++}`;
+  readonly forms = contentChildren<ItemForm<ItemKind>>(ItemForm);
+  readonly actions = contentChildren<ItemActions<ItemKind>>(ItemActions);
   readonly phone = signal(false);
+
+  private readonly opened = signal<'item' | 'stand' | null>(null);
+  readonly menuAt = signal<{ x: number; y: number } | null>(null);
+  readonly turn = signal(0);
+  readonly openKind = computed<ItemKind | null>(() => {
+    if (this.phone() || !this.opened() || !this.layout()) return null;
+    if (this.opened() === 'stand') return this.floor().stand ? 'stand' : null;
+    if (this.landmark()) return 'landmark';
+    const shape = this.unit()?.shape;
+    if (!shape) return null;
+    return shape === 'seat' || shape === 'space' ? shape : 'table';
+  });
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   protected readonly question = signal<Question | null>(null);
@@ -137,7 +161,7 @@ export class LayoutEditor implements Omit<LayoutEditing, 'layout'> {
     () => this.layout()!,
     (next) => {
       this.last = next;
-      this.message.set(null);
+      this.hush();
       this.layout.set(next);
     },
   );
@@ -188,7 +212,43 @@ export class LayoutEditor implements Omit<LayoutEditing, 'layout'> {
 
   select(id: string | null): void {
     this.chosen.set(id);
-    this.message.set(null);
+    if (!id) this.close();
+    this.hush();
+  }
+
+  open(id: string): void {
+    this.select(id);
+    this.opened.set('item');
+    this.menuAt.set(null);
+    this.turn.update((n) => n + 1);
+  }
+
+  openStand(floorId: string): void {
+    this.openFloor(floorId);
+    this.opened.set('stand');
+    this.menuAt.set(null);
+    this.turn.update((n) => n + 1);
+  }
+
+  openMenu(kind: 'item' | 'stand', id: string, at: { x: number; y: number }): void {
+    if (kind === 'stand') this.openFloor(id);
+    else this.select(id);
+    this.opened.set(kind);
+    this.menuAt.set(at);
+  }
+
+  close(): void {
+    this.opened.set(null);
+    this.menuAt.set(null);
+    this.refusal.set(null);
+  }
+
+  disable(target: ServiceTarget): void {
+    this.outOfService.update((out) => takeOut(out, target));
+  }
+
+  enable(target: ServiceTarget): void {
+    this.outOfService.update((out) => putBack(out, target));
   }
 
   openFloor(id: string): void {
@@ -219,5 +279,15 @@ export class LayoutEditor implements Omit<LayoutEditing, 'layout'> {
 
   say(message: string): void {
     this.message.set(message);
+  }
+
+  refuse(message: string): void {
+    if (this.openKind() && !this.menuAt()) this.refusal.set(message);
+    else this.say(message);
+  }
+
+  private hush(): void {
+    this.message.set(null);
+    this.refusal.set(null);
   }
 }
