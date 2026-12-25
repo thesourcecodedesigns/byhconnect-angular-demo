@@ -93,6 +93,14 @@ export class ListingPage {
   protected readonly comments = computed(() =>
     this.saved().comments.filter((c) => c.step === this.current()),
   );
+  /** The site this step was filled in from, until the partner saves the step. */
+  protected readonly toCheck = computed(() => {
+    const { importedFrom, savedSteps } = this.saved();
+    const step = this.current();
+    return importedFrom?.steps.includes(step) && !savedSteps.includes(step)
+      ? importedFrom.siteName
+      : null;
+  });
   protected readonly locked = computed(() => this.saved().status === 'in-review');
   protected readonly isDraft = computed(() =>
     ['draft', 'changes-requested'].includes(this.saved().status),

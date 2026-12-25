@@ -34,6 +34,16 @@ Codes are simulated: email and mobile verification always uses `2468`. Actions m
 To see a suggested description, open a listing's **Basic info** step and choose **Draft with AI**.
 The partner edits the draft, then uses or discards it. Guests see nothing until the listing is saved.
 
+## Importing a listing by link
+
+Sign in as Anjali, choose **Properties**, then **Add a property**, and paste a link such as `https://www.airbnb.co.in/rooms/12345`.
+Airbnb links give a sample villa or homestay. Booking.com, MakeMyTrip, OYO and Goibibo links give a sample hotel.
+The partner unticks what they do not want, then checks and saves each step. A link containing `private` shows what happens when a page cannot be read.
+
+The demo never contacts those sites. `ListingImportService.fetch` returns the samples in `sample-listings.ts`.
+In the real app the server must do the reading, only for domains on the partner websites list, and only with each site's permission:
+the terms of Airbnb and Booking.com restrict automated collection.
+
 ## Halls and ticketed events
 
 Sign in as Anjali and open **The Amber Hall**.

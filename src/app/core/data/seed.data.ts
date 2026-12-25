@@ -12,6 +12,7 @@ import type {
   LayoutUnit,
   Member,
   MonthlyFigures,
+  PartnerSite,
   Photo,
   PhotoCategory,
   Policies,
@@ -49,6 +50,7 @@ export interface DbState {
   promotions: Promotion[];
   reviews: Review[];
   calendarLinks: CalendarLink[];
+  partnerSites: PartnerSite[];
 }
 
 export const ACCOUNTS: Account[] = [
@@ -1511,6 +1513,25 @@ const buildPromotions = (day: string): Promotion[] => [
 ];
 
 /** Creates a fresh copy of the demo data, dated around today. */
+/** The booking sites partners can import from until the super admin changes the list. */
+export const buildPartnerSites = (day = today()): PartnerSite[] =>
+  (
+    [
+      ['airbnb', 'Airbnb', ['airbnb.com', 'airbnb.co.in']],
+      ['booking', 'Booking.com', ['booking.com']],
+      ['makemytrip', 'MakeMyTrip', ['makemytrip.com']],
+      ['oyo', 'OYO', ['oyorooms.com']],
+      ['goibibo', 'Goibibo', ['goibibo.com']],
+    ] as [string, string, string[]][]
+  ).map(([id, name, domains]) => ({
+    id,
+    name,
+    domains,
+    active: true,
+    addedAt: `${addDays(day, -30)}T05:30:00.000Z`,
+    addedBy: 'Book Your Hour',
+  }));
+
 export const buildSeed = (day = today()): DbState => {
   const properties = buildProperties(day);
   const views = buildViews(day);
@@ -1536,6 +1557,7 @@ export const buildSeed = (day = today()): DbState => {
         lastSyncedAt: hoursFromNow(-2),
       },
     ],
+    partnerSites: buildPartnerSites(day),
   };
 };
 

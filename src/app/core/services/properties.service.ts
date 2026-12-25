@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 
 import { MockStore } from '../data/mock-store';
 import { emptyProperty } from '../data/seed.data';
+import type { ImportedDetails } from '../data/imported-details';
 import { newId } from '../ids';
 import type {
   DescriptionDraft,
@@ -28,11 +29,16 @@ export class PropertiesService {
     return this.all().find((p) => p.id === id);
   }
 
-  create(choice: {
+  create({
+    details,
+    ...choice
+  }: {
     type: PropertyType;
     kind: PropertyKind;
     listingChoice: ListingChoice | null;
     externalLink: string;
+    /** Details read from another site. The partner still checks and saves each step. */
+    details?: ImportedDetails;
   }): string {
     const id = newId('p');
     const account = this.session.account()!;
@@ -40,8 +46,13 @@ export class PropertiesService {
     const property: Property = {
       ...base,
       ...choice,
-      basic: { ...base.basic, email: account.email, emailVerified: true },
-      policies: { ...base.policies, ...(choice.kind === 'hall' ? { opens: '08:00' } : {}) },
+      ...details,
+      basic: { ...base.basic, ...details?.basic, email: account.email, emailVerified: true },
+      policies: {
+        ...base.policies,
+        ...(choice.kind === 'hall' ? { opens: '08:00' } : {}),
+        ...details?.policies,
+      },
     };
     this.store.update('properties', (list) => [...list, property]);
     this.store.update('members', (list) => [

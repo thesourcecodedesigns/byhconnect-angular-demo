@@ -1,24 +1,27 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { Router } from '@angular/router';
 
 import { TYPE_OPTIONS, type TypeOption } from '../../core/data/reference.data';
-import type { ListingChoice } from '../../core/models';
+import { importedDetails } from '../../core/data/imported-details';
+import type { ImportedListing, ListingChoice } from '../../core/models';
+import { PartnerSitesService } from '../../core/services/partner-sites.service';
 import { PropertiesService } from '../../core/services/properties.service';
 import { IconComponent } from '../../ui/icon.component';
+import { type ImportChoice, ImportCheckComponent } from './import-check.component';
+import { ImportPanelComponent } from './import-panel.component';
 
-type Question = 'type' | 'space' | 'rooms' | 'elsewhere';
+type Question = 'type' | 'space' | 'rooms' | 'check';
 
 /** The questions before the eight listing steps. Hotels, restaurants and halls skip the ones that do not apply. */
 @Component({
   selector: 'app-start-page',
-  imports: [IconComponent, MatFormFieldModule, MatInputModule],
+  imports: [IconComponent, ImportCheckComponent, ImportPanelComponent],
   templateUrl: './start.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StartPage {
   private readonly properties = inject(PropertiesService);
+  protected readonly sites = inject(PartnerSitesService);
   private readonly router = inject(Router);
 
   protected readonly stays = TYPE_OPTIONS.filter((t) => t.kind === 'stay');
@@ -30,47 +33,51 @@ export class StartPage {
   protected readonly question = computed(() => this.trail().at(-1)!);
   protected readonly canGoBack = computed(() => this.trail().length > 1);
   protected readonly type = signal<TypeOption | null>(null);
-  protected readonly choice = signal<ListingChoice | null>(null);
+  /** A listing page we could not import from, kept for staff to check. */
   protected readonly link = signal('');
-  protected readonly listedElsewhere = signal(false);
-  protected readonly linkOk = computed(() =>
-    /^https:\/\/([\w-]+\.)*(airbnb|booking)\.[\w.]+\/\S+$/i.test(this.link().trim()),
-  );
+  protected readonly listing = signal<ImportedListing | null>(null);
 
   protected chooseType(t: TypeOption): void {
     this.type.set(t);
-    if (t.kind !== 'stay') this.create(null, '');
-    else if (t.type === 'Hotel') {
-      this.choice.set('grouped');
-      this.go('elsewhere');
-    } else this.go('space');
+    if (t.kind !== 'stay') this.create(null);
+    else if (t.type === 'Hotel') this.create('grouped');
+    else this.go('space');
   }
 
   protected chooseSpace(entire: boolean): void {
-    if (entire) {
-      this.choice.set('entire');
-      this.go('elsewhere');
-    } else this.go('rooms');
-  }
-
-  protected chooseRooms(choice: ListingChoice): void {
-    this.choice.set(choice);
-    this.go('elsewhere');
+    if (entire) this.create('entire');
+    else this.go('rooms');
   }
 
   protected back(): void {
     this.trail.update((t) => t.slice(0, -1));
-    this.listedElsewhere.set(false);
   }
 
-  protected create(choice: ListingChoice | null, externalLink: string): void {
-    const t = this.type()!;
-    const id = this.properties.create({
-      type: t.type,
-      kind: t.kind,
-      listingChoice: choice,
-      externalLink,
-    });
+  protected review(listing: ImportedListing): void {
+    this.listing.set(listing);
+    this.go('check');
+  }
+
+  protected useImport({ type, parts }: ImportChoice): void {
+    const listing = this.listing()!;
+    this.open(
+      this.properties.create({
+        type,
+        kind: 'stay',
+        // Hotels are always sold by category.
+        listingChoice: type === 'Hotel' ? 'grouped' : listing.listingChoice,
+        externalLink: listing.link,
+        details: importedDetails(listing, parts, new Date().toISOString()),
+      }),
+    );
+  }
+
+  protected create(listingChoice: ListingChoice | null): void {
+    const { type, kind } = this.type()!;
+    this.open(this.properties.create({ type, kind, listingChoice, externalLink: this.link() }));
+  }
+
+  private open(id: string): void {
     void this.router.navigate(['/properties', id, 'listing', 'basic']);
   }
 

@@ -85,6 +85,11 @@
                       } @else {
                         {{ p.externalLink }}
                       }
+                      @if (p.importedFrom; as from) {
+                        <p class="small muted">
+                          Details imported from {{ from.siteName }} on {{ from.at | date: 'd MMM' }}
+                        </p>
+                      }
                     </dd>
                   }
                 </dl>

@@ -64,6 +64,13 @@
     </p>
   }
 
+  @if (toCheck(); as site) {
+    <p class="notice notice--good">
+      <app-icon name="download" />
+      <span>Filled in from {{ site }}. Check it, then save this step.</span>
+    </p>
+  }
+
   @for (c of comments(); track $index) {
     <div class="notice notice--wait">
       <app-icon name="message-square" />

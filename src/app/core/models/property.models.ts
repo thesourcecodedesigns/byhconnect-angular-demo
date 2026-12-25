@@ -152,8 +152,10 @@ export interface Property {
   kind: PropertyKind;
   type: PropertyType;
   listingChoice: ListingChoice | null;
-  /** The listing's existing Airbnb or Booking.com page, kept for staff to check. */
+  /** The listing's existing page on another booking site, kept for staff to check. */
   externalLink: string;
+  /** Set when details were filled in from that page. Lists the steps the partner should check. */
+  importedFrom?: { siteName: string; at: string; steps: StepId[] } | null;
   status: PropertyStatus;
   rating: number | null;
   reviewCount: number;
