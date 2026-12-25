@@ -1,5 +1,5 @@
 import { Directive, type ElementRef, computed, inject, signal, viewChild } from '@angular/core';
-import type { Landmark, LayoutUnit, UnitStatus } from '@byh/layout';
+import { type Landmark, type LayoutUnit, type UnitStatus, isOutOfService } from '@byh/layout';
 
 import { LAYOUT_VIEW } from './layout-view';
 
@@ -29,6 +29,7 @@ export abstract class FloorDrawing {
       ...u,
       ...this.position(this.dragId(u), u),
       status: this.view.statuses()?.[u.unitId] ?? ('available' as const),
+      out: this.isOut(u.unitId),
     })),
   );
   protected readonly landmarks = computed(() =>
@@ -58,9 +59,25 @@ export abstract class FloorDrawing {
     return this.view.category().words.status[status];
   }
 
+  /** The state of a unit in words. Someone may have booked it before it broke. */
+  protected stateWord(u: { status: UnitStatus; out: boolean }): string {
+    if (!u.out) return this.statusWord(u.status);
+    const { outOfService } = this.view.category().words;
+    return u.status === 'booked' ? `${this.statusWord(u.status)}, ${outOfService}` : outOfService;
+  }
+
+  /** Whether a guest cannot choose this unit. */
+  protected blocked(u: { status: UnitStatus; out: boolean }): boolean {
+    if (this.editable() || this.view.pickAny()) return false;
+    return u.out || u.status === 'booked' || u.status === 'closed';
+  }
+
   protected choose(id: string, status: UnitStatus): void {
-    if (this.editable() || this.view.pickAny() || status === 'available' || status === 'selected')
-      this.view.choose(id);
+    if (!this.blocked({ status, out: this.isOut(id) })) this.view.choose(id);
+  }
+
+  private isOut(unitId: string): boolean {
+    return isOutOfService(this.view.outOfService(), this.floor().id, unitId);
   }
 
   /** Clears the choice after a click on empty floor. */

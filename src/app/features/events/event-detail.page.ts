@@ -13,7 +13,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
-import { standName, standsOf } from '@byh/layout';
+import { ALL_IN_SERVICE, isOutOfService, standName, standsOf } from '@byh/layout';
 import { LayoutViewer } from '@byh/layout/viewer';
 
 import { hasStarted, ticketRules } from '../../core/data/event-rules';
@@ -119,6 +119,10 @@ export class EventDetailPage {
     const show = this.current();
     return show ? this.service.statuses(show) : {};
   });
+  protected readonly out = computed(() => {
+    const show = this.current();
+    return show ? this.service.outOfService(show) : ALL_IN_SERVICE;
+  });
   protected readonly saleProblem = computed(() => {
     const show = this.current();
     return show?.status === 'draft' ? this.service.saleProblem(show) : null;
@@ -136,7 +140,7 @@ export class EventDetailPage {
   /** The stands of a stadium, with what is sold in each. */
   protected readonly stands = computed(() => {
     const layout = this.layout();
-    return layout ? standsOf(layout, this.statuses()) : [];
+    return layout ? standsOf(layout, this.statuses(), this.out()) : [];
   });
   protected readonly openedStand = computed(() => {
     const floor = this.floor();
@@ -162,14 +166,16 @@ export class EventDetailPage {
     computation: () => null,
   });
   protected readonly seat = computed(() => {
-    const unit = this.layout()
-      ?.floors.flatMap((f) => f.units)
-      .find((u) => u.unitId === this.seatId());
+    const floor = this.layout()?.floors.find((f) =>
+      f.units.some((u) => u.unitId === this.seatId()),
+    );
+    const unit = floor?.units.find((u) => u.unitId === this.seatId());
     const show = this.current();
     if (!unit || !show) return null;
     return {
       ...unit,
       tier: this.sales()!.tiers.find((t) => t.id === unit.sectionId)?.label ?? '',
+      out: isOutOfService(this.out(), floor!.id, unit.unitId),
       held: show.heldSeats.includes(unit.unitId),
       order: this.service.orderFor(show.id, unit.unitId),
     };

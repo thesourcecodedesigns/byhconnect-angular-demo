@@ -1,8 +1,11 @@
 import {
+  ALL_IN_SERVICE,
   type LayoutLimits,
   type LayoutProblem,
+  type OutOfService,
   allUnits,
   checkLayout,
+  outOfServiceIds,
   standName,
   tiersOf,
 } from '@byh/layout';
@@ -130,10 +133,18 @@ export interface TierSales {
   seats: number;
   sold: number;
   held: number;
+  /** Not sold, and broken or under repair. */
+  out: number;
 }
 
-export const tierSales = (show: EventShow, map: SeatMap, bookings: Booking[]): TierSales[] => {
+export const tierSales = (
+  show: EventShow,
+  map: SeatMap,
+  bookings: Booking[],
+  service: OutOfService = ALL_IN_SERVICE,
+): TierSales[] => {
   const layout = showLayout(show, map);
+  const out = outOfServiceIds(layout, service);
   const sold = soldSeats(show.id, bookings);
   const held = new Set(show.heldSeats);
   return tiersOf(layout).map((t) => {
@@ -143,7 +154,9 @@ export const tierSales = (show: EventShow, map: SeatMap, bookings: Booking[]): T
       price: show.prices[t.id] ?? 0,
       seats: seats.length,
       sold: seats.filter((u) => sold.has(u.unitId)).length,
-      held: seats.filter((u) => held.has(u.unitId) && !sold.has(u.unitId)).length,
+      held: seats.filter((u) => held.has(u.unitId) && !sold.has(u.unitId) && !out.has(u.unitId))
+        .length,
+      out: seats.filter((u) => out.has(u.unitId) && !sold.has(u.unitId)).length,
     };
   });
 };

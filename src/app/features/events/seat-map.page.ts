@@ -3,15 +3,17 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
-import { allUnits } from '@byh/layout';
+import { ALL_IN_SERVICE, allUnits } from '@byh/layout';
 import { LayoutEditor } from '@byh/layout/editor';
 
+import { bookedLayout } from '../../core/data/out-of-service';
 import type { SeatMap, ViewVersion } from '../../core/models';
 import { EventsService } from '../../core/services/events.service';
 import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
+import { ServicePanelComponent } from '../../ui/service-panel.component';
 import { SeatPricesComponent } from './seat-prices.component';
 
 @Component({
@@ -24,6 +26,7 @@ import { SeatPricesComponent } from './seat-prices.component';
     MatSelectModule,
     RouterLink,
     SeatPricesComponent,
+    ServicePanelComponent,
   ],
   template: `
     <div class="page">
@@ -95,6 +98,14 @@ import { SeatPricesComponent } from './seat-prices.component';
           <button
             type="button"
             class="chip"
+            [attr.aria-pressed]="tab() === 'service'"
+            (click)="tab.set('service')"
+          >
+            Out of service
+          </button>
+          <button
+            type="button"
+            class="chip"
             [attr.aria-pressed]="tab() === 'versions'"
             (click)="tab.set('versions')"
           >
@@ -105,6 +116,7 @@ import { SeatPricesComponent } from './seat-prices.component';
           <byh-layout-editor
             [category]="service.category()"
             [layout]="m.draft"
+            [outOfService]="m.outOfService ?? allIn"
             [extraProblems]="service.mapSpaceProblems(m)"
             (layoutChange)="service.saveMapDraft(m.id, $event!)"
           >
@@ -131,6 +143,14 @@ import { SeatPricesComponent } from './seat-prices.component';
           </byh-layout-editor>
         } @else if (tab() === 'prices') {
           <app-seat-prices [mapId]="m.id" />
+        } @else if (tab() === 'service') {
+          <app-service-panel
+            [category]="service.category()"
+            [layout]="booked(m)"
+            [outOfService]="m.outOfService"
+            [affected]="service.outOrders(m.id)"
+            (changed)="service.setOutOfService(m.id, $event)"
+          />
         } @else {
           <section class="panel panel--flush">
             <h2>Published versions</h2>
@@ -200,8 +220,10 @@ export class SeatMapPage {
       ? p.id
       : null;
   });
+  protected readonly allIn = ALL_IN_SERVICE;
+  protected readonly booked = bookedLayout;
   protected readonly map = computed(() => this.service.map(this.id()));
-  protected readonly tab = signal<'map' | 'prices' | 'versions'>('map');
+  protected readonly tab = signal<'map' | 'prices' | 'service' | 'versions'>('map');
   protected readonly problemCount = computed(() => {
     const map = this.map();
     return map ? this.service.mapProblems(map).length : 0;

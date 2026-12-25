@@ -7,8 +7,17 @@ import {
   signal,
 } from '@angular/core';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { type Layout, LayoutCategories, type UnitStatus, allUnits } from '@byh/layout';
+import {
+  ALL_IN_SERVICE,
+  type Layout,
+  LayoutCategories,
+  type OutOfService,
+  type UnitStatus,
+  allUnits,
+  outOfServiceIds,
+} from '@byh/layout';
 import { LayoutEditor } from '@byh/layout/editor';
+import { OutOfServiceEditor } from '@byh/layout/out-of-service';
 import { LayoutViewer } from '@byh/layout/viewer';
 
 const NAMES: Record<string, string> = {
@@ -25,7 +34,7 @@ const TAKEN = 7;
 /** One draft in the editor and the viewer of the layout library. Nothing here is saved. */
 @Component({
   selector: 'app-layout-demo-page',
-  imports: [LayoutEditor, LayoutViewer, MatSlideToggleModule],
+  imports: [LayoutEditor, LayoutViewer, MatSlideToggleModule, OutOfServiceEditor],
   template: `
     <main class="page">
       <div class="page-head">
@@ -55,7 +64,33 @@ const TAKEN = 7;
       <div class="both">
         <section class="stack" aria-label="Partner editor">
           <h2>Partner editor</h2>
-          <byh-layout-editor [category]="category().id" [(layout)]="layout" />
+          <div class="row" role="group" aria-label="Partner view">
+            <button
+              type="button"
+              class="chip"
+              [attr.aria-pressed]="!servicing()"
+              (click)="servicing.set(false)"
+            >
+              Draw
+            </button>
+            <button
+              type="button"
+              class="chip"
+              [attr.aria-pressed]="servicing()"
+              (click)="servicing.set(true)"
+            >
+              Out of service
+            </button>
+          </div>
+          @if (servicing() && layout(); as l) {
+            <byh-out-of-service [category]="category().id" [layout]="l" [(outOfService)]="out" />
+          } @else {
+            <byh-layout-editor
+              [category]="category().id"
+              [outOfService]="out()"
+              [(layout)]="layout"
+            />
+          }
         </section>
         <section class="stack guest" aria-label="Guest view">
           <h2>Guest view</h2>
@@ -85,6 +120,7 @@ const TAKEN = 7;
                 [category]="category().id"
                 [layout]="l"
                 [statuses]="statuses()"
+                [outOfService]="out()"
                 [(floorId)]="floorId"
                 (pick)="toggle($event)"
               />
@@ -146,10 +182,22 @@ export class LayoutDemoPage {
   );
   protected readonly floorId = linkedSignal({ source: this.category, computation: () => '' });
   protected readonly isStadium = computed(() => !!this.layout()?.floors[0]?.stand);
+  protected readonly servicing = signal(false);
+  protected readonly out = linkedSignal<unknown, OutOfService>({
+    source: this.category,
+    computation: () => ALL_IN_SERVICE,
+  });
   protected readonly sales = signal(true);
-  private readonly picked = linkedSignal<unknown, ReadonlySet<string>>({
+  private readonly chosen = linkedSignal<unknown, ReadonlySet<string>>({
     source: this.category,
     computation: () => new Set(),
+  });
+
+  /** What breaks after a guest chose it drops out by itself. */
+  private readonly picked = computed(() => {
+    const layout = this.layout();
+    const out = layout ? outOfServiceIds(layout, this.out()) : new Set();
+    return new Set([...this.chosen()].filter((id) => !out.has(id)));
   });
 
   private readonly units = computed(() => {
@@ -176,7 +224,7 @@ export class LayoutDemoPage {
 
   protected toggle(id: string | null): void {
     if (!id) return;
-    this.picked.update((old) => {
+    this.chosen.update((old) => {
       const next = new Set(old);
       if (!next.delete(id)) next.add(id);
       return next;

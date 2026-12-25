@@ -9,12 +9,15 @@ import {
   output,
 } from '@angular/core';
 import {
+  ALL_IN_SERVICE,
   type Layout,
   LayoutCategories,
   type LayoutCategory,
   type LayoutFloor,
   type LayoutOverrides,
+  type OutOfService,
   type UnitStatus,
+  isOutOfService,
   withOverrides,
 } from '@byh/layout';
 
@@ -30,6 +33,15 @@ import { type ItemMove, LAYOUT_VIEW, type LayoutPart, type LayoutView } from './
       <p class="message" role="alert">{{ p }}</p>
     } @else if (component()) {
       <ng-container *ngComponentOutlet="component()" />
+      @if (showsOut()) {
+        <p class="key">
+          <svg viewBox="0 0 10 10" aria-hidden="true">
+            <rect x="0.5" y="0.5" width="9" height="9" rx="2.4" />
+            <path d="M2 2L8 8M8 2L2 8" />
+          </svg>
+          <span>{{ category().words.outOfService }}</span>
+        </p>
+      }
     } @else {
       <div
         class="loading"
@@ -58,6 +70,8 @@ export class LayoutViewer implements LayoutView {
   readonly part = input<LayoutPart>('auto');
   /** What is free, chosen or taken, by unit ID. A unit that is not listed is free. */
   readonly statuses = input<Record<string, UnitStatus> | null>(null);
+  /** What is broken or under repair, such as a damaged seat or a whole stand. */
+  readonly outOfService = input<OutOfService>(ALL_IN_SERVICE);
   readonly selectedId = input<string | null>(null);
   readonly problemIds = input<ReadonlySet<string>>(new Set());
   /** Lets a partner choose taken units too. */
@@ -92,6 +106,14 @@ export class LayoutViewer implements LayoutView {
       !!this.floor()?.stand &&
       (this.part() === 'overview' || (this.part() === 'auto' && !this.openedId())),
   );
+
+  /** Explains the cross while something in view has one. */
+  protected readonly showsOut = computed(() => {
+    const out = this.outOfService();
+    const floor = this.floor();
+    // The stadium map writes it on the stand.
+    return !this.overview() && floor.units.some((u) => isOutOfService(out, floor.id, u.unitId));
+  });
 
   private readonly state = computed(() => {
     const category = this.found();

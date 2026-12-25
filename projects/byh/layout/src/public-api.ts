@@ -5,5 +5,6 @@ export * from './lib/geometry';
 export * from './lib/history';
 export * from './lib/ids';
 export * from './lib/rows';
+export * from './lib/service';
 export * from './lib/stands';
 export * from './lib/units';

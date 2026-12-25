@@ -56,6 +56,7 @@
     <g
       class="unit"
       [class]="'unit--' + u.status"
+      [class.out]="u.out"
       [class.in-row]="editable() && !!u.row && u.row === selectedRow()"
       [class.selected]="selectedId() === u.unitId"
       [class.problem]="view.problemIds().has(u.unitId)"
@@ -65,13 +66,16 @@
       role="button"
       [attr.aria-label]="u.text"
       [attr.aria-pressed]="selectedId() === u.unitId || u.status === 'selected'"
-      [attr.aria-disabled]="!editable() && !view.pickAny() && (u.status === 'booked' || u.status === 'closed')"
+      [attr.aria-disabled]="blocked(u)"
       (pointerdown)="startDrag($event, u.unitId, u)"
       (click)="choose(u.unitId, u.status)"
       (keydown)="onKey($event, u.unitId, u.status)"
     >
       <rect class="hit" [attr.width]="u.w" [attr.height]="u.h" />
       <rect class="body" x="0.07" y="0.07" width="0.86" height="0.86" rx="0.24" />
+      @if (u.out) {
+        <path class="cross" d="M0.16 0.16L0.84 0.84M0.84 0.16L0.16 0.84" />
+      }
       <text class="seat-number" x="0.5" y="0.52">{{ u.number }}</text>
     </g>
   }

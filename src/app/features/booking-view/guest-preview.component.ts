@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
-import { sectionKey } from '@byh/layout';
+import { ALL_IN_SERVICE, isOutOfService, sectionKey } from '@byh/layout';
 import { LayoutViewer } from '@byh/layout/viewer';
 
 import { isClosed, isTableTaken, openingProblem, visitSlot } from '../../core/data/availability';
@@ -114,6 +114,7 @@ const SIZES: { label: string; min: number; max: number }[] = [
           [layout]="data.view.draft"
           [floorId]="floor().id"
           [statuses]="statuses()"
+          [outOfService]="out"
           (pick)="toggle($event)"
         />
       </div>
@@ -195,6 +196,7 @@ const SIZES: { label: string; min: number; max: number }[] = [
 })
 export class GuestPreviewComponent {
   protected readonly data = inject<{ name: string; view: BookingView }>(MAT_DIALOG_DATA);
+  protected readonly out = this.data.view.outOfService ?? ALL_IN_SERVICE;
   private readonly bookings = inject(MockStore).select('bookings');
   private readonly tables = inject(TablesService);
   private readonly toast = inject(ToastService);
@@ -255,7 +257,11 @@ export class GuestPreviewComponent {
     return Object.fromEntries(
       this.floor().units.map((u): [string, UnitStatus] => {
         const section = sectionKey(this.floor().id, u.sectionId);
-        if (over || isClosed(u.unitId, section, this.date(), closures, slot))
+        if (
+          over ||
+          isOutOfService(this.out, this.floor().id, u.unitId) ||
+          isClosed(u.unitId, section, this.date(), closures, slot)
+        )
           return [u.unitId, 'closed'];
         if (isTableTaken(u.unitId, this.date(), this.time(), options.visitMinutes, this.bookings()))
           return [u.unitId, 'booked'];

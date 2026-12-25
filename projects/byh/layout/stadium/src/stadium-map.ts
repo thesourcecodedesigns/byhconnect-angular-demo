@@ -56,13 +56,15 @@ const wedge = (inner: number, outer: number, from: number, to: number): string =
           role="button"
           [class.selected]="s.id === view.openedId()"
           [class.full]="!s.free"
+          [class.out]="s.closed"
           [class.problem]="view.problemIds().has(s.id)"
           [attr.data-tier]="s.colour"
           [attr.aria-label]="s.text"
           [attr.aria-pressed]="s.id === view.openedId()"
-          (click)="view.open(s.id)"
-          (keydown.enter)="view.open(s.id)"
-          (keydown.space)="$event.preventDefault(); view.open(s.id)"
+          [attr.aria-disabled]="s.closed && !view.pickAny()"
+          (click)="open(s)"
+          (keydown.enter)="open(s)"
+          (keydown.space)="$event.preventDefault(); open(s)"
         >
           <path [attr.d]="s.path" />
           <text [attr.x]="s.at.x" [attr.y]="s.at.y - 1.1" [style.font-size.px]="s.size">
@@ -88,7 +90,7 @@ export class StadiumMap {
   /** With statuses, the map shows how many seats are free. Without them, it shows all the seats. */
   private readonly sales = computed(() => !!this.view.statuses());
   private readonly stands = computed(() =>
-    standsOf(this.view.layout(), this.view.statuses() ?? undefined),
+    standsOf(this.view.layout(), this.view.statuses() ?? {}, this.view.outOfService()),
   );
   protected readonly cricket = computed(() => this.view.category().pitch === 'cricket');
 
@@ -111,7 +113,13 @@ export class StadiumMap {
       const along = (step * radius) / Math.max(0.01, cos);
       const across = (outer - inner - TEXT_HEIGHT * cos) / Math.max(0.01, sin);
       const room = Math.min(along, across, 26);
-      const note = !this.sales() ? `${s.seats}` : s.free ? `${s.free} left` : 'Full';
+      const note = s.closed
+        ? 'Closed'
+        : !this.sales()
+          ? `${s.seats}`
+          : s.free
+            ? `${s.free} left`
+            : 'Full';
       // The map says it is a stand, so "Stand B" becomes "B" where there is no room for more.
       const label = room < 9 ? s.label.replace(/^(stand|upper) /i, '') : s.label;
       const most = Math.max(2, Math.floor((room * FIT) / SMALLEST));
@@ -126,9 +134,18 @@ export class StadiumMap {
         note,
         noteSize: Math.min(2.3, (room * FIT) / note.length),
         text: `${s.label}, ${s.tierLabel || 'no category'}, ${
-          this.sales() ? `${s.free} of ${s.seats} seats free` : `${s.seats} seats`
+          s.closed
+            ? this.view.category().words.outOfService
+            : this.sales()
+              ? `${s.free} of ${s.seats} seats free`
+              : `${s.seats} seats`
         }`,
       };
     }),
   );
+
+  /** Guests cannot open a stand that is out of service. A partner can. */
+  protected open(stand: { id: string; closed: boolean }): void {
+    if (!stand.closed || this.view.pickAny()) this.view.open(stand.id);
+  }
 }

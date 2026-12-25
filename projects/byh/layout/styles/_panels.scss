@@ -1,0 +1,406 @@
+// The panels, buttons and fields around a drawing. Every name starts with lv-.
+@use 'theme';
+@use 'tiers';
+
+@mixin panels {
+  @include theme.theme;
+
+  display: block;
+  container-type: inline-size;
+  color: var(--lv-text);
+  font-family: var(--lv-font);
+
+  &,
+  * {
+    box-sizing: border-box;
+  }
+
+  h2,
+  p,
+  ul {
+    margin: 0;
+    padding: 0;
+  }
+
+  h2 {
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  ul {
+    list-style: none;
+  }
+
+  button,
+  input,
+  select {
+    font: inherit;
+  }
+
+  byh-editor-frame,
+  .lv-stack {
+    display: grid;
+    gap: 1rem;
+    align-content: start;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  // Rows, form fields and menus sit in grids and must not stretch them.
+  byh-text-field,
+  byh-number-field,
+  byh-choice-field,
+  byh-row-form,
+  byh-add-rows,
+  byh-tiers,
+  byh-seats-place {
+    display: block;
+    min-width: 0;
+  }
+
+  // An empty message takes no room, but stays there for screen readers.
+  byh-editor-frame > [role='status']:empty {
+    position: absolute;
+  }
+
+  .lv-row,
+  .lv-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.625rem;
+  }
+
+  .lv-bar {
+    justify-content: space-between;
+  }
+
+  .lv-work {
+    display: grid;
+    gap: 1.25rem;
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lv-panel {
+    display: grid;
+    gap: 1rem;
+    align-content: start;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1.25rem;
+    border: 1px solid var(--lv-panel-line);
+    border-radius: calc(var(--lv-radius) * 1.33);
+    background: var(--lv-surface);
+  }
+
+  .lv-canvas {
+    max-width: 44rem;
+    overflow: hidden;
+    border: 1px solid var(--lv-panel-line);
+    border-radius: calc(var(--lv-radius) * 1.33);
+  }
+
+  .lv-ground {
+    width: 100%;
+    max-width: 32rem;
+    margin: 0 auto;
+  }
+
+  .lv-pair {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .lv-small {
+    font-size: 0.875rem;
+  }
+
+  .lv-muted {
+    color: var(--lv-muted);
+  }
+
+  .lv-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .lv-note {
+    display: flex;
+    gap: 0.625rem;
+    padding: 0.75rem 1rem;
+    border-radius: var(--lv-radius);
+    background: var(--lv-hover);
+    font-size: 0.875rem;
+  }
+
+  .lv-btn,
+  .lv-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.25rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--lv-control-line);
+    border-radius: var(--lv-radius);
+    background: var(--lv-surface);
+    color: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--lv-hover);
+    }
+
+    &:disabled {
+      border-color: transparent;
+      background: var(--lv-off);
+      color: var(--lv-muted);
+      cursor: not-allowed;
+    }
+  }
+
+  .lv-btn--strong,
+  .lv-chip[aria-pressed='true'] {
+    border-color: var(--lv-strong);
+    background: var(--lv-strong);
+    color: var(--lv-on-strong);
+  }
+
+  .lv-btn--strong:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--lv-strong) 88%, var(--lv-on-strong));
+  }
+
+  .lv-btn--text,
+  .lv-btn--danger {
+    border-color: transparent;
+    background: none;
+  }
+
+  .lv-btn--danger {
+    color: var(--lv-problem);
+  }
+
+  .lv-btn--icon {
+    width: 2.25rem;
+    padding: 0;
+  }
+
+  .lv-chip {
+    border-radius: 99rem;
+    padding-inline: 0.875rem;
+  }
+
+  .lv-file:focus-within {
+    outline: 2px solid var(--lv-focus);
+    outline-offset: 2px;
+  }
+
+  .lv-field {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+
+    > span {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--lv-muted);
+    }
+  }
+
+  .lv-field input,
+  .lv-field select {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.5rem;
+    padding: 0.25rem 0.625rem;
+    border: 1px solid var(--lv-control-line);
+    border-radius: calc(var(--lv-radius) * 0.67);
+    background: var(--lv-surface);
+    color: inherit;
+
+    &::placeholder {
+      color: var(--lv-muted);
+    }
+  }
+
+  // Safari on a phone zooms in on a field with smaller text.
+  @media (pointer: coarse) {
+    .lv-field input,
+    .lv-field select {
+      font-size: 1rem;
+    }
+
+    .lv-btn,
+    .lv-chip {
+      min-height: 2.75rem;
+    }
+
+    .lv-btn--icon {
+      width: 2.75rem;
+    }
+  }
+
+  .lv-line {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    > .lv-field,
+    > byh-text-field {
+      flex: 1;
+    }
+  }
+
+  byh-menu {
+    position: relative;
+    display: inline-block;
+  }
+
+  .lv-menu {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 0.25rem);
+    left: 0;
+    display: grid;
+    min-width: 12rem;
+    padding: 0.375rem;
+    border: 1px solid var(--lv-control-line);
+    border-radius: var(--lv-radius);
+    background: var(--lv-surface);
+    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.18);
+
+    button {
+      min-height: 2.5rem;
+      padding: 0.25rem 0.75rem;
+      border: 0;
+      border-radius: calc(var(--lv-radius) * 0.67);
+      background: none;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        background: var(--lv-hover);
+      }
+    }
+  }
+
+  .lv-choices {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  }
+
+  .lv-choice {
+    display: flex;
+    gap: 0.75rem;
+    padding: 1rem;
+    border: 1px solid var(--lv-control-line);
+    border-radius: var(--lv-radius);
+    background: var(--lv-surface);
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--lv-hover);
+    }
+
+    strong,
+    span {
+      display: block;
+    }
+  }
+
+  .lv-problems {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+    color: var(--lv-problem);
+    font-size: 0.875rem;
+  }
+
+  .lv-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .lv-list > li {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.875rem 0.5rem;
+    border-top: 1px solid var(--lv-panel-line);
+
+    &.lv-bad {
+      box-shadow: inset 0 0 0 2px var(--lv-problem);
+    }
+  }
+
+  .lv-list .lv-line {
+    align-items: end;
+  }
+
+  .lv-pick {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  // The colour key of a price tier, the same as its seats in the drawing.
+  .lv-dot {
+    @include tiers.tiers;
+
+    flex: none;
+    width: 0.875rem;
+    height: 0.875rem;
+    border: 2px solid var(--tier);
+    border-radius: 0.25rem;
+    background: var(--lv-surface);
+  }
+
+  .lv-dialog {
+    max-width: min(26rem, calc(100vw - 2rem));
+    padding: 1.5rem;
+    border: 0;
+    border-radius: calc(var(--lv-radius) * 1.33);
+    background: var(--lv-surface);
+    color: inherit;
+
+    &::backdrop {
+      background: rgb(0 0 0 / 0.45);
+    }
+
+    p {
+      margin-block: 0.5rem 1.25rem;
+      color: var(--lv-muted);
+    }
+  }
+
+  @container (min-width: 40rem) {
+    .lv-work {
+      grid-template-columns: minmax(0, 1fr) 19rem;
+    }
+  }
+}

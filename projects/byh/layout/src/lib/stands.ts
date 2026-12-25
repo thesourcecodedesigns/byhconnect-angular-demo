@@ -1,5 +1,6 @@
 import type { Layout, LayoutFloor, StandRing, UnitStatus } from './format';
 import { newLevel } from './rows';
+import { ALL_IN_SERVICE, type OutOfService, isOutOfService } from './service';
 
 /** For example "Stand B, Gate 2". */
 export const standName = (floor: LayoutFloor): string =>
@@ -16,21 +17,31 @@ export interface StandView {
   seats: number;
   sold: number;
   held: number;
+  /** Not sold, and cannot be used now. */
+  out: number;
   free: number;
+  /** Nothing in this stand can be used now. */
+  closed: boolean;
 }
 
 export const isStadium = (layout: Layout): boolean => layout.floors.some((f) => f.stand);
 
 /** The stands of a stadium, with the seats that are still free. Empty for any other seat map. */
-export const standsOf = (layout: Layout, statuses: Record<string, UnitStatus> = {}): StandView[] =>
+export const standsOf = (
+  layout: Layout,
+  statuses: Record<string, UnitStatus> = {},
+  service: OutOfService = ALL_IN_SERVICE,
+): StandView[] =>
   layout.floors.flatMap((f) => {
     if (!f.stand) return [];
     const count = new Map<string, number>();
     let sold = 0;
     let held = 0;
+    let out = 0;
     for (const u of f.units) {
       count.set(u.sectionId, (count.get(u.sectionId) ?? 0) + 1);
       if (statuses[u.unitId] === 'booked') sold++;
+      else if (isOutOfService(service, f.id, u.unitId)) out++;
       else if (statuses[u.unitId] === 'closed') held++;
     }
     const main = [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
@@ -45,7 +56,9 @@ export const standsOf = (layout: Layout, statuses: Record<string, UnitStatus> = 
         seats: f.units.length,
         sold,
         held,
-        free: f.units.length - sold - held,
+        out,
+        free: f.units.length - sold - held - out,
+        closed: Object.hasOwn(service.floors, f.id) || (out > 0 && out === f.units.length),
       },
     ];
   });

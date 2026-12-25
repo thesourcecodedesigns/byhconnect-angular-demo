@@ -8,6 +8,7 @@ only when a layout needs it.
 | `@byh/layout`                                           | The saved format, drawing checks, undo history, limits and `provideLayouts` |
 | `@byh/layout/viewer`                                    | `<byh-layout-viewer>`                                                       |
 | `@byh/layout/editor`                                    | `<byh-layout-editor>`, and the parts its tools are made of                  |
+| `@byh/layout/out-of-service`                            | `<byh-out-of-service>`, for what is broken or under repair                  |
 | `@byh/layout/categories`                                | Ready categories, with their starting templates                             |
 | `@byh/layout/tables`                                    | The design for tables and hall spaces. Loaded by the viewer                 |
 | `@byh/layout/seats`                                     | The design for rows of seats. Loaded by the viewer                          |
@@ -38,19 +39,20 @@ Then show a layout. The viewer finds the design from the category:
 />
 ```
 
-| Input        | Meaning                                                                                     |
-| ------------ | ------------------------------------------------------------------------------------------- |
-| `category`   | `restaurant`, `hall-spaces`, `hall-events`, `cinema`, `seminar`, `stadium`, or one you add  |
-| `config`     | Settings of the category to replace here only: words, limits, landmarks, templates, pitch   |
-| `layout`     | The drawing                                                                                 |
-| `floorId`    | The floor, level or stand to show. `[(floorId)]` also works                                 |
-| `part`       | `auto`, `overview` or `floor`. In `auto`, a stadium shows its stands until one is open      |
-| `statuses`   | What is free, chosen, taken or closed, by unit ID. A stadium map then counts the free seats |
-| `selectedId` | The unit with a ring around it                                                              |
-| `problemIds` | Units, landmarks or stands to mark in red                                                   |
-| `pickAny`    | Taken units can be chosen too                                                               |
-| `editable`   | Items can be dragged, or moved with the arrow keys                                          |
-| `backdrop`   | A photo under the drawing                                                                   |
+| Input          | Meaning                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------- |
+| `category`     | `restaurant`, `hall-spaces`, `hall-events`, `cinema`, `seminar`, `stadium`, or one you add  |
+| `config`       | Settings of the category to replace here only: words, limits, landmarks, templates, pitch   |
+| `layout`       | The drawing                                                                                 |
+| `floorId`      | The floor, level or stand to show. `[(floorId)]` also works                                 |
+| `part`         | `auto`, `overview` or `floor`. In `auto`, a stadium shows its stands until one is open      |
+| `statuses`     | What is free, chosen, taken or closed, by unit ID. A stadium map then counts the free seats |
+| `outOfService` | What is broken or under repair. Guests cannot choose it, whatever its status is             |
+| `selectedId`   | The unit with a ring around it                                                              |
+| `problemIds`   | Units, landmarks or stands to mark in red                                                   |
+| `pickAny`      | Taken units can be chosen too                                                               |
+| `editable`     | Items can be dragged, or moved with the arrow keys                                          |
+| `backdrop`     | A photo under the drawing                                                                   |
 
 Outputs are `pick`, `floorIdChange` and `moved`.
 
@@ -67,16 +69,46 @@ Outputs are `pick`, `floorIdChange` and `moved`.
 | `category`      | As for the viewer                                                                                      |
 | `config`        | As for the viewer                                                                                      |
 | `layout`        | The draft. Every change comes back at once. While it is `null`, the editor offers the templates        |
+| `outOfService`  | Shown on the drawing, as in the viewer                                                                 |
 | `extraProblems` | What the app found wrong, such as a table with upcoming bookings. The editor checks the drawing itself |
 
 Text marked `editorStatus` is shown beside the undo buttons, and other content above the checks. Undo steps are
 forgotten when the app shows another drawing. On a phone, the editor shows a list instead of the drawing.
 
+## Take something out of service
+
+A damaged seat, a table under repair or a closed stand is not the same as a booked one, so it is kept apart from
+`statuses` and from the drawing. It counts at once, for every version of the drawing:
+
+```html
+<byh-out-of-service category="stadium" [layout]="layout()" [(outOfService)]="out" />
+
+<byh-layout-viewer category="stadium" [layout]="layout()" [outOfService]="out()" />
+```
+
+`<byh-out-of-service>` works with every category. The partner chooses one or more units, a whole row, or a whole
+floor or stand, and writes a reason. Content inside it is shown below its list.
+
+The value has the reason for each ID, and starts as `ALL_IN_SERVICE`:
+
+```ts
+const out: OutOfService = {
+  units: { 'stand-b-C12': 'Broken seat' },
+  floors: { 'stand-d': 'Roof repair' },
+};
+```
+
+- Guests see a cross and the words "out of service", never the reason. They cannot open a stand that is out as a whole.
+- With `pickAny` or `editable`, a partner can still choose everything.
+- A unit that is already booked stays booked. The app decides what to do with the booking.
+- `outOfServiceIds`, `isOutOfService`, `takeOut` and `putBack` from `@byh/layout` do the same in code. Use the first
+  one to refuse a booking on the server side too. `standsOf` counts these seats as `out`.
+
 ## Colours
 
 The drawing follows the page's light or dark `color-scheme`. To use your own colours, set any of these on `:root`
 or on a parent: `--byh-layout-` followed by `font`, `text`, `muted`, `surface`, `landmark`, `grid`, `hover`, `strong`,
-`on-strong`, `entrance-text`, `picked`, `held`, `held-line`, `focus`, `problem`, `panel-line`,
+`on-strong`, `entrance-text`, `picked`, `held`, `held-line`, `out-line`, `focus`, `problem`, `panel-line`,
 `control-line`, `off` or `radius`.
 
 ## Settings of a category
@@ -86,7 +118,7 @@ keeps its value.
 
 | Setting      | Meaning                                                                                              |
 | ------------ | ---------------------------------------------------------------------------------------------------- |
-| `words`      | `one` and `many`, such as "table" and "tables", and the word for each `status`                       |
+| `words`      | `one` and `many`, such as "table" and "tables", the word for each `status`, and `outOfService`       |
 | `limits`     | `label` length, `capacity` of one table or space, `unitsPerFloor`, price `tiers` and `stands`        |
 | `landmarks`  | What a partner can add, with a starting size                                                         |
 | `templates`  | The drawings to start from                                                                           |

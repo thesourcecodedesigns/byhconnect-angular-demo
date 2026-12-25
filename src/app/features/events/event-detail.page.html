@@ -190,7 +190,7 @@
         <div>
           <dt>Held back</dt>
           <dd class="num">{{ t.held }}</dd>
-          <p>not on sale</p>
+          <p>{{ t.out ? t.out + ' more out of service' : 'not on sale' }}</p>
         </div>
       </dl>
 
@@ -209,15 +209,16 @@
               [layout]="layout()!"
               [floorId]="floor()!.id"
               [statuses]="statuses()"
+              [outOfService]="out()"
+              [pickAny]="true"
               (floorIdChange)="openStand($event)"
             />
             @if (openedStand(); as x) {
               <div class="seat-info">
                 <h3>{{ x.name }}</h3>
                 <span class="small muted"
-                  >{{ x.sold }} of {{ x.seats }} sold{{
-                    x.held ? ', ' + x.held + ' held back' : ''
-                  }}</span
+                  >{{ x.sold }} of {{ x.seats }} sold{{ x.held ? ', ' + x.held + ' held back' : ''
+                  }}{{ x.out ? ', ' + x.out + ' out of service' : '' }}</span
                 >
                 @if (session.canManage() && upcoming() && s.status !== 'cancelled') {
                   @if (x.free) {
@@ -266,6 +267,11 @@
                   >Sold to
                   <a class="link" [routerLink]="['/bookings', o.id]">{{ o.guestName }}</a></span
                 >
+                @if (p.out) {
+                  <span class="tag tag--bad">Out of service, find another seat</span>
+                }
+              } @else if (p.out) {
+                <span>Out of service</span>
               } @else {
                 <span>{{ p.held ? 'Held back' : 'Free' }}</span>
                 @if (session.canManage() && upcoming() && s.status !== 'cancelled') {
@@ -286,6 +292,7 @@
               [layout]="layout()!"
               [floorId]="floor()!.id"
               [statuses]="statuses()"
+              [outOfService]="out()"
               [selectedId]="seatId()"
               [pickAny]="true"
               (pick)="seatId.set($event)"

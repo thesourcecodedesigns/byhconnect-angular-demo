@@ -25,6 +25,8 @@ export interface LayoutWords {
   one: string;
   many: string;
   status: Record<UnitStatus, string>;
+  /** For what is broken or under repair. */
+  outOfService: string;
 }
 
 /** What a stadium is drawn with in the middle. */

@@ -1,5 +1,5 @@
 import { InjectionToken, type Signal } from '@angular/core';
-import type { Layout, LayoutCategory, LayoutFloor, UnitStatus } from '@byh/layout';
+import type { Layout, LayoutCategory, LayoutFloor, OutOfService, UnitStatus } from '@byh/layout';
 
 /** How far an item moved, in grid units. For seats, the ID is `row:` and the row letter. */
 export interface ItemMove {
@@ -24,6 +24,8 @@ export interface LayoutView {
   /** The floor `floorId` names, or null while none is chosen. */
   readonly openedId: Signal<string | null>;
   readonly statuses: Signal<Record<string, UnitStatus> | null>;
+  /** What is broken or under repair. Guests cannot choose it, whatever its status is. */
+  readonly outOfService: Signal<OutOfService>;
   readonly selectedId: Signal<string | null>;
   readonly problemIds: Signal<ReadonlySet<string>>;
   readonly editable: Signal<boolean>;

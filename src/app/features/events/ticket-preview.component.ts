@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
-import { standName, standsOf } from '@byh/layout';
+import { outOfServiceIds, standName, standsOf } from '@byh/layout';
 import { LayoutViewer } from '@byh/layout/viewer';
 
 import { pickTogether } from '../../core/data/event-rules';
@@ -106,6 +106,7 @@ import { ClockPipe } from '../../ui/time.pipe';
             [layout]="layout()"
             [floorId]="levelId()"
             [statuses]="statuses()"
+            [outOfService]="out()"
             (floorIdChange)="openStand($event)"
             (pick)="toggle($event)"
           />
@@ -301,14 +302,18 @@ export class TicketPreviewComponent {
   );
 
   private readonly chosen = signal<string[]>([]);
-  /** Guests see a seat that is held back as sold. */
-  private readonly taken = computed<Record<string, UnitStatus>>(() =>
-    Object.fromEntries(
+  protected readonly out = computed(() => this.service.outOfService(this.show()));
+  /** Guests see a seat that is held back as sold, and one that is broken as out of service. */
+  private readonly taken = computed<Record<string, UnitStatus>>(() => ({
+    ...Object.fromEntries(
       Object.keys(this.service.statuses(this.show())).map((id) => [id, 'booked' as const]),
     ),
-  );
+    ...Object.fromEntries(
+      [...outOfServiceIds(this.layout(), this.out())].map((id) => [id, 'closed' as const]),
+    ),
+  }));
   /** At a stadium, guests choose a stand before its seats. */
-  protected readonly stands = computed(() => standsOf(this.layout(), this.taken()));
+  protected readonly stands = computed(() => standsOf(this.layout(), this.taken(), this.out()));
   protected readonly opened = computed(() => {
     const stand = this.stands().find((s) => s.id === this.levelId());
     return stand ? { ...stand, name: standName(this.floor()) } : null;

@@ -1,4 +1,4 @@
-import type { Layout } from '@byh/layout';
+import type { Layout, OutOfService } from '@byh/layout';
 
 // The drawing format belongs to the layout library.
 export type {
@@ -55,6 +55,8 @@ export interface BookingView {
   draftSavedAt: string;
   versions: ViewVersion[];
   closures: UnitClosure[];
+  /** Broken or under repair, without an end date. It counts for every version at once. */
+  outOfService?: OutOfService;
   /** Halls only: the full-day rate of each space in whole rupees, by unit ID. */
   dayRates: Record<string, number>;
 }

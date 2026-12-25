@@ -67,6 +67,19 @@ svg {
   --tier: light-dark(#a9b0a4, #5a6552);
 }
 
+.stand.out {
+  path,
+  &:hover path {
+    fill: var(--lv-off);
+    stroke: var(--lv-out-line);
+    stroke-dasharray: 1 0.8;
+  }
+
+  &[aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+}
+
 .stand.problem path {
   stroke: var(--lv-problem);
   stroke-width: 0.8;

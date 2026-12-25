@@ -23,7 +23,7 @@ export class SeatsDrawing extends FloorDrawing {
         ...u,
         tier: tier?.index ?? 0,
         number: u.row ? u.label.slice(u.row.length) : u.label,
-        text: `Seat ${u.label}, ${tier?.label ?? 'no tier'}, ${this.statusWord(u.status)}`,
+        text: `Seat ${u.label}, ${tier?.label ?? 'no tier'}, ${this.stateWord(u)}`,
       };
     }),
   );

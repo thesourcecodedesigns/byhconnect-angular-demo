@@ -15,6 +15,7 @@ import { eachDate, today } from '../dates';
 import type { Booking, ChangeProposal, LayoutUnit, RoomType, VenuePayMethod } from '../models';
 import { billOf, toCollect } from '../data/bill';
 import { drinksLeft, handOverProblem } from '../data/drinks';
+import { isUnitOut } from '../data/out-of-service';
 import { removeOldIds } from '../data/privacy';
 import { mapIdOf, seatsLabel, showLayout } from '../data/event-rules';
 import { type GateScan, gateScan } from '../data/gate';
@@ -326,6 +327,7 @@ export class BookingsService {
     if (time < view.options.firstSlot || time > view.options.lastSlot) {
       return `Choose a time between ${view.options.firstSlot} and ${view.options.lastSlot}.`;
     }
+    if (isUnitOut(view, b.unitId)) return 'This table is out of service.';
     const floor = (view.versions[0]?.layout ?? view.draft).floors.find((f) =>
       f.units.some((u) => u.unitId === b.unitId),
     );
@@ -358,6 +360,7 @@ export class BookingsService {
           (u) =>
             u.unitId !== b.unitId &&
             u.seats >= b.guests &&
+            !isUnitOut(view, u.unitId) &&
             !isClosed(
               u.unitId,
               sectionKey(f.id, u.sectionId),

@@ -38,10 +38,12 @@ const PLAN_STATUS: LayoutWords['status'] = {
   booked: 'booked',
   closed: 'closed',
 };
+const OUT = 'out of service';
 const SEAT_WORDS: LayoutWords = {
   one: 'seat',
   many: 'seats',
   status: { ...PLAN_STATUS, booked: 'sold' },
+  outOfService: OUT,
 };
 
 const SEATS = {
@@ -61,7 +63,7 @@ export const restaurant = (changes: LayoutOverrides = {}): LayoutCategory =>
       id: 'restaurant',
       viewType: 'tablePlan',
       design: TABLES_DESIGN,
-      words: { one: 'table', many: 'tables', status: PLAN_STATUS },
+      words: { one: 'table', many: 'tables', status: PLAN_STATUS, outOfService: OUT },
       limits: DEFAULT_LIMITS.tablePlan,
       landmarks: LANDMARKS,
       features: { floors: true, trace: true },
@@ -79,7 +81,7 @@ export const hallSpaces = (changes: LayoutOverrides = {}): LayoutCategory =>
       id: 'hall-spaces',
       viewType: 'spacePlan',
       design: TABLES_DESIGN,
-      words: { one: 'space', many: 'spaces', status: PLAN_STATUS },
+      words: { one: 'space', many: 'spaces', status: PLAN_STATUS, outOfService: OUT },
       limits: DEFAULT_LIMITS.spacePlan,
       landmarks: LANDMARKS,
       features: { floors: true, trace: true },

@@ -5,6 +5,7 @@ import { MockStore } from '../data/mock-store';
 import { DEMO_GUEST, DEMO_ID } from '../data/oversight-seed';
 import { emptyBooking } from '../data/seed.data';
 import { type DaySlot, openingProblem } from '../data/availability';
+import { isUnitOut } from '../data/out-of-service';
 import { spacePrice } from '../data/price';
 import { type SpaceSlot, isSpaceClosed, slotsOverlap, spaceSlots, spacesOf } from '../data/spaces';
 import { toMinutes, toTime, today } from '../dates';
@@ -47,6 +48,14 @@ export class SpacesService {
 
   slots(spaceId: string, date: string): SpaceSlot[] {
     return spaceSlots(spaceId, date, this.use());
+  }
+
+  /** Broken or under repair, with no date when it opens again. */
+  isOut(propertyId: string, spaceId: string): boolean {
+    return isUnitOut(
+      this.views().find((v) => v.propertyId === propertyId),
+      spaceId,
+    );
   }
 
   /** Without a time, only closures of the whole day count. */
@@ -99,6 +108,8 @@ export class SpacesService {
     const space = spacesOf(view).find((s) => s.unitId === r.spaceId);
     if (!view || !space) return other('This space is no longer on the plan.');
     if (r.guests > space.seats) return other(`${space.label} holds up to ${space.seats} guests.`);
+    if (isUnitOut(view, r.spaceId))
+      return { kind: 'closed', text: `${space.label} is out of service.` };
     if (this.isClosed(r.propertyId, r.spaceId, r.date, { from, to }))
       return { kind: 'closed', text: `${space.label} is closed at that time.` };
     const clash = this.slots(r.spaceId, r.date).find(
