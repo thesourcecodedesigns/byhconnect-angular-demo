@@ -23,6 +23,15 @@
     }
   }
 
+  .marquee {
+    fill: var(--lv-focus);
+    fill-opacity: 0.1;
+    stroke: var(--lv-focus);
+    stroke-width: 0.08;
+    stroke-dasharray: 0.3 0.2;
+    pointer-events: none;
+  }
+
   .editable {
     background: var(--lv-surface);
     // Lets a finger scroll unless it starts on a table.
@@ -32,6 +41,15 @@
     .landmark {
       cursor: grab;
       touch-action: none;
+    }
+
+    &.many {
+      touch-action: none;
+
+      .unit,
+      .landmark {
+        cursor: pointer;
+      }
     }
 
     .problem .body {

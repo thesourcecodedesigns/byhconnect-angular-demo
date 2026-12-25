@@ -213,6 +213,35 @@ export class TablesEditor {
     this.editing.open(unitId);
   }
 
+  /** Copies several units, and keeps how they stand to each other. */
+  protected copyAll(sources: readonly LayoutUnit[]): void {
+    const x = Math.min(...sources.map((u) => u.x));
+    const y = Math.min(...sources.map((u) => u.y));
+    const w = Math.max(...sources.map((u) => u.x + u.w)) - x;
+    const h = Math.max(...sources.map((u) => u.y + u.h)) - y;
+    const ids: string[] = [];
+    this.editing.edit((floor, layout) => {
+      const used = new Set(allUnits(layout).map((u) => u.label));
+      const spot = freeSpot(floor, w, h);
+      for (const source of sources) {
+        const unitId = newId('u');
+        const label = this.isSpaces()
+          ? this.copyName(source.label, used)
+          : this.nextNumber(used, floor);
+        used.add(label);
+        floor.units.push({
+          ...source,
+          unitId,
+          label,
+          x: source.x - x + spot.x,
+          y: source.y - y + spot.y,
+        });
+        ids.push(unitId);
+      }
+    });
+    this.editing.selectAll(ids);
+  }
+
   protected remove(id = this.editing.selectedId()): void {
     this.editing.edit((f) => void (f.units = f.units.filter((u) => u.unitId !== id)));
     this.editing.select(null);

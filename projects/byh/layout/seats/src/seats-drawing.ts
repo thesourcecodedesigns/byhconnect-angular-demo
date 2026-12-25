@@ -28,8 +28,8 @@ export class SeatsDrawing extends FloorDrawing {
     }),
   );
 
-  protected readonly selectedRow = computed(
-    () => this.floor().units.find((u) => u.unitId === this.selectedId())?.row ?? null,
+  protected readonly selectedRows = computed(
+    () => new Set(this.floor().units.flatMap((u) => (this.isSelected(u.unitId) ? [u.row] : []))),
   );
   /** The row letter at both ends of every row. */
   protected readonly rowMarks = computed(() => {

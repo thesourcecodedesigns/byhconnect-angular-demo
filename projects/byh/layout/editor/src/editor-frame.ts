@@ -20,8 +20,10 @@ import {
 import {
   type Landmark,
   type LayoutProblem,
+  type LayoutUnit,
   type ServiceTarget,
   allUnits,
+  moveItems,
   resizeItem,
   turnItem,
 } from '@byh/layout';
@@ -29,10 +31,12 @@ import { LayoutPopover } from '@byh/layout/popover';
 import { type ItemMenu, type ItemMove, LayoutViewer } from '@byh/layout/viewer';
 
 import { ContextMenu, type ItemAction } from './context-menu';
-import { NumberField, TextField } from './fields';
+import { ChoiceField, NumberField, TextField } from './fields';
+import { EDGES, GroupEditing } from './group-editing';
 import { Icon } from './icon';
 import type { ItemFormContext, ItemKind, OpenItem } from './item-form';
 import { LAYOUT_EDITING } from './layout-editing';
+import { Menu } from './menu';
 
 /** "Table 5" in the middle of a sentence. */
 const lower = (title: string): string => title[0].toLowerCase() + title.slice(1);
@@ -46,10 +50,12 @@ const lower = (title: string): string => title[0].toLowerCase() + title.slice(1)
 @Component({
   selector: 'byh-editor-frame',
   imports: [
+    ChoiceField,
     ContextMenu,
     Icon,
     LayoutPopover,
     LayoutViewer,
+    Menu,
     NgTemplateOutlet,
     NumberField,
     TextField,
@@ -57,11 +63,14 @@ const lower = (title: string): string => title[0].toLowerCase() + title.slice(1)
     ToolbarWidget,
   ],
   templateUrl: './editor-frame.html',
+  providers: [GroupEditing],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown)': 'shortcut($event)' },
 })
 export class EditorFrame {
   protected readonly editing = inject(LAYOUT_EDITING);
+  protected readonly group = inject(GroupEditing);
+  protected readonly edges = EDGES;
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
@@ -71,6 +80,9 @@ export class EditorFrame {
   readonly unitMoved = output<ItemMove>();
   /** The Delete key was pressed on a unit. */
   readonly unitRemoved = output<void>();
+
+  /** Several units, or their rows, must be copied. */
+  readonly unitsCopied = output<readonly LayoutUnit[]>();
 
   protected readonly bar = contentChild.required<TemplateRef<unknown>>('bar');
   protected readonly add = contentChild<TemplateRef<unknown>>('add');
@@ -131,6 +143,8 @@ export class EditorFrame {
   protected readonly menu = computed(() => {
     const kind = this.editing.openKind();
     const at = this.editing.menuAt();
+    if (at && this.group.on() && kind !== 'stand')
+      return { title: this.group.title(), at, actions: this.groupActions() };
     const open = this.openItem();
     if (!kind || !at || !open) return null;
     const { title } = open;
@@ -208,6 +222,91 @@ export class EditorFrame {
     this.keepFocus();
   }
 
+  /** Takes something out of service, or puts it back when it is `off`, and offers to undo that. */
+  private setService(name: string, off: boolean, target: ServiceTarget, verb = 'is'): void {
+    const before = this.editing.outOfService();
+    if (off) this.editing.enable(target);
+    else this.editing.disable(target);
+    const { outOfService } = this.editing.category().words;
+    const title = name[0].toUpperCase() + name.slice(1);
+    const say = (inUse: boolean, undo?: () => void) =>
+      this.editing.say(
+        `${title} ${verb} ${inUse ? 'in use again' : outOfService}. This counts at once.`,
+        undo,
+      );
+    say(off, () => {
+      this.editing.restoreService(before, target);
+      say(!off);
+      this.keepFocus();
+    });
+  }
+
+  /** For several items: disables all of them, or enables them when all are out. */
+  protected serviceGroup(): void {
+    const off = this.group.out();
+    const { units } = this.editing.outOfService();
+    const { one, many } = this.editing.category().words;
+    // Items that were out before keep their own reason.
+    const ids = this.group.unitIds().filter((id) => off || !Object.hasOwn(units, id));
+    const n = this.group.unitIds().length;
+    this.setService(`${n} ${n === 1 ? one : many}`, off, { units: ids }, n === 1 ? 'is' : 'are');
+  }
+
+  protected removeGroup(): void {
+    this.group.remove();
+    this.keepFocus();
+  }
+
+  protected copyGroup(): void {
+    this.unitsCopied.emit(this.group.units());
+  }
+
+  protected clearGroup(): void {
+    this.editing.select(null);
+    this.keepFocus();
+  }
+
+  private groupActions(): ItemAction[] {
+    const title = this.group.title();
+    return [
+      ...(this.group.canDisable()
+        ? [
+            {
+              label: this.group.out() ? 'Enable all' : 'Disable all',
+              icon: this.group.out() ? ('check' as const) : ('ban' as const),
+              run: () => this.serviceGroup(),
+            },
+          ]
+        : []),
+      ...(this.group.units().length
+        ? [
+            {
+              label: this.group.rows().length ? 'Copy rows' : 'Copy',
+              icon: 'copy' as const,
+              run: () => this.copyGroup(),
+            },
+          ]
+        : []),
+      {
+        label: `Remove ${title}`,
+        icon: 'remove',
+        danger: true,
+        run: () => this.removeGroup(),
+      },
+    ];
+  }
+
+  protected selectMany(on: boolean): void {
+    this.editing.selectMany.set(on);
+    if (on) this.shown()?.settle();
+    this.editing.close();
+  }
+
+  protected toggle(id: string): void {
+    this.shown()?.settle();
+    this.editing.toggle(id);
+  }
+
   /** Disables what was right clicked, or enables it again. For a seat, also its whole row. */
   private serviceActions(kind: ItemKind, title: string): ItemAction[] {
     if (kind === 'landmark') return [];
@@ -216,23 +315,7 @@ export class EditorFrame {
     const choice = (name: string, off: boolean, target: ServiceTarget): ItemAction => ({
       label: `${off ? 'Enable' : 'Disable'} ${name}`,
       icon: off ? 'check' : 'ban',
-      run: () => {
-        const before = this.editing.outOfService();
-        if (off) this.editing.enable(target);
-        else this.editing.disable(target);
-        const { outOfService } = this.editing.category().words;
-        const title = name[0].toUpperCase() + name.slice(1);
-        const say = (inUse: boolean, undo?: () => void) =>
-          this.editing.say(
-            `${title} is ${inUse ? 'in use again' : outOfService}. This counts at once.`,
-            undo,
-          );
-        say(off, () => {
-          this.editing.restoreService(before, target);
-          say(!off);
-          this.keepFocus();
-        });
-      },
+      run: () => this.setService(name, off, target),
     });
     // While the whole floor is out, one seat of it cannot be used either way.
     if (kind === 'stand' || Object.hasOwn(floors, floor.id))
@@ -267,7 +350,8 @@ export class EditorFrame {
   }
 
   protected move(m: ItemMove): void {
-    if (this.editing.floor().landmarks.some((l) => l.id === m.id))
+    if (m.ids) this.editing.edit((f) => moveItems(f, m.ids!, m.dx, m.dy));
+    else if (this.editing.floor().landmarks.some((l) => l.id === m.id))
       this.editing.edit((f) => {
         const landmark = f.landmarks.find((l) => l.id === m.id)!;
         landmark.x += m.dx;
@@ -327,6 +411,9 @@ export class EditorFrame {
       this.closePopover();
       return;
     }
+    // The arrow keys then go from item to item again.
+    const onDrawing = !!target.closest('.lv-canvas byh-layout-viewer');
+    if (event.key === 'Escape' && onDrawing && !this.menu()) this.editing.select(null);
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
     const { history } = this.editing;
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
@@ -336,7 +423,15 @@ export class EditorFrame {
     } else if (event.ctrlKey && !event.shiftKey && event.key.toLowerCase() === 'y') {
       event.preventDefault();
       history.redo();
+    } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a' && onDrawing) {
+      event.preventDefault();
+      this.editing.selectAll(this.editing.floor().units.map((u) => u.unitId));
     } else if (/^(Delete|Backspace)$/.test(event.key) && target.closest('byh-layout-viewer')) {
+      if (this.group.on()) {
+        event.preventDefault();
+        this.removeGroup();
+        return;
+      }
       const landmark = this.editing.landmark();
       if (!landmark && !this.editing.unit()) return;
       event.preventDefault();
