@@ -1,11 +1,12 @@
-import type { Landmark, Layout, LayoutFloor, LayoutUnit, UnitShape, ViewType } from '../models';
-
-export interface LayoutTemplate {
-  id: string;
-  name: string;
-  hint: string;
-  build: (idPrefix: string) => Layout;
-}
+import type {
+  Landmark,
+  Layout,
+  LayoutFloor,
+  LayoutTemplate,
+  LayoutUnit,
+  UnitShape,
+  ViewType,
+} from '@byh/layout';
 
 const unit = (
   prefix: string,
@@ -59,8 +60,8 @@ const SECTIONS = [
   { id: 'standard', label: 'Standard section' },
 ];
 
-/** One Amber Table floor: a landmark at the back, four premium tables, eight standard ones. */
-const amberFloor = (prefix: string, floor: number, back: Landmark): LayoutFloor => {
+/** A dining room: a landmark at the back, four premium tables and eight standard ones. */
+export const diningFloor = (prefix: string, floor: number, back: Landmark): LayoutFloor => {
   const id = `${floor}F`;
   const no = (n: number): string => String(floor * 100 + n);
   const columns = [1, 7, 13, 19];
@@ -83,14 +84,7 @@ const amberFloor = (prefix: string, floor: number, back: Landmark): LayoutFloor 
   };
 };
 
-export const amberLayout = (prefix: string): Layout =>
-  layout([
-    amberFloor(prefix, 1, mark('1F-pool', 'pool', 'Pool', 4, 1, 16, 5)),
-    amberFloor(prefix, 2, mark('2F-bar', 'bar', 'Wine bar', 4, 1, 16, 4)),
-    amberFloor(prefix, 3, mark('3F-window', 'window', 'Harbour view', 1, 1, 22, 2)),
-  ]);
-
-export const LAYOUT_TEMPLATES: LayoutTemplate[] = [
+export const TABLE_TEMPLATES: LayoutTemplate[] = [
   {
     id: 'cafe',
     name: 'Small café',
@@ -125,7 +119,7 @@ export const LAYOUT_TEMPLATES: LayoutTemplate[] = [
     id: 'two-sections',
     name: 'Dining room',
     hint: 'Premium and standard sections, 12 tables',
-    build: (p) => layout([amberFloor(p, 1, mark('1F-window', 'window', 'Windows', 1, 1, 22, 2))]),
+    build: (p) => layout([diningFloor(p, 1, mark('1F-window', 'window', 'Windows', 1, 1, 22, 2))]),
   },
   {
     id: 'stage',
@@ -211,8 +205,8 @@ const HALL_SECTIONS = [
   { id: 'outdoor', label: 'Outdoor' },
 ];
 
-/** The Amber Hall: four spaces around a lobby on one floor. */
-export const amberHallLayout = (prefix: string): Layout =>
+/** Four spaces around a lobby on one floor. */
+export const banquetVenue = (prefix: string): Layout =>
   layout(
     [
       {
@@ -242,7 +236,7 @@ export const SPACE_TEMPLATES: LayoutTemplate[] = [
     id: 'banquet',
     name: 'Banquet venue',
     hint: 'Main hall, screening room, private room and terrace',
-    build: amberHallLayout,
+    build: banquetVenue,
   },
   {
     id: 'conference',

@@ -3,10 +3,11 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
+import { allUnits, standsOf, tiersOf } from '@byh/layout';
+import { LayoutViewer } from '@byh/layout/viewer';
 
 import { DOCUMENT_NAMES, expiryText } from '../../core/data/documents';
-import { standsOf, tiersOf } from '../../core/data/event-rules';
-import { allUnits } from '../../core/data/layout-checks';
+import { planCategory, seatCategory } from '../../core/data/layout-category';
 import { STEPS, stepTitle } from '../../core/data/listing-quality';
 import { MockStore } from '../../core/data/mock-store';
 import { isSeated } from '../../core/data/reference.data';
@@ -19,8 +20,6 @@ import { SessionService } from '../../core/services/session.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { ToastService } from '../../core/services/toast.service';
 import { VendorsService } from '../../core/services/vendors.service';
-import { LayoutViewComponent } from '../../layout-view/layout-view.component';
-import { StadiumMapComponent } from '../../layout-view/stadium-map.component';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
 import { InrPipe } from '../../ui/inr.pipe';
@@ -36,8 +35,7 @@ import { ClockPipe } from '../../ui/time.pipe';
     DatePipe,
     IconComponent,
     InrPipe,
-    LayoutViewComponent,
-    StadiumMapComponent,
+    LayoutViewer,
     MapPinComponent,
     MatFormFieldModule,
     MatInputModule,
@@ -67,6 +65,8 @@ export class ReviewDetailPage {
   protected readonly vendor = computed(() => this.vendors.byId(this.property()?.vendorId ?? ''));
   protected readonly vendorOff = computed(() => this.vendor()?.status !== 'active');
 
+  protected readonly planCategory = planCategory;
+  protected readonly seatCategory = seatCategory;
   protected readonly steps = STEPS;
   protected readonly stepTitle = stepTitle;
   protected readonly mask = mask;

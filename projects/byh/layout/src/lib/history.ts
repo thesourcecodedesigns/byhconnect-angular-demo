@@ -1,6 +1,6 @@
 import { computed, signal } from '@angular/core';
 
-import type { Layout, LayoutFloor } from '../../core/models';
+import type { Layout, LayoutFloor } from './format';
 
 const LIMIT = 50;
 

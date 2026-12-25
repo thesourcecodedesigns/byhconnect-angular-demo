@@ -1,12 +1,52 @@
-import {
-  type Aisles,
-  SEAT_FLOOR_WIDTH,
-  maxSeatsPerRow,
-  rowName,
-  seatRow,
-} from '../../core/data/seat-map-templates';
-import { allUnits } from '../../core/data/layout-checks';
-import type { Layout, LayoutFloor, LayoutUnit } from '../../core/models';
+import type { Layout, LayoutFloor, LayoutUnit } from './format';
+import { allUnits } from './units';
+
+export const SEAT_FLOOR_WIDTH = 24;
+
+/** Row names in order: A to Z, then AA, AB and so on. */
+export const rowName = (index: number): string =>
+  (index >= 26 ? rowName(Math.floor(index / 26) - 1) : '') + String.fromCharCode(65 + (index % 26));
+
+export type Aisles = 0 | 1 | 2;
+
+/** One aisle is two squares wide in the middle. Two aisles are one square each. */
+const aisleSpace = (aisles: Aisles): number => (aisles ? 2 : 0);
+
+export const maxSeatsPerRow = (aisles: Aisles): number => SEAT_FLOOR_WIDTH - aisleSpace(aisles);
+
+/** A centred row of numbered seats. */
+export const seatRow = (
+  idPrefix: string,
+  row: string,
+  count: number,
+  aisles: Aisles,
+  sectionId: string,
+  y: number,
+): LayoutUnit[] => {
+  const start = (SEAT_FLOOR_WIDTH - count - aisleSpace(aisles)) / 2;
+  const breaks =
+    aisles === 1
+      ? [{ after: Math.ceil(count / 2), by: 2 }]
+      : aisles === 2
+        ? [
+            { after: Math.round(count / 4), by: 1 },
+            { after: count - Math.round(count / 4), by: 1 },
+          ]
+        : [];
+  return Array.from({ length: count }, (_, i) => ({
+    unitId: `${idPrefix}-${row}${i + 1}`,
+    label: `${row}${i + 1}`,
+    row,
+    sectionId,
+    shape: 'seat' as const,
+    seats: 1,
+    x: start + i + breaks.filter((b) => i >= b.after).reduce((sum, b) => sum + b.by, 0),
+    y,
+    w: 1,
+    h: 1,
+    rotation: 0 as const,
+  }));
+};
 
 /** One row of seats, as the seat map editor shows it. */
 export interface SeatRow {
@@ -109,35 +149,6 @@ export const redrawRow = (
     unitId: ids.get(s.label) ?? s.unitId,
   }));
   floor.units = [...floor.units.filter((u) => u.row !== row.row), ...seats];
-};
-
-/** A new empty stand on the same tier, with the pitch in front. */
-export const newStand = (id: string, label: string, like: LayoutFloor): LayoutFloor => ({
-  ...newLevel(id, label, like),
-  landmarks: [{ id: 'stage', kind: 'stage', label: 'Pitch', x: 4, y: 1, w: 16, h: 3 }],
-  stand: { ring: like.stand?.ring ?? 'lower', gate: '' },
-});
-
-/** The same rows under a new name. Every seat gets an ID of its own. */
-export const copyStand = (id: string, label: string, from: LayoutFloor): LayoutFloor => {
-  const copy = structuredClone(from);
-  return {
-    ...copy,
-    id,
-    label,
-    units: copy.units.map((u) => ({ ...u, unitId: `${id}-${u.label}` })),
-  };
-};
-
-/** Swaps a stand with the next one on its tier. 1 is clockwise and -1 is the other way. */
-export const moveStand = (layout: Layout, id: string, step: 1 | -1): void => {
-  const { floors } = layout;
-  const ring = floors.find((f) => f.id === id)?.stand?.ring;
-  const places = floors.flatMap((f, i) => (f.stand?.ring === ring ? [i] : []));
-  const at = places.findIndex((i) => floors[i].id === id);
-  const from = places[at];
-  const to = places[(at + step + places.length) % places.length];
-  [floors[from], floors[to]] = [floors[to], floors[from]];
 };
 
 export const newLevel = (id: string, label: string, like: LayoutFloor): LayoutFloor => ({

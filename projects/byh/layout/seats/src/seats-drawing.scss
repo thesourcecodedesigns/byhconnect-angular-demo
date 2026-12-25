@@ -1,0 +1,55 @@
+@use '../../styles/floor';
+@use '../../styles/states';
+@use '../../styles/tiers';
+
+.row-mark {
+  font-size: 0.62px;
+  fill: var(--lv-muted);
+}
+
+.unit {
+  @include tiers.tiers;
+}
+
+.unit[data-tier] {
+  .body {
+    stroke: var(--tier);
+    stroke-width: 0.09;
+  }
+
+  .seat-number {
+    font-size: 0.42px;
+    fill: var(--lv-muted);
+    transform: none;
+  }
+}
+
+.unit--selected[data-tier] {
+  .body,
+  &:hover .body {
+    fill: var(--lv-strong);
+    stroke: var(--lv-strong);
+  }
+
+  .seat-number {
+    fill: var(--lv-on-strong);
+  }
+}
+
+.unit--booked[data-tier] .body,
+.unit--booked[data-tier]:hover .body {
+  stroke: light-dark(#d3d7d0, #3a4233);
+}
+
+// Held back by the partner: open for them, not for guests.
+.unit--closed[data-tier] .body,
+.unit--closed[data-tier]:hover .body {
+  fill: var(--lv-held);
+  stroke: var(--lv-held-line);
+}
+
+.editable .in-row .body {
+  fill: var(--lv-landmark);
+}
+
+@include states.states;

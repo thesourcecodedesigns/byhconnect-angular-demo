@@ -85,7 +85,13 @@
     </div>
   }
   <div class="plan">
-    <app-layout-view [floor]="floor()" [statuses]="statuses()" (pick)="toggle($event)" />
+    <byh-layout-viewer
+      category="hall-spaces"
+      [layout]="data.view.draft"
+      [floorId]="floor().id"
+      [statuses]="statuses()"
+      (pick)="toggle($event)"
+    />
   </div>
   <footer aria-live="polite">
     @if (picked(); as p) {

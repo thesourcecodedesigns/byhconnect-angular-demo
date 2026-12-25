@@ -13,8 +13,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
+import { tiersOf } from '@byh/layout';
 
-import { tiersOf } from '../../core/data/event-rules';
 import { MAX_RUN_DAYS } from '../../core/data/showtimes';
 import { addDays, toMinutes, toTime, today } from '../../core/dates';
 import type { MovieFormat, VenueEvent } from '../../core/models';

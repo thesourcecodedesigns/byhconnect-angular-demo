@@ -67,3 +67,22 @@
 .byh-default-theme {
   @include themed;
 }
+
+// The layout library draws tables, seats and stands in the colours of the app.
+:root {
+  --byh-layout-font: var(--byh-font-sans);
+  --byh-layout-text: var(--byh-text-primary);
+  --byh-layout-muted: var(--byh-text-secondary);
+  --byh-layout-surface: var(--byh-bg-surface);
+  --byh-layout-landmark: var(--byh-bg-app-warm);
+  --byh-layout-grid: var(--byh-border-cream);
+  --byh-layout-hover: var(--byh-bg-olive-subtle);
+  --byh-layout-strong: var(--byh-bg-dark);
+  --byh-layout-on-strong: var(--byh-text-inverse);
+  --byh-layout-entrance-text: var(--byh-text-inverse-cream);
+  --byh-layout-picked: var(--byh-bg-success-subtle);
+  --byh-layout-held: var(--byh-bg-warning-subtle);
+  --byh-layout-held-line: var(--byh-text-warning);
+  --byh-layout-focus: var(--byh-text-info);
+  --byh-layout-problem: var(--byh-text-brand);
+}

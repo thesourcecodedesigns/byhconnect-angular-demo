@@ -1,8 +1,8 @@
 import { Injectable, inject } from '@angular/core';
+import { sectionKey } from '@byh/layout';
 
 import { isClosed, isTableTaken, openingProblem, visitSlot } from '../data/availability';
 import { guestProblem } from '../data/guests';
-import { sectionKey } from '../data/layout-checks';
 import { MockStore } from '../data/mock-store';
 import { DEMO_GUEST } from '../data/oversight-seed';
 import { plainPrice } from '../data/price';

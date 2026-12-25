@@ -201,13 +201,15 @@
             <span class="tag {{ s.state.tone }}">{{ s.state.label }}</span>
           </div>
           @if (stands().length) {
-            <app-stadium-map
+            <byh-layout-viewer
               class="stadium"
-              [stands]="stands()"
-              [sales]="true"
-              [cricket]="e.category === 'Cricket'"
-              [selectedId]="floor()!.id"
-              (pick)="openStand($event)"
+              part="overview"
+              [category]="service.category()"
+              [config]="{ pitch: e.category === 'Cricket' ? 'cricket' : 'field' }"
+              [layout]="layout()!"
+              [floorId]="floor()!.id"
+              [statuses]="statuses()"
+              (floorIdChange)="openStand($event)"
             />
             @if (openedStand(); as x) {
               <div class="seat-info">
@@ -277,12 +279,15 @@
             }
           </div>
           <div class="seats" tabindex="0" role="region" aria-label="Seat map">
-            <app-layout-view
-              [floor]="floor()!"
+            <byh-layout-viewer
+              part="floor"
+              [category]="service.category()"
+              [config]="{ words: { status: { closed: 'held back' } } }"
+              [layout]="layout()!"
+              [floorId]="floor()!.id"
               [statuses]="statuses()"
               [selectedId]="seatId()"
               [pickAny]="true"
-              closedText="held back"
               (pick)="seatId.set($event)"
             />
           </div>

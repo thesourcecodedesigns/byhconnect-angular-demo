@@ -1,4 +1,4 @@
-import type { LayoutUnit } from '../core/models';
+import type { LayoutUnit } from '@byh/layout';
 
 export interface SeatMark {
   x: number;

@@ -1,4 +1,5 @@
 import { DestroyRef, Injectable, computed, inject } from '@angular/core';
+import { allUnits, sectionKey } from '@byh/layout';
 
 import {
   holdsStock,
@@ -8,7 +9,6 @@ import {
   openingProblem,
   visitSlot,
 } from '../data/availability';
-import { allUnits, sectionKey } from '../data/layout-checks';
 import { MockStore } from '../data/mock-store';
 import { countOf } from '../data/app-settings';
 import { eachDate, today } from '../dates';

@@ -1,0 +1,14 @@
+@use '../../styles/floor';
+@use '../../styles/states';
+
+.unit .capacity {
+  font-size: 0.8px;
+  font-weight: 500;
+  fill: var(--lv-muted);
+}
+
+.unit.space text {
+  transform: none;
+}
+
+@include states.states;

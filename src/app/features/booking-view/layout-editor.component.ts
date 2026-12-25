@@ -14,13 +14,22 @@ import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { fromEvent, map } from 'rxjs';
-
-import { type LayoutProblem, MAX_LABEL, allUnits } from '../../core/data/layout-checks';
 import {
-  LAYOUT_TEMPLATES,
-  SPACE_TEMPLATES,
-  layoutFromCounts,
-} from '../../core/data/layout-templates';
+  DEFAULT_LIMITS,
+  LANDMARKS,
+  LayoutHistory,
+  type LayoutProblem,
+  allUnits,
+  freeSpot,
+  keepInside,
+  newLandmark,
+  resizeItem,
+  turnItem,
+} from '@byh/layout';
+import { SPACE_TEMPLATES, TABLE_TEMPLATES, layoutFromCounts } from '@byh/layout/categories';
+import { type ItemMove, LayoutViewer } from '@byh/layout/viewer';
+
+import { planCategory } from '../../core/data/layout-category';
 import { newId } from '../../core/ids';
 import type {
   Box,
@@ -33,12 +42,9 @@ import type {
 } from '../../core/models';
 import { BookingViewService } from '../../core/services/booking-view.service';
 import { ToastService } from '../../core/services/toast.service';
-import { type ItemMove, LayoutViewComponent } from '../../layout-view/layout-view.component';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
 import { LandmarkPanelComponent } from './landmark-panel.component';
-import { LayoutHistory } from './layout-history';
-import { LANDMARKS, freeSpot, keepInside, newLandmark, resizeItem, turnItem } from './layout-items';
 
 /** "Terrace copy", or "Terrace copy 2" when that is taken. */
 const copyName = (label: string, used: ReadonlySet<string>): string => {
@@ -61,7 +67,7 @@ const WORDS = {
     DatePipe,
     IconComponent,
     LandmarkPanelComponent,
-    LayoutViewComponent,
+    LayoutViewer,
     MatFormFieldModule,
     MatInputModule,
     MatMenuModule,
@@ -83,11 +89,13 @@ export class LayoutEditorComponent {
   protected readonly isSpaces = computed(() => this.viewType() === 'spacePlan');
   protected readonly words = computed(() => WORDS[this.viewType()]);
   protected readonly templates = computed(() =>
-    this.isSpaces() ? SPACE_TEMPLATES : LAYOUT_TEMPLATES,
+    this.isSpaces() ? SPACE_TEMPLATES : TABLE_TEMPLATES,
   );
   protected readonly landmarkKinds = LANDMARKS;
-  protected readonly maxLabel = computed(() => MAX_LABEL[this.viewType()]);
-  protected readonly maxSeats = computed(() => (this.isSpaces() ? 5000 : 24));
+  protected readonly category = computed(() => planCategory(this.viewType()));
+  private readonly limits = computed(() => DEFAULT_LIMITS[this.viewType()]);
+  protected readonly maxLabel = computed(() => this.limits().label);
+  protected readonly maxSeats = computed(() => this.limits().capacity);
 
   protected readonly view = computed(() => this.service.forProperty(this.propertyId()));
   protected readonly draft = computed(() => this.view()?.draft ?? null);
@@ -168,7 +176,7 @@ export class LayoutEditorComponent {
       else this.history.undo();
     } else if (
       (event.key === 'Delete' || event.key === 'Backspace') &&
-      target.closest('app-layout-view') &&
+      target.closest('byh-layout-viewer') &&
       this.selectedId()
     ) {
       event.preventDefault();
@@ -277,7 +285,10 @@ export class LayoutEditorComponent {
   protected addLandmark(kind: LandmarkKind): void {
     let id = '';
     this.editFloor((floor) => {
-      const landmark = newLandmark(floor, kind);
+      const landmark = newLandmark(
+        floor,
+        LANDMARKS.find((l) => l.kind === kind)!,
+      );
       id = landmark.id;
       floor.landmarks.push(landmark);
     });

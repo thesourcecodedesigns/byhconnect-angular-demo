@@ -181,8 +181,10 @@
       </section>
     } @else {
       <div class="canvas">
-        <app-layout-view
-          [floor]="f"
+        <byh-layout-viewer
+          [category]="category()"
+          [layout]="draft()!"
+          [floorId]="f.id"
           [editable]="true"
           [selectedId]="selectedId()"
           [problemIds]="problemIds()"

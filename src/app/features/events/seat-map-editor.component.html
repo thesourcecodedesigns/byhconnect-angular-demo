@@ -110,11 +110,13 @@
     @if (f.stand) {
       <section class="panel stadium">
         <p class="small muted">Choose a stand to draw its seats below.</p>
-        <app-stadium-map
-          [stands]="stands()"
-          [selectedId]="f.id"
+        <byh-layout-viewer
+          part="overview"
+          [category]="service.category()"
+          [layout]="draft()"
+          [floorId]="f.id"
           [problemIds]="standProblems()"
-          (pick)="openLevel($event)"
+          (floorIdChange)="openLevel($event)"
         />
       </section>
     }
@@ -152,8 +154,11 @@
       </section>
     } @else {
       <div class="canvas">
-        <app-layout-view
-          [floor]="f"
+        <byh-layout-viewer
+          part="floor"
+          [category]="service.category()"
+          [layout]="draft()"
+          [floorId]="f.id"
           [editable]="true"
           [selectedId]="selectedId()"
           [problemIds]="problemIds()"

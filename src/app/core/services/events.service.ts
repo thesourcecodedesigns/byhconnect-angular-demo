@@ -1,4 +1,5 @@
 import { Injectable, computed, inject } from '@angular/core';
+import { LayoutCategories, type LayoutProblem, allUnits, tiersOf } from '@byh/layout';
 
 import {
   availability,
@@ -12,14 +13,13 @@ import {
   soldSeats,
   ticketTotal,
   tierSales,
-  tiersOf,
 } from '../data/event-rules';
 import { vendorPrice } from '../data/price';
 import { ROOM_WORDS, isSeated } from '../data/reference.data';
+import { seatCategory } from '../data/layout-category';
 import { drinksOfShow, drinksTotal, pickDrinks } from '../data/drinks';
 import { openingProblem } from '../data/availability';
 import { type ShowtimePlan, datesOfRun, doorsOpen, planShowtimes } from '../data/showtimes';
-import { type LayoutProblem, allUnits } from '../data/layout-checks';
 import { guestProblem } from '../data/guests';
 import { MockStore } from '../data/mock-store';
 import { DEMO_GUEST } from '../data/oversight-seed';
@@ -62,6 +62,8 @@ export class EventsService {
   private readonly updates = inject(BookingUpdatesService);
   private readonly pricing = inject(PricingService);
   private readonly settings = inject(SettingsService);
+  private readonly categories = inject(LayoutCategories);
+  private readonly properties = this.store.select('properties');
   private readonly allMaps = this.store.select('seatMaps');
   private readonly allEvents = this.store.select('events');
   private readonly allShows = this.store.select('shows');
@@ -86,6 +88,8 @@ export class EventsService {
   readonly seated = computed(() => isSeated(this.session.property()?.kind));
   readonly isCinema = computed(() => this.session.property()?.kind === 'cinema');
   readonly isStadium = computed(() => this.session.property()?.kind === 'stadium');
+  /** The layout library's category for the seat maps here. */
+  readonly category = computed(() => seatCategory(this.session.property()?.kind));
   /** What the rooms with seats are called here. */
   readonly roomWord = computed(() => {
     const kind = this.session.property()?.kind;
@@ -174,7 +178,8 @@ export class EventsService {
       map.spaceId === map.id
         ? ({ label: map.name, seats: Infinity } as LayoutUnit)
         : this.spaces().find((s) => s.unitId === map.spaceId);
-    return checkSeatMap(map.draft, space);
+    const kind = this.properties().find((p) => p.id === map.propertyId)?.kind;
+    return checkSeatMap(map.draft, space, this.categories.get(seatCategory(kind))?.limits);
   }
 
   mapChanged(map: SeatMap): boolean {

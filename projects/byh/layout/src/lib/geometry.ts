@@ -1,8 +1,15 @@
-import { boxesOverlap } from '../../core/data/layout-checks';
-import { newId } from '../../core/ids';
-import type { Box, Landmark, LandmarkKind, LayoutFloor } from '../../core/models';
+import type { Box, Landmark, LandmarkKind, LayoutFloor } from './format';
+import { newId } from './ids';
 
-export const LANDMARKS: { kind: LandmarkKind; label: string; w: number; h: number }[] = [
+/** A landmark a partner can add, with the size it starts with. */
+export interface LandmarkChoice {
+  kind: LandmarkKind;
+  label: string;
+  w: number;
+  h: number;
+}
+
+export const LANDMARKS: readonly LandmarkChoice[] = [
   { kind: 'entrance', label: 'Entrance', w: 6, h: 1 },
   { kind: 'bar', label: 'Bar', w: 8, h: 3 },
   { kind: 'window', label: 'Windows', w: 12, h: 2 },
@@ -12,6 +19,9 @@ export const LANDMARKS: { kind: LandmarkKind; label: string; w: number; h: numbe
   { kind: 'kitchen', label: 'Kitchen', w: 8, h: 4 },
   { kind: 'restroom', label: 'Restrooms', w: 5, h: 3 },
 ];
+
+export const boxesOverlap = (a: Box, b: Box): boolean =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 export const keepInside = (item: Box, floor: LayoutFloor): void => {
   item.x = Math.max(0, Math.min(item.x, floor.width - item.w));
@@ -30,10 +40,11 @@ export const freeSpot = (floor: LayoutFloor, w: number, h: number): { x: number;
   }
 };
 
-export const newLandmark = (floor: LayoutFloor, kind: LandmarkKind): Landmark => {
-  const { label, w, h } = LANDMARKS.find((l) => l.kind === kind)!;
-  return { id: newId('l'), kind, label, w, h, ...freeSpot(floor, w, h) };
-};
+export const newLandmark = (floor: LayoutFloor, choice: LandmarkChoice): Landmark => ({
+  id: newId('l'),
+  ...choice,
+  ...freeSpot(floor, choice.w, choice.h),
+});
 
 export const resizeItem = (item: Box, floor: LayoutFloor, size: Partial<Box>): void => {
   Object.assign(item, size);

@@ -1,8 +1,10 @@
+import { allUnits } from '@byh/layout';
+import { TABLE_TEMPLATES, layoutFromCounts } from '@byh/layout/categories';
+
 import { addDays } from '../dates';
 import type { Booking, Layout } from '../models';
 import { isTableTaken, nightState, rateKey } from './availability';
-import { allUnits, checkLayout } from './layout-checks';
-import { LAYOUT_TEMPLATES, layoutFromCounts } from './layout-templates';
+import { checkPlan } from './layout-checks';
 import { listingQuality } from './listing-quality';
 import { buildSeed, emptyProperty, rollForward } from './seed.data';
 
@@ -90,12 +92,12 @@ describe('night availability', () => {
 describe('table plan checks', () => {
   const copy = (): Layout => structuredClone(amber().versions[0].layout);
   const check = (l: Layout) =>
-    checkLayout(l, amber().versions[0].layout, tableBookings(), DAY).map((p) => p.message);
+    checkPlan(l, amber().versions[0].layout, tableBookings(), DAY).map((p) => p.message);
 
   it('passes the live plan and every template', () => {
     expect(check(copy())).toEqual([]);
-    for (const t of LAYOUT_TEMPLATES)
-      expect(checkLayout(t.build('x'), null, [], DAY), t.name).toEqual([]);
+    for (const t of TABLE_TEMPLATES)
+      expect(checkPlan(t.build('x'), null, [], DAY), t.name).toEqual([]);
   });
 
   it('builds a valid plan from table counts', () => {
@@ -104,7 +106,7 @@ describe('table plan checks', () => {
       { seats: 8, count: 5 },
     ]);
     expect(allUnits(plan).length).toBe(19);
-    expect(checkLayout(plan, null, [], DAY)).toEqual([]);
+    expect(checkPlan(plan, null, [], DAY)).toEqual([]);
   });
 
   it('finds repeated numbers and overlapping tables', () => {

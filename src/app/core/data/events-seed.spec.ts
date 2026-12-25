@@ -1,8 +1,9 @@
+import { allUnits, maxSeatsPerRow, rowName, seatRow } from '@byh/layout';
+import { SEAT_TEMPLATES, SPACE_TEMPLATES } from '@byh/layout/categories';
+
 import { missingForDescription, writeDescription } from './description-writer';
 import { checkSeatMap, mapIdOf, showLayout } from './event-rules';
-import { allUnits, checkLayout } from './layout-checks';
-import { SPACE_TEMPLATES } from './layout-templates';
-import { SEAT_MAP_TEMPLATES, maxSeatsPerRow, rowName, seatRow } from './seat-map-templates';
+import { checkPlan } from './layout-checks';
 import { buildSeed } from './seed.data';
 import { slotsOverlap, spaceSlots, spacesOf } from './spaces';
 import { addDays } from '../dates';
@@ -15,9 +16,9 @@ const bigSpace = { label: 'Hall', seats: 5000 } as LayoutUnit;
 
 describe('hall and event sample data', () => {
   it('publishes only plans that pass every check', () => {
-    expect(checkLayout(view.draft, null, [], DAY)).toEqual([]);
+    expect(checkPlan(view.draft, null, [], DAY)).toEqual([]);
     for (const t of SPACE_TEMPLATES)
-      expect(checkLayout(t.build('x'), null, [], DAY), t.id).toEqual([]);
+      expect(checkPlan(t.build('x'), null, [], DAY), t.id).toEqual([]);
     for (const m of seed.seatMaps)
       expect(
         checkSeatMap(
@@ -25,7 +26,7 @@ describe('hall and event sample data', () => {
           m.spaceId === m.id ? bigSpace : spacesOf(view).find((s) => s.unitId === m.spaceId),
         ),
       ).toEqual([]);
-    for (const t of SEAT_MAP_TEMPLATES.filter((t) => !t.id.startsWith('empty')))
+    for (const t of SEAT_TEMPLATES.filter((t) => !t.id.startsWith('empty')))
       expect(checkSeatMap(t.build('x'), bigSpace), t.id).toEqual([]);
   });
 
@@ -75,7 +76,7 @@ describe('hall and event sample data', () => {
 
 describe('seat map checks', () => {
   const layout = (units: LayoutUnit[]): Layout => {
-    const base = SEAT_MAP_TEMPLATES.find((t) => t.id === 'empty')!.build('x');
+    const base = SEAT_TEMPLATES.find((t) => t.id === 'empty')!.build('x');
     base.floors[0].height = 30;
     base.floors[0].landmarks = base.floors[0].landmarks.filter((l) => l.kind === 'stage');
     base.floors[0].units = units;

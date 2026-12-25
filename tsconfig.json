@@ -3,6 +3,10 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
+    "paths": {
+      "@byh/layout": ["./dist/byh/layout"],
+      "@byh/layout/*": ["./dist/byh/layout/*"]
+    },
     "strict": true,
     "noImplicitOverride": true,
     "noPropertyAccessFromIndexSignature": true,
@@ -28,6 +32,12 @@
     },
     {
       "path": "./tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/byh/layout/tsconfig.lib.json"
+    },
+    {
+      "path": "./projects/byh/layout/tsconfig.spec.json"
     }
   ]
 }

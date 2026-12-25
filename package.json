@@ -3,10 +3,12 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
-    "build": "ng build",
-    "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "start": "npm run build:layout && ng serve byh-partner",
+    "build": "npm run build:layout && ng build byh-partner",
+    "build:layout": "ng build @byh/layout",
+    "watch": "npm run build:layout && ng build byh-partner --watch --configuration development",
+    "test": "npm run build:layout && ng test byh-partner",
+    "test:layout": "ng test @byh/layout"
   },
   "prettier": {
     "printWidth": 100,

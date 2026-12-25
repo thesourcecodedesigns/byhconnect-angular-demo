@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { allUnits } from '@byh/layout';
 
-import { allUnits } from '../../core/data/layout-checks';
 import { ADVANCE_PARTS, priceOf, spaceAdvance, spacePrice, totalOf } from '../../core/data/price';
 import { DURATION_IDS, durationLabel } from '../../core/data/spaces';
 import { BookingViewService } from '../../core/services/booking-view.service';

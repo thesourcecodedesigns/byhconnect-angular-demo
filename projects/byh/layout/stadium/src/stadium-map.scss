@@ -1,3 +1,5 @@
+@use '../../styles/tiers';
+
 :host {
   display: block;
 }
@@ -6,7 +8,7 @@ svg {
   display: block;
   width: 100%;
   height: auto;
-  font-family: var(--byh-font-sans);
+  font-family: var(--lv-font);
   user-select: none;
 }
 
@@ -30,14 +32,15 @@ svg {
   fill: light-dark(#dcc38d, #8a754a);
 }
 
-// The colours are the ones of the seats in LayoutViewComponent.
+// The colours are the ones of the seats.
 .stand {
-  --tier: light-dark(#ba0001, #ff8a80);
+  @include tiers.tiers;
+
   cursor: pointer;
   outline: none;
 
   path {
-    fill: color-mix(in srgb, var(--tier) 16%, var(--byh-bg-surface));
+    fill: color-mix(in srgb, var(--tier) 16%, var(--lv-surface));
     stroke: var(--tier);
     stroke-width: 0.35;
   }
@@ -46,38 +49,18 @@ svg {
     font-weight: 700;
     text-anchor: middle;
     dominant-baseline: central;
-    fill: var(--byh-text-primary);
+    fill: var(--lv-text);
     pointer-events: none;
   }
 
   .note {
     font-weight: 500;
-    fill: var(--byh-text-secondary);
+    fill: var(--lv-muted);
   }
 
   &:hover path {
-    fill: color-mix(in srgb, var(--tier) 30%, var(--byh-bg-surface));
+    fill: color-mix(in srgb, var(--tier) 30%, var(--lv-surface));
   }
-}
-
-.stand[data-tier='1'] {
-  --tier: light-dark(#d97706, #f5a742);
-}
-
-.stand[data-tier='2'] {
-  --tier: light-dark(#64748b, #9fb0c8);
-}
-
-.stand[data-tier='3'] {
-  --tier: light-dark(#1b5e20, #7ccb82);
-}
-
-.stand[data-tier='4'] {
-  --tier: light-dark(#0065ad, #6db8f2);
-}
-
-.stand[data-tier='5'] {
-  --tier: light-dark(#7e22ce, #c99bf5);
 }
 
 .stand.full {
@@ -85,24 +68,24 @@ svg {
 }
 
 .stand.problem path {
-  stroke: var(--byh-text-brand);
+  stroke: var(--lv-problem);
   stroke-width: 0.8;
 }
 
 .stand.selected {
   path,
   &:hover path {
-    fill: var(--byh-bg-dark);
-    stroke: var(--byh-bg-dark);
+    fill: var(--lv-strong);
+    stroke: var(--lv-strong);
   }
 
   text,
   .note {
-    fill: var(--byh-text-inverse);
+    fill: var(--lv-on-strong);
   }
 }
 
 .stand:focus-visible path {
-  stroke: var(--byh-text-info);
+  stroke: var(--lv-focus);
   stroke-width: 0.9;
 }
