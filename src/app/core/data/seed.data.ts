@@ -1,3 +1,11 @@
+import { allUnits } from '@byh/layout';
+import {
+  SEAT_TEMPLATES,
+  banquetVenue,
+  diningFloor,
+  layoutFromCounts,
+} from '@byh/layout/categories';
+
 import type {
   ActivityEntry,
   Announcement,
@@ -21,6 +29,9 @@ import type {
   HelpCentre,
   Homepage,
   IdType,
+  Landmark,
+  LandmarkKind,
+  Layout,
   LayoutUnit,
   LegalPage,
   Member,
@@ -85,8 +96,6 @@ import { buildPlans } from './plans';
 import { buildAsks, buildSaves, buildSearchDays } from './reach-seed';
 import { buildTranslations } from './translation-seed';
 import { isTableTaken, nightState, rateKey } from './availability';
-import { allUnits } from './layout-checks';
-import { amberHallLayout, amberLayout, layoutFromCounts } from './layout-templates';
 import { STEPS } from './listing-quality';
 import { buildSettings } from './app-settings';
 import { DEMO_GUEST, buildAnnouncements, buildGuests, buildReviews } from './oversight-seed';
@@ -94,7 +103,6 @@ import { img, poster, stadiumArt } from './reference.data';
 import { doorsOpen } from './showtimes';
 import { mapIdOf, showLayout, soldSeats, ticketTotal } from './event-rules';
 import { drinksTotal, orderedDrink } from './drinks';
-import { SEAT_MAP_TEMPLATES } from './seat-map-templates';
 import { slotsOverlap, spaceSlots } from './spaces';
 import {
   longerPrice,
@@ -1133,7 +1141,7 @@ const CODE_PREFIX: Record<BookingKind, string> = {
 };
 const GROUPS: GuestGroup[] = ['Solo', 'Business', 'Group', 'Family'];
 
-const HALL_LAYOUT = amberHallLayout('amber-hall');
+const HALL_LAYOUT = banquetVenue('amber-hall');
 const HALL_SPACES = allUnits(HALL_LAYOUT);
 /** Full-day rates in rupees. The Main Hall matches the guest app. */
 const HALL_RATES: Record<string, number> = {
@@ -1433,7 +1441,7 @@ const buildEvents = (day: string): Pick<DbState, 'seatMaps' | 'events' | 'shows'
     template: string,
     more: Partial<SeatMap> = {},
   ): SeatMap => {
-    const layout = SEAT_MAP_TEMPLATES.find((t) => t.id === template)!.build(id);
+    const layout = SEAT_TEMPLATES.find((t) => t.id === template)!.build(id);
     return {
       id,
       propertyId: 'amber-hall',
@@ -2136,6 +2144,25 @@ const defaultOptions = () => ({
   maxParty: 8,
   filters: ['section', 'size', 'number'] as TableFilter[],
 });
+
+/** The three floors of The Amber Table. */
+const amberLayout = (prefix: string): Layout => ({
+  schemaVersion: 1,
+  viewType: 'tablePlan',
+  floors: [
+    diningFloor(prefix, 1, back('1F-pool', 'pool', 'Pool', 4, 16, 5)),
+    diningFloor(prefix, 2, back('2F-bar', 'bar', 'Wine bar', 4, 16, 4)),
+    diningFloor(prefix, 3, back('3F-window', 'window', 'Harbour view', 1, 22, 2)),
+  ],
+});
+const back = (
+  id: string,
+  kind: LandmarkKind,
+  label: string,
+  x: number,
+  w: number,
+  h: number,
+): Landmark => ({ id, kind, label, x, y: 1, w, h });
 
 const buildViews = (day: string): BookingView[] => {
   const amber = amberLayout('amber');

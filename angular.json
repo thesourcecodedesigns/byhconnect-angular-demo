@@ -44,7 +44,7 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "650kB",
+                  "maximumWarning": "670kB",
                   "maximumError": "1MB"
                 },
                 {
@@ -77,6 +77,35 @@
         },
         "test": {
           "builder": "@angular/build:unit-test"
+        }
+      }
+    },
+    "@byh/layout": {
+      "projectType": "library",
+      "root": "projects/byh/layout",
+      "sourceRoot": "projects/byh/layout",
+      "prefix": "byh",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:library",
+          "options": {
+            "tsConfig": "projects/byh/layout/tsconfig.lib.json",
+            "outputPath": "dist/byh/layout"
+          },
+          "configurations": {
+            "production": {},
+            "development": {
+              "compilationMode": "full",
+              "declarationMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/byh/layout/tsconfig.spec.json"
+          }
         }
       }
     }

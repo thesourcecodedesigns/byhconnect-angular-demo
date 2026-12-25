@@ -1,3 +1,5 @@
+import { allUnits, sectionKey } from '@byh/layout';
+
 import { toMinutes } from '../dates';
 import type {
   Booking,
@@ -10,7 +12,6 @@ import type {
 } from '../models';
 import { type DaySlot, holdsStock, isClosed } from './availability';
 import { mapIdOf } from './event-rules';
-import { allUnits, sectionKey } from './layout-checks';
 
 export const DURATION_IDS: SpaceDuration[] = ['4-hours', 'half-day', 'full-day'];
 

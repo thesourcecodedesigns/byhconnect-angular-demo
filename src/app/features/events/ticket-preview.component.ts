@@ -1,8 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { standName, standsOf } from '@byh/layout';
+import { LayoutViewer } from '@byh/layout/viewer';
 
-import { pickTogether, standName, standsOf } from '../../core/data/event-rules';
+import { pickTogether } from '../../core/data/event-rules';
 import { MAX_DRINKS, pickDrinks } from '../../core/data/drinks';
 import type { UnitStatus, VenueEvent } from '../../core/models';
 import { EventsService } from '../../core/services/events.service';
@@ -11,8 +13,6 @@ import { TokensService } from '../../core/services/tokens.service';
 import { ToastService } from '../../core/services/toast.service';
 import { IconComponent } from '../../ui/icon.component';
 import { PriceBreakdownComponent } from '../../ui/price-breakdown.component';
-import { LayoutViewComponent } from '../../layout-view/layout-view.component';
-import { StadiumMapComponent } from '../../layout-view/stadium-map.component';
 import { InrPipe } from '../../ui/inr.pipe';
 import { ClockPipe } from '../../ui/time.pipe';
 
@@ -24,10 +24,9 @@ import { ClockPipe } from '../../ui/time.pipe';
     DatePipe,
     IconComponent,
     InrPipe,
-    LayoutViewComponent,
+    LayoutViewer,
     MatDialogModule,
     PriceBreakdownComponent,
-    StadiumMapComponent,
   ],
   template: `
     @let s = show();
@@ -100,21 +99,16 @@ import { ClockPipe } from '../../ui/time.pipe';
           }
         </div>
         <div class="plan">
-          @if (stands().length && !opened()) {
-            <app-stadium-map
-              [stands]="stands()"
-              [sales]="true"
-              [cricket]="data.event.category === 'Cricket'"
-              (pick)="openStand($event)"
-            />
-          } @else {
-            <app-layout-view
-              class="seats"
-              [floor]="floor()"
-              [statuses]="statuses()"
-              (pick)="toggle($event)"
-            />
-          }
+          <byh-layout-viewer
+            [class.seats]="!stands().length || opened()"
+            [category]="service.category()"
+            [config]="{ pitch: data.event.category === 'Cricket' ? 'cricket' : 'field' }"
+            [layout]="layout()"
+            [floorId]="levelId()"
+            [statuses]="statuses()"
+            (floorIdChange)="openStand($event)"
+            (pick)="toggle($event)"
+          />
         </div>
       } @else {
         <div class="plan stack">
@@ -288,7 +282,7 @@ import { ClockPipe } from '../../ui/time.pipe';
 })
 export class TicketPreviewComponent {
   protected readonly data = inject<{ event: VenueEvent; showId: string }>(MAT_DIALOG_DATA);
-  private readonly service = inject(EventsService);
+  protected readonly service = inject(EventsService);
   private readonly wallet = inject(TokensService);
   private readonly toast = inject(ToastService);
 

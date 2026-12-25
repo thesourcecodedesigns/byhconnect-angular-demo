@@ -14,10 +14,29 @@ import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { fromEvent, map } from 'rxjs';
+import {
+  type Aisles,
+  DEFAULT_LIMITS,
+  LANDMARKS,
+  LayoutHistory,
+  type LayoutProblem,
+  addRows,
+  allUnits,
+  copyStand,
+  maxSeatsPerRow,
+  moveStand,
+  newLandmark,
+  newLevel,
+  newStand,
+  redrawRow,
+  resizeItem,
+  rowName,
+  rowsOf,
+  standsOf,
+  turnItem,
+} from '@byh/layout';
+import { type ItemMove, LayoutViewer } from '@byh/layout/viewer';
 
-import { MAX_STANDS, standsOf } from '../../core/data/event-rules';
-import { type LayoutProblem, allUnits } from '../../core/data/layout-checks';
-import { type Aisles, maxSeatsPerRow, rowName } from '../../core/data/seat-map-templates';
 import { newId } from '../../core/ids';
 import type {
   Landmark,
@@ -29,14 +48,9 @@ import type {
 } from '../../core/models';
 import { EventsService } from '../../core/services/events.service';
 import { ToastService } from '../../core/services/toast.service';
-import { type ItemMove, LayoutViewComponent } from '../../layout-view/layout-view.component';
-import { StadiumMapComponent } from '../../layout-view/stadium-map.component';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
 import { LandmarkPanelComponent } from '../booking-view/landmark-panel.component';
-import { LayoutHistory } from '../booking-view/layout-history';
-import { LANDMARKS, newLandmark, resizeItem, turnItem } from '../booking-view/layout-items';
-import { addRows, copyStand, moveStand, newLevel, newStand, redrawRow, rowsOf } from './seat-rows';
 
 const MAX_TIERS = 6;
 
@@ -47,13 +61,12 @@ const MAX_TIERS = 6;
     DatePipe,
     IconComponent,
     LandmarkPanelComponent,
-    LayoutViewComponent,
+    LayoutViewer,
     MatFormFieldModule,
     MatInputModule,
     MatMenuModule,
     MatSelectModule,
     NgTemplateOutlet,
-    StadiumMapComponent,
   ],
   templateUrl: './seat-map-editor.component.html',
   styleUrls: [
@@ -131,7 +144,7 @@ export class SeatMapEditorComponent {
       else this.history.undo();
     } else if (
       (event.key === 'Delete' || event.key === 'Backspace') &&
-      target.closest('app-layout-view') &&
+      target.closest('byh-layout-viewer') &&
       this.selectedId()
     ) {
       event.preventDefault();
@@ -153,7 +166,7 @@ export class SeatMapEditorComponent {
 
   // Stands of a stadium --------------------------------------------------
 
-  protected readonly maxStands = MAX_STANDS;
+  protected readonly maxStands = DEFAULT_LIMITS.seatMap.stands;
   protected readonly stands = computed(() => standsOf(this.draft()));
   protected readonly standProblems = computed(() => new Set(this.problems().map((p) => p.floorId)));
   /** The category of every row in this stand, or empty when they differ. */
@@ -342,7 +355,10 @@ export class SeatMapEditorComponent {
   protected addLandmark(kind: LandmarkKind): void {
     let id = '';
     this.edit((floor) => {
-      const landmark = newLandmark(floor, kind);
+      const landmark = newLandmark(
+        floor,
+        LANDMARKS.find((l) => l.kind === kind)!,
+      );
       id = landmark.id;
       floor.landmarks.push(landmark);
     });

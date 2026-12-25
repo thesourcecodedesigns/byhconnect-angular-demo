@@ -1,18 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-
-import type { StandRing } from '../core/models';
-
-/** What the map needs to know about a stand. */
-export interface MapStand {
-  id: string;
-  label: string;
-  ring: StandRing;
-  /** Its place in the list of ticket categories, which sets the colour. */
-  tier: number;
-  tierLabel: string;
-  seats: number;
-  free: number;
-}
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { standsOf } from '@byh/layout';
+import { LAYOUT_VIEW } from '@byh/layout/viewer';
 
 const TIER_COLOURS = 6;
 /** The drawing is a little wider than it is high. */
@@ -48,7 +36,7 @@ const wedge = (inner: number, outer: number, from: number, to: number): string =
 
 /** The stands of a stadium around the pitch. Choosing one opens its seats. */
 @Component({
-  selector: 'app-stadium-map',
+  selector: 'byh-stadium-map',
   template: `
     <svg viewBox="-50 -44 100 88" role="group" aria-label="Stands around the ground">
       <ellipse class="grass" [attr.rx]="field()" [attr.ry]="field() * flatten" />
@@ -66,15 +54,15 @@ const wedge = (inner: number, outer: number, from: number, to: number): string =
           class="stand"
           tabindex="0"
           role="button"
-          [class.selected]="s.id === selectedId()"
+          [class.selected]="s.id === view.openedId()"
           [class.full]="!s.free"
-          [class.problem]="problemIds().has(s.id)"
+          [class.problem]="view.problemIds().has(s.id)"
           [attr.data-tier]="s.colour"
           [attr.aria-label]="s.text"
-          [attr.aria-pressed]="s.id === selectedId()"
-          (click)="pick.emit(s.id)"
-          (keydown.enter)="pick.emit(s.id)"
-          (keydown.space)="$event.preventDefault(); pick.emit(s.id)"
+          [attr.aria-pressed]="s.id === view.openedId()"
+          (click)="view.open(s.id)"
+          (keydown.enter)="view.open(s.id)"
+          (keydown.space)="$event.preventDefault(); view.open(s.id)"
         >
           <path [attr.d]="s.path" />
           <text [attr.x]="s.at.x" [attr.y]="s.at.y - 1.1" [style.font-size.px]="s.size">
@@ -92,19 +80,17 @@ const wedge = (inner: number, outer: number, from: number, to: number): string =
       }
     </svg>
   `,
-  styleUrl: './stadium-map.component.scss',
+  styleUrl: './stadium-map.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class StadiumMapComponent {
-  readonly stands = input.required<MapStand[]>();
-  readonly selectedId = input<string | null>(null);
-  readonly problemIds = input<ReadonlySet<string>>(new Set());
-  /** Shows how many seats are free in each stand. Without it, the map shows all the seats. */
-  readonly sales = input(false);
-  /** Draws a cricket pitch. Other sports get a plain field. */
-  readonly cricket = input(true);
-
-  readonly pick = output<string>();
+export class StadiumMap {
+  protected readonly view = inject(LAYOUT_VIEW);
+  /** With statuses, the map shows how many seats are free. Without them, it shows all the seats. */
+  private readonly sales = computed(() => !!this.view.statuses());
+  private readonly stands = computed(() =>
+    standsOf(this.view.layout(), this.view.statuses() ?? undefined),
+  );
+  protected readonly cricket = computed(() => this.view.category().pitch === 'cricket');
 
   protected readonly flatten = FLATTEN;
   private readonly twoTiers = computed(() => this.stands().some((s) => s.ring === 'upper'));

@@ -1,0 +1,17 @@
+{
+  "name": "@byh/layout",
+  "version": "0.0.1",
+  "peerDependencies": {
+    "@angular/common": "^22.3.0",
+    "@angular/core": "^22.3.0"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/public-api.ts",
+    "./viewer": "./viewer/src/public-api.ts",
+    "./tables": "./tables/src/public-api.ts",
+    "./seats": "./seats/src/public-api.ts",
+    "./stadium": "./stadium/src/public-api.ts",
+    "./categories": "./categories/src/public-api.ts"
+  }
+}

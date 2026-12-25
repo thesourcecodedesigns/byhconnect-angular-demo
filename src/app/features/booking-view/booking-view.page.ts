@@ -14,8 +14,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { sectionKey } from '@byh/layout';
 
-import { sectionKey } from '../../core/data/layout-checks';
 import { today } from '../../core/dates';
 import type { TableFilter, UnitClosure, ViewOptions, ViewVersion } from '../../core/models';
 import { BookingViewService } from '../../core/services/booking-view.service';

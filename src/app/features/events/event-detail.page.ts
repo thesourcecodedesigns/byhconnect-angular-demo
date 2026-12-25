@@ -13,15 +13,15 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
+import { standName, standsOf } from '@byh/layout';
+import { LayoutViewer } from '@byh/layout/viewer';
 
-import { hasStarted, standName, standsOf, ticketRules } from '../../core/data/event-rules';
+import { hasStarted, ticketRules } from '../../core/data/event-rules';
 import { addDays, today } from '../../core/dates';
 import { EventsService } from '../../core/services/events.service';
 import { SessionService } from '../../core/services/session.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { ToastService } from '../../core/services/toast.service';
-import { LayoutViewComponent } from '../../layout-view/layout-view.component';
-import { StadiumMapComponent } from '../../layout-view/stadium-map.component';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
 import { InrPipe, inr } from '../../ui/inr.pipe';
@@ -38,11 +38,10 @@ import { TicketPreviewComponent } from './ticket-preview.component';
     DatePipe,
     IconComponent,
     InrPipe,
-    LayoutViewComponent,
+    LayoutViewer,
     MatFormFieldModule,
     MatInputModule,
     RouterLink,
-    StadiumMapComponent,
   ],
   templateUrl: './event-detail.page.html',
   styleUrls: ['./event-detail.page.scss', './tier-dot.scss'],
@@ -54,7 +53,7 @@ export class EventDetailPage {
   readonly show = input<string>();
 
   protected readonly session = inject(SessionService);
-  private readonly service = inject(EventsService);
+  protected readonly service = inject(EventsService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
   private readonly dialog = inject(MatDialog);

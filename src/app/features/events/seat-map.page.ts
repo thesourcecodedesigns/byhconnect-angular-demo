@@ -9,8 +9,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { allUnits } from '@byh/layout';
 
-import { allUnits } from '../../core/data/layout-checks';
 import type { SeatMap, ViewVersion } from '../../core/models';
 import { EventsService } from '../../core/services/events.service';
 import { SessionService } from '../../core/services/session.service';

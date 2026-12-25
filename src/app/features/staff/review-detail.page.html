@@ -163,10 +163,12 @@
                           <figcaption class="small strong">
                             {{ m.name }}, {{ m.stands.length }} stands. Choose one to see its seats.
                           </figcaption>
-                          <app-stadium-map
-                            [stands]="m.stands"
-                            [selectedId]="standId()"
-                            (pick)="standId.set($event)"
+                          <byh-layout-viewer
+                            part="overview"
+                            [category]="seatCategory(p.kind)"
+                            [layout]="m.draft"
+                            [floorId]="standId()"
+                            (floorIdChange)="standId.set($event)"
                           />
                         </figure>
                       }
@@ -176,7 +178,12 @@
                             {{ m.name }}{{ m.draft.floors.length > 1 ? ', ' + f.label : '' }},
                             {{ f.units.length }} seats
                           </figcaption>
-                          <app-layout-view [floor]="f" />
+                          <byh-layout-viewer
+                            part="floor"
+                            [category]="seatCategory(p.kind)"
+                            [layout]="m.draft"
+                            [floorId]="f.id"
+                          />
                         </figure>
                       }
                     } @empty {
@@ -200,7 +207,11 @@
                           Floor {{ f.label }}, {{ f.units.length }}
                           {{ p.kind === 'hall' ? 'spaces' : 'tables' }}
                         </figcaption>
-                        <app-layout-view [floor]="f" />
+                        <byh-layout-viewer
+                          [category]="planCategory(view()!.draft.viewType)"
+                          [layout]="view()!.draft"
+                          [floorId]="f.id"
+                        />
                       </figure>
                     }
                   </div>

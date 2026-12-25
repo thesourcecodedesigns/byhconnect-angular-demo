@@ -1,26 +1,30 @@
 import { TestBed } from '@angular/core/testing';
+import {
+  DEFAULT_LIMITS,
+  allUnits,
+  copyStand,
+  freeRowNames,
+  moveStand,
+  newStand,
+  standsOf,
+} from '@byh/layout';
+import { SEAT_TEMPLATES, STADIUM_TEMPLATES } from '@byh/layout/categories';
 
-import { MAX_STANDS, checkSeatMap, pickTogether, seatsLabel, standsOf } from '../data/event-rules';
-import { allUnits } from '../data/layout-checks';
-import { SEAT_MAP_TEMPLATES } from '../data/seat-map-templates';
+import { checkSeatMap, pickTogether, seatsLabel } from '../data/event-rules';
 import { packSeats, unpackSeats } from '../data/seat-storage';
 import { buildSeed } from '../data/seed.data';
 import { today } from '../dates';
 import type { Layout, LayoutUnit } from '../models';
-import { copyStand, freeRowNames, moveStand, newStand } from '../../features/events/seat-rows';
 import { EventsService } from './events.service';
 import { SessionService } from './session.service';
 
-const ground = (id = 'club-ground'): Layout =>
-  SEAT_MAP_TEMPLATES.find((t) => t.id === id)!.build('g');
+const ground = (id = 'club-ground'): Layout => SEAT_TEMPLATES.find((t) => t.id === id)!.build('g');
 const anywhere = { label: 'Ground', seats: Infinity } as LayoutUnit;
 const messages = (layout: Layout) => checkSeatMap(layout, anywhere).map((p) => p.message);
 
 describe('stands of a stadium', () => {
   it('describes each template with its real number of seats', () => {
-    for (const t of SEAT_MAP_TEMPLATES.filter(
-      (t) => t.kind === 'stadium' && /\d seats/.test(t.hint),
-    ))
+    for (const t of STADIUM_TEMPLATES.filter((t) => /\d seats/.test(t.hint)))
       expect(t.hint).toContain(`${allUnits(t.build('g')).length.toLocaleString('en-IN')} seats`);
   });
 
@@ -45,7 +49,7 @@ describe('stands of a stadium', () => {
       'north stand has no seats.',
     ]);
     const [first] = ground().floors;
-    const many = Array.from({ length: MAX_STANDS + 1 }, (_, i) =>
+    const many = Array.from({ length: DEFAULT_LIMITS.seatMap.stands + 1 }, (_, i) =>
       copyStand(`s${i}`, `S${i}`, first),
     );
     expect(messages({ ...layout, floors: many })).toHaveLength(1);

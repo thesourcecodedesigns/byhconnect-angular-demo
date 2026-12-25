@@ -1,9 +1,10 @@
 import { Injectable, computed, inject } from '@angular/core';
+import { LayoutCategories, type LayoutProblem, allUnits, sectionKey, tiersOf } from '@byh/layout';
 
-import { type LayoutProblem, allUnits, checkLayout, sectionKey } from '../data/layout-checks';
+import { checkPlan } from '../data/layout-checks';
+import { planCategory } from '../data/layout-category';
 import { MockStore } from '../data/mock-store';
 import { newId } from '../ids';
-import { tiersOf } from '../data/event-rules';
 import { today } from '../dates';
 import { closedThen, closureCovers, holdsStock, visitSlot } from '../data/availability';
 import type { Booking, BookingView, Layout, UnitClosure, ViewOptions } from '../models';
@@ -15,6 +16,7 @@ export class BookingViewService {
   private readonly store = inject(MockStore);
   private readonly session = inject(SessionService);
   private readonly activity = inject(ActivityService);
+  private readonly categories = inject(LayoutCategories);
   private readonly views = this.store.select('views');
   private readonly bookings = this.store.select('bookings');
   private readonly seatMaps = this.store.select('seatMaps');
@@ -88,7 +90,13 @@ export class BookingViewService {
 
   problems(view: BookingView, draft: Layout): LayoutProblem[] {
     const bookings = this.bookings().filter((b) => b.propertyId === view.propertyId);
-    const found = checkLayout(draft, view.versions[0]?.layout ?? null, bookings, today());
+    const found = checkPlan(
+      draft,
+      view.versions[0]?.layout ?? null,
+      bookings,
+      today(),
+      this.categories.get(planCategory(draft.viewType))?.limits,
+    );
     return draft.viewType === 'spacePlan' ? [...found, ...this.spaceProblems(view, draft)] : found;
   }
 

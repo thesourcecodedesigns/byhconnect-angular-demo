@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { allUnits } from '@byh/layout';
 
 import { hasStarted } from '../../core/data/event-rules';
-import { allUnits } from '../../core/data/layout-checks';
 import { isSeated } from '../../core/data/reference.data';
 import { today } from '../../core/dates';
 import { EventsService } from '../../core/services/events.service';

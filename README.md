@@ -10,10 +10,14 @@ Needs Node.js 22.22.3 or later in the 22 line, or 24.15 or later.
 
 ```bash
 npm ci
-npm start          # http://localhost:4200
-npm test           # unit tests
-npm run build      # static files in dist/byh-partner/browser
+npm start            # http://localhost:4200
+npm test             # unit tests of the app
+npm run test:layout  # unit tests of the layout library
+npm run build        # static files in dist/byh-partner/browser
 ```
+
+These commands build the layout library in `projects/byh/layout` first, because the app uses its built files.
+After a change to the library, run `npm run build:layout`. A running `npm start` picks it up.
 
 To host the build, serve `dist/byh-partner/browser` and send unknown paths to `index.html`.
 
@@ -289,7 +293,7 @@ To try it, sign in as Anjali, open Kowdiar Courtyard and see **Calendar sync**. 
 | `src/app/core/models`   | Data types                                                                                                    |
 | `src/app/core/data`     | Sample data, the browser store, and rules for availability, layouts, tickets and listings                     |
 | `src/app/core/services` | What the screens call. Replace `MockStore` behind these with the real API                                     |
-| `src/app/layout-view`   | The drawing of table plans, space plans and seat maps, with no app dependencies so the guest app can reuse it |
+| `projects/byh/layout`   | `@byh/layout`, the library that draws table plans, space plans, seat maps and stadiums. It has its own README |
 | `src/app/features`      | One folder for each screen area                                                                               |
 | `src/styles`            | Colours, fonts and shared classes, taken from the guest app                                                   |
 

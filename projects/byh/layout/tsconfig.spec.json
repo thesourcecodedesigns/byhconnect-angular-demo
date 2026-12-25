@@ -1,0 +1,15 @@
+/* To learn more about Typescript configuration file: https://www.typescriptlang.org/docs/handbook/tsconfig-json.html. */
+/* To learn more about Angular compiler options: https://angular.dev/reference/configs/angular-compiler-options. */
+{
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../../out-tsc/spec",
+    "types": ["vitest/globals"],
+    // Tests read the source, so they need no build first.
+    "paths": {
+      "@byh/layout": ["./src/public-api.ts"],
+      "@byh/layout/*": ["./*/src/public-api.ts"]
+    }
+  },
+  "include": ["**/*.d.ts", "**/*.spec.ts"]
+}

@@ -1,19 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { allUnits, standsOf } from '@byh/layout';
+import { LayoutViewer } from '@byh/layout/viewer';
 
-import { standsOf } from '../../../core/data/event-rules';
-import { allUnits } from '../../../core/data/layout-checks';
 import type { Property } from '../../../core/models';
 import { EventsService } from '../../../core/services/events.service';
-import { LayoutViewComponent } from '../../../layout-view/layout-view.component';
-import { StadiumMapComponent } from '../../../layout-view/stadium-map.component';
 import { IconComponent } from '../../../ui/icon.component';
 import { ListingStep } from '../listing-step';
 
 /** The screens of a cinema or the rooms of a seminar hall, or the ground of a stadium. Each has its own seat drawing. */
 @Component({
   selector: 'app-seat-rooms-step',
-  imports: [IconComponent, LayoutViewComponent, RouterLink, StadiumMapComponent],
+  imports: [IconComponent, LayoutViewer, RouterLink],
   providers: [{ provide: ListingStep, useExisting: SeatRoomsStepComponent }],
   template: `
     <p class="muted">
@@ -36,11 +34,11 @@ import { ListingStep } from '../listing-step';
               <app-icon name="triangle-alert" /><span>{{ m.problem }}</span>
             </p>
           }
-          @if (m.stands.length) {
-            <app-stadium-map [stands]="m.stands" (pick)="open(m.id)" />
-          } @else {
-            <app-layout-view [floor]="m.draft.floors[0]" />
-          }
+          <byh-layout-viewer
+            [category]="service.category()"
+            [layout]="m.draft"
+            (floorIdChange)="open(m.id)"
+          />
         </section>
       } @empty {
         <p class="empty">No {{ word().many }} yet.</p>
@@ -68,7 +66,7 @@ import { ListingStep } from '../listing-step';
 })
 export class SeatRoomsStepComponent extends ListingStep {
   readonly property = input.required<Property>();
-  private readonly service = inject(EventsService);
+  protected readonly service = inject(EventsService);
 
   private readonly router = inject(Router);
 
