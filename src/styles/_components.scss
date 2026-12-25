@@ -494,6 +494,10 @@
     padding: 1rem;
   }
 
+  .stats dd {
+    font-size: 1.25rem;
+  }
+
   // Tables marked "table--cards" turn into stacked records on phones.
   .table--cards {
     thead {

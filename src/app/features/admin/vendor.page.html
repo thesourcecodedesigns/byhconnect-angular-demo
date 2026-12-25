@@ -44,6 +44,7 @@
                   </div>
                   <span class="small muted" aria-hidden="true">{{ isOn(f) ? 'On' : 'Off' }}</span>
                   <mat-slide-toggle
+                    [disabled]="!actions.allowed()"
                     [checked]="isOn(f)"
                     [aria-labelledby]="'feature-' + f.id"
                     (change)="setFeature(f, $event.checked)"
@@ -64,9 +65,13 @@
                     <span class="thumb"></span>
                   }
                   <div class="grow">
-                    <a class="link" [routerLink]="['/admin/listings/properties', p.id]">{{
-                      p.name || 'Untitled ' + p.type.toLowerCase()
-                    }}</a>
+                    @if (session.can('listings', 'see')) {
+                      <a class="link" [routerLink]="['/admin/listings/properties', p.id]">{{
+                        p.name || 'Untitled ' + p.type.toLowerCase()
+                      }}</a>
+                    } @else {
+                      <strong>{{ p.name || 'Untitled ' + p.type.toLowerCase() }}</strong>
+                    }
                     <p class="small muted">
                       {{ p.type }}{{ p.location.city ? ', ' + p.location.city : '' }}
                     </p>
@@ -85,9 +90,13 @@
               @for (u of team(); track u.user.email) {
                 <li>
                   <div class="grow">
-                    <a class="link" [routerLink]="['/admin/users', u.user.email]">{{
-                      u.user.name
-                    }}</a>
+                    @if (session.can('users', 'see')) {
+                      <a class="link" [routerLink]="['/admin/users', u.user.email]">{{
+                        u.user.name
+                      }}</a>
+                    } @else {
+                      <strong>{{ u.user.name }}</strong>
+                    }
                     <p class="small muted">{{ u.user.email }}</p>
                   </div>
                   @if (u.user.email === v.ownerEmail) {
@@ -102,60 +111,68 @@
           </section>
         }
 
-        <section class="panel panel--flush">
-          <h2>Activity</h2>
-          <app-activity-list [entries]="log()" empty="Nothing recorded for this vendor yet." />
-        </section>
+        @if (session.can('activity', 'see')) {
+          <section class="panel panel--flush">
+            <h2>Activity</h2>
+            <app-activity-list [entries]="log()" empty="Nothing recorded for this vendor yet." />
+          </section>
+        }
       </div>
 
       <div class="stack" style="gap: 1.5rem">
-        <section class="panel">
-          <h2>Account</h2>
-          @switch (v.status) {
-            @case ('pending') {
-              <button type="button" class="btn" (click)="actions.approve(v)">Approve</button>
-              <button type="button" class="btn btn--danger" (click)="actions.decline(v)">
-                Decline
-              </button>
-            }
-            @case ('declined') {
-              <button type="button" class="btn" (click)="actions.approve(v)">
-                Approve after all
-              </button>
-            }
-            @case ('removed') {
-              <button type="button" class="btn" (click)="actions.restore(v)">Restore vendor</button>
-            }
-            @default {
-              @if (v.status === 'suspended') {
-                <button type="button" class="btn" (click)="actions.restore(v)">Reactivate</button>
-              } @else {
-                <button type="button" class="btn btn--outline" (click)="actions.suspend(v)">
-                  Suspend vendor
+        @if (actions.allowed()) {
+          <section class="panel">
+            <h2>Account</h2>
+            @switch (v.status) {
+              @case ('pending') {
+                <button type="button" class="btn" (click)="actions.approve(v)">Approve</button>
+                <button type="button" class="btn btn--danger" (click)="actions.decline(v)">
+                  Decline
                 </button>
               }
-              <button
-                type="button"
-                class="btn btn--danger"
-                [disabled]="openBookings() > 0"
-                (click)="actions.remove(v)"
-              >
-                Remove vendor
-              </button>
-              @if (openBookings(); as n) {
-                <p class="small muted">
-                  {{ n }} {{ n === 1 ? 'booking is' : 'bookings are' }} still open. Suspend the
-                  vendor to stop new ones. You can remove it once they are finished or cancelled.
-                </p>
+              @case ('declined') {
+                <button type="button" class="btn" (click)="actions.approve(v)">
+                  Approve after all
+                </button>
+              }
+              @case ('removed') {
+                <button type="button" class="btn" (click)="actions.restore(v)">
+                  Restore vendor
+                </button>
+              }
+              @default {
+                @if (v.status === 'suspended') {
+                  <button type="button" class="btn" (click)="actions.restore(v)">Reactivate</button>
+                } @else {
+                  <button type="button" class="btn btn--outline" (click)="actions.suspend(v)">
+                    Suspend vendor
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="btn btn--danger"
+                  [disabled]="openBookings() > 0"
+                  (click)="actions.remove(v)"
+                >
+                  Remove vendor
+                </button>
+                @if (openBookings(); as n) {
+                  <p class="small muted">
+                    {{ n }} {{ n === 1 ? 'booking is' : 'bookings are' }} still open. Suspend the
+                    vendor to stop new ones. You can remove it once they are finished or cancelled.
+                  </p>
+                }
               }
             }
-          }
-        </section>
+          </section>
+        }
 
-        @if (joined()) {
+        @if (joined() && session.can('payments', 'see')) {
           <section class="panel">
             <h2>Money</h2>
             <dl class="facts num">
+              <dt>Commission</dt>
+              <dd>{{ fees.rate(v.id) }}%{{ fees.ownRate(v.id) === null ? '' : ', own rate' }}</dd>
               <dt>Owed now</dt>
               <dd>{{ money().owed | inr }}</dd>
               <dt>Held</dt>
@@ -166,11 +183,16 @@
             <a class="link small" routerLink="/admin/payments">Open payments</a>
           </section>
         }
+        @if (joined() && session.can('bookings', 'see')) {
+          <a class="btn btn--outline" routerLink="/admin/bookings" [queryParams]="{ vendor: v.id }"
+            ><app-icon name="calendar-days" />See their bookings</a
+          >
+        }
 
         <section class="panel">
           <div class="row row--between">
             <h2>Details</h2>
-            @if (!editing()) {
+            @if (!editing() && actions.allowed()) {
               <button type="button" class="btn btn--text btn--sm" (click)="editing.set(true)">
                 <app-icon name="pencil" [size]="16" />Edit
               </button>

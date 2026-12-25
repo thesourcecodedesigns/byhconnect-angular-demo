@@ -5,7 +5,7 @@ import { allUnits, sectionKey } from '../data/layout-checks';
 import { MockStore } from '../data/mock-store';
 import { ACCEPT_WINDOW_HOURS } from '../data/reference.data';
 import { eachDate, today } from '../dates';
-import type { Booking, ChangeProposal } from '../models';
+import type { Booking, ChangeProposal, LayoutUnit, RoomType } from '../models';
 import { SPACE_DURATIONS } from '../data/spaces';
 import { seatsLabel, showLayout } from '../data/event-rules';
 import { ActivityService } from './activity.service';
@@ -65,22 +65,20 @@ export class BookingsService {
       return `${event.title}: ${seatsLabel(showLayout(show, map), b.seatIds)}`;
     }
     if (b.kind === 'table' || b.kind === 'space') {
-      const view = this.views().find((v) => v.propertyId === b.propertyId);
-      const layouts = [
-        view?.versions[0]?.layout,
-        view?.draft,
-        ...(view?.versions.slice(1).map((v) => v.layout) ?? []),
-      ];
-      for (const layout of layouts) {
-        const unit = layout && allUnits(layout).find((u) => u.unitId === b.unitId);
-        if (unit) return b.kind === 'space' ? unit.label : `Table ${unit.label}`;
-      }
-      return b.kind === 'space' ? 'Space' : 'Table';
+      const word = b.kind === 'space' ? 'Space' : 'Table';
+      const unit = this.unitOf(b);
+      return !unit ? word : b.kind === 'space' ? unit.label : `Table ${unit.label}`;
     }
-    const room = this.properties()
-      .find((p) => p.id === b.propertyId)
-      ?.roomTypes.find((r) => r.id === b.roomTypeId);
+    const room = this.roomOf(b);
     return `${room?.name ?? 'Room'}${b.units > 1 ? ` × ${b.units}` : ''}`;
+  }
+
+  /** The most guests this booking can hold, or null when it cannot be told. */
+  capacity(b: Booking): number | null {
+    if (b.kind === 'ticket') return b.seatIds.length;
+    if (b.kind !== 'stay') return this.unitOf(b)?.seats ?? null;
+    const room = this.roomOf(b);
+    return room ? room.maxGuests * b.units : null;
   }
 
   /** The most rooms of one type already sold on any night from today. */
@@ -191,9 +189,7 @@ export class BookingsService {
     if (start < today()) return 'Choose a date from today onwards.';
     if (b.kind === 'stay') {
       if (end <= start) return 'Check-out must be after check-in.';
-      const room = this.properties()
-        .find((p) => p.id === b.propertyId)
-        ?.roomTypes.find((r) => r.id === b.roomTypeId);
+      const room = this.roomOf(b);
       if (!room) return 'This room type no longer exists.';
       const full = eachDate(start, end).find(
         (d) => nightState(room, d, this.store.select('rates')(), others).free < b.units,
@@ -272,6 +268,27 @@ export class BookingsService {
       events: [...x.events, { at: now(), text: 'The guest agreed to the change' }],
     }));
     return null;
+  }
+
+  private roomOf(b: Booking): RoomType | undefined {
+    return this.properties()
+      .find((p) => p.id === b.propertyId)
+      ?.roomTypes.find((r) => r.id === b.roomTypeId);
+  }
+
+  /** The table or space, on the published plan first, then on the draft and older plans. */
+  private unitOf(b: Booking): LayoutUnit | undefined {
+    const view = this.views().find((v) => v.propertyId === b.propertyId);
+    const layouts = [
+      view?.versions[0]?.layout,
+      view?.draft,
+      ...(view?.versions.slice(1).map((v) => v.layout) ?? []),
+    ];
+    for (const layout of layouts) {
+      const unit = layout && allUnits(layout).find((u) => u.unitId === b.unitId);
+      if (unit) return unit;
+    }
+    return undefined;
   }
 
   private expireOld(): void {

@@ -4,9 +4,11 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 
+import { AREAS } from '../../core/data/access';
 import { ROLE_LABELS } from '../../core/data/reference.data';
 import type { Member, Role, User } from '../../core/models';
 import { ActivityService } from '../../core/services/activity.service';
+import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
 import { KIND_LABELS, UsersService } from '../../core/services/users.service';
 import { ConfirmService } from '../../ui/confirm.service';
@@ -38,7 +40,9 @@ import { USER_STATUS } from './admin-labels';
                   @for (p of r.places; track p.member.id) {
                     <li>
                       <strong class="grow">{{ p.name }}</strong>
-                      @if (service.isLastOwner(p.member)) {
+                      @if (!service.mayChange(r.user)) {
+                        <span class="small muted">{{ roleLabels[p.member.role] }}</span>
+                      } @else if (service.isLastOwner(p.member)) {
                         <span class="small muted">Only owner</span>
                       } @else {
                         <mat-form-field style="width: 10rem">
@@ -67,10 +71,42 @@ import { USER_STATUS } from './admin-labels';
                 </ul>
               </section>
             }
-            <section class="panel panel--flush">
-              <h2>Activity</h2>
-              <app-activity-list [entries]="log()" empty="Nothing recorded for this person yet." />
-            </section>
+            @if (r.user.kind === 'staff') {
+              <section class="panel panel--flush">
+                <div class="panel-head">
+                  <h2>Permissions</h2>
+                  @if (session.isAdmin()) {
+                    <a
+                      class="link small"
+                      routerLink="/admin/access"
+                      [queryParams]="{ person: r.user.email }"
+                      >Change</a
+                    >
+                  }
+                </div>
+                <ul class="list">
+                  @for (a of areas; track a.id) {
+                    @if (r.user.access?.[a.id]; as level) {
+                      <li>
+                        <span class="grow">{{ a.name }}</span>
+                        <span class="tag" [class.tag--good]="level === 'change'">{{
+                          level === 'change' ? 'Can change' : 'Can see'
+                        }}</span>
+                      </li>
+                    }
+                  }
+                </ul>
+              </section>
+            }
+            @if (session.can('activity', 'see')) {
+              <section class="panel panel--flush">
+                <h2>Activity</h2>
+                <app-activity-list
+                  [entries]="log()"
+                  empty="Nothing recorded for this person yet."
+                />
+              </section>
+            }
           </div>
           <div class="stack" style="gap: 1.5rem">
             <section class="panel">
@@ -91,7 +127,13 @@ import { USER_STATUS } from './admin-labels';
                 @for (v of r.owns; track v.id) {
                   <dt>Owns</dt>
                   <dd>
-                    <a class="link" [routerLink]="['/admin/vendors', v.id]">{{ v.businessName }}</a>
+                    @if (session.can('vendors', 'see')) {
+                      <a class="link" [routerLink]="['/admin/vendors', v.id]">{{
+                        v.businessName
+                      }}</a>
+                    } @else {
+                      {{ v.businessName }}
+                    }
                   </dd>
                 }
               </dl>
@@ -101,6 +143,8 @@ import { USER_STATUS } from './admin-labels';
               @if (service.isMe(r.user)) {
                 <p class="muted">This is your account.</p>
                 <a class="btn btn--outline" routerLink="/admin/account">Open my account</a>
+              } @else if (!service.mayChange(r.user)) {
+                <p class="muted">You can see this account, but not change it.</p>
               } @else {
                 @if (r.user.kind !== 'partner') {
                   <button type="button" class="btn btn--outline" (click)="switchKind(r.user)">
@@ -139,6 +183,8 @@ export class UserPage {
   readonly email = input.required<string>();
 
   protected readonly service = inject(UsersService);
+  protected readonly session = inject(SessionService);
+  protected readonly areas = AREAS;
   private readonly activity = inject(ActivityService);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
@@ -181,12 +227,12 @@ export class UserPage {
       kind === 'admin'
         ? {
             title: `Make ${user.name} a super admin?`,
-            body: 'They can manage every vendor, user and payment, the same as you.',
+            body: 'They can see and change everything, the same as you.',
             action: 'Make super admin',
           }
         : {
             title: `Change ${user.name} to staff?`,
-            body: 'They can still review listings, but not manage vendors, users or payments.',
+            body: 'They can only open what you allow on the Staff permissions page.',
             action: 'Change to staff',
           },
     );

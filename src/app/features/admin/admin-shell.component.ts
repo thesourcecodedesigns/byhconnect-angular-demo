@@ -5,6 +5,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 
 import { MockStore } from '../../core/data/mock-store';
+import type { AreaId } from '../../core/models';
+import { DisputesService } from '../../core/services/disputes.service';
 import { PropertiesService } from '../../core/services/properties.service';
 import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -19,6 +21,9 @@ interface AdminLink {
   icon: IconName;
   /** Shown in the bottom bar on phones. */
   primary?: boolean;
+  /** Staff see the link only when they may open this area. */
+  area?: AreaId;
+  superAdminOnly?: boolean;
 }
 
 const GROUPS: { label: string; items: AdminLink[] }[] = [
@@ -26,23 +31,66 @@ const GROUPS: { label: string; items: AdminLink[] }[] = [
     label: 'Every day',
     items: [
       { path: '/admin', label: 'Overview', icon: 'layout-grid', primary: true },
-      { path: '/admin/registrations', label: 'New registrations', icon: 'flag' },
+      {
+        path: '/admin/registrations',
+        label: 'New registrations',
+        icon: 'circle-check',
+        area: 'vendors',
+      },
+      {
+        path: '/admin/bookings',
+        label: 'All bookings',
+        icon: 'calendar-days',
+        area: 'bookings',
+        primary: true,
+      },
+      {
+        path: '/admin/disputes',
+        label: 'Refunds & disputes',
+        icon: 'flag',
+        area: 'disputes',
+      },
     ],
   },
   {
     label: 'Business',
     items: [
-      { path: '/admin/vendors', label: 'Vendors', icon: 'building-2', primary: true },
-      { path: '/admin/listings', label: 'Listing reviews', icon: 'shield-check' },
-      { path: '/admin/partner-sites', label: 'Partner websites', icon: 'link' },
-      { path: '/admin/payments', label: 'Payments', icon: 'indian-rupee', primary: true },
+      {
+        path: '/admin/vendors',
+        label: 'Vendors',
+        icon: 'building-2',
+        area: 'vendors',
+        primary: true,
+      },
+      { path: '/admin/listings', label: 'Listing reviews', icon: 'shield-check', area: 'listings' },
+      { path: '/admin/partner-sites', label: 'Partner websites', icon: 'link', area: 'websites' },
+    ],
+  },
+  {
+    label: 'Money',
+    items: [
+      {
+        path: '/admin/payments',
+        label: 'Payments',
+        icon: 'indian-rupee',
+        area: 'payments',
+        primary: true,
+      },
+      { path: '/admin/commission', label: 'Commission and tax', icon: 'tag', area: 'commission' },
+      { path: '/admin/reports', label: 'Reports', icon: 'chart-column', area: 'reports' },
     ],
   },
   {
     label: 'People',
     items: [
-      { path: '/admin/users', label: 'Users', icon: 'users', primary: true },
-      { path: '/admin/activity', label: 'Activity log', icon: 'history' },
+      { path: '/admin/users', label: 'Users', icon: 'users', area: 'users' },
+      {
+        path: '/admin/access',
+        label: 'Staff permissions',
+        icon: 'lock',
+        superAdminOnly: true,
+      },
+      { path: '/admin/activity', label: 'Activity log', icon: 'history', area: 'activity' },
       { path: '/admin/account', label: 'My account', icon: 'key-round' },
     ],
   },
@@ -55,7 +103,7 @@ const GROUPS: { label: string; items: AdminLink[] }[] = [
     <button type="button" class="skip" (click)="main.focus()">Skip to content</button>
 
     <ng-template #navigation>
-      @for (group of groups; track group.label) {
+      @for (group of groups(); track group.label) {
         <div class="group">
           <h2>{{ group.label }}</h2>
           <ul>
@@ -96,14 +144,14 @@ const GROUPS: { label: string; items: AdminLink[] }[] = [
       <a class="brand" routerLink="/admin"
         ><img src="/logo/logo-mark-cream.svg" alt="" width="26" height="26" />BYHConnect</a
       >
-      <p class="role">Super admin</p>
+      <p class="role">{{ role() }}</p>
       <nav aria-label="Main"><ng-container [ngTemplateOutlet]="navigation" /></nav>
       <ng-container [ngTemplateOutlet]="account" />
     </aside>
 
     <header class="top">
       <a class="brand" routerLink="/admin"
-        ><img src="/logo/logo-mark-cream.svg" alt="" width="24" height="24" />Super admin</a
+        ><img src="/logo/logo-mark-cream.svg" alt="" width="24" height="24" />{{ role() }}</a
       >
     </header>
 
@@ -117,7 +165,7 @@ const GROUPS: { label: string; items: AdminLink[] }[] = [
     }
 
     <nav class="bottom" aria-label="Quick access">
-      @for (item of primary; track item.path) {
+      @for (item of primary(); track item.path) {
         <a
           [routerLink]="item.path"
           [routerLinkActive]="moreOpen() ? '' : 'active'"
@@ -159,19 +207,32 @@ export class AdminShellComponent {
   protected readonly session = inject(SessionService);
   private readonly vendors = inject(VendorsService);
   private readonly properties = inject(PropertiesService);
+  private readonly disputes = inject(DisputesService);
   private readonly store = inject(MockStore);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
   private readonly router = inject(Router);
 
-  protected readonly groups = GROUPS;
-  protected readonly primary = GROUPS.flatMap((g) => g.items.filter((i) => i.primary));
+  protected readonly role = computed(() =>
+    this.session.isAdmin() ? 'Super admin' : 'Book Your Hour staff',
+  );
+  protected readonly groups = computed(() =>
+    GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => this.shows(i)) })).filter(
+      (g) => g.items.length,
+    ),
+  );
+  protected readonly primary = computed(() =>
+    this.groups().flatMap((g) => g.items.filter((i) => i.primary)),
+  );
   protected readonly moreOpen = signal(false);
   protected readonly badges = computed<Record<string, number>>(() => ({
     '/admin/registrations': this.vendors.all().filter((v) => v.status === 'pending').length,
     '/admin/listings': this.properties.waiting().length,
+    '/admin/disputes': this.disputes.open().length,
   }));
-  protected readonly waiting = computed(() => Object.values(this.badges()).some((n) => n > 0));
+  protected readonly waiting = computed(() =>
+    this.groups().some((g) => g.items.some((i) => this.badges()[i.path])),
+  );
 
   constructor() {
     this.router.events
@@ -197,7 +258,13 @@ export class AdminShellComponent {
   }
 
   protected signOut(): void {
+    const page = this.session.isAdmin() ? '/admin/sign-in' : '/sign-in';
     this.session.signOut();
-    void this.router.navigateByUrl('/admin/sign-in');
+    void this.router.navigateByUrl(page);
+  }
+
+  private shows(item: AdminLink): boolean {
+    if (item.superAdminOnly) return this.session.isAdmin();
+    return !item.area || this.session.can(item.area, 'see');
   }
 }

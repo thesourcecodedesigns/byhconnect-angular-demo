@@ -29,18 +29,26 @@ describe('who can open what', () => {
     expect(await url('anjali@marina.example', '/payments', 'marina')).toBe('/payments');
   });
 
-  it('keeps partners out of the staff area and staff out of partner screens', async () => {
+  it('keeps partners out of the admin area and staff out of partner screens', async () => {
     expect(await url('anjali@marina.example', '/staff')).toBe('/today');
     TestBed.resetTestingModule();
-    expect(await url('meera@bookyourhour.example', '/today')).toBe('/staff');
+    expect(await url('meera@bookyourhour.example', '/today')).toBe('/admin');
   });
 
-  it('keeps everyone but the super admin out of the admin area', async () => {
+  it('opens for staff only what a super admin allows', async () => {
     expect(await url(null, '/admin')).toBe('/admin/sign-in');
     TestBed.resetTestingModule();
     expect(await url('anjali@marina.example', '/admin/payments')).toBe('/today');
     TestBed.resetTestingModule();
-    expect(await url('meera@bookyourhour.example', '/admin/users')).toBe('/staff');
+    expect(await url('meera@bookyourhour.example', '/admin/users')).toBe('/admin');
+    TestBed.resetTestingModule();
+    expect(await url('meera@bookyourhour.example', '/admin/access')).toBe('/admin');
+    TestBed.resetTestingModule();
+    expect(await url('meera@bookyourhour.example', '/admin/vendors/new')).toBe('/admin');
+    TestBed.resetTestingModule();
+    expect(await url('meera@bookyourhour.example', '/admin/disputes')).toBe('/admin/disputes');
+    TestBed.resetTestingModule();
+    expect(await url('meera@bookyourhour.example', '/staff')).toBe('/admin/listings');
   });
 
   it('closes a page that is switched off for the vendor', async () => {
