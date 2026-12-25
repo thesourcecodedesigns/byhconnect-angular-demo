@@ -14,6 +14,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map } from 'rxjs';
 
 import { MockStore } from '../core/data/mock-store';
+import type { FeatureId } from '../core/models';
 import { BookingsService } from '../core/services/bookings.service';
 import { EngagementService } from '../core/services/engagement.service';
 import { SessionService } from '../core/services/session.service';
@@ -45,6 +46,8 @@ export class PartnerShellComponent {
   private readonly confirm = inject(ConfirmService);
   private readonly router = inject(Router);
 
+  private readonly hasFeature = (id: FeatureId) => this.session.hasFeature(id);
+
   protected readonly moreOpen = signal(false);
 
   private readonly url = toSignal(
@@ -58,7 +61,9 @@ export class PartnerShellComponent {
   protected readonly groups = computed(() =>
     NAV_GROUPS.map((g) => ({
       ...g,
-      items: g.items.filter((i) => canOpen(i, this.session.property(), this.session.canManage())),
+      items: g.items.filter((i) =>
+        canOpen(i, this.session.property(), this.session.canManage(), this.hasFeature),
+      ),
     })).filter((g) => g.items.length),
   );
   protected readonly primary = computed(() =>
@@ -72,13 +77,13 @@ export class PartnerShellComponent {
   constructor() {
     // A page may not apply to the property just opened, such as rates for a restaurant.
     effect(() => {
-      const url = this.url();
+      const [url] = this.url().split('?');
       const property = this.session.property();
       const canManage = this.session.canManage();
       const item = NAV_GROUPS.flatMap((g) => g.items).find(
         (i) => url === i.path || url.startsWith(`${i.path}/`),
       );
-      if (item && !canOpen(item, property, canManage))
+      if (item && !canOpen(item, property, canManage, this.hasFeature))
         untracked(() => void this.router.navigateByUrl('/today'));
     });
     effect(() => {

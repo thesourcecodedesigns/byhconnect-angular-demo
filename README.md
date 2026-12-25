@@ -40,6 +40,8 @@ Sign in as Anjali, choose **Properties**, then **Add a property**, and paste a l
 Airbnb links give a sample villa or homestay. Booking.com, MakeMyTrip, OYO and Goibibo links give a sample hotel.
 The partner unticks what they do not want, then checks and saves each step. A link containing `private` shows what happens when a page cannot be read.
 
+The super admin adds, removes and switches off these sites on **Partner websites**.
+
 The demo never contacts those sites. `ListingImportService.fetch` returns the samples in `sample-listings.ts`.
 In the real app the server must do the reading, only for domains on the partner websites list, and only with each site's permission:
 the terms of Airbnb and Booking.com restrict automated collection.

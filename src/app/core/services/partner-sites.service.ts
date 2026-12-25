@@ -4,12 +4,14 @@ import { cleanDomain, siteFor } from '../data/listing-links';
 import { MockStore } from '../data/mock-store';
 import { newId } from '../ids';
 import type { PartnerSite } from '../models';
+import { ActivityService } from './activity.service';
 import { SessionService } from './session.service';
 
 /** The booking sites that partners may import listings from. */
 @Injectable({ providedIn: 'root' })
 export class PartnerSitesService {
   private readonly store = inject(MockStore);
+  private readonly activity = inject(ActivityService);
   private readonly session = inject(SessionService);
 
   readonly all = this.store.select('partnerSites');
@@ -40,16 +42,26 @@ export class PartnerSitesService {
       addedBy: this.session.account()?.name ?? 'Unknown',
     };
     this.store.update('partnerSites', (list) => [...list, site]);
+    this.activity.log('websites', `Added the partner website ${site.name}`);
   }
 
   setActive(id: string, active: boolean): void {
     this.store.update('partnerSites', (list) =>
       list.map((s) => (s.id === id ? { ...s, active } : s)),
     );
+    this.activity.log(
+      'websites',
+      `Turned importing from ${this.nameOf(id)} ${active ? 'on' : 'off'}`,
+    );
   }
 
   /** Listings already imported from the site keep their details and link. */
   remove(id: string): void {
+    this.activity.log('websites', `Removed the partner website ${this.nameOf(id)}`);
     this.store.update('partnerSites', (list) => list.filter((s) => s.id !== id));
+  }
+
+  private nameOf(id: string): string {
+    return this.all().find((s) => s.id === id)?.name ?? '';
   }
 }

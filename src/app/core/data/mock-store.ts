@@ -3,10 +3,13 @@ import type { Signal } from '@angular/core';
 
 import { type DbState, buildPartnerSites, buildSeed, rollForward } from './seed.data';
 
-const KEY = 'byhc.demo.v2';
+const KEY = 'byhc.demo.v3';
+const OLD_KEY = 'byhc.demo.v2';
 
 const load = (): DbState => {
   try {
+    // Saved by an earlier version of the demo. It would use up the browser's storage.
+    localStorage.removeItem(OLD_KEY);
     const saved = localStorage.getItem(KEY);
     if (saved) {
       const state = JSON.parse(saved) as DbState;

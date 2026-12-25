@@ -9,6 +9,7 @@ import type { Member, Role } from '../../core/models';
 import { SessionService } from '../../core/services/session.service';
 import { TeamService } from '../../core/services/team.service';
 import { ToastService } from '../../core/services/toast.service';
+import { UsersService } from '../../core/services/users.service';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
 
@@ -33,6 +34,7 @@ const ROLES: { id: Role; can: string }[] = [
 export class TeamPage {
   protected readonly session = inject(SessionService);
   protected readonly service = inject(TeamService);
+  private readonly users = inject(UsersService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
 
@@ -48,10 +50,10 @@ export class TeamPage {
       validators: [
         Validators.required,
         Validators.email,
-        (c) =>
-          this.service.members().some((m) => m.email === String(c.value).trim().toLowerCase())
-            ? { taken: true }
-            : null,
+        (c) => {
+          const taken = this.users.teamProblem(String(c.value), this.session.property()?.id ?? '');
+          return taken ? { taken } : null;
+        },
       ],
     }),
     role: new FormControl<Role>('front-desk', { nonNullable: true }),
@@ -71,7 +73,7 @@ export class TeamPage {
     this.service.invite(name.trim(), email.trim().toLowerCase(), role);
     this.form.reset();
     this.inviting.set(false);
-    this.toast.show(`${name.trim()} added as invited. The demo does not send emails.`);
+    this.toast.show(`${name.trim()} added. The demo does not send emails.`);
   }
 
   protected changeRole(m: Member, role: Role): void {

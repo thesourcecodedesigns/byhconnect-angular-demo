@@ -11,7 +11,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
 
-/** Where the super admin decides which booking sites partners can import listings from. */
+/** Where the super admin decides which booking sites vendors can import listings from. */
 @Component({
   selector: 'app-partner-sites-page',
   imports: [DatePipe, IconComponent, MatFormFieldModule, MatInputModule, MatSlideToggleModule],
@@ -20,7 +20,7 @@ import { IconComponent } from '../../ui/icon.component';
       <div class="page-head">
         <div>
           <h1>Partner websites</h1>
-          <p>Partners can import a listing by pasting its link from any site switched on here.</p>
+          <p>Vendors can import a listing by pasting its link from any site switched on here.</p>
         </div>
         @if (!adding()) {
           <button type="button" class="btn btn--accent" (click)="open()">
@@ -99,7 +99,7 @@ import { IconComponent } from '../../ui/icon.component';
             </li>
           } @empty {
             <li class="empty">
-              No websites yet. Partners add every listing by hand until you add one.
+              No websites yet. Vendors add every listing by hand until you add one.
             </li>
           }
         </ul>
@@ -143,7 +143,7 @@ export class PartnerSitesPage {
     }
     this.service.add(this.name(), domains);
     this.adding.set(false);
-    this.toast.show(`Partners can now import from ${this.name().trim()}`);
+    this.toast.show(`Vendors can now import from ${this.name().trim()}`);
   }
 
   protected setActive(site: PartnerSite, active: boolean): void {
@@ -154,7 +154,7 @@ export class PartnerSitesPage {
   protected async remove(site: PartnerSite, count: number): Promise<void> {
     const ok = await this.confirm.ask({
       title: `Remove ${site.name}?`,
-      body: `Partners can no longer import from it.${count ? ' Listings already imported stay as they are.' : ''}`,
+      body: `Vendors can no longer import from it.${count ? ' Listings already imported stay as they are.' : ''}`,
       action: 'Remove website',
       danger: true,
     });

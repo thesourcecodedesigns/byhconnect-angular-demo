@@ -19,7 +19,7 @@ import { BookingWhenPipe, KIND_TEXT } from '../../ui/booking-text';
 import { InrPipe, inr } from '../../ui/inr.pipe';
 import { StatusTagComponent } from '../../ui/status-tag.component';
 import { ClockPipe } from '../../ui/time.pipe';
-import { paidInApp } from '../payments/money-state';
+import { paidInApp } from '../../core/data/money-state';
 import { downloadVoucher } from './voucher';
 
 @Component({

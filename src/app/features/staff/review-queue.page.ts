@@ -4,6 +4,8 @@ import { RouterLink } from '@angular/router';
 
 import type { Property, PropertyStatus } from '../../core/models';
 import { PropertiesService } from '../../core/services/properties.service';
+import { SessionService } from '../../core/services/session.service';
+import { VendorsService } from '../../core/services/vendors.service';
 import { StatusTagComponent } from '../../ui/status-tag.component';
 
 type Filter = 'waiting' | Exclude<PropertyStatus, 'in-review'>;
@@ -43,11 +45,12 @@ type Filter = 'waiting' | Exclude<PropertyStatus, 'in-review'>;
                 <span class="thumb"></span>
               }
               <div class="grow">
-                <a class="link" [routerLink]="['/staff/properties', p.id]">{{
+                <a class="link" [routerLink]="[base(), 'properties', p.id]">{{
                   p.name || 'Untitled ' + p.type.toLowerCase()
                 }}</a>
                 <p class="small muted">
                   {{ p.type }}{{ p.location.city ? ', ' + p.location.city : '' }}.
+                  {{ vendorName(p) }}.
                   @if (waitingSince(p); as since) {
                     {{ p.pendingEdit && p.status === 'live' ? 'Edit sent' : 'Sent' }}
                     {{ since | date: 'd MMM, h:mm a' }}.
@@ -75,16 +78,15 @@ type Filter = 'waiting' | Exclude<PropertyStatus, 'in-review'>;
 })
 export class ReviewQueuePage {
   private readonly service = inject(PropertiesService);
+  private readonly vendors = inject(VendorsService);
+  protected readonly base = inject(SessionService).reviewsHome;
   protected readonly filter = signal<Filter>('waiting');
 
   private readonly groups = computed(() => {
-    const all = this.service.all();
+    const all = this.service.open();
     const by = (s: PropertyStatus) => all.filter((p) => p.status === s);
-    const waiting = all
-      .filter((p) => p.status === 'in-review' || (p.status === 'live' && p.pendingEdit))
-      .sort((a, b) => (this.waitingSince(a) ?? '').localeCompare(this.waitingSince(b) ?? ''));
     return {
-      waiting,
+      waiting: this.service.waiting(),
       'changes-requested': by('changes-requested'),
       live: by('live'),
       suspended: by('suspended'),
@@ -103,6 +105,10 @@ export class ReviewQueuePage {
       ] as [Filter, string][]
     ).map(([id, label]) => ({ id, label, count: this.groups()[id].length })),
   );
+
+  protected vendorName(p: Property): string {
+    return this.vendors.byId(p.vendorId)?.businessName ?? 'No vendor';
+  }
 
   protected waitingSince(p: Property): string | null {
     return p.status === 'live'

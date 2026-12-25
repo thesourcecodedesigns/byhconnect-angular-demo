@@ -18,6 +18,7 @@ import { isSpaceClosed, showSlot, slotsOverlap, spaceSlots, spacesOf } from '../
 import { today } from '../dates';
 import { newId } from '../ids';
 import type { Booking, EventShow, Layout, SeatMap, VenueEvent } from '../models';
+import { ActivityService } from './activity.service';
 import { SessionService } from './session.service';
 
 /** Seat maps, events and ticket sales of the hall that is open now. */
@@ -25,6 +26,7 @@ import { SessionService } from './session.service';
 export class EventsService {
   private readonly store = inject(MockStore);
   private readonly session = inject(SessionService);
+  private readonly activity = inject(ActivityService);
   private readonly allMaps = this.store.select('seatMaps');
   private readonly allEvents = this.store.select('events');
   private readonly allShows = this.store.select('shows');
@@ -212,6 +214,7 @@ export class EventsService {
       mapVersion: map.versions[0].number,
       heldSeats: s.heldSeats.filter((seat) => seats.has(seat)),
     }));
+    this.logShow(show, 'Put on sale');
     return null;
   }
 
@@ -239,6 +242,7 @@ export class EventsService {
           : b,
       ),
     );
+    this.logShow(this.show(id)!, 'Cancelled');
     this.changeShow(id, (s) => ({ ...s, status: 'cancelled' }));
   }
 
@@ -334,6 +338,11 @@ export class EventsService {
       seatMaps: this.allMaps(),
     }).find((s) => s.showId !== show.id && slotsOverlap(s, slot));
     return other?.label ?? null;
+  }
+
+  private logShow(show: EventShow, verb: string): void {
+    const title = this.event(show.eventId)!.title;
+    this.activity.logFor(this.propertyId(), 'selling', `${verb}: ${title} at {name}`);
   }
 
   private changeMap(id: string, fn: (m: SeatMap) => SeatMap): void {

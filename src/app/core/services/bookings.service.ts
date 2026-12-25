@@ -8,6 +8,7 @@ import { eachDate, today } from '../dates';
 import type { Booking, ChangeProposal } from '../models';
 import { SPACE_DURATIONS } from '../data/spaces';
 import { seatsLabel, showLayout } from '../data/event-rules';
+import { ActivityService } from './activity.service';
 import { SessionService } from './session.service';
 import { SpacesService } from './spaces.service';
 
@@ -17,6 +18,7 @@ const now = (): string => new Date().toISOString();
 export class BookingsService {
   private readonly store = inject(MockStore);
   private readonly session = inject(SessionService);
+  private readonly activity = inject(ActivityService);
   private readonly spaces = inject(SpacesService);
   private readonly bookings = this.store.select('bookings');
   private readonly properties = this.store.select('properties');
@@ -96,6 +98,7 @@ export class BookingsService {
   }
 
   accept(id: string): void {
+    this.log(id, 'Accepted');
     this.change(id, (b) =>
       b.payment === 'prepaid'
         ? {
@@ -128,6 +131,7 @@ export class BookingsService {
   }
 
   decline(id: string, reason: string): void {
+    this.log(id, 'Declined');
     this.change(id, (b) => ({
       ...b,
       status: 'declined',
@@ -139,6 +143,7 @@ export class BookingsService {
 
   /** When a partner cancels, the guest gets everything back. */
   cancel(id: string, reason: string): void {
+    this.log(id, 'Cancelled');
     this.change(id, (b) => ({
       ...b,
       status: 'cancelled',
@@ -150,14 +155,17 @@ export class BookingsService {
   }
 
   checkIn(id: string): void {
+    this.log(id, 'Checked in');
     this.move(id, 'checked-in', `Checked in by ${this.me()}`);
   }
 
   noShow(id: string): void {
+    this.log(id, 'Marked as a no-show');
     this.move(id, 'no-show', `Marked as a no-show by ${this.me()}`);
   }
 
   complete(id: string): void {
+    this.log(id, 'Finished');
     this.change(id, (b) => ({
       ...b,
       status: 'completed',
@@ -292,6 +300,11 @@ export class BookingsService {
           : b,
       ),
     );
+  }
+
+  private log(id: string, verb: string): void {
+    const b = this.byId(id);
+    if (b) this.activity.logFor(b.propertyId, 'bookings', `${verb}: booking ${b.code} at {name}`);
   }
 
   private me(): string {

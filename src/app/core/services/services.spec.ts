@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 
-import { moneyState } from '../../features/payments/money-state';
 import { voucherHtml } from '../../features/bookings/voucher';
 import { MockStore } from '../data/mock-store';
+import { moneyState } from '../data/money-state';
 import { addDays, today } from '../dates';
 import type { Booking } from '../models';
 import { BookingViewService } from './booking-view.service';
