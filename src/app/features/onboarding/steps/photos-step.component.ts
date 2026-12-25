@@ -29,6 +29,8 @@ const DEFAULT_CATEGORY: Record<PropertyKind, PhotoCategory> = {
   stay: 'Rooms',
   restaurant: 'Dining',
   hall: 'Common areas',
+  cinema: 'Common areas',
+  seminar: 'Common areas',
 };
 
 @Component({

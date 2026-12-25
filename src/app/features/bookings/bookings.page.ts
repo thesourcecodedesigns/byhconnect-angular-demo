@@ -12,6 +12,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { RouterLink } from '@angular/router';
 
 import { countOf } from '../../core/data/app-settings';
+import { isSeated } from '../../core/data/reference.data';
 import { today } from '../../core/dates';
 import type { Booking, BookingKind } from '../../core/models';
 import { BookingsService } from '../../core/services/bookings.service';
@@ -65,6 +66,7 @@ export class BookingsPage {
     const kind = this.session.property()?.kind;
     if (kind === 'hall')
       return this.only() ? KIND_TEXT[this.only()!] : { unit: 'Space or seats', amount: 'Total' };
+    if (isSeated(kind)) return KIND_TEXT.ticket;
     return KIND_TEXT[kind === 'restaurant' ? 'table' : 'stay'];
   });
   private readonly mine = computed(() =>
@@ -114,7 +116,13 @@ export class BookingsPage {
 
   private nowLabel(): string {
     const kind = this.session.property()?.kind ?? 'stay';
-    return { stay: 'Staying now', restaurant: 'Seated now', hall: 'Here now' }[kind];
+    return {
+      stay: 'Staying now',
+      restaurant: 'Seated now',
+      hall: 'Here now',
+      cinema: 'Admitted',
+      seminar: 'Admitted',
+    }[kind];
   }
 
   private readonly found = computed(() => {

@@ -19,6 +19,7 @@ import type {
   LayoutUnit,
   Member,
   MonthlyFigures,
+  MovieFormat,
   PartnerSite,
   Payout,
   Photo,
@@ -56,8 +57,9 @@ import { amberHallLayout, amberLayout, layoutFromCounts } from './layout-templat
 import { STEPS } from './listing-quality';
 import { buildSettings } from './app-settings';
 import { DEMO_GUEST, buildAnnouncements, buildGuests, buildReviews } from './oversight-seed';
-import { img } from './reference.data';
-import { showLayout, soldSeats, ticketTotal } from './event-rules';
+import { img, poster } from './reference.data';
+import { doorsOpen } from './showtimes';
+import { mapIdOf, showLayout, soldSeats, ticketTotal } from './event-rules';
 import { SEAT_MAP_TEMPLATES } from './seat-map-templates';
 import { SPACE_DURATIONS, slotsOverlap, spaceAdvance, spacePrice, spaceSlots } from './spaces';
 
@@ -473,6 +475,85 @@ const buildProperties = (day: string): Property[] => {
       },
       documents: filedDocuments('Marina Hospitality LLP'),
     }),
+    make('marina-cinemas', {
+      ...live(75),
+      name: 'Marina Cinemas',
+      kind: 'cinema',
+      type: 'Movie theatre',
+      rating: 4.6,
+      reviewCount: 2180,
+      basic: {
+        yearBuilt: 2021,
+        bookingsSince: 2021,
+        hostType: 'business',
+        hostLivesHere: false,
+        ...contact('hello@marinacinemas.example', '+91 90000 00013'),
+        description:
+          'Three screens on Marine Drive with Dolby sound, 3D and recliner rows. Choose your own seats and walk in with the ticket on your phone.',
+      },
+      location: {
+        address: '22 Marine Drive, Level 3',
+        locality: 'Marine Drive',
+        city: 'Kochi',
+        pincode: '682031',
+        lat: 9.9826,
+        lng: 76.2769,
+        directions: 'Take the mall lift to level 3. Park in the basement.',
+      },
+      amenities: ['AC', 'Parking', '3D', 'Dolby sound', 'Recliner seats', 'Food court', 'M-ticket'],
+      photos: photos('marina-cinemas', [
+        ['hall-screening-room', 'Common areas'],
+        ['photo-bar-lounge', 'Common areas'],
+        ['photo-lounge-view', 'Common areas'],
+      ]),
+      policies: {
+        ...defaultPolicies(),
+        opens: '09:00',
+        closes: '00:00',
+        houseRules:
+          'No outside food. For an A or UA 16+ movie, carry a photo ID that shows your age.',
+      },
+      documents: filedDocuments('Marina Hospitality LLP'),
+    }),
+    make('kayal-seminars', {
+      ...live(50),
+      name: 'Kayal Seminar Hall',
+      kind: 'seminar',
+      type: 'Seminar hall',
+      rating: 4.5,
+      reviewCount: 164,
+      basic: {
+        yearBuilt: 2018,
+        bookingsSince: 2019,
+        hostType: 'business',
+        hostLivesHere: false,
+        ...contact('hello@kayalseminars.example', '+91 90000 00014'),
+        description:
+          'A 152-seat auditorium and a training room near the metro, for seminars, workshops and talks. Every seat is numbered and has a clear view.',
+      },
+      location: {
+        address: '8 Park Avenue',
+        locality: 'Ernakulam South',
+        city: 'Kochi',
+        pincode: '682011',
+        lat: 9.9705,
+        lng: 76.2852,
+        directions: 'Two minutes on foot from the metro station.',
+      },
+      amenities: ['AC', 'Free WiFi', 'Projector', 'Stage and mics', 'Writing tablets', 'Lift'],
+      photos: photos('kayal-seminars', [
+        ['hall-banquet-screen', 'Common areas'],
+        ['hall-video-boardroom', 'Common areas'],
+        ['hall-boardroom-view', 'Common areas'],
+      ]),
+      policies: {
+        ...defaultPolicies(),
+        opens: '08:00',
+        closes: '21:00',
+        houseRules: 'Phones on silent. Doors close ten minutes after the start.',
+      },
+      documents: filedDocuments('Marina Hospitality LLP'),
+    }),
     make('villa', {
       name: 'Vembanad Lake Villa',
       type: 'Villa',
@@ -843,7 +924,16 @@ const buildProperties = (day: string): Property[] => {
 
 const MEMBERS: Member[] = [
   ...OTHER_OWNERS,
-  ...['marina', 'courtyard', 'amber', 'amber-hall', 'villa', 'brew'].map((propertyId): Member => ({
+  ...[
+    'marina',
+    'courtyard',
+    'amber',
+    'amber-hall',
+    'marina-cinemas',
+    'kayal-seminars',
+    'villa',
+    'brew',
+  ].map((propertyId): Member => ({
     id: `m-anjali-${propertyId}`,
     propertyId,
     name: 'Anjali Nair',
@@ -851,14 +941,16 @@ const MEMBERS: Member[] = [
     role: 'owner',
     status: 'active',
   })),
-  ...['marina', 'amber', 'amber-hall'].map((propertyId): Member => ({
-    id: `m-rahul-${propertyId}`,
-    propertyId,
-    name: 'Rahul Das',
-    email: 'rahul@marina.example',
-    role: 'front-desk',
-    status: 'active',
-  })),
+  ...['marina', 'amber', 'amber-hall', 'marina-cinemas', 'kayal-seminars'].map(
+    (propertyId): Member => ({
+      id: `m-rahul-${propertyId}`,
+      propertyId,
+      name: 'Rahul Das',
+      email: 'rahul@marina.example',
+      role: 'front-desk',
+      status: 'active',
+    }),
+  ),
   {
     id: 'm-farah',
     propertyId: 'marina',
@@ -900,10 +992,201 @@ const SOLD_SHARE: Record<string, number> = {
   'show-comedy-tonight': 0.62,
   'show-comedy-next': 0.28,
   'show-film': 0.15,
+  'show-photo': 0.8,
+  'show-business': 0.65,
+  'show-startup': 0.3,
+};
+
+const SCREENS = [
+  {
+    id: 'screen-1',
+    name: 'Screen 1',
+    template: 'multiplex',
+    prices: { classic: 160, prime: 230, recliner: 450 },
+  },
+  {
+    id: 'screen-2',
+    name: 'Screen 2',
+    template: 'multiplex',
+    prices: { classic: 150, prime: 210, recliner: 420 },
+  },
+  {
+    id: 'screen-3',
+    name: 'Screen 3',
+    template: 'small-screen',
+    prices: { classic: 140, prime: 190, recliner: 380 },
+  },
+];
+
+/** Invented movies, so the demo uses nobody's title or artwork. */
+const MOVIES: VenueEvent[] = [
+  {
+    id: 'movie-orbit',
+    propertyId: 'marina-cinemas',
+    title: 'Orbit Nine',
+    performer: 'Maya Fernandes, Arun Dev',
+    category: 'Movie',
+    genre: 'Science fiction',
+    certificate: 'UA 7+',
+    language: 'English, Hindi',
+    minAge: 0,
+    durationMinutes: 134,
+    image: poster('orbit-nine'),
+    description: 'A repair crew on a fading space station has nine orbits to bring everyone home.',
+    seatMapId: '',
+  },
+  {
+    id: 'movie-kadal',
+    propertyId: 'marina-cinemas',
+    title: 'Kadal Kaatu',
+    performer: 'Nila Varma, Adith Kurian',
+    category: 'Movie',
+    genre: 'Drama',
+    certificate: 'UA 13+',
+    language: 'Malayalam',
+    minAge: 0,
+    durationMinutes: 142,
+    image: poster('kadal-kaatu'),
+    description:
+      'A fishing village waits out the longest monsoon in memory, and two families settle an old debt.',
+    seatMapId: '',
+  },
+  {
+    id: 'movie-tuskers',
+    propertyId: 'marina-cinemas',
+    title: 'Tiny Tuskers',
+    performer: 'Voices of Leela Das and Rohan Pai',
+    category: 'Movie',
+    genre: 'Animation',
+    certificate: 'U',
+    language: 'Malayalam, English',
+    minAge: 0,
+    durationMinutes: 96,
+    image: poster('tiny-tuskers'),
+    description: 'Three elephant calves set off to find the festival drums that went missing.',
+    seatMapId: '',
+  },
+  {
+    id: 'movie-ferry',
+    propertyId: 'marina-cinemas',
+    title: 'The Last Ferry',
+    performer: 'Ira Joseph, Sameer Rao',
+    category: 'Movie',
+    genre: 'Thriller',
+    certificate: 'UA 16+',
+    language: 'English',
+    minAge: 0,
+    durationMinutes: 118,
+    image: poster('last-ferry'),
+    description: 'Eleven strangers board the night boat. Ten of them get off.',
+    seatMapId: '',
+  },
+];
+
+const SEMINARS: VenueEvent[] = [
+  {
+    id: 'event-photo',
+    propertyId: 'kayal-seminars',
+    title: 'Food Photography, Hands On',
+    performer: 'Tessa Paul',
+    category: 'Workshop',
+    language: 'English',
+    minAge: 16,
+    durationMinutes: 180,
+    image: img('photo-plated-dish'),
+    description: 'Light, angles and styling with the phone you already have. Bring a charger.',
+    seatMapId: 'room-training',
+  },
+  {
+    id: 'event-business',
+    propertyId: 'kayal-seminars',
+    title: 'Growing a Small Business',
+    performer: 'Priya Raghavan',
+    category: 'Seminar',
+    language: 'English, Malayalam',
+    minAge: 0,
+    durationMinutes: 150,
+    image: img('hall-video-boardroom'),
+    description: 'Pricing, cash flow and hiring your first five people, with time for questions.',
+    seatMapId: 'room-main',
+  },
+  {
+    id: 'event-startup',
+    propertyId: 'kayal-seminars',
+    title: 'Kayal Founders Day',
+    performer: 'Twelve founders from Kerala',
+    category: 'Conference',
+    language: 'English',
+    minAge: 0,
+    durationMinutes: 480,
+    image: img('hall-banquet-screen'),
+    description: 'A day of short talks and panels for people who are starting something new.',
+    seatMapId: 'room-main',
+  },
+  {
+    id: 'event-exam',
+    propertyId: 'kayal-seminars',
+    title: 'Exam Stress: A Talk for Parents',
+    performer: 'Dr Anita Joseph',
+    category: 'Talk',
+    language: 'Malayalam',
+    minAge: 0,
+    durationMinutes: 90,
+    image: img('hall-boardroom-view'),
+    description: 'What helps, what does not, and when to ask for more support.',
+    seatMapId: 'room-main',
+  },
+];
+
+/** Screen, movie, format, language and the times it plays each day. */
+const PROGRAMME: [string, string, MovieFormat, string, string[]][] = [
+  ['screen-1', 'movie-orbit', '3D', 'English', ['10:00', '16:30', '19:45', '22:45']],
+  ['screen-1', 'movie-orbit', '2D', 'Hindi', ['13:15']],
+  ['screen-2', 'movie-kadal', '2D', 'Malayalam', ['10:30', '14:00', '17:30', '21:00']],
+  ['screen-3', 'movie-tuskers', '2D', 'Malayalam', ['11:00', '13:30']],
+  ['screen-3', 'movie-ferry', '2D', 'English', ['16:00', '18:45', '21:30']],
+];
+
+/** A week of showtimes, and yesterday. The last late show is still a draft. */
+const movieShows = (day: string): EventShow[] =>
+  PROGRAMME.flatMap(([screen, eventId, format, language, times]) =>
+    times.flatMap((time) =>
+      Array.from({ length: 8 }, (_, i): EventShow => {
+        const draft = screen === 'screen-3' && time === '21:30' && i === 7;
+        return {
+          id: `show-${screen}-${time.replace(':', '')}-d${i - 1}`,
+          eventId,
+          seatMapId: screen,
+          format,
+          language,
+          date: addDays(day, i - 1),
+          time,
+          gatesOpen: doorsOpen(time),
+          status: draft ? 'draft' : 'on-sale',
+          mapVersion: draft ? null : 1,
+          prices: { ...SCREENS.find((s) => s.id === screen)!.prices },
+          heldSeats: [],
+        };
+      }),
+    ),
+  );
+
+/** Evenings and the nearest days fill first, and one show tonight is sold out. */
+const movieShare = (show: EventShow, day: string): number => {
+  if (show.date === day && show.seatMapId === 'screen-3' && show.time === '18:45') return 1;
+  const ahead = daysBetween(day, show.date);
+  const near = ({ [-1]: 0.6, 0: 0.7, 1: 0.35, 2: 0.12 } as Record<number, number>)[ahead] ?? 0;
+  return near * (show.time >= '16:00' && show.time < '22:00' ? 1 : 0.5);
 };
 
 const buildEvents = (day: string): Pick<DbState, 'seatMaps' | 'events' | 'shows'> => {
-  const map = (id: string, name: string, spaceId: string, template: string): SeatMap => {
+  const map = (
+    id: string,
+    name: string,
+    spaceId: string,
+    template: string,
+    more: Partial<SeatMap> = {},
+  ): SeatMap => {
     const layout = SEAT_MAP_TEMPLATES.find((t) => t.id === template)!.build(id);
     return {
       id,
@@ -920,6 +1203,7 @@ const buildEvents = (day: string): Pick<DbState, 'seatMaps' | 'events' | 'shows'
           publishedBy: 'Anjali Nair',
         },
       ],
+      ...more,
     };
   };
   const comedy = { vip: 1499, gold: 899, silver: 499 };
@@ -939,6 +1223,17 @@ const buildEvents = (day: string): Pick<DbState, 'seatMaps' | 'events' | 'shows'
     seatMaps: [
       map('map-main', 'Main Hall, theatre rows', 'amber-hall-main-hall', 'theatre'),
       map('map-screen', 'Screening Room', 'amber-hall-screening-room', 'screening'),
+      ...SCREENS.map(({ id, name, template, prices }) =>
+        map(id, name, id, template, { propertyId: 'marina-cinemas', prices }),
+      ),
+      map('room-main', 'Main Auditorium', 'room-main', 'lecture', {
+        propertyId: 'kayal-seminars',
+        prices: { front: 799, standard: 499 },
+      }),
+      map('room-training', 'Training Room', 'room-training', 'training', {
+        propertyId: 'kayal-seminars',
+        prices: { standard: 1200 },
+      }),
     ],
     events: [
       {
@@ -983,6 +1278,8 @@ const buildEvents = (day: string): Pick<DbState, 'seatMaps' | 'events' | 'shows'
           'An evening of Malayalam indie and folk with a 12-piece string section and songs from the new album.',
         seatMapId: 'map-main',
       },
+      ...MOVIES,
+      ...SEMINARS,
     ],
     shows: [
       show('show-comedy-past', 'event-comedy', { date: addDays(day, -7) }),
@@ -1003,6 +1300,33 @@ const buildEvents = (day: string): Pick<DbState, 'seatMaps' | 'events' | 'shows'
         status: 'draft',
         mapVersion: null,
         prices: { vip: 1999, gold: 1199, silver: 0 },
+      }),
+      ...movieShows(day),
+      show('show-photo', 'event-photo', {
+        time: '14:00',
+        gatesOpen: '13:30',
+        prices: { standard: 1200 },
+      }),
+      show('show-business', 'event-business', {
+        date: addDays(day, 3),
+        time: '10:00',
+        gatesOpen: '09:15',
+        prices: { front: 799, standard: 499 },
+        heldSeats: ['room-main-A1', 'room-main-A2'],
+      }),
+      show('show-startup', 'event-startup', {
+        date: addDays(day, 12),
+        time: '09:30',
+        gatesOpen: '08:30',
+        prices: { front: 1499, standard: 899 },
+      }),
+      show('show-exam', 'event-exam', {
+        date: addDays(day, 20),
+        time: '17:00',
+        gatesOpen: '16:30',
+        status: 'draft',
+        mapVersion: null,
+        prices: { front: 299, standard: 199 },
       }),
     ],
   };
@@ -1229,23 +1553,23 @@ const buildBookings = (
   }
 
   // Tickets: small groups buy seats next to each other until the show reaches its share.
-  for (const [showId, share] of Object.entries(SOLD_SHARE)) {
+  const sellTickets = (showId: string, share: number): void => {
     const show = hall.shows.find((x) => x.id === showId)!;
     const event = hall.events.find((e) => e.id === show.eventId)!;
     const layout = showLayout(
       show,
-      hall.seatMaps.find((m) => m.id === event.seatMapId)!,
+      hall.seatMaps.find((m) => m.id === mapIdOf(show, event))!,
     );
     const seats = allUnits(layout);
     const gone = new Set([...show.heldSeats, ...soldSeats(show.id, out).keys()]);
     const target = Math.floor(seats.length * share);
     let sold = 0;
-    for (let tries = 0; sold < target && tries < 600; tries++) {
+    for (let tries = 0; sold < target && tries < 4000; tries++) {
       const first = Math.floor(rnd() * seats.length);
       const size = 1 + Math.floor(rnd() * 4);
       const group = seats.slice(first, first + size);
       if (group.some((u) => gone.has(u.unitId) || u.row !== group[0].row)) continue;
-      const b = base('amber-hall', 'ticket', show.date, 1 + Math.floor(rnd() * 14));
+      const b = base(event.propertyId, 'ticket', show.date, 1 + Math.floor(rnd() * 14));
       b.time = show.time;
       b.showId = show.id;
       b.seatIds = group.map((u) => u.unitId);
@@ -1258,7 +1582,10 @@ const buildBookings = (
       for (const u of group) gone.add(u.unitId);
       sold += group.length;
     }
-  }
+  };
+  const seatedOnly = ['show-photo', 'show-business', 'show-startup'];
+  for (const [id, share] of Object.entries(SOLD_SHARE))
+    if (!seatedOnly.includes(id)) sellTickets(id, share);
 
   // The resort of another vendor: a few arrivals each day.
   const kovalam = properties.find((p) => p.id === 'kovalam')!;
@@ -1283,6 +1610,9 @@ const buildBookings = (
       if (rnd() < chance)
         addStay(id, pick(roomTypes), addDays(day, offset), 1 + Math.floor(rnd() * 2), 1);
   }
+
+  for (const id of seatedOnly) sellTickets(id, SOLD_SHARE[id]);
+  for (const s of hall.shows) if (s.seatMapId) sellTickets(s.id, movieShare(s, day));
 
   // One guest who keeps missing table bookings. The latest one belongs to a sample dispute.
   const absent = guests.find((g) => g.id === 'g-absent')!;
@@ -1666,6 +1996,20 @@ export const monthlyFigures = (
       bookings: 96,
       visits: 3900,
       volume: 41,
+    },
+    'marina-cinemas': {
+      revenue: 3_420_000,
+      paidInApp: 3_420_000,
+      bookings: 5900,
+      visits: 21_400,
+      volume: 14_300,
+    },
+    'kayal-seminars': {
+      revenue: 386_000,
+      paidInApp: 386_000,
+      bookings: 310,
+      visits: 1900,
+      volume: 620,
     },
     kovalam: { revenue: 610_000, paidInApp: 336_000, bookings: 121, visits: 3100, volume: 236 },
     highrange: { revenue: 742_000, paidInApp: 452_000, bookings: 74, visits: 3400, volume: 142 },

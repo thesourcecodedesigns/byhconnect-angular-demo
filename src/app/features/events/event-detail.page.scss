@@ -5,6 +5,11 @@
   min-width: 0;
 }
 
+.poster {
+  aspect-ratio: 2 / 3;
+  height: auto;
+}
+
 .seat-info {
   display: flex;
   flex-wrap: wrap;

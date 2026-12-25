@@ -16,6 +16,8 @@ const KIND_AUDIENCE: Record<PropertyKind, string> = {
   stay: 'Vendors with stays',
   restaurant: 'Vendors with restaurants or cafés',
   hall: 'Vendors with halls',
+  cinema: 'Vendors with movie theatres',
+  seminar: 'Vendors with seminar halls',
 };
 
 /** Notices from Book Your Hour to vendors. The demo shows them in the app and sends no email. */

@@ -3,6 +3,7 @@ import { Injectable, computed, inject } from '@angular/core';
 import { type LayoutProblem, allUnits, checkLayout } from '../data/layout-checks';
 import { MockStore } from '../data/mock-store';
 import { newId } from '../ids';
+import { tiersOf } from '../data/event-rules';
 import { today } from '../dates';
 import type { BookingView, Layout, UnitClosure, ViewOptions } from '../models';
 import { ActivityService } from './activity.service';
@@ -25,16 +26,27 @@ export class BookingViewService {
     return this.views().find((v) => v.propertyId === propertyId) ?? null;
   }
 
-  /** Tables or spaces drawn so far. */
+  /** Tables or spaces drawn so far. For a cinema or seminar hall, the screens or rooms with seats. */
   unitCount(propertyId: string): number {
     const view = this.forProperty(propertyId);
-    return view ? allUnits(view.draft).length : 0;
+    return view ? allUnits(view.draft).length : this.seatRooms(propertyId).length;
   }
 
-  /** Spaces without a day rate. Always 0 for a restaurant. */
+  /** Screens and seminar rooms. A hall has seat maps too, but it also has a space plan. */
+  private seatRooms(propertyId: string) {
+    return this.seatMaps().filter(
+      (m) => m.propertyId === propertyId && allUnits(m.draft).length > 0,
+    );
+  }
+
+  /** Spaces without a day rate, or screens with a seat type without a price. 0 for a restaurant. */
   unpriced(propertyId: string): number {
     const view = this.forProperty(propertyId);
-    if (view?.draft.viewType !== 'spacePlan') return 0;
+    if (!view)
+      return this.seatRooms(propertyId).filter((m) =>
+        tiersOf(m.draft).some((t) => !(m.prices?.[t.id]! > 0)),
+      ).length;
+    if (view.draft.viewType !== 'spacePlan') return 0;
     return allUnits(view.draft).filter((u) => !(view.dayRates[u.unitId] > 0)).length;
   }
 

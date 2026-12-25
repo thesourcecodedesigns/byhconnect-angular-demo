@@ -1,0 +1,251 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>Showtimes</h1>
+      <p>What plays on each screen, and how many seats are sold.</p>
+    </div>
+    <div class="row">
+      <button type="button" class="btn btn--outline" (click)="preview()">
+        <app-icon name="eye" />Guest preview
+      </button>
+      @if (session.canManage() && !run() && service.events().length && service.maps().length) {
+        <button type="button" class="btn btn--accent" (click)="startAdding()">
+          <app-icon name="plus" />Add showtimes
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (run(); as r) {
+    <form class="panel" (submit)="$event.preventDefault(); add()">
+      <h2>Add showtimes</h2>
+      <div class="form-grid">
+        <mat-form-field>
+          <mat-label>Movie</mat-label>
+          <mat-select [value]="r.eventId" (selectionChange)="chooseMovie($event.value)">
+            @for (m of service.events(); track m.id) {
+              <mat-option [value]="m.id">{{ m.title }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Screen</mat-label>
+          <mat-select [value]="r.seatMapId" (selectionChange)="chooseScreen($event.value)">
+            @for (m of service.maps(); track m.id) {
+              <mat-option [value]="m.id">{{ m.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Language</mat-label>
+          <mat-select [value]="r.language" (selectionChange)="edit({ language: $event.value })">
+            @for (l of languages(); track l) {
+              <mat-option [value]="l">{{ l }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Format</mat-label>
+          <mat-select [value]="r.format" (selectionChange)="edit({ format: $event.value })">
+            @for (f of formats; track f) {
+              <mat-option [value]="f">{{ f }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>First day</mat-label>
+          <input
+            matInput
+            type="date"
+            [min]="now"
+            [value]="r.from"
+            (input)="edit({ from: $any($event.target).value })"
+          />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Last day</mat-label>
+          <input
+            matInput
+            type="date"
+            [min]="r.from"
+            [value]="r.to"
+            (input)="edit({ to: $any($event.target).value })"
+          />
+        </mat-form-field>
+      </div>
+
+      <h3>Times each day</h3>
+      <div class="row">
+        <mat-form-field class="time" subscriptSizing="dynamic">
+          <mat-label>Start time</mat-label>
+          <input
+            matInput
+            type="time"
+            [value]="newTime()"
+            (input)="newTime.set($any($event.target).value)"
+            (keydown.enter)="$event.preventDefault(); addTime()"
+          />
+        </mat-form-field>
+        <button type="button" class="btn btn--outline" [disabled]="!newTime()" (click)="addTime()">
+          Add time
+        </button>
+        @for (t of r.times; track t) {
+          <button
+            type="button"
+            class="chip num"
+            [attr.aria-label]="'Remove ' + (t | clock)"
+            (click)="removeTime(t)"
+          >
+            {{ t | clock }}<app-icon name="x" [size]="14" />
+          </button>
+        }
+      </div>
+
+      <h3>Ticket prices</h3>
+      <div class="row">
+        @for (t of tiers(); track t.id) {
+          <mat-form-field class="price" subscriptSizing="dynamic">
+            <mat-label>{{ t.label }}</mat-label>
+            <span matTextPrefix>₹&nbsp;</span>
+            <input
+              matInput
+              type="number"
+              min="1"
+              [value]="r.prices[t.id] || ''"
+              (change)="setPrice(t.id, t.label, $any($event.target))"
+            />
+          </mat-form-field>
+        }
+      </div>
+
+      <div aria-live="polite">
+        @if (runProblem(); as why) {
+          <p class="muted">{{ why }}</p>
+        } @else if (plan(); as p) {
+          <p>
+            <strong
+              >{{ p.add.length }} {{ p.add.length === 1 ? 'showtime' : 'showtimes' }} will be
+              added{{ ready() ? ' and go on sale at once.' : ' as drafts.' }}</strong
+            >
+            @if (!ready()) {
+              They can go on sale once the listing is live, the screen is published and every seat
+              type has a price.
+            }
+          </p>
+          @if (p.skip.length) {
+            <div class="notice notice--wait">
+              <app-icon name="info" />
+              <div>
+                <strong
+                  >{{ p.skip.length }} {{ p.skip.length === 1 ? 'does' : 'do' }} not fit and
+                  {{ p.skip.length === 1 ? 'is' : 'are' }} left out</strong
+                >
+                <ul class="small">
+                  @for (s of p.skip.slice(0, 4); track s.date + s.time) {
+                    <li>{{ s.date | date: 'EEE, d MMM' }}, {{ s.time | clock }}: {{ s.why }}</li>
+                  }
+                  @if (p.skip.length > 4) {
+                    <li>and {{ p.skip.length - 4 }} more</li>
+                  }
+                </ul>
+              </div>
+            </div>
+          }
+        }
+      </div>
+      <div class="row">
+        <button type="submit" class="btn" [disabled]="!plan()?.add?.length">Add showtimes</button>
+        <button type="button" class="btn btn--text" (click)="run.set(null)">Go back</button>
+      </div>
+    </form>
+  }
+
+  <div class="row">
+    <div class="row" role="group" aria-label="Day">
+      @for (d of week; track d) {
+        <button type="button" class="chip" [attr.aria-pressed]="d === day()" (click)="day.set(d)">
+          {{ d === now ? 'Today' : (d | date: 'EEE, d MMM') }}
+        </button>
+      }
+    </div>
+    <mat-form-field class="date" subscriptSizing="dynamic">
+      <mat-label>Any day</mat-label>
+      <input
+        matInput
+        type="date"
+        [value]="day()"
+        (change)="day.set($any($event.target).value || now)"
+      />
+    </mat-form-field>
+  </div>
+
+  @if (session.canManage() && drafts().length && day() >= now) {
+    <div class="notice notice--wait">
+      <app-icon name="ticket" />
+      <p>
+        <strong
+          >{{ drafts().length }} {{ drafts().length === 1 ? 'show' : 'shows' }} on this day
+          {{ drafts().length === 1 ? 'is' : 'are' }} not on sale.</strong
+        >
+      </p>
+      <button type="button" class="btn btn--accent btn--sm" (click)="putDraftsOnSale()">
+        Put on sale
+      </button>
+    </div>
+  }
+
+  @if (session.canManage() && draftDays().length) {
+    <p class="notice">
+      <app-icon name="info" />
+      <span>
+        Shows are also waiting to go on sale on
+        @for (d of draftDays(); track d) {
+          <button type="button" class="link" (click)="day.set(d)">
+            {{ d | date: 'EEE, d MMM' }}</button>{{ $last ? '.' : ', ' }}
+        }
+      </span>
+    </p>
+  }
+
+  @for (screen of screens(); track screen.id) {
+    <section class="panel">
+      <h2>{{ screen.name }}</h2>
+      <ul class="shows">
+        @for (s of screen.shows; track s.id) {
+          <li>
+            <a [routerLink]="['/events', s.eventId]" [queryParams]="{ show: s.id }">
+              <span class="strong num">{{ s.time | clock }} to {{ s.ends | clock }}</span>
+              <span class="strong">{{ s.event.title }}</span>
+              <span class="small muted">{{ s.language }}, {{ s.format }}</span>
+              <progress
+                [max]="s.sales.seats"
+                [value]="s.sales.sold"
+                [attr.aria-label]="'Seats sold for ' + s.event.title"
+              ></progress>
+              <span class="row row--between small">
+                <span class="num">{{ s.sales.sold }} of {{ s.sales.seats }} sold</span>
+                <span class="tag {{ s.state.tone }}">{{ s.state.label }}</span>
+              </span>
+            </a>
+          </li>
+        } @empty {
+          <li class="muted">Nothing plays here on this day.</li>
+        }
+      </ul>
+    </section>
+  } @empty {
+    <section class="panel">
+      <p class="empty">
+        No screens yet.
+        @if (session.canManage()) {
+          <a class="link" routerLink="/events/seat-maps/new">Draw the first screen</a>
+        }
+      </p>
+    </section>
+  }
+  @if (!service.events().length && session.canManage()) {
+    <p class="muted">
+      No movies yet. <a class="link" routerLink="/events/new">Add a movie</a> before its showtimes.
+    </p>
+  }
+</div>

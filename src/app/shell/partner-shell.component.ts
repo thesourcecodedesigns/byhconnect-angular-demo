@@ -74,10 +74,10 @@ export class PartnerShellComponent {
       const [url] = this.url().split('?');
       const property = this.session.property();
       const canManage = this.session.canManage();
-      const item = NAV_GROUPS.flatMap((g) => g.items).find(
+      const items = NAV_GROUPS.flatMap((g) => g.items).filter(
         (i) => url === i.path || url.startsWith(`${i.path}/`),
       );
-      if (item && !canOpen(item, property, canManage, this.hasFeature))
+      if (items.length && !items.some((i) => canOpen(i, property, canManage, this.hasFeature)))
         untracked(() => void this.router.navigateByUrl('/today'));
     });
   }

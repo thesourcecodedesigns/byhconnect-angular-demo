@@ -34,7 +34,10 @@
     <div class="page-head">
       <div>
         <h1>Add your first property</h1>
-        <p>List a stay, restaurant, café, bar or hall. You can save a draft at any point.</p>
+        <p>
+          List a stay, a place to eat, a hall, a movie theatre or a seminar hall. You can save a
+          draft at any point.
+        </p>
       </div>
       <a class="btn btn--accent" routerLink="/properties/new">Add a property</a>
     </div>
@@ -146,9 +149,9 @@
 
     <div class="cols-main">
       <div class="stack" style="gap: 1.5rem">
-        @if (isHall() && shows().length) {
+        @if (isSeated() || (isHall() && shows().length)) {
           <section class="panel panel--flush">
-            <h2>Shows today</h2>
+            <h2>{{ property()!.kind === 'seminar' ? 'Seminars today' : 'Shows today' }}</h2>
             <ul class="list">
               @for (s of shows(); track s.id) {
                 <li>
@@ -164,7 +167,8 @@
                       <strong>{{ s.event.title }}</strong>
                     }
                     <p class="small muted">
-                      {{ s.time | clock }}, gates open {{ s.gatesOpen | clock }}
+                      {{ s.time | clock }}, {{ s.room ? s.room + ', doors' : 'gates' }} open
+                      {{ s.gatesOpen | clock }}
                     </p>
                   </div>
                   <span class="small num"
@@ -172,43 +176,47 @@
                   >
                   <a class="btn btn--sm" routerLink="/check-in">Admit guests</a>
                 </li>
+              } @empty {
+                <li class="muted">Nothing is on sale for today.</li>
               }
             </ul>
           </section>
         }
-        <section class="panel panel--flush">
-          <h2>{{ isStay() ? 'Arriving today' : isHall() ? 'Spaces today' : 'Tables today' }}</h2>
-          <ul class="list">
-            @for (b of arrivalList(); track b.id) {
-              <li>
-                <ng-container
-                  [ngTemplateOutlet]="guest"
-                  [ngTemplateOutletContext]="{ $implicit: b }"
-                />
-                <app-status-tag [status]="b.status" [kind]="b.kind" />
-                @if (b.status === 'confirmed') {
-                  <button type="button" class="btn btn--sm" (click)="checkIn(b)">
-                    {{ text[b.kind].arrive }}
-                  </button>
-                } @else if (b.status === 'checked-in' && !isStay()) {
-                  <button type="button" class="btn btn--outline btn--sm" (click)="checkOut(b)">
-                    {{ isHall() ? 'Finish and collect' : 'Free table' }}
-                  </button>
-                }
-              </li>
-            } @empty {
-              <li class="muted">
-                {{
-                  isStay()
-                    ? 'No arrivals today.'
-                    : isHall()
-                      ? 'No space bookings today.'
-                      : 'No table bookings today.'
-                }}
-              </li>
-            }
-          </ul>
-        </section>
+        @if (!isSeated()) {
+          <section class="panel panel--flush">
+            <h2>{{ isStay() ? 'Arriving today' : isHall() ? 'Spaces today' : 'Tables today' }}</h2>
+            <ul class="list">
+              @for (b of arrivalList(); track b.id) {
+                <li>
+                  <ng-container
+                    [ngTemplateOutlet]="guest"
+                    [ngTemplateOutletContext]="{ $implicit: b }"
+                  />
+                  <app-status-tag [status]="b.status" [kind]="b.kind" />
+                  @if (b.status === 'confirmed') {
+                    <button type="button" class="btn btn--sm" (click)="checkIn(b)">
+                      {{ text[b.kind].arrive }}
+                    </button>
+                  } @else if (b.status === 'checked-in' && !isStay()) {
+                    <button type="button" class="btn btn--outline btn--sm" (click)="checkOut(b)">
+                      {{ isHall() ? 'Finish and collect' : 'Free table' }}
+                    </button>
+                  }
+                </li>
+              } @empty {
+                <li class="muted">
+                  {{
+                    isStay()
+                      ? 'No arrivals today.'
+                      : isHall()
+                        ? 'No space bookings today.'
+                        : 'No table bookings today.'
+                  }}
+                </li>
+              }
+            </ul>
+          </section>
+        }
 
         @if (isStay()) {
           <section class="panel panel--flush">

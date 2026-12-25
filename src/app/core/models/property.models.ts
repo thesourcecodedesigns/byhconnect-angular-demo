@@ -1,6 +1,7 @@
-export type PropertyKind = 'stay' | 'restaurant' | 'hall';
+/** A cinema or a seminar hall sells numbered seats only. A hall rents its spaces too. */
+export type PropertyKind = 'stay' | 'restaurant' | 'hall' | 'cinema' | 'seminar';
 
-/** The ten stay types from onboarding, plus hotels, places to eat, and halls. */
+/** The ten stay types from onboarding, plus hotels, places to eat, halls and seated venues. */
 export type PropertyType =
   | 'Hotel'
   | 'Homestay'
@@ -18,6 +19,8 @@ export type PropertyType =
   | 'Bar'
   | 'Event hall'
   | 'Meeting venue'
+  | 'Movie theatre'
+  | 'Seminar hall'
   /** Added by the super admin in the app settings. */
   | (string & {});
 

@@ -12,6 +12,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 
 import { STEPS, listingQuality, stepTitle } from '../../core/data/listing-quality';
+import { isSeated } from '../../core/data/reference.data';
 import type { Property, StepId } from '../../core/models';
 import { BookingViewService } from '../../core/services/booking-view.service';
 import { PropertiesService } from '../../core/services/properties.service';
@@ -30,8 +31,10 @@ import { PhotosStepComponent } from './steps/photos-step.component';
 import { PoliciesStepComponent } from './steps/policies-step.component';
 import { PricingStepComponent } from './steps/pricing-step.component';
 import { RoomsStepComponent } from './steps/rooms-step.component';
+import { SeatRoomsStepComponent } from './steps/seat-rooms-step.component';
 import { SpaceRatesStepComponent } from './steps/space-rates-step.component';
 import { TablesStepComponent } from './steps/tables-step.component';
+import { TicketPricesStepComponent } from './steps/ticket-prices-step.component';
 
 @Component({
   selector: 'app-listing-page',
@@ -48,9 +51,11 @@ import { TablesStepComponent } from './steps/tables-step.component';
     PricingStepComponent,
     RoomsStepComponent,
     RouterLink,
+    SeatRoomsStepComponent,
     SpaceRatesStepComponent,
     StatusTagComponent,
     TablesStepComponent,
+    TicketPricesStepComponent,
   ],
   templateUrl: './listing.page.html',
   styleUrl: './listing.page.scss',
@@ -72,6 +77,7 @@ export class ListingPage {
   protected readonly steps = STEPS;
   protected readonly stepTitle = stepTitle;
   protected readonly saved = computed(() => this.service.byId(this.id())!);
+  protected readonly seated = computed(() => isSeated(this.saved().kind));
   /** Shows the partner their own unapproved edits instead of what guests see. */
   protected readonly property = computed<Property>(() => {
     const p = this.saved();

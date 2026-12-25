@@ -1,4 +1,5 @@
-import type { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import type { ResolveFn, Routes } from '@angular/router';
 
 import {
   adminGuard,
@@ -10,6 +11,7 @@ import {
   partnerGuard,
   signedOutGuard,
 } from './core/guards/session.guards';
+import { SessionService } from './core/services/session.service';
 import {
   bookingCrumbs,
   eventCrumbs,
@@ -18,6 +20,14 @@ import {
   previewCrumbs,
   seatMapCrumbs,
 } from './shell/crumbs';
+
+/** Halls, cinemas and seminar halls share pages that go by different names. */
+const titleFor =
+  (hall: string, cinema: string, seminar: string): ResolveFn<string> =>
+  () => {
+    const kind = inject(SessionService).property()?.kind;
+    return kind === 'cinema' ? cinema : kind === 'seminar' ? seminar : hall;
+  };
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', canActivate: [homeGuard], children: [] },
@@ -114,35 +124,41 @@ export const routes: Routes = [
           import('./features/spaces/space-calendar.page').then((m) => m.SpaceCalendarPage),
       },
       {
+        path: 'showtimes',
+        title: 'Showtimes',
+        loadComponent: () =>
+          import('./features/events/showtimes.page').then((m) => m.ShowtimesPage),
+      },
+      {
         path: 'events',
-        title: 'Events and tickets',
+        title: titleFor('Events and tickets', 'Movies and screens', 'Seminars and tickets'),
         canActivate: [featureGuard('events')],
         loadComponent: () => import('./features/events/events.page').then((m) => m.EventsPage),
       },
       {
         path: 'events/new',
-        title: 'New event',
+        title: titleFor('New event', 'Add a movie', 'New seminar'),
         canActivate: [featureGuard('events'), managerGuard],
         loadComponent: () =>
           import('./features/events/event-form.page').then((m) => m.EventFormPage),
       },
       {
         path: 'events/seat-maps/new',
-        title: 'New seat map',
+        title: titleFor('New seat map', 'New screen', 'New room'),
         canActivate: [featureGuard('events'), managerGuard],
         loadComponent: () =>
           import('./features/events/seat-map-start.page').then((m) => m.SeatMapStartPage),
       },
       {
         path: 'events/seat-maps/:id',
-        title: 'Seat map',
+        title: titleFor('Seat map', 'Screen', 'Room'),
         data: { crumbs: seatMapCrumbs },
         canActivate: [featureGuard('events'), managerGuard],
         loadComponent: () => import('./features/events/seat-map.page').then((m) => m.SeatMapPage),
       },
       {
         path: 'events/:id',
-        title: 'Event',
+        title: titleFor('Event', 'Movie', 'Seminar'),
         data: { crumbs: eventCrumbs },
         canActivate: [featureGuard('events')],
         loadComponent: () =>
@@ -150,7 +166,7 @@ export const routes: Routes = [
       },
       {
         path: 'events/:id/edit',
-        title: 'Edit event',
+        title: titleFor('Edit event', 'Edit movie', 'Edit seminar'),
         data: { crumbs: eventEditCrumbs },
         canActivate: [featureGuard('events'), managerGuard],
         loadComponent: () =>

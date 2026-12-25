@@ -144,9 +144,9 @@ describe('homepage', () => {
 
   it('hides a banner while its coupon does not work', () => {
     const ids = () => home.shownOn(day).banners.map((b) => b.id);
-    expect(ids()).toEqual(['bn-welcome', 'bn-halls']);
+    expect(ids()).toEqual(['bn-welcome', 'bn-halls', 'bn-movies']);
     home.pauseCoupon(code('WELCOME15'), true);
-    expect(ids()).toEqual(['bn-halls']);
+    expect(ids()).toEqual(['bn-halls', 'bn-movies']);
   });
 
   it('works out the discount, and says why a code is refused', () => {

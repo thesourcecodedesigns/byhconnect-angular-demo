@@ -8,6 +8,18 @@ export const DEFAULT_TIERS: LayoutSection[] = [
   { id: 'silver', label: 'Silver' },
 ];
 
+/** Cheapest first, because the front rows of a cinema are the cheap ones. */
+export const CINEMA_TIERS: LayoutSection[] = [
+  { id: 'classic', label: 'Classic' },
+  { id: 'prime', label: 'Prime' },
+  { id: 'recliner', label: 'Recliner' },
+];
+
+export const SEMINAR_TIERS: LayoutSection[] = [
+  { id: 'front', label: 'Front rows' },
+  { id: 'standard', label: 'Standard' },
+];
+
 /** Row names in order: A to Z, then AA, AB and so on. */
 export const rowName = (index: number): string =>
   (index >= 26 ? rowName(Math.floor(index / 26) - 1) : '') + String.fromCharCode(65 + (index % 26));
@@ -59,7 +71,13 @@ interface Block {
   seats: number;
 }
 
-const stalls = (prefix: string, blocks: Block[], aisles: Aisles, stage: string): LayoutFloor => {
+const stalls = (
+  prefix: string,
+  blocks: Block[],
+  aisles: Aisles,
+  stage: string,
+  tiers = DEFAULT_TIERS,
+): LayoutFloor => {
   const units: LayoutUnit[] = [];
   let y = 6;
   let index = 0;
@@ -77,13 +95,14 @@ const stalls = (prefix: string, blocks: Block[], aisles: Aisles, stage: string):
       { id: 'stage', kind: 'stage', label: stage, x: 4, y: 1, w: 16, h: 3 },
       { id: 'entrance', kind: 'entrance', label: 'Entrance', x: 9, y, w: 6, h: 1 },
     ],
-    sections: structuredClone(DEFAULT_TIERS),
+    sections: structuredClone(tiers),
     units,
   };
 };
 
 export interface SeatMapTemplate {
   id: string;
+  kind: 'hall' | 'cinema' | 'seminar';
   name: string;
   hint: string;
   build: (idPrefix: string) => Layout;
@@ -98,6 +117,7 @@ const seatMap = (floors: LayoutFloor[]): Layout => ({
 export const SEAT_MAP_TEMPLATES: SeatMapTemplate[] = [
   {
     id: 'theatre',
+    kind: 'hall',
     name: 'Theatre rows',
     hint: '124 seats in VIP, Gold and Silver',
     build: (p) =>
@@ -116,6 +136,7 @@ export const SEAT_MAP_TEMPLATES: SeatMapTemplate[] = [
   },
   {
     id: 'screening',
+    kind: 'hall',
     name: 'Screening room',
     hint: '80 seats facing a screen',
     build: (p) =>
@@ -134,8 +155,92 @@ export const SEAT_MAP_TEMPLATES: SeatMapTemplate[] = [
   },
   {
     id: 'empty',
+    kind: 'hall',
     name: 'Stage only',
     hint: 'Add your own rows and tiers',
     build: (p) => seatMap([stalls(p, [], 0, 'Stage')]),
+  },
+  {
+    id: 'multiplex',
+    kind: 'cinema',
+    name: 'Large screen',
+    hint: '158 seats in Classic, Prime and Recliner',
+    build: (p) =>
+      seatMap([
+        stalls(
+          p,
+          [
+            { tier: 'classic', rows: 3, seats: 14 },
+            { tier: 'prime', rows: 6, seats: 16 },
+            { tier: 'recliner', rows: 2, seats: 10 },
+          ],
+          2,
+          'Screen',
+          CINEMA_TIERS,
+        ),
+      ]),
+  },
+  {
+    id: 'small-screen',
+    kind: 'cinema',
+    name: 'Small screen',
+    hint: '76 seats in Classic, Prime and Recliner',
+    build: (p) =>
+      seatMap([
+        stalls(
+          p,
+          [
+            { tier: 'classic', rows: 2, seats: 10 },
+            { tier: 'prime', rows: 4, seats: 12 },
+            { tier: 'recliner', rows: 1, seats: 8 },
+          ],
+          1,
+          'Screen',
+          CINEMA_TIERS,
+        ),
+      ]),
+  },
+  {
+    id: 'empty-cinema',
+    kind: 'cinema',
+    name: 'Screen only',
+    hint: 'Add your own rows and seat types',
+    build: (p) => seatMap([stalls(p, [], 0, 'Screen', CINEMA_TIERS)]),
+  },
+  {
+    id: 'lecture',
+    kind: 'seminar',
+    name: 'Lecture hall',
+    hint: '152 seats, with two front rows',
+    build: (p) =>
+      seatMap([
+        stalls(
+          p,
+          [
+            { tier: 'front', rows: 2, seats: 12 },
+            { tier: 'standard', rows: 8, seats: 16 },
+          ],
+          2,
+          'Podium',
+          SEMINAR_TIERS,
+        ),
+      ]),
+  },
+  {
+    id: 'training',
+    kind: 'seminar',
+    name: 'Training room',
+    hint: '40 seats at one price',
+    build: (p) =>
+      seatMap([
+        stalls(p, [{ tier: 'standard', rows: 5, seats: 8 }], 1, 'Podium', SEMINAR_TIERS.slice(1)),
+      ]),
+  },
+  {
+    id: 'empty-seminar',
+    kind: 'seminar',
+    name: 'Podium only',
+    hint: 'Add your own rows and seat types',
+    build: (p) => seatMap([stalls(p, [], 0, 'Podium', SEMINAR_TIERS)]),
   },
 ];

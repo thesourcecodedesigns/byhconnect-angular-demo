@@ -5,11 +5,15 @@ import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 
 import { DOCUMENT_NAMES, expiryText } from '../../core/data/documents';
+import { tiersOf } from '../../core/data/event-rules';
 import { allUnits } from '../../core/data/layout-checks';
 import { STEPS, stepTitle } from '../../core/data/listing-quality';
+import { MockStore } from '../../core/data/mock-store';
+import { isSeated } from '../../core/data/reference.data';
 import type { StepId } from '../../core/models';
 import { BookingViewService } from '../../core/services/booking-view.service';
 import { DocumentsService } from '../../core/services/documents.service';
+import { EventsService } from '../../core/services/events.service';
 import { PropertiesService } from '../../core/services/properties.service';
 import { SessionService } from '../../core/services/session.service';
 import { SettingsService } from '../../core/services/settings.service';
@@ -45,6 +49,8 @@ export class ReviewDetailPage {
 
   private readonly service = inject(PropertiesService);
   private readonly views = inject(BookingViewService);
+  private readonly events = inject(EventsService);
+  private readonly seatMaps = inject(MockStore).select('seatMaps');
   private readonly settings = inject(SettingsService);
   private readonly toast = inject(ToastService);
   private readonly documents = inject(DocumentsService);
@@ -62,7 +68,21 @@ export class ReviewDetailPage {
   protected readonly mask = mask;
   protected readonly property = computed(() => this.service.byId(this.id()));
   protected readonly view = computed(() => this.views.forProperty(this.id()));
+  protected readonly seated = computed(() => isSeated(this.property()?.kind));
+  /** The screens of a cinema or the rooms of a seminar hall, with their usual prices. */
+  protected readonly maps = computed(() =>
+    this.seatMaps()
+      .filter((m) => m.propertyId === this.id())
+      .map((m) => ({
+        ...m,
+        tiers: tiersOf(m.draft).map((t) => ({ ...t, price: m.prices?.[t.id] ?? 0 })),
+      })),
+  );
   protected readonly problems = computed(() => {
+    if (this.seated())
+      return this.maps().flatMap((m) =>
+        this.events.mapProblems(m).map((p) => ({ ...p, message: `${m.name}: ${p.message}` })),
+      );
     const v = this.view();
     return v ? this.views.problems(v, v.draft) : [];
   });
@@ -113,6 +133,7 @@ export class ReviewDetailPage {
     });
     if (!ok) return;
     if (this.view() && !this.view()!.versions.length) this.views.publish(p.id);
+    if (this.seated()) this.events.publishNew(p.id);
     this.service.approve(p.id);
     this.comments.set({});
     this.toast.show(`${p.name} is live`);
