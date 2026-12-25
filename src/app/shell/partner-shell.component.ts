@@ -15,6 +15,7 @@ import { filter, map } from 'rxjs';
 
 import { MockStore } from '../core/data/mock-store';
 import type { FeatureId } from '../core/models';
+import { AnnouncementsService } from '../core/services/announcements.service';
 import { BookingsService } from '../core/services/bookings.service';
 import { EngagementService } from '../core/services/engagement.service';
 import { SessionService } from '../core/services/session.service';
@@ -41,6 +42,7 @@ export class PartnerShellComponent {
   protected readonly session = inject(SessionService);
   private readonly bookings = inject(BookingsService);
   private readonly engagement = inject(EngagementService);
+  private readonly announcements = inject(AnnouncementsService);
   private readonly store = inject(MockStore);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
@@ -72,11 +74,14 @@ export class PartnerShellComponent {
   protected readonly badges = computed<Record<string, number>>(() => ({
     '/messages': this.engagement.unread(),
     '/bookings': this.bookings.awaiting().length,
+    '/notices': this.announcements.unread().length,
   }));
 
   constructor() {
     // A page may not apply to the property just opened, such as rates for a restaurant.
     effect(() => {
+      // Signing out has its own way out.
+      if (!this.session.account()) return;
       const [url] = this.url().split('?');
       const property = this.session.property();
       const canManage = this.session.canManage();

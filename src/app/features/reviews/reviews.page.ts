@@ -3,10 +3,12 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 
-import type { GuestGroup } from '../../core/models';
+import type { GuestGroup, Review } from '../../core/models';
 import { EngagementService } from '../../core/services/engagement.service';
+import { HIDE_REASONS } from '../../core/services/reviews.service';
 import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
 
 @Component({
@@ -19,9 +21,9 @@ import { IconComponent } from '../../ui/icon.component';
           <h1>Reviews</h1>
           <p>
             {{ session.property()?.name }}
-            @if (session.property()?.rating; as rating) {
+            @if (service.rating().rating; as rating) {
               is rated {{ rating | number: '1.1-1' }} from
-              {{ session.property()!.reviewCount | number }} reviews
+              {{ service.rating().count | number }} reviews
             }
           </p>
         </div>
@@ -57,6 +59,23 @@ import { IconComponent } from '../../ui/icon.component';
             >
           </div>
           <p>{{ r.text }}</p>
+          @if (r.hidden) {
+            <p class="notice">
+              <app-icon name="ban" />
+              <span
+                >Book Your Hour has hidden this review: {{ r.hidden.reason.toLowerCase() }}. Guests
+                cannot see it, and it does not count in your rating.</span
+              >
+            </p>
+          } @else if (r.report) {
+            <p class="small muted">
+              {{
+                r.report.keptAt
+                  ? 'Book Your Hour checked this review. It follows the rules, so it stays.'
+                  : 'Reported by ' + r.report.by + '. Book Your Hour is checking it.'
+              }}
+            </p>
+          }
           @if (r.reply) {
             <div class="notice">
               <div>
@@ -64,6 +83,8 @@ import { IconComponent } from '../../ui/icon.component';
                 <p>{{ r.reply.text }}</p>
               </div>
             </div>
+          } @else if (r.hidden) {
+            <!-- Nobody can see a reply to a hidden review. -->
           } @else if (!session.canManage()) {
             <p class="small muted">Owners and managers can reply.</p>
           } @else if (replying() === r.id) {
@@ -81,10 +102,15 @@ import { IconComponent } from '../../ui/icon.component';
               </div>
             </form>
           } @else {
-            <div>
+            <div class="row">
               <button type="button" class="btn btn--outline btn--sm" (click)="replying.set(r.id)">
                 Reply
               </button>
+              @if (!r.report) {
+                <button type="button" class="btn btn--text btn--sm" (click)="report(r)">
+                  Report<span class="sr-only"> the review by {{ r.guestName }}</span>
+                </button>
+              }
             </div>
           }
         </article>
@@ -107,7 +133,8 @@ import { IconComponent } from '../../ui/icon.component';
 })
 export class ReviewsPage {
   protected readonly session = inject(SessionService);
-  private readonly service = inject(EngagementService);
+  protected readonly service = inject(EngagementService);
+  private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
 
   protected readonly group = signal<GuestGroup | null>(null);
@@ -116,7 +143,7 @@ export class ReviewsPage {
   protected readonly groups = computed(() =>
     (['Solo', 'Business', 'Group', 'Family'] as GuestGroup[])
       .map((name) => {
-        const list = this.service.reviews().filter((r) => r.group === name);
+        const list = this.service.reviews().filter((r) => r.group === name && !r.hidden);
         return {
           name,
           count: list.length,
@@ -128,6 +155,18 @@ export class ReviewsPage {
   protected readonly shown = computed(() =>
     this.service.reviews().filter((r) => !this.group() || r.group === this.group()),
   );
+
+  protected async report(r: Review): Promise<void> {
+    const reason = await this.confirm.ask({
+      title: `Report the review by ${r.guestName}?`,
+      body: 'Book Your Hour checks it and hides it if it breaks the rules. A low rating alone is not a reason. You can report a review once.',
+      action: 'Report review',
+      reasons: HIDE_REASONS,
+    });
+    if (!reason) return;
+    this.service.reportReview(r.id, reason);
+    this.toast.show('Reported. Book Your Hour will check it.');
+  }
 
   protected send(id: string, text: string): void {
     if (!text.trim()) return;

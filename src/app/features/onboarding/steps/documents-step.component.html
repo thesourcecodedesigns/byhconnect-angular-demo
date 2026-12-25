@@ -1,3 +1,17 @@
+@if (property().documents.pan) {
+  @for (d of alerts(); track d.key) {
+    <p
+      class="notice"
+      [class]="d.state === 'expired' ? 'notice--bad' : 'notice--wait'"
+      style="margin-bottom: 1rem"
+    >
+      <app-icon name="triangle-alert" /><span
+        >{{ documentNames[d.type] }} {{ expiryText(d) }}.
+        {{ d.expires ? 'Add the renewed one and its new end date.' : 'Add the date.' }}</span
+      >
+    </p>
+  }
+}
 @if (!isOwner()) {
   <p class="notice">
     <app-icon name="lock" /><span
@@ -18,9 +32,15 @@
       @if (property().kind === 'restaurant') {
         <dt>FSSAI licence</dt>
         <dd class="num">{{ mask(property().documents.fssai) }}</dd>
+        <dt>Licence valid until</dt>
+        <dd>{{ (property().documents.fssaiExpires | date: 'd MMM y') || 'Not added' }}</dd>
       }
       <dt>Proof of ownership</dt>
       <dd>{{ property().documents.ownershipProof || 'Not added' }}</dd>
+      @if (property().documents.leased) {
+        <dt>Lease ends</dt>
+        <dd>{{ (property().documents.leaseExpires | date: 'd MMM y') || 'Not added' }}</dd>
+      }
       <dt>Bank account</dt>
       <dd class="num">{{ mask(property().documents.accountNumber) }}</dd>
     </dl>
@@ -72,6 +92,11 @@
           <mat-hint>14 digits</mat-hint>
           <mat-error>An FSSAI licence number has 14 digits</mat-error>
         </mat-form-field>
+        <mat-form-field>
+          <mat-label>Licence valid until</mat-label>
+          <input matInput type="date" formControlName="fssaiExpires" />
+          <mat-hint>We remind you before it ends</mat-hint>
+        </mat-form-field>
       }
       <div class="row">
         <label class="btn btn--outline">
@@ -84,6 +109,14 @@
           form.controls.ownershipProof.value || 'The demo keeps the file name only'
         }}</span>
       </div>
+      <mat-checkbox formControlName="leased">I rent this property</mat-checkbox>
+      @if (form.controls.leased.value) {
+        <mat-form-field>
+          <mat-label>Lease ends on</mat-label>
+          <input matInput type="date" formControlName="leaseExpires" />
+          <mat-hint>We remind you before it ends</mat-hint>
+        </mat-form-field>
+      }
     </div>
     <div class="panel">
       <h3>Payout account</h3>

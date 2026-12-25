@@ -19,7 +19,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { BookingWhenPipe, KIND_TEXT } from '../../ui/booking-text';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
-import { InrPipe } from '../../ui/inr.pipe';
+import { InrPipe, inr } from '../../ui/inr.pipe';
 import { StatusTagComponent } from '../../ui/status-tag.component';
 import { ClockPipe } from '../../ui/time.pipe';
 
@@ -89,7 +89,7 @@ export class CheckInPage {
       title: `Mark ${b.guestName} as a no-show?`,
       body: {
         stay: 'The room goes back on sale and the cancellation policy applies.',
-        table: 'The table becomes free and the ₹200 hold is kept.',
+        table: `The table becomes free and the ${inr(b.amount)} hold is kept.`,
         space: 'The space becomes free and the advance is kept.',
         ticket: 'The tickets are not refunded and the seats stay sold.',
       }[b.kind],

@@ -60,7 +60,7 @@ export class PaymentsPage {
     () =>
       ({
         stay: 'for their stays',
-        restaurant: 'in ₹200 table holds',
+        restaurant: 'in table holds',
         hall: 'in space advances and for tickets',
       })[this.session.property()?.kind ?? 'stay'],
   );

@@ -3,13 +3,14 @@ import { DestroyRef, Injectable, computed, inject } from '@angular/core';
 import { holdsStock, isClosed, isTableTaken, nightState } from '../data/availability';
 import { allUnits, sectionKey } from '../data/layout-checks';
 import { MockStore } from '../data/mock-store';
-import { ACCEPT_WINDOW_HOURS } from '../data/reference.data';
+import { countOf } from '../data/app-settings';
 import { eachDate, today } from '../dates';
 import type { Booking, ChangeProposal, LayoutUnit, RoomType } from '../models';
 import { SPACE_DURATIONS } from '../data/spaces';
 import { seatsLabel, showLayout } from '../data/event-rules';
 import { ActivityService } from './activity.service';
 import { SessionService } from './session.service';
+import { SettingsService } from './settings.service';
 import { SpacesService } from './spaces.service';
 
 const now = (): string => new Date().toISOString();
@@ -19,6 +20,7 @@ export class BookingsService {
   private readonly store = inject(MockStore);
   private readonly session = inject(SessionService);
   private readonly activity = inject(ActivityService);
+  private readonly settings = inject(SettingsService);
   private readonly spaces = inject(SpacesService);
   private readonly bookings = this.store.select('bookings');
   private readonly properties = this.store.select('properties');
@@ -96,16 +98,20 @@ export class BookingsService {
   }
 
   accept(id: string): void {
+    const hours = this.settings.all().payHours;
     this.log(id, 'Accepted');
     this.change(id, (b) =>
       b.payment === 'prepaid'
         ? {
             ...b,
             status: 'awaiting-payment',
-            expiresAt: new Date(Date.now() + ACCEPT_WINDOW_HOURS * 3_600_000).toISOString(),
+            expiresAt: new Date(Date.now() + hours * 3_600_000).toISOString(),
             events: [
               ...b.events,
-              { at: now(), text: `Accepted by ${this.me()}. The guest has 2 hours to pay.` },
+              {
+                at: now(),
+                text: `Accepted by ${this.me()}. The guest has ${countOf(hours, 'hour')} to pay.`,
+              },
             ],
           }
         : {
@@ -309,8 +315,8 @@ export class BookingsService {
                   at: b.expiresAt!,
                   text:
                     b.status === 'awaiting'
-                      ? 'Expired: not accepted within 2 hours'
-                      : 'Expired: not paid within 2 hours',
+                      ? 'Expired: not accepted in time'
+                      : 'Expired: not paid in time',
                 },
               ],
             }

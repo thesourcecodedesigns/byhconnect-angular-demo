@@ -6,6 +6,7 @@ import { newId } from '../ids';
 import type { ImportedListing, PartnerSite, Property } from '../models';
 import { PartnerSitesService } from './partner-sites.service';
 import { SessionService } from './session.service';
+import { SettingsService } from './settings.service';
 
 export type LinkCheck =
   { ok: true; url: URL; site: PartnerSite } | { ok: false; reason: string; existing?: Property };
@@ -20,6 +21,7 @@ const FETCH_MS = 1200;
 @Injectable({ providedIn: 'root' })
 export class ListingImportService {
   private readonly sites = inject(PartnerSitesService);
+  private readonly settings = inject(SettingsService);
   private readonly session = inject(SessionService);
 
   check(text: string): LinkCheck {
@@ -54,8 +56,10 @@ export class ListingImportService {
     const { rooms, images, ...details } = structuredClone(
       sampleListing(listingKey(url, site), site.id),
     );
+    const offered = this.settings.offered('stay');
     return {
       ...details,
+      amenities: details.amenities.filter((a) => offered.includes(a)),
       siteName: site.name,
       link: url.href,
       roomTypes: rooms.map((r) => toRoomType(newId('room'), r)),

@@ -31,12 +31,17 @@ export interface Promotion {
 export interface Review {
   id: string;
   propertyId: string;
+  guestId: string;
   guestName: string;
   group: GuestGroup;
   rating: number;
   text: string;
   date: string;
   reply: { text: string; at: string } | null;
+  /** Set when the property asks Book Your Hour to check it. `keptAt` means it was checked and stays. */
+  report: { at: string; by: string; reason: string; keptAt: string | null } | null;
+  /** Set when Book Your Hour has taken it down. Guests no longer see it. */
+  hidden: { at: string; by: string; reason: string } | null;
 }
 
 export interface MonthlyFigures {

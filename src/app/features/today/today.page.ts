@@ -3,12 +3,15 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 
 import { nightState } from '../../core/data/availability';
+import { DOCUMENT_NAMES, expiryText } from '../../core/data/documents';
 import { listingQuality, stepTitle } from '../../core/data/listing-quality';
 import { MockStore } from '../../core/data/mock-store';
 import { today } from '../../core/dates';
 import type { Booking } from '../../core/models';
+import { AnnouncementsService } from '../../core/services/announcements.service';
 import { BookingViewService } from '../../core/services/booking-view.service';
 import { BookingsService } from '../../core/services/bookings.service';
+import { DocumentsService } from '../../core/services/documents.service';
 import { EngagementService } from '../../core/services/engagement.service';
 import { EventsService } from '../../core/services/events.service';
 import { SessionService } from '../../core/services/session.service';
@@ -40,7 +43,14 @@ export class TodayPage {
   private readonly views = inject(BookingViewService);
   private readonly events = inject(EventsService);
   private readonly spaces = inject(SpacesService);
+  private readonly announcements = inject(AnnouncementsService);
+  private readonly documents = inject(DocumentsService);
   private readonly toast = inject(ToastService);
+
+  /** Important notices stay at the top until this person reads them. */
+  protected readonly important = computed(() =>
+    this.announcements.unread().filter((a) => a.important),
+  );
 
   protected readonly day = today();
   protected readonly property = this.session.property;
@@ -166,8 +176,17 @@ export class TodayPage {
         'unread message',
         'unread messages',
       );
+    const property = this.property();
+    if (this.session.canManage() && property)
+      for (const d of this.documents.of(property))
+        if (d.state !== 'ok')
+          out.push({
+            icon: 'triangle-alert',
+            link: `/properties/${property.id}/listing/documents`,
+            text: `${DOCUMENT_NAMES[d.type]} ${expiryText(d)}`,
+          });
     if (this.session.canManage()) {
-      const open = this.engagement.reviews().filter((r) => !r.reply).length;
+      const open = this.engagement.reviews().filter((r) => !r.reply && !r.hidden).length;
       if (this.session.hasFeature('reviews'))
         add(open, 'star', '/reviews', 'review without a reply', 'reviews without a reply');
       const view = this.views.current();

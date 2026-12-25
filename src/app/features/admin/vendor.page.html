@@ -189,6 +189,29 @@
           >
         }
 
+        @if (canNotify() && session.can('announcements')) {
+          <a
+            class="btn btn--outline"
+            routerLink="/admin/announcements"
+            [queryParams]="{ vendor: v.id }"
+            ><app-icon name="megaphone" />Send them a notice</a
+          >
+        }
+        @if (alerts().length && session.can('documents', 'see')) {
+          <section class="panel">
+            <h2>Documents</h2>
+            <ul class="stack">
+              @for (d of alerts(); track d.key) {
+                <li>
+                  <strong>{{ documentNames[d.type] }} {{ expiryText(d) }}</strong>
+                  <p class="small muted">{{ d.property.name }}</p>
+                </li>
+              }
+            </ul>
+            <a class="link small" routerLink="/admin/documents">Open document expiry</a>
+          </section>
+        }
+
         <section class="panel">
           <div class="row row--between">
             <h2>Details</h2>

@@ -7,7 +7,9 @@ import { filter } from 'rxjs';
 import { MockStore } from '../../core/data/mock-store';
 import type { AreaId } from '../../core/models';
 import { DisputesService } from '../../core/services/disputes.service';
+import { DocumentsService } from '../../core/services/documents.service';
 import { PropertiesService } from '../../core/services/properties.service';
+import { ReviewsService } from '../../core/services/reviews.service';
 import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
 import { VendorsService } from '../../core/services/vendors.service';
@@ -50,6 +52,7 @@ const GROUPS: { label: string; items: AdminLink[] }[] = [
         icon: 'flag',
         area: 'disputes',
       },
+      { path: '/admin/reviews', label: 'Guest reviews', icon: 'star', area: 'reviews' },
     ],
   },
   {
@@ -63,6 +66,18 @@ const GROUPS: { label: string; items: AdminLink[] }[] = [
         primary: true,
       },
       { path: '/admin/listings', label: 'Listing reviews', icon: 'shield-check', area: 'listings' },
+      {
+        path: '/admin/documents',
+        label: 'Document expiry',
+        icon: 'file-text',
+        area: 'documents',
+      },
+      {
+        path: '/admin/announcements',
+        label: 'Announcements',
+        icon: 'megaphone',
+        area: 'announcements',
+      },
       { path: '/admin/partner-sites', label: 'Partner websites', icon: 'link', area: 'websites' },
     ],
   },
@@ -83,6 +98,7 @@ const GROUPS: { label: string; items: AdminLink[] }[] = [
   {
     label: 'People',
     items: [
+      { path: '/admin/guests', label: 'Guests', icon: 'contact', area: 'guests' },
       { path: '/admin/users', label: 'Users', icon: 'users', area: 'users' },
       {
         path: '/admin/access',
@@ -93,6 +109,10 @@ const GROUPS: { label: string; items: AdminLink[] }[] = [
       { path: '/admin/activity', label: 'Activity log', icon: 'history', area: 'activity' },
       { path: '/admin/account', label: 'My account', icon: 'key-round' },
     ],
+  },
+  {
+    label: 'Setup',
+    items: [{ path: '/admin/settings', label: 'App settings', icon: 'settings', area: 'settings' }],
   },
 ];
 
@@ -208,6 +228,8 @@ export class AdminShellComponent {
   private readonly vendors = inject(VendorsService);
   private readonly properties = inject(PropertiesService);
   private readonly disputes = inject(DisputesService);
+  private readonly reviews = inject(ReviewsService);
+  private readonly documents = inject(DocumentsService);
   private readonly store = inject(MockStore);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
@@ -229,6 +251,8 @@ export class AdminShellComponent {
     '/admin/registrations': this.vendors.all().filter((v) => v.status === 'pending').length,
     '/admin/listings': this.properties.waiting().length,
     '/admin/disputes': this.disputes.open().length,
+    '/admin/reviews': this.reviews.reported().length,
+    '/admin/documents': this.documents.alerts().length,
   }));
   protected readonly waiting = computed(() =>
     this.groups().some((g) => g.items.some((i) => this.badges()[i.path])),

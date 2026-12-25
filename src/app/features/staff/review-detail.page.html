@@ -256,6 +256,19 @@
                   }
                   <dt>Proof of ownership</dt>
                   <dd>{{ p.documents.ownershipProof || 'Not added' }}</dd>
+                  @for (d of expiring(); track d.key) {
+                    <dt>{{ documentNames[d.type] }} until</dt>
+                    <dd class="row">
+                      {{ d.expires ? (d.expires | date: 'd MMM y') : 'Not added' }}
+                      @if (d.state === 'expired' || d.state === 'soon') {
+                        <span
+                          class="tag"
+                          [class]="d.state === 'expired' ? 'tag--bad' : 'tag--wait'"
+                          >{{ expiryText(d) }}</span
+                        >
+                      }
+                    </dd>
+                  }
                   <dt>Bank account</dt>
                   <dd>
                     {{

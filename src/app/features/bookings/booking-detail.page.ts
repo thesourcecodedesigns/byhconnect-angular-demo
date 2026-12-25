@@ -4,14 +4,15 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 
+import { countOf } from '../../core/data/app-settings';
 import { TICKET_REFUNDS } from '../../core/data/event-rules';
-import { CANCELLATION_POLICIES } from '../../core/data/reference.data';
 import { daysBetween, today } from '../../core/dates';
 import type { Booking } from '../../core/models';
 import { BookingsService } from '../../core/services/bookings.service';
 import { EngagementService } from '../../core/services/engagement.service';
 import { EventsService } from '../../core/services/events.service';
 import { SessionService } from '../../core/services/session.service';
+import { SettingsService } from '../../core/services/settings.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
@@ -45,6 +46,7 @@ export class BookingDetailPage {
   private readonly service = inject(BookingsService);
   private readonly events = inject(EventsService);
   private readonly engagement = inject(EngagementService);
+  private readonly settings = inject(SettingsService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
   private readonly router = inject(Router);
@@ -64,8 +66,8 @@ export class BookingDetailPage {
 
   protected readonly policy = computed(() => {
     const p = this.session.property()!;
-    const policy = CANCELLATION_POLICIES.find((c) => c.id === p.policies.cancellation)!;
-    return this.booking()?.kind === 'ticket' ? TICKET_REFUNDS : policy[p.kind];
+    const b = this.booking();
+    return b?.kind === 'ticket' ? TICKET_REFUNDS : this.settings.policyOf(p, b).text;
   });
 
   protected readonly payment = computed(() => {
@@ -117,7 +119,7 @@ export class BookingDetailPage {
     this.service.accept(b.id);
     this.toast.show(
       b.payment === 'prepaid'
-        ? 'Accepted. The guest now has 2 hours to pay.'
+        ? `Accepted. The guest now has ${countOf(this.settings.all().payHours, 'hour')} to pay.`
         : 'Accepted and confirmed',
     );
   }

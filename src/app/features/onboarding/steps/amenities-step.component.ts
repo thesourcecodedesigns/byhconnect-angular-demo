@@ -3,12 +3,13 @@ import {
   Component,
   type OnInit,
   computed,
+  inject,
   input,
   signal,
 } from '@angular/core';
 
-import { AMENITIES } from '../../../core/data/reference.data';
 import type { Property } from '../../../core/models';
+import { SettingsService } from '../../../core/services/settings.service';
 import { ListingStep } from '../listing-step';
 
 @Component({
@@ -43,7 +44,15 @@ import { ListingStep } from '../listing-step';
 })
 export class AmenitiesStepComponent extends ListingStep implements OnInit {
   readonly property = input.required<Property>();
-  protected readonly groups = computed(() => AMENITIES[this.property().kind]);
+  private readonly settings = inject(SettingsService);
+  protected readonly groups = computed(() => {
+    const groups = this.settings
+      .all()
+      .amenities[this.property().kind].filter((g) => g.items.length);
+    const offered = groups.flatMap((g) => g.items);
+    const old = this.property().amenities.filter((a) => !offered.includes(a));
+    return old.length ? [...groups, { group: 'No longer offered', items: old }] : groups;
+  });
   protected readonly chosen = signal<string[]>([]);
 
   ngOnInit(): void {

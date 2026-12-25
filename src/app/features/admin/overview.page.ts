@@ -7,8 +7,10 @@ import { today } from '../../core/dates';
 import type { AreaId } from '../../core/models';
 import { ActivityService } from '../../core/services/activity.service';
 import { DisputesService } from '../../core/services/disputes.service';
+import { DocumentsService } from '../../core/services/documents.service';
 import { PayoutsService } from '../../core/services/payouts.service';
 import { PropertiesService } from '../../core/services/properties.service';
+import { ReviewsService } from '../../core/services/reviews.service';
 import { SessionService } from '../../core/services/session.service';
 import { VendorsService } from '../../core/services/vendors.service';
 import type { IconName } from '../../ui/icons';
@@ -79,6 +81,8 @@ import { ActivityListComponent } from './activity-list.component';
 export class OverviewPage {
   protected readonly session = inject(SessionService);
   private readonly disputes = inject(DisputesService);
+  private readonly reviews = inject(ReviewsService);
+  private readonly documents = inject(DocumentsService);
   private readonly vendors = inject(VendorsService);
   private readonly properties = inject(PropertiesService);
   private readonly payouts = inject(PayoutsService);
@@ -171,6 +175,22 @@ export class OverviewPage {
       '/admin/listings',
       'listing to review',
       'listings to review',
+    );
+    add(
+      'reviews',
+      this.reviews.reported().length,
+      'star',
+      '/admin/reviews',
+      'reported review to check',
+      'reported reviews to check',
+    );
+    add(
+      'documents',
+      this.documents.alerts().length,
+      'file-text',
+      '/admin/documents',
+      'licence or lease to follow up',
+      'licences and leases to follow up',
     );
     add(
       'payments',

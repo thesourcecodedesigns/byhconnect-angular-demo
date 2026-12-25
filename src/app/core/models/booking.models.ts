@@ -35,6 +35,8 @@ export interface Booking {
   code: string;
   propertyId: string;
   kind: BookingKind;
+  /** The account that booked. The name and mobile below can be corrected for one booking. */
+  guestId: string;
   guestName: string;
   guestPhone: string;
   group: GuestGroup;
