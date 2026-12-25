@@ -39,6 +39,19 @@ export const takeOut = (
 const without = (from: OutOfService['units'], ids: readonly string[]) =>
   Object.fromEntries(Object.entries(from).filter(([id]) => !ids.includes(id)));
 
+/** Makes these items the way they were before, with their own reasons. Anything else stays as it is now. */
+export const restoreService = (
+  now: OutOfService,
+  before: OutOfService,
+  { units = [], floors = [] }: ServiceTarget,
+): OutOfService => {
+  const restore = (kind: keyof OutOfService, ids: readonly string[]) => ({
+    ...without(now[kind], ids),
+    ...Object.fromEntries(Object.entries(before[kind]).filter(([id]) => ids.includes(id))),
+  });
+  return { units: restore('units', units), floors: restore('floors', floors) };
+};
+
 export const putBack = (
   out: OutOfService,
   { units = [], floors = [] }: ServiceTarget,

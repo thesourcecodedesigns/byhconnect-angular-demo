@@ -1,4 +1,11 @@
-import { Directive, type ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import {
+  Directive,
+  type ElementRef,
+  computed,
+  inject,
+  linkedSignal,
+  viewChild,
+} from '@angular/core';
 import { type Landmark, type LayoutUnit, type UnitStatus, isOutOfService } from '@byh/layout';
 
 import { LAYOUT_VIEW, isRightClick } from './layout-view';
@@ -23,7 +30,11 @@ export abstract class FloorDrawing {
   protected readonly selectedId = this.view.selectedId;
 
   private readonly svg = viewChild.required<ElementRef<SVGSVGElement>>('svg');
-  private readonly drag = signal<Drag | null>(null);
+  /** Two fingers zoom, so they end a drag without moving anything. */
+  private readonly drag = linkedSignal<number, Drag | null>({
+    source: this.view.pinches,
+    computation: () => null,
+  });
   /** Some browsers send a click after a drag. */
   private dragged = false;
 

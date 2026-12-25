@@ -60,8 +60,15 @@
   }
 
   // An empty message takes no room, but stays there for screen readers.
-  byh-editor-frame > [role='status']:empty {
-    position: absolute;
+  // It stays in view on a long drawing, because it can have an Undo button.
+  byh-editor-frame > [role='status'] {
+    position: sticky;
+    top: var(--byh-layout-top, 0.5rem);
+    z-index: 2;
+
+    &:empty {
+      position: absolute;
+    }
   }
 
   .lv-row,
