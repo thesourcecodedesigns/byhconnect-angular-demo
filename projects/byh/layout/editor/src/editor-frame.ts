@@ -2,13 +2,14 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   type TemplateRef,
   computed,
   contentChild,
   inject,
-  input,
   output,
+  signal,
 } from '@angular/core';
 import { type Landmark, type LayoutProblem, allUnits, resizeItem, turnItem } from '@byh/layout';
 import { type ItemMove, LayoutViewer } from '@byh/layout/viewer';
@@ -33,8 +34,6 @@ export class EditorFrame {
   protected readonly editing = inject(LAYOUT_EDITING);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
-  /** A photo to trace over. It is never part of the layout. */
-  readonly backdrop = input<string | null>(null);
   readonly unitMoved = output<ItemMove>();
   /** The Delete key was pressed on a unit. */
   readonly unitRemoved = output<void>();
@@ -50,6 +49,13 @@ export class EditorFrame {
     () => new Set(this.editing.problems().map((p) => p.floorId)),
   );
   protected readonly total = computed(() => allUnits(this.editing.layout()).length);
+
+  /** A photo to trace over. It stays in memory only. Guests never see it. */
+  protected readonly photo = signal<string | null>(null);
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.clearPhoto());
+  }
 
   protected openProblem(p: LayoutProblem): void {
     this.editing.openFloor(p.floorId);
@@ -88,6 +94,24 @@ export class EditorFrame {
   protected removeLandmark(id: string): void {
     this.editing.edit((f) => void (f.landmarks = f.landmarks.filter((l) => l.id !== id)));
     this.editing.select(null);
+  }
+
+  protected openPhoto(field: HTMLInputElement): void {
+    const file = field.files?.[0];
+    field.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      this.editing.say('Choose a photo, such as a JPG or PNG file.');
+      return;
+    }
+    this.clearPhoto();
+    this.photo.set(URL.createObjectURL(file));
+  }
+
+  protected clearPhoto(): void {
+    const url = this.photo();
+    if (url) URL.revokeObjectURL(url);
+    this.photo.set(null);
   }
 
   protected shortcut(event: KeyboardEvent): void {

@@ -50,6 +50,7 @@ const SEATS = {
   words: SEAT_WORDS,
   limits: DEFAULT_LIMITS.seatMap,
   landmarks: LANDMARKS,
+  features: { floors: true, trace: false },
   pitch: 'field',
 } as const;
 
@@ -63,6 +64,7 @@ export const restaurant = (changes: LayoutOverrides = {}): LayoutCategory =>
       words: { one: 'table', many: 'tables', status: PLAN_STATUS },
       limits: DEFAULT_LIMITS.tablePlan,
       landmarks: LANDMARKS,
+      features: { floors: true, trace: true },
       templates: TABLE_TEMPLATES,
       fromCounts: layoutFromCounts,
       pitch: 'field',
@@ -80,6 +82,7 @@ export const hallSpaces = (changes: LayoutOverrides = {}): LayoutCategory =>
       words: { one: 'space', many: 'spaces', status: PLAN_STATUS },
       limits: DEFAULT_LIMITS.spacePlan,
       landmarks: LANDMARKS,
+      features: { floors: true, trace: true },
       templates: SPACE_TEMPLATES,
       pitch: 'field',
     },

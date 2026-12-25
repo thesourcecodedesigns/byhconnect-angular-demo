@@ -23,8 +23,28 @@
     </button>
   </div>
 </div>
-@if (add(); as t) {
-  <div class="lv-row"><ng-container [ngTemplateOutlet]="t" /></div>
+@let trace = editing.category().features.trace && !editing.phone();
+@if (add() || trace) {
+  <div class="lv-row">
+    <ng-container [ngTemplateOutlet]="add() ?? null" />
+    @if (trace) {
+      @if (photo()) {
+        <button type="button" class="lv-btn" (click)="clearPhoto()">
+          <byh-icon name="x" />Remove photo
+        </button>
+      } @else {
+        <label class="lv-btn lv-file">
+          <byh-icon name="image" />Trace a photo
+          <input
+            class="lv-hidden"
+            type="file"
+            accept="image/*"
+            (change)="openPhoto($any($event.target))"
+          />
+        </label>
+      }
+    }
+  </div>
 }
 <div role="status">
   @if (editing.message(); as m) {
@@ -62,7 +82,7 @@
           [editable]="true"
           [selectedId]="editing.selectedId()"
           [problemIds]="editing.problemIds()"
-          [backdrop]="backdrop()"
+          [backdrop]="photo()"
           (pick)="editing.select($event)"
           (moved)="move($event)"
         />

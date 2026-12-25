@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import {
   type Box,
   type LayoutFloor,
@@ -77,13 +70,6 @@ export class TablesEditor {
       : { label: 'Number', seats: 'Seats', section: 'Terrace' },
   );
   protected readonly limits = computed(() => this.editing.category().limits);
-
-  /** The photo stays in memory only. Guests never see it. */
-  protected readonly photo = signal<string | null>(null);
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => this.clearPhoto());
-  }
 
   protected called(u: LayoutUnit): string {
     return this.isSpaces() ? u.label : `Table ${u.label}`;
@@ -236,24 +222,6 @@ export class TablesEditor {
       floor.sections = floor.sections.filter((s) => s.id !== id);
       for (const u of floor.units) if (u.sectionId === id) u.sectionId = floor.sections[0].id;
     });
-  }
-
-  protected trace(field: HTMLInputElement): void {
-    const file = field.files?.[0];
-    field.value = '';
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      this.editing.say('Choose a photo, such as a JPG or PNG file.');
-      return;
-    }
-    this.clearPhoto();
-    this.photo.set(URL.createObjectURL(file));
-  }
-
-  protected clearPhoto(): void {
-    const url = this.photo();
-    if (url) URL.revokeObjectURL(url);
-    this.photo.set(null);
   }
 
   private change(id: string, change: (unit: LayoutUnit, floor: LayoutFloor) => void): void {

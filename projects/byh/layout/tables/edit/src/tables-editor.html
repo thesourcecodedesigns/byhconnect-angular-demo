@@ -1,6 +1,6 @@
 @let f = editing.floor();
 @let w = editing.category().words;
-<byh-editor-frame [backdrop]="photo()" (unitMoved)="move($event)" (unitRemoved)="remove()">
+<byh-editor-frame (unitMoved)="move($event)" (unitRemoved)="remove()">
   <ng-template #bar><byh-floor-tabs label="Floors" one="Floor" (added)="addFloor()" /></ng-template>
 
   <ng-template #add>
@@ -17,23 +17,6 @@
       </byh-menu>
     }
     <byh-landmark-menu />
-    @if (!editing.phone()) {
-      @if (photo()) {
-        <button type="button" class="lv-btn" (click)="clearPhoto()">
-          <byh-icon name="x" />Remove photo
-        </button>
-      } @else {
-        <label class="lv-btn lv-file">
-          <byh-icon name="image" />Trace a photo
-          <input
-            class="lv-hidden"
-            type="file"
-            accept="image/*"
-            (change)="trace($any($event.target))"
-          />
-        </label>
-      }
-    }
   </ng-template>
 
   <ng-template #list>

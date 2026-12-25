@@ -3,6 +3,7 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   type Layout,
   type LayoutCategory,
+  type LayoutOverrides,
   type LayoutProblem,
   allUnits,
   provideLayouts,
@@ -13,7 +14,12 @@ import { LayoutEditor } from '@byh/layout/editor';
 @Component({
   imports: [LayoutEditor],
   template: `
-    <byh-layout-editor [category]="category()" [(layout)]="layout" [extraProblems]="extra()">
+    <byh-layout-editor
+      [category]="category()"
+      [config]="config()"
+      [(layout)]="layout"
+      [extraProblems]="extra()"
+    >
       <span editorStatus>Saved just now</span>
       <p>From the app</p>
     </byh-layout-editor>
@@ -21,6 +27,7 @@ import { LayoutEditor } from '@byh/layout/editor';
 })
 class Host {
   readonly category = signal('restaurant');
+  readonly config = signal<LayoutOverrides>({});
   readonly layout = signal<Layout | null>(null);
   readonly extra = signal<LayoutProblem[]>([]);
 }
@@ -112,6 +119,23 @@ describe('LayoutEditor', () => {
     host.category.set('restaurant');
     await settle();
     expect(page().textContent).toContain('This layout does not fit “restaurant”.');
+  });
+
+  it('offers only the features and landmarks of the category', async () => {
+    await show(cinema());
+    expect(button('Level')).toBeTruthy();
+    expect(page().textContent).not.toContain('Trace a photo');
+    host.config.set({
+      features: { floors: false, trace: true },
+      landmarks: [{ kind: 'bar', label: 'Snacks', w: 4, h: 2 }],
+    });
+    await settle();
+    expect(button('Level')).toBeUndefined();
+    expect(page().textContent).toContain('Trace a photo');
+    await press('Landmark');
+    expect(page().querySelectorAll('[role=menuitem]').length).toBe(1);
+    await press('Snacks');
+    expect(layout().floors[0].landmarks.at(-1)!.label).toBe('Snacks');
   });
 
   it('starts from a template or from the number of tables', async () => {

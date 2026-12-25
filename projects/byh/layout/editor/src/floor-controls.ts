@@ -21,9 +21,11 @@ import { Menu } from './menu';
           {{ f.label }}
         </button>
       }
-      <button type="button" class="lv-btn lv-btn--text" (click)="added.emit()">
-        <byh-icon name="plus" />{{ one() }}
-      </button>
+      @if (editing.category().features.floors) {
+        <button type="button" class="lv-btn lv-btn--text" (click)="added.emit()">
+          <byh-icon name="plus" />{{ one() }}
+        </button>
+      }
     </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

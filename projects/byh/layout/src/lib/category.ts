@@ -39,6 +39,14 @@ export interface LayoutDesign {
   edit?: () => Promise<Type<unknown>>;
 }
 
+/** The optional tools of the editor. */
+export interface LayoutFeatures {
+  /** Floors or levels can be added. A stadium always has its stands. */
+  floors: boolean;
+  /** A photo of the place can be shown under the drawing, to trace over. */
+  trace: boolean;
+}
+
 /** How many tables of one size a partner has. */
 export interface TableCount {
   seats: number;
@@ -57,14 +65,18 @@ export interface LayoutCategory {
   templates: readonly LayoutTemplate[];
   /** Draws a first layout from the number of tables of each size. The editor asks for them if this is set. */
   fromCounts?: (idPrefix: string, counts: TableCount[]) => Layout;
+  features: LayoutFeatures;
   /** Stadiums only. */
   pitch: Pitch;
 }
 
 /** The settings of a category to replace. Anything left out keeps its value. */
-export interface LayoutOverrides extends Partial<Omit<LayoutCategory, 'words' | 'limits'>> {
+export interface LayoutOverrides extends Partial<
+  Omit<LayoutCategory, 'words' | 'limits' | 'features'>
+> {
   words?: Partial<Omit<LayoutWords, 'status'>> & { status?: Partial<LayoutWords['status']> };
   limits?: Partial<LayoutLimits>;
+  features?: Partial<LayoutFeatures>;
 }
 
 export const withOverrides = (base: LayoutCategory, changes: LayoutOverrides): LayoutCategory => ({
@@ -76,6 +88,7 @@ export const withOverrides = (base: LayoutCategory, changes: LayoutOverrides): L
     status: { ...base.words.status, ...changes.words?.status },
   },
   limits: { ...base.limits, ...changes.limits },
+  features: { ...base.features, ...changes.features },
 });
 
 const CATEGORIES = new InjectionToken<readonly LayoutCategory[]>('byh layout categories');
