@@ -34,14 +34,20 @@ import { VendorActions } from './vendor-actions';
                   <p class="small">“{{ v.note }}”</p>
                 }
               </div>
-              <div class="row">
-                <button type="button" class="btn btn--sm" (click)="actions.approve(v)">
-                  Approve<span class="sr-only"> {{ v.businessName }}</span>
-                </button>
-                <button type="button" class="btn btn--danger btn--sm" (click)="actions.decline(v)">
-                  Decline<span class="sr-only"> {{ v.businessName }}</span>
-                </button>
-              </div>
+              @if (actions.allowed()) {
+                <div class="row">
+                  <button type="button" class="btn btn--sm" (click)="actions.approve(v)">
+                    Approve<span class="sr-only"> {{ v.businessName }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn--danger btn--sm"
+                    (click)="actions.decline(v)"
+                  >
+                    Decline<span class="sr-only"> {{ v.businessName }}</span>
+                  </button>
+                </div>
+              }
             </li>
           } @empty {
             <li class="empty">No registrations are waiting.</li>
@@ -58,9 +64,15 @@ import { VendorActions } from './vendor-actions';
                   <a class="link" [routerLink]="['/admin/vendors', v.id]">{{ v.businessName }}</a>
                   <p class="small muted">{{ v.reason }}</p>
                 </div>
-                <button type="button" class="btn btn--outline btn--sm" (click)="actions.approve(v)">
-                  Approve after all
-                </button>
+                @if (actions.allowed()) {
+                  <button
+                    type="button"
+                    class="btn btn--outline btn--sm"
+                    (click)="actions.approve(v)"
+                  >
+                    Approve after all
+                  </button>
+                }
               </li>
             }
           </ul>

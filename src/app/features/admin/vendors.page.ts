@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 
 import type { PropertyKind, VendorStatus } from '../../core/models';
 import { PayoutsService } from '../../core/services/payouts.service';
+import { SessionService } from '../../core/services/session.service';
 import { VendorsService } from '../../core/services/vendors.service';
 import { IconComponent } from '../../ui/icon.component';
 import { InrPipe } from '../../ui/inr.pipe';
@@ -22,9 +23,11 @@ type Shown = Exclude<VendorStatus, 'pending' | 'declined'>;
           <h1>Vendors</h1>
           <p>Owners of hotels, restaurants and halls. Open one to manage its account.</p>
         </div>
-        <a class="btn btn--accent" routerLink="/admin/vendors/new"
-          ><app-icon name="plus" />Add a vendor</a
-        >
+        @if (session.can('vendors')) {
+          <a class="btn btn--accent" routerLink="/admin/vendors/new"
+            ><app-icon name="plus" />Add a vendor</a
+          >
+        }
       </div>
       <section class="panel panel--flush">
         <div class="panel-head">
@@ -70,7 +73,9 @@ type Shown = Exclude<VendorStatus, 'pending' | 'declined'>;
               <th scope="col">Listings</th>
               <th scope="col">Features</th>
               <th scope="col">Status</th>
-              <th scope="col" class="end">Owed</th>
+              @if (session.can('payments', 'see')) {
+                <th scope="col" class="end">Owed</th>
+              }
             </tr>
           </thead>
           <tbody>
@@ -99,7 +104,9 @@ type Shown = Exclude<VendorStatus, 'pending' | 'declined'>;
                     labels[r.v.status].label
                   }}</span>
                 </td>
-                <td class="end num">{{ r.owed | inr }}</td>
+                @if (session.can('payments', 'see')) {
+                  <td class="end num">{{ r.owed | inr }}</td>
+                }
               </tr>
             }
           </tbody>
@@ -118,6 +125,7 @@ type Shown = Exclude<VendorStatus, 'pending' | 'declined'>;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VendorsPage {
+  protected readonly session = inject(SessionService);
   private readonly service = inject(VendorsService);
   private readonly payouts = inject(PayoutsService);
 
@@ -158,7 +166,7 @@ export class VendorsPage {
           owed: this.payouts
             .balances()
             .filter((b) => b.vendor.id === v.id)
-            .reduce((sum, b) => sum + b.sums.owed, 0),
+            .reduce((sum, b) => sum + b.toPay, 0),
         };
       })
       .sort((a, b) => a.v.businessName.localeCompare(b.v.businessName));

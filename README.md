@@ -24,7 +24,7 @@ Choose one on the sign-in screen. Partners and staff have no passwords.
 | ------------ | ---------------------------------------------------- | ------------------------------------------------ |
 | Anjali Nair  | Owner of a hotel, a homestay, restaurants and a hall | Switch property at the top of the menu           |
 | Rahul Das    | Front desk at the hotel, a restaurant and the hall   | Check in a guest. Prices and payments are hidden |
-| Meera Thomas | Book Your Hour staff                                 | Approve a listing or ask for changes             |
+| Meera Thomas | Book Your Hour staff                                 | Approve a listing, or settle a dispute           |
 
 The super admin signs in at `/admin/sign-in` with `admin@bookyourhour.example` and the password `demo-admin`.
 Any other account can sign in by typing its email under **Or use another email**.
@@ -57,12 +57,28 @@ The super admin owns the app and has pages for:
 - **Vendors.** Add, suspend, remove or restore the owner of a hotel, restaurant or hall, and switch features on or off for them.
   Suspending takes live listings offline, but the team can still look after open bookings. Removing also ends their sign-in,
   and has to wait until no bookings are open.
-- **Listing reviews.** The same screens as Book Your Hour staff.
-- **Payments.** What guests paid, what each property is owed, and payouts. A payout only records a transfer made at the bank.
+- **Listing reviews.** Approve a listing, or send it back with comments.
+- **All bookings.** Search every vendor's bookings, correct the guest or the date, or cancel and choose the refund.
+- **Refunds and disputes.** Complaints from guests and vendors, private notes, and a decision with or without a refund.
+- **Payments.** What guests paid, what each property is owed after commission and GST, and payouts. A payout only records a transfer made at the bank.
+- **Commission and tax.** The default commission, the GST on it, and a rate of its own for any vendor.
+- **Reports.** App payments, commission and bookings by month, city and vendor, with a CSV download.
 - **Users.** Everyone who can sign in, their roles, and whether their sign-in is on.
+- **Staff permissions.** What each member of staff can see and change. The areas are in `core/data/access.ts`.
 - **Activity log** and **My account.** Sign-ins, failed sign-ins and changes, by person.
 
 The switchable features are in `core/data/features.ts`. Pages use `featureGuard`, and menus use `feature` in `nav-items.ts`.
+
+Staff use the same pages, limited to what a super admin allows. Only super admins can change permissions or Book Your Hour accounts.
+
+### How money is worked out
+
+- Commission is taken from what guests pay in the app, less refunds. Money paid at the property carries none.
+- The rates (10% commission, 18% GST on it, 12% for Palm Resorts) are samples. Tax collected or deducted at source is not included.
+- A booking keeps the rate it was made with. Rates are a list of dated changes in `fees`, so past amounts never move.
+- What is not refunded after a cancellation is owed to the vendor, less commission.
+- A refund on a booking already paid out comes off the vendor's next payout.
+- Past months in Reports are sample totals. "This month so far" is counted from the demo's bookings.
 
 ## Halls and ticketed events
 
@@ -93,4 +109,4 @@ Sample dates move forward each day, so there are always arrivals today.
 ## Not in the demo
 
 Real sign-in, AI, payments, file storage, maps, QR scanning, email, SMS and WhatsApp. AI drafts are sample text built from the listing's own details in `description-writer.ts`. iCal links are samples and do not sync.
-Commission is not decided, so amounts are shown before commission and tax. Role checks, the admin password, feature switches and the activity log run in the browser only and are not security. The real API must enforce them.
+The commission rate is not decided, so the demo uses sample rates. Role checks, staff permissions, the admin password, feature switches and the activity log run in the browser only and are not security. The real API must enforce them.

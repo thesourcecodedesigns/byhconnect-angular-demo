@@ -1,9 +1,10 @@
 import { Injectable, computed, inject } from '@angular/core';
 
+import { PRESETS } from '../data/access';
 import { ROLE_LABELS } from '../data/reference.data';
 import { MockStore } from '../data/mock-store';
 import { newId } from '../ids';
-import type { AccountKind, Member, Role, User } from '../models';
+import type { Access, AccountKind, Member, Role, User } from '../models';
 import { ActivityService } from './activity.service';
 import { SessionService } from './session.service';
 
@@ -57,6 +58,7 @@ export class UsersService {
         status: 'invited',
         addedAt: new Date().toISOString(),
         lastSignInAt: null,
+        ...(kind === 'staff' ? { access: PRESETS[0].access } : {}),
       },
     ]);
   }
@@ -140,8 +142,19 @@ export class UsersService {
     return null;
   }
 
+  /** Only a super admin can change the accounts of Book Your Hour itself. */
+  mayChange(user: User): boolean {
+    return this.session.isAdmin() || (user.kind === 'partner' && this.session.can('users'));
+  }
+
+  setAccess(user: User, access: Access): void {
+    if (!this.session.isAdmin() || user.kind !== 'staff') return;
+    this.change(user.email, { access });
+    this.activity.log('users', `Changed what ${user.name} can see and do`);
+  }
+
   setOff(user: User, off: boolean): void {
-    if (this.isMe(user)) return;
+    if (this.isMe(user) || !this.mayChange(user)) return;
     this.change(user.email, {
       status: off ? 'off' : user.lastSignInAt ? 'active' : 'invited',
     });
@@ -149,8 +162,11 @@ export class UsersService {
   }
 
   setKind(user: User, kind: 'admin' | 'staff'): void {
-    if (this.isMe(user) || user.kind === 'partner') return;
-    this.change(user.email, { kind });
+    if (this.isMe(user) || user.kind === 'partner' || !this.session.isAdmin()) return;
+    this.change(user.email, {
+      kind,
+      access: kind === 'staff' ? (user.access ?? PRESETS[0].access) : undefined,
+    });
     this.activity.log('users', `Made ${user.name} ${KIND_LABELS[kind]}`);
   }
 
@@ -171,7 +187,7 @@ export class UsersService {
   }
 
   remove(user: User): void {
-    if (this.removeProblem(user)) return;
+    if (this.removeProblem(user) || !this.mayChange(user)) return;
     this.store.update('members', (list) => list.filter((m) => m.email !== user.email));
     this.store.update('users', (list) => list.filter((u) => u.email !== user.email));
     this.activity.log('users', `Removed the account of ${user.name}`);

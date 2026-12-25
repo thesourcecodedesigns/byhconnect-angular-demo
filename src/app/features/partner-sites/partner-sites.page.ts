@@ -7,6 +7,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import type { PartnerSite } from '../../core/models';
 import { PartnerSitesService } from '../../core/services/partner-sites.service';
 import { PropertiesService } from '../../core/services/properties.service';
+import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
@@ -22,7 +23,7 @@ import { IconComponent } from '../../ui/icon.component';
           <h1>Partner websites</h1>
           <p>Vendors can import a listing by pasting its link from any site switched on here.</p>
         </div>
-        @if (!adding()) {
+        @if (!adding() && canChange()) {
           <button type="button" class="btn btn--accent" (click)="open()">
             <app-icon name="plus" />Add a website
           </button>
@@ -84,18 +85,21 @@ import { IconComponent } from '../../ui/icon.component';
               </div>
               <mat-slide-toggle
                 [checked]="r.site.active"
+                [disabled]="!canChange()"
                 [aria-label]="'Import from ' + r.site.name"
                 (change)="setActive(r.site, $event.checked)"
                 >{{ r.site.active ? 'On' : 'Off' }}</mat-slide-toggle
               >
-              <button
-                type="button"
-                class="btn btn--danger btn--sm"
-                [attr.aria-label]="'Remove ' + r.site.name"
-                (click)="remove(r.site, r.count)"
-              >
-                Remove
-              </button>
+              @if (canChange()) {
+                <button
+                  type="button"
+                  class="btn btn--danger btn--sm"
+                  [attr.aria-label]="'Remove ' + r.site.name"
+                  (click)="remove(r.site, r.count)"
+                >
+                  Remove
+                </button>
+              }
             </li>
           } @empty {
             <li class="empty">
@@ -110,6 +114,8 @@ import { IconComponent } from '../../ui/icon.component';
 })
 export class PartnerSitesPage {
   private readonly service = inject(PartnerSitesService);
+  private readonly session = inject(SessionService);
+  protected readonly canChange = computed(() => this.session.can('websites'));
   private readonly properties = inject(PropertiesService);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);

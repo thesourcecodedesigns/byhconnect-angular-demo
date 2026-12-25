@@ -2,7 +2,7 @@ import { Injector, inject } from '@angular/core';
 import { type CanActivateFn, Router } from '@angular/router';
 
 import { featureName } from '../data/features';
-import type { AccountKind, FeatureId } from '../models';
+import type { AccessLevel, AccountKind, AreaId, FeatureId } from '../models';
 import { PropertiesService } from '../services/properties.service';
 import { SessionService } from '../services/session.service';
 
@@ -21,13 +21,22 @@ const only =
   };
 
 export const partnerGuard = only('partner');
-export const staffGuard = only('staff');
 
+/** The admin area. Each page then checks its own access. */
 export const adminGuard: CanActivateFn = () => {
   const session = inject(SessionService);
-  if (session.isAdmin()) return true;
+  if (session.isPlatform()) return true;
   return inject(Router).parseUrl(session.account() ? session.home() : '/admin/sign-in');
 };
+
+/** Pages of the admin area that staff open only when a super admin lets them. */
+export const areaGuard =
+  (area: AreaId, level: AccessLevel = 'see'): CanActivateFn =>
+  () =>
+    inject(SessionService).can(area, level) ? true : inject(Router).parseUrl('/admin');
+
+export const superAdminGuard: CanActivateFn = () =>
+  inject(SessionService).isAdmin() ? true : inject(Router).parseUrl('/admin');
 
 /** Pages the super admin can switch off for a vendor. */
 export const featureGuard =

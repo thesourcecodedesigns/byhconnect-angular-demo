@@ -44,6 +44,9 @@ export interface MonthlyFigures {
   /** First day of the month, `yyyy-mm-01`. */
   month: string;
   revenue: number;
+  /** The part of the revenue that guests paid in the app. */
+  paidInApp: number;
+  bookings: number;
   visits: number;
   /** Room nights sold for stays, or covers for restaurants. */
   volume: number;

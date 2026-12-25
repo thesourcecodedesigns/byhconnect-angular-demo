@@ -3,13 +3,17 @@ import type {
   ActivityEntry,
   ActivityType,
   Booking,
+  Dispute,
+  FeeRule,
   Member,
   Payout,
+  Refund,
   User,
   Vendor,
   VendorDetails,
 } from '../models';
-import { moneyState, paidInApp } from './money-state';
+import { type Split, addSplits, split, splitBooking } from './fees';
+import { moneyState, refundable } from './money-state';
 
 /** One-click accounts on the partner sign-in screen. */
 export const DEMO_ACCOUNTS = [
@@ -26,7 +30,7 @@ export const DEMO_ACCOUNTS = [
   {
     email: 'meera@bookyourhour.example',
     name: 'Meera Thomas',
-    summary: 'Book Your Hour staff',
+    summary: 'Book Your Hour staff: listings, bookings and disputes',
   },
 ];
 
@@ -39,6 +43,9 @@ export const VENDOR_OF: Record<string, string> = {
   spice: 'v-spice',
   kovalam: 'v-palm',
   harbour: 'v-harbour',
+  highrange: 'v-highrange',
+  beypore: 'v-beypore',
+  lakeside: 'v-lakeside',
 };
 
 const OWNERS: [string, string, string, string][] = [
@@ -46,6 +53,9 @@ const OWNERS: [string, string, string, string][] = [
   ['spice', 'Thomas Kurian', 'thomas@spiceroute.example', '+91 90000 00007'],
   ['kovalam', 'Suresh Menon', 'suresh@kovalampalm.example', '+91 90000 00008'],
   ['harbour', 'Leena George', 'leena@guesthouse.example', '+91 90000 00009'],
+  ['highrange', 'Mathew Philip', 'mathew@cloudridge.example', '+91 90000 00041'],
+  ['beypore', 'Ayesha Beevi', 'ayesha@beyporebay.example', '+91 90000 00042'],
+  ['lakeside', 'Hari Prasad', 'hari@lakesidecruises.example', '+91 90000 00043'],
 ];
 
 export const OTHER_OWNERS: Member[] = OWNERS.map(([propertyId, name, email]) => ({
@@ -101,6 +111,24 @@ export const buildVendors = (day: string): Vendor[] => {
       },
       { featuresOff: ['promotions', 'ai-descriptions'] },
     ),
+    make('v-highrange', 160, {
+      businessName: 'Highrange Stays',
+      ...owner(4),
+      city: 'Munnar',
+      kinds: ['stay'],
+    }),
+    make('v-beypore', 128, {
+      businessName: 'Beypore Bay Hotels',
+      ...owner(5),
+      city: 'Kozhikode',
+      kinds: ['stay'],
+    }),
+    make('v-lakeside', 95, {
+      businessName: 'Lakeside Cruises',
+      ...owner(6),
+      city: 'Alappuzha',
+      kinds: ['stay'],
+    }),
     make('v-harbour', 64, {
       businessName: 'Harbour View',
       ...owner(3),
@@ -196,17 +224,19 @@ export const buildUsers = (day: string): User[] => {
     make('Dev Kurup', DEMO_ADMIN.email, '+91 90000 00030', 330, 1, { kind: 'admin' }),
     make('Meera Thomas', 'meera@bookyourhour.example', '+91 90000 00031', 320, 1, {
       kind: 'staff',
+      access: { listings: 'change', vendors: 'see', bookings: 'change', disputes: 'change' },
     }),
     make('Arun Varma', 'arun@bookyourhour.example', '+91 90000 00032', 120, 48, {
       kind: 'staff',
       status: 'off',
+      access: { payments: 'change', commission: 'see', reports: 'see' },
     }),
     make('Anjali Nair', 'anjali@marina.example', '+91 90000 00001', 220, 1),
     make('Rahul Das', 'rahul@marina.example', '+91 90000 00011', 190, 1),
     make('Farah Ali', 'farah@marina.example', '+91 90000 00012', 160, 3),
     make('Joseph Mathew', 'joseph@amber.example', '', 5, null),
     ...OWNERS.map(([, name, email, mobile], i) =>
-      make(name, email, mobile, [4, 6, 306, 64][i], [1, 2, 5, 9][i]),
+      make(name, email, mobile, [4, 6, 306, 64, 160, 128, 95][i], [1, 2, 5, 9, 2, 3, 1][i]),
     ),
   ];
 };
@@ -230,10 +260,11 @@ export const buildActivity = (day: string): ActivityEntry[] => {
     [5, '07:30', 'anjali', 'users', 'Invited Joseph Mathew to The Amber Table', 'v-marina'],
     [6, '12:00', 'meera', 'listings', 'Suspended Harbour View Guest House', 'v-harbour'],
     [6, '09:20', 'admin', 'vendors', 'Approved Spice Route Foods', 'v-spice'],
-    [6, '09:05', 'admin', 'payments', 'Recorded payouts to 3 properties'],
+    [6, '09:05', 'admin', 'payments', 'Recorded payouts to 4 properties'],
     [6, '09:00', 'admin', 'sign-in', 'Signed in', undefined, { device: 'Safari on iOS' }],
     [11, '06:30', 'admin', 'vendors', 'Declined Quick Rooms', 'v-quick'],
     [11, '06:20', 'admin', 'sign-in', 'Signed in', undefined, { device }],
+    [30, '06:00', 'admin', 'commission', 'Set the commission of Palm Resorts to 12%', 'v-palm'],
     [20, '10:00', 'admin', 'features', 'Turned off Promotions for Palm Resorts', 'v-palm'],
     [20, '09:59', 'admin', 'features', 'Turned off AI descriptions for Palm Resorts', 'v-palm'],
     [48, '05:30', 'admin', 'users', 'Turned off sign-in for Arun Varma'],
@@ -254,21 +285,165 @@ export const buildActivity = (day: string): ActivityEntry[] => {
   });
 };
 
+/** Sample rates. The real commission is still to be decided. */
+export const buildFees = (day: string): FeeRule[] => [
+  { id: 'fee-default', scope: 'default', rate: 10, from: at(day, 400, '05:00'), by: 'Dev Kurup' },
+  { id: 'fee-gst', scope: 'gst', rate: 18, from: at(day, 400, '05:00'), by: 'Dev Kurup' },
+  { id: 'fee-palm', scope: 'v-palm', rate: 12, from: at(day, 30, '06:00'), by: 'Dev Kurup' },
+];
+
+/** Cases about real sample bookings. One was settled with a refund before the last payouts. */
+export const buildDisputes = (
+  day: string,
+  bookings: Booking[],
+): { disputes: Dispute[]; refunds: Refund[] } => {
+  const disputes: Dispute[] = [];
+  const refunds: Refund[] = [];
+  const old = addDays(day, -7);
+  const add = (
+    booking: Booking | undefined,
+    daysAgo: number,
+    more: Pick<Dispute, 'from' | 'topic' | 'text'> & Partial<Dispute>,
+  ): Booking | undefined => {
+    // A booking has one case at most, and some samples may not exist on every date.
+    if (!booking || disputes.some((d) => d.bookingId === booking.id)) return undefined;
+    disputes.push({
+      id: `d-${disputes.length + 1}`,
+      code: `C${1041 + disputes.length}`,
+      bookingId: booking.id,
+      propertyId: booking.propertyId,
+      vendorId: VENDOR_OF[booking.propertyId] ?? 'v-marina',
+      asked: 0,
+      openedAt: at(day, daysAgo, '06:40'),
+      notes: [],
+      outcome: null,
+      ...more,
+    });
+    return booking;
+  };
+  /** The latest visit that had ended this many days ago, so no case is older than its visit. */
+  const find = (propertyId: string, daysAgo: number, test: (b: Booking) => boolean) =>
+    bookings
+      .filter((b) => b.propertyId === propertyId && b.end <= addDays(day, -daysAgo) && test(b))
+      .at(-1);
+
+  const settled = add(
+    find('marina', 10, (b) => b.status === 'completed' && refundable(b) > 5000),
+    9,
+    {
+      from: 'guest',
+      topic: 'Problem at the property',
+      text: 'There was no hot water on the first morning.',
+      asked: 1500,
+      outcome: {
+        at: at(day, 8, '07:20'),
+        by: 'Meera Thomas',
+        refund: 1000,
+        text: 'The hotel confirmed the fault. A part refund was agreed with both sides.',
+      },
+    },
+  );
+  if (settled) {
+    settled.refunded = 1000;
+    settled.events.push({
+      at: at(day, 8, '07:20'),
+      text: '₹1,000 refunded by Meera Thomas: no hot water',
+    });
+    refunds.push({
+      id: 'rf-1',
+      bookingId: settled.id,
+      propertyId: 'marina',
+      vendorId: 'v-marina',
+      amount: 1000,
+      reason: 'No hot water',
+      at: at(day, 8, '07:20'),
+      by: 'Meera Thomas',
+      takeBack: 0,
+      takenBackIn: null,
+    });
+  }
+
+  const cooling = find(
+    'marina',
+    2,
+    (b) => b.end >= old && b.status === 'completed' && refundable(b) > 5000,
+  );
+  add(cooling, 2, {
+    from: 'guest',
+    topic: 'Problem at the property',
+    text: 'The air conditioning stopped on the first night and nobody could repair it. We were not offered another room.',
+    asked: Math.round(refundable(cooling ?? bookings[0]) / 2),
+    notes: [
+      {
+        at: at(day, 1, '09:10'),
+        by: 'Meera Thomas',
+        text: 'Called the hotel. The duty manager confirmed the fault and says the hotel was full.',
+      },
+    ],
+  });
+  const resort = find(
+    'kovalam',
+    3,
+    (b) => b.end < old && b.status === 'completed' && refundable(b) > 0,
+  );
+  add(resort, 3, {
+    from: 'guest',
+    topic: 'Problem at the property',
+    text: 'The pool was closed for the whole stay, but the listing still shows it as open.',
+    asked: refundable(resort ?? bookings[0]),
+  });
+  add(
+    find('amber', 2, (b) => b.status === 'no-show'),
+    1,
+    {
+      from: 'guest',
+      topic: 'Marked as a no-show',
+      text: 'We were ten minutes late and the table had been given away. We want the ₹200 back.',
+      asked: 200,
+    },
+  );
+  const event = bookings.find(
+    (b) => b.kind === 'space' && b.start > addDays(day, 7) && b.status === 'confirmed',
+  );
+  add(event, 1, {
+    from: 'guest',
+    topic: 'Refund request',
+    text: 'Our event is called off because of a family emergency. Please cancel it and return the advance.',
+    asked: refundable(event ?? bookings[0]),
+  });
+  add(
+    find('highrange', 4, (b) => b.status === 'completed'),
+    4,
+    {
+      from: 'vendor',
+      topic: 'Guest behaviour',
+      text: 'The guests broke a glass door and left without paying for it. The repair cost ₹6,500.',
+    },
+  );
+  return { disputes: disputes.reverse(), refunds };
+};
+
 /** Pays out visits that ended over a week ago, and marks the bookings as paid out. */
-export const buildPayouts = (day: string, bookings: Booking[]): Payout[] =>
-  ['marina', 'amber', 'kovalam'].flatMap((propertyId, i) => {
+export const buildPayouts = (day: string, bookings: Booking[], fees: FeeRule[]): Payout[] =>
+  ['marina', 'amber', 'kovalam', 'highrange'].flatMap((propertyId, i) => {
+    const vendorId = VENDOR_OF[propertyId] ?? 'v-marina';
     const covered = bookings.filter(
       (b) => b.propertyId === propertyId && b.end < addDays(day, -7) && moneyState(b) === 'owed',
     );
     if (!covered.length) return [];
     const id = `po-${propertyId}`;
     for (const b of covered) b.payoutId = id;
+    const { net, ...sums } = covered
+      .map((b) => splitBooking(fees, vendorId, b))
+      .reduce<Split>(addSplits, split(0, 0, 0));
     return [
       {
         id,
         propertyId,
-        vendorId: VENDOR_OF[propertyId] ?? 'v-marina',
-        amount: covered.reduce((sum, b) => sum + paidInApp(b), 0),
+        vendorId,
+        amount: net,
+        ...sums,
+        takenBack: 0,
         bookings: covered.length,
         reference: `DEMO00${4417 + i * 13}`,
         paidAt: at(day, 6, `09:0${i + 1}`),

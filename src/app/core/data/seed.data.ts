@@ -6,8 +6,10 @@ import type {
   BookingView,
   CalendarLink,
   Conversation,
+  Dispute,
   Documents,
   EventShow,
+  FeeRule,
   GuestGroup,
   LayoutUnit,
   Member,
@@ -20,6 +22,7 @@ import type {
   Promotion,
   Property,
   RateDays,
+  Refund,
   Review,
   RoomType,
   SeatMap,
@@ -33,6 +36,8 @@ import {
   OTHER_OWNERS,
   VENDOR_OF,
   buildActivity,
+  buildDisputes,
+  buildFees,
   buildPayouts,
   buildUsers,
   buildVendors,
@@ -53,6 +58,9 @@ export interface DbState {
   users: User[];
   activity: ActivityEntry[];
   payouts: Payout[];
+  fees: FeeRule[];
+  refunds: Refund[];
+  disputes: Dispute[];
   properties: Property[];
   members: Member[];
   bookings: Booking[];
@@ -691,6 +699,110 @@ const buildProperties = (day: string): Property[] => {
       ]),
       documents: filedDocuments('Harbour View'),
     }),
+    make('highrange', {
+      ...live(150),
+      name: 'Cloud Ridge Resort',
+      type: 'Resort',
+      listingChoice: 'grouped',
+      rating: 4.5,
+      reviewCount: 212,
+      basic: {
+        yearBuilt: 2015,
+        bookingsSince: 2016,
+        hostType: 'business',
+        hostLivesHere: false,
+        ...contact('stay@cloudridge.example', '+91 90000 00041'),
+        description:
+          'Cottages on a tea estate above Munnar, with valley views, campfires and guided walks.',
+      },
+      location: {
+        address: 'Pothamedu Road',
+        locality: 'Pothamedu',
+        city: 'Munnar',
+        pincode: '685612',
+        lat: 10.0668,
+        lng: 77.0563,
+        directions: '',
+      },
+      roomTypes: [
+        room('highrange-valley', 'Valley Cottage', 6, 5600, 3, '1 king bed', 420),
+        room('highrange-estate', 'Estate Room', 8, 3900, 2, '1 queen bed', 300),
+      ],
+      amenities: ['Free WiFi', 'Parking', 'Breakfast included', 'Garden', 'Window View'],
+      photos: photos('highrange', [
+        ['feature-bedroom', 'Rooms'],
+        ['room-junior-suite', 'Rooms'],
+        ['photo-lounge-view', 'Common areas'],
+      ]),
+      documents: filedDocuments('Highrange Stays'),
+    }),
+    make('beypore', {
+      ...live(120),
+      name: 'Beypore Bay Hotel',
+      type: 'Hotel',
+      listingChoice: 'grouped',
+      rating: 4.3,
+      reviewCount: 178,
+      basic: {
+        yearBuilt: 2009,
+        bookingsSince: 2011,
+        hostType: 'business',
+        hostLivesHere: false,
+        ...contact('stay@beyporebay.example', '+91 90000 00042'),
+        description: 'A business hotel near Kozhikode beach, ten minutes from the railway station.',
+      },
+      location: {
+        address: '21 Beach Road',
+        locality: 'Vellayil',
+        city: 'Kozhikode',
+        pincode: '673032',
+        lat: 11.2672,
+        lng: 75.7652,
+        directions: '',
+      },
+      roomTypes: [room('beypore-classic', 'Classic Room', 14, 3100, 2, '1 queen bed', 260)],
+      amenities: ['AC', 'Free WiFi', 'Parking', 'Lift', 'Room service'],
+      photos: photos('beypore', [
+        ['hotel-room-modern-slats', 'Rooms'],
+        ['hotel-room-yellow-bed', 'Rooms'],
+        ['photo-atrium-dining', 'Dining'],
+      ]),
+      documents: filedDocuments('Beypore Bay Hotels'),
+    }),
+    make('lakeside', {
+      ...live(88),
+      name: 'Punnamada Queen',
+      type: 'Houseboat',
+      listingChoice: 'grouped',
+      rating: 4.7,
+      reviewCount: 69,
+      basic: {
+        yearBuilt: 2018,
+        bookingsSince: 2018,
+        hostType: 'business',
+        hostLivesHere: false,
+        ...contact('stay@lakesidecruises.example', '+91 90000 00043'),
+        description:
+          'Two-bedroom houseboats on Punnamada Lake, with a crew of three and all meals cooked on board.',
+      },
+      location: {
+        address: 'Finishing Point Road',
+        locality: 'Punnamada',
+        city: 'Alappuzha',
+        pincode: '688006',
+        lat: 9.5113,
+        lng: 76.3523,
+        directions: '',
+      },
+      roomTypes: [room('lakeside-boat', 'Two-bedroom boat', 3, 11500, 4, '2 king beds', 700)],
+      amenities: ['AC', 'Breakfast included', 'Window View'],
+      photos: photos('lakeside', [
+        ['strip-cabin-twin', 'Rooms'],
+        ['strip-window-tub', 'Bathroom'],
+        ['photo-plated-dish', 'Food'],
+      ]),
+      documents: filedDocuments('Lakeside Cruises'),
+    }),
   ];
 };
 
@@ -909,6 +1021,7 @@ export const emptyBooking = (
     advance: 0,
     payment: 'at-property',
     paymentStatus: 'due',
+    refunded: 0,
     payoutId: null,
     status: 'confirmed',
     createdAt,
@@ -1135,6 +1248,18 @@ const buildBookings = (
         1 + Math.floor(rnd() * 3),
         rnd() < 0.2 ? 2 : 1,
       );
+
+  // Vendors in other cities, with a quieter calendar.
+  for (const [id, chance] of [
+    ['highrange', 0.8],
+    ['beypore', 0.7],
+    ['lakeside', 0.35],
+  ] as const) {
+    const { roomTypes } = properties.find((p) => p.id === id)!;
+    for (let offset = -14; offset <= 14; offset++)
+      if (rnd() < chance)
+        addStay(id, pick(roomTypes), addDays(day, offset), 1 + Math.floor(rnd() * 2), 1);
+  }
   return out;
 };
 
@@ -1522,9 +1647,8 @@ const buildPromotions = (day: string): Promotion[] => [
   },
 ];
 
-/** Creates a fresh copy of the demo data, dated around today. */
 /** The booking sites partners can import from until the super admin changes the list. */
-export const buildPartnerSites = (day = today()): PartnerSite[] =>
+const buildPartnerSites = (day = today()): PartnerSite[] =>
   (
     [
       ['airbnb', 'Airbnb', ['airbnb.com', 'airbnb.co.in']],
@@ -1542,18 +1666,24 @@ export const buildPartnerSites = (day = today()): PartnerSite[] =>
     addedBy: 'Book Your Hour',
   }));
 
+/** Creates a fresh copy of the demo data, dated around today. */
 export const buildSeed = (day = today()): DbState => {
   const properties = buildProperties(day);
   const views = buildViews(day);
   const hall = buildEvents(day);
   const bookings = buildBookings(day, properties, allUnits(views[0].draft), hall);
-  const payouts = buildPayouts(day, bookings);
+  const fees = buildFees(day);
+  const { disputes, refunds } = buildDisputes(day, bookings);
+  const payouts = buildPayouts(day, bookings, fees);
   return {
     seededOn: day,
     vendors: buildVendors(day),
     users: buildUsers(day),
     activity: buildActivity(day),
     payouts,
+    fees,
+    refunds,
+    disputes,
     properties,
     members: structuredClone(MEMBERS),
     bookings,
@@ -1595,12 +1725,24 @@ export const monthlyFigures = (
   capacityPerNight: number,
   day = today(),
 ): MonthlyFigures[] => {
-  const shape: Record<string, { revenue: number; visits: number; volume: number }> = {
-    marina: { revenue: 2_650_000, visits: 8200, volume: 372 },
-    courtyard: { revenue: 118_000, visits: 940, volume: 49 },
-    amber: { revenue: 1_480_000, visits: 6100, volume: 690 },
-    'amber-hall': { revenue: 1_120_000, visits: 3900, volume: 41 },
-    kovalam: { revenue: 610_000, visits: 3100, volume: 236 },
+  const shape: Record<
+    string,
+    { revenue: number; paidInApp: number; bookings: number; visits: number; volume: number }
+  > = {
+    marina: { revenue: 2_650_000, paidInApp: 1_457_000, bookings: 188, visits: 8200, volume: 372 },
+    courtyard: { revenue: 118_000, paidInApp: 64_000, bookings: 22, visits: 940, volume: 49 },
+    amber: { revenue: 1_480_000, paidInApp: 46_000, bookings: 230, visits: 6100, volume: 690 },
+    'amber-hall': {
+      revenue: 1_120_000,
+      paidInApp: 604_000,
+      bookings: 96,
+      visits: 3900,
+      volume: 41,
+    },
+    kovalam: { revenue: 610_000, paidInApp: 336_000, bookings: 121, visits: 3100, volume: 236 },
+    highrange: { revenue: 742_000, paidInApp: 452_000, bookings: 74, visits: 3400, volume: 142 },
+    beypore: { revenue: 498_000, paidInApp: 268_000, bookings: 81, visits: 2300, volume: 158 },
+    lakeside: { revenue: 356_000, paidInApp: 249_000, bookings: 26, visits: 2700, volume: 31 },
   };
   const base = shape[propertyId];
   if (!base) return [];
@@ -1615,6 +1757,8 @@ export const monthlyFigures = (
       month: toIsoDate(first),
       revenue: Math.round((base.revenue * factor * wobble) / 100) * 100,
       visits: Math.round(base.visits * factor * (2 - wobble)),
+      paidInApp: Math.round((base.paidInApp * factor * wobble) / 100) * 100,
+      bookings: Math.round(base.bookings * factor),
       volume: Math.round(base.volume * factor),
       capacity: capacityPerNight * nights,
     };

@@ -4,7 +4,6 @@ import { RouterLink } from '@angular/router';
 
 import type { Property, PropertyStatus } from '../../core/models';
 import { PropertiesService } from '../../core/services/properties.service';
-import { SessionService } from '../../core/services/session.service';
 import { VendorsService } from '../../core/services/vendors.service';
 import { StatusTagComponent } from '../../ui/status-tag.component';
 
@@ -45,7 +44,7 @@ type Filter = 'waiting' | Exclude<PropertyStatus, 'in-review'>;
                 <span class="thumb"></span>
               }
               <div class="grow">
-                <a class="link" [routerLink]="[base(), 'properties', p.id]">{{
+                <a class="link" [routerLink]="['/admin/listings/properties', p.id]">{{
                   p.name || 'Untitled ' + p.type.toLowerCase()
                 }}</a>
                 <p class="small muted">
@@ -79,7 +78,6 @@ type Filter = 'waiting' | Exclude<PropertyStatus, 'in-review'>;
 export class ReviewQueuePage {
   private readonly service = inject(PropertiesService);
   private readonly vendors = inject(VendorsService);
-  protected readonly base = inject(SessionService).reviewsHome;
   protected readonly filter = signal<Filter>('waiting');
 
   private readonly groups = computed(() => {

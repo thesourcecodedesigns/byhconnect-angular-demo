@@ -1,0 +1,348 @@
+@if (row(); as r) {
+  @let b = r.booking;
+  <div class="page">
+    <div class="page-head">
+      <div>
+        <a class="link small" routerLink="/admin/bookings">All bookings</a>
+        <h1>{{ b.guestName }}</h1>
+        <p>
+          <span class="num">{{ b.code }}</span> at {{ r.property.name }}
+        </p>
+      </div>
+      <app-status-tag [status]="b.status" [kind]="b.kind" viewer="platform" />
+    </div>
+
+    @for (d of cases(); track d.id) {
+      <p class="notice" [class.notice--wait]="!d.outcome">
+        <app-icon name="flag" />
+        <span
+          >{{ d.outcome ? 'Settled' : 'Open' }} case:
+          <a class="link" [routerLink]="['/admin/disputes', d.id]"
+            >{{ d.code }}, {{ d.topic }}</a
+          ></span
+        >
+      </p>
+    }
+
+    <div class="cols-main">
+      <div class="stack" style="gap: 1.5rem">
+        @if (panel() === 'correct') {
+          <form class="panel" (submit)="$event.preventDefault(); saveCorrection()">
+            <h2>Correct this booking</h2>
+            <div class="form-grid">
+              <mat-form-field>
+                <mat-label>Guest’s name</mat-label>
+                <input
+                  matInput
+                  maxlength="80"
+                  autocomplete="off"
+                  [value]="draft().guestName"
+                  (input)="edit({ guestName: $any($event.target).value })"
+                />
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>Mobile</mat-label>
+                <input
+                  matInput
+                  type="tel"
+                  maxlength="16"
+                  autocomplete="off"
+                  [value]="draft().guestPhone"
+                  (input)="edit({ guestPhone: $any($event.target).value })"
+                />
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>Guests</mat-label>
+                <input
+                  matInput
+                  type="number"
+                  min="1"
+                  [readonly]="b.kind === 'ticket'"
+                  [value]="draft().guests"
+                  (input)="edit({ guests: +$any($event.target).value })"
+                />
+              </mat-form-field>
+              @if (service.canMove(b)) {
+                <mat-form-field>
+                  <mat-label>{{ b.kind === 'stay' ? 'Check-in' : 'Date' }}</mat-label>
+                  <input
+                    matInput
+                    type="date"
+                    [value]="draft().start"
+                    (input)="edit({ start: $any($event.target).value })"
+                  />
+                </mat-form-field>
+                @if (b.kind === 'stay') {
+                  <mat-form-field>
+                    <mat-label>Check-out</mat-label>
+                    <input
+                      matInput
+                      type="date"
+                      [value]="draft().end"
+                      (input)="edit({ end: $any($event.target).value })"
+                    />
+                  </mat-form-field>
+                } @else {
+                  <mat-form-field>
+                    <mat-label>Time</mat-label>
+                    <input
+                      matInput
+                      type="time"
+                      [value]="draft().time"
+                      (input)="edit({ time: $any($event.target).value })"
+                    />
+                  </mat-form-field>
+                }
+              }
+            </div>
+            @if (draftProblem(); as problem) {
+              <p class="notice notice--bad" role="alert">
+                <app-icon name="circle-alert" /><span>{{ problem }}</span>
+              </p>
+            }
+            <p class="small muted">
+              The booking changes at once and the price stays the same. Agree it with the guest and
+              the property first.
+            </p>
+            <div class="row">
+              <button type="submit" class="btn" [disabled]="!!draftProblem()">
+                Save correction
+              </button>
+              <button type="button" class="btn btn--text" (click)="panel.set(null)">Close</button>
+            </div>
+          </form>
+        }
+        @if (panel() === 'cancel') {
+          <form class="panel" (submit)="$event.preventDefault(); cancel()">
+            <h2>Cancel this booking</h2>
+            <p class="small">{{ policy() }}</p>
+            @if (most()) {
+              <app-refund-field [most]="most()" [none]="true" [(amount)]="amount" />
+              <p class="small muted">Anything you do not refund is owed to the property.</p>
+            } @else {
+              <p>The guest has not paid anything in the app, so there is nothing to refund.</p>
+            }
+            <mat-form-field>
+              <mat-label>Reason, shown to the guest and the property</mat-label>
+              <input
+                matInput
+                maxlength="200"
+                autocomplete="off"
+                [value]="reason()"
+                (input)="reason.set($any($event.target).value)"
+              />
+            </mat-form-field>
+            <div class="row">
+              <button
+                type="submit"
+                class="btn btn--accent"
+                [disabled]="!reason().trim() || !!amountProblem()"
+              >
+                Cancel booking
+              </button>
+              <button type="button" class="btn btn--text" (click)="panel.set(null)">
+                Keep booking
+              </button>
+            </div>
+          </form>
+        }
+        @if (panel() === 'refund') {
+          <form class="panel" (submit)="$event.preventDefault(); refund()">
+            <h2>Refund the guest</h2>
+            <app-refund-field [most]="most()" [(amount)]="amount" />
+            <mat-form-field>
+              <mat-label>Reason, shown to the guest and the property</mat-label>
+              <input
+                matInput
+                maxlength="200"
+                autocomplete="off"
+                [value]="reason()"
+                (input)="reason.set($any($event.target).value)"
+              />
+            </mat-form-field>
+            @if (b.payoutId) {
+              <p class="small muted">
+                The property has already been paid for this visit, so the refund comes off its next
+                payout.
+              </p>
+            }
+            <div class="row">
+              <button
+                type="submit"
+                class="btn"
+                [disabled]="!reason().trim() || !amount() || !!amountProblem()"
+              >
+                Refund {{ amountProblem() || !amount() ? '' : (amount() | inr) }}
+              </button>
+              <button type="button" class="btn btn--text" (click)="panel.set(null)">Close</button>
+            </div>
+          </form>
+        }
+        @if (panel() === 'case') {
+          <form class="panel" (submit)="$event.preventDefault(); openCase()">
+            <h2>Open a case</h2>
+            <p class="small muted">For a complaint that came in by phone, email or message.</p>
+            <div class="form-grid">
+              <mat-form-field>
+                <mat-label>Who complained</mat-label>
+                <mat-select [value]="from()" (valueChange)="from.set($event)">
+                  <mat-option value="guest">The guest</mat-option>
+                  <mat-option value="vendor">The property</mat-option>
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>About</mat-label>
+                <mat-select [value]="topic()" (valueChange)="topic.set($event)">
+                  @for (t of topics; track t) {
+                    <mat-option [value]="t">{{ t }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </div>
+            <mat-form-field>
+              <mat-label>What happened</mat-label>
+              <textarea
+                matInput
+                rows="3"
+                maxlength="600"
+                [value]="reason()"
+                (input)="reason.set($any($event.target).value)"
+              ></textarea>
+            </mat-form-field>
+            <div class="row">
+              <button type="submit" class="btn" [disabled]="!reason().trim()">Open case</button>
+              <button type="button" class="btn btn--text" (click)="panel.set(null)">Close</button>
+            </div>
+          </form>
+        }
+
+        <section class="panel">
+          <h2>Booking</h2>
+          <dl class="facts">
+            <dt>Visit</dt>
+            <dd>{{ b | bookingWhen }}</dd>
+            <dt>{{ text[b.kind].unit }}</dt>
+            <dd>{{ bookings.unitName(b) }}</dd>
+            <dt>Guests</dt>
+            <dd>{{ b.guests }}</dd>
+            <dt>Mobile</dt>
+            <dd class="num">{{ b.guestPhone }}</dd>
+            <dt>Booked</dt>
+            <dd>{{ b.createdAt | date: 'd MMM y, h:mm a' }}</dd>
+            @if (b.note) {
+              <dt>Guest’s note</dt>
+              <dd>{{ b.note }}</dd>
+            }
+            <dt>Property</dt>
+            <dd>
+              {{ r.property.name }}, {{ r.property.location.city }}
+              <div class="small muted num">{{ r.property.basic.mobile }}</div>
+            </dd>
+            <dt>Vendor</dt>
+            <dd>
+              @if (session.can('vendors', 'see')) {
+                <a class="link" [routerLink]="['/admin/vendors', r.vendor.id]">{{
+                  r.vendor.businessName
+                }}</a>
+              } @else {
+                {{ r.vendor.businessName }}
+              }
+            </dd>
+          </dl>
+        </section>
+        <section class="panel">
+          <h2>History</h2>
+          <ol class="stack">
+            @for (e of b.events; track $index) {
+              <li>
+                <p>{{ e.text }}</p>
+                <p class="small muted">{{ e.at | date: 'd MMM y, h:mm a' }}</p>
+              </li>
+            }
+          </ol>
+        </section>
+      </div>
+
+      <div class="stack" style="gap: 1.5rem">
+        @if (session.can('bookings') || session.can('disputes')) {
+          <section class="panel">
+            <h2>Actions</h2>
+            @if (session.can('bookings')) {
+              <button type="button" class="btn btn--outline" (click)="open('correct')">
+                Correct details
+              </button>
+              @if (b.status === 'no-show') {
+                <button type="button" class="btn btn--outline" (click)="setVisit('completed')">
+                  The guest did visit
+                </button>
+              }
+              @if (b.status === 'completed') {
+                <button type="button" class="btn btn--outline" (click)="setVisit('no-show')">
+                  Change to a no-show
+                </button>
+              }
+            }
+            @if (session.can('disputes')) {
+              @if (most() && !service.canCancel(b)) {
+                <button type="button" class="btn btn--outline" (click)="open('refund')">
+                  Refund the guest
+                </button>
+              }
+              @if (!hasOpenCase()) {
+                <button type="button" class="btn btn--outline" (click)="open('case')">
+                  Open a case
+                </button>
+              }
+            }
+            @if (session.can('bookings') && service.canCancel(b)) {
+              <button type="button" class="btn btn--danger" (click)="open('cancel')">
+                Cancel booking
+              </button>
+            }
+          </section>
+        }
+        <section class="panel">
+          <h2>Money</h2>
+          <dl class="facts num">
+            <dt>{{ text[b.kind].amount }}</dt>
+            <dd>{{ b.amount | inr }}</dd>
+            @if (state(); as s) {
+              <dt>Status</dt>
+              <dd>
+                <span class="tag" [class]="moneyLabels[s].tone">{{ moneyLabels[s].label }}</span>
+              </dd>
+            }
+            @if (b.payment === 'at-property') {
+              <dt>Payment</dt>
+              <dd>At the property</dd>
+            } @else {
+              <dt>Paid in the app</dt>
+              <dd>
+                {{
+                  (b.paymentStatus === 'due' || b.paymentStatus === 'none' ? 0 : paidInApp(b)) | inr
+                }}
+              </dd>
+              @if (refundedInApp(b); as back) {
+                <dt>Refunded</dt>
+                <dd>{{ back | inr }}</dd>
+              }
+              @if (most()) {
+                <dt>Commission</dt>
+                <dd>{{ share().commission | inr }}</dd>
+                <dt>GST on it</dt>
+                <dd>{{ share().gst | inr }}</dd>
+                <dt>Vendor gets</dt>
+                <dd>{{ share().net | inr }}</dd>
+              }
+            }
+          </dl>
+        </section>
+      </div>
+    </div>
+  </div>
+} @else {
+  <div class="page">
+    <h1>Booking not found</h1>
+    <p><a class="link" routerLink="/admin/bookings">All bookings</a></p>
+  </div>
+}

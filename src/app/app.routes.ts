@@ -9,7 +9,6 @@ import {
   newPropertyGuard,
   partnerGuard,
   signedOutGuard,
-  staffGuard,
 } from './core/guards/session.guards';
 
 export const routes: Routes = [
@@ -38,11 +37,8 @@ export const routes: Routes = [
     canActivate: [adminGuard],
     loadChildren: () => import('./features/admin/admin.routes').then((m) => m.adminRoutes),
   },
-  {
-    path: 'staff',
-    canActivate: [staffGuard],
-    loadChildren: () => import('./features/staff/staff.routes').then((m) => m.staffRoutes),
-  },
+  // Staff had their own area before they got permissions. Old links still work.
+  { path: 'staff', redirectTo: 'admin/listings' },
   {
     path: '',
     canActivate: [partnerGuard],

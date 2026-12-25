@@ -20,7 +20,8 @@
   <p class="notice">
     <app-icon name="info" />
     <span
-      >Amounts are before commission and tax, because the commission rate is not decided yet.
+      >Book Your Hour keeps {{ rate() }}% of what guests pay in the app, plus {{ fees.gst() }}% GST
+      on that commission. A booking keeps the rate it was made with. These are sample rates.
       @if (session.property()?.kind === 'hall') {
         The balance of a space rental is paid to you at the venue, so it is not listed here.
       }
@@ -46,7 +47,9 @@
           <th scope="col">Visit</th>
           <th scope="col">Method</th>
           <th scope="col">Status</th>
-          <th scope="col" class="end">Amount</th>
+          <th scope="col" class="end">Guest paid</th>
+          <th scope="col" class="end">Commission and GST</th>
+          <th scope="col" class="end">You get</th>
         </tr>
       </thead>
       <tbody>
@@ -66,7 +69,20 @@
             <td>
               <span class="tag" [class]="labels[r.state].tone">{{ labels[r.state].label }}</span>
             </td>
-            <td class="end num strong">{{ paidInApp(r.b) | inr }}</td>
+            <td class="end num">
+              <span class="cell-label">Guest paid </span
+              >{{ (r.state === 'refunded' ? paidInApp(r.b) : r.split.paid) | inr }}
+              @if (r.b.refunded && r.state !== 'refunded') {
+                <div class="small muted">after {{ r.b.refunded | inr }} refund</div>
+              }
+            </td>
+            <td class="end num">
+              <span class="cell-label">Commission and GST </span
+              >{{ r.split.commission + r.split.gst | inr }}
+            </td>
+            <td class="end num strong">
+              <span class="cell-label">You get </span>{{ r.split.net | inr }}
+            </td>
           </tr>
         }
       </tbody>

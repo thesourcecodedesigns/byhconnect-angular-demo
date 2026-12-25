@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { DEMO_ADMIN } from '../data/admin-seed';
 import { MockStore } from '../data/mock-store';
-import { moneyState, paidInApp } from '../data/money-state';
+import { keptInApp, moneyState } from '../data/money-state';
 import type { VendorDetails } from '../models';
 import { ActivityService } from './activity.service';
 import { PayoutsService } from './payouts.service';
@@ -122,26 +122,32 @@ describe('super admin', () => {
     expect(session.signIn('rahul@marina.example')).toContain('turned off');
   });
 
-  it('pays out exactly what is owed, once', () => {
-    const line = payouts.balances().find((b) => b.property.id === 'marina')!;
+  it('pays out what is owed after commission and GST, once', () => {
+    const line = payouts.balanceOf('marina')!;
     const owed = TestBed.inject(MockStore)
       .select('bookings')()
       .filter((b) => b.propertyId === 'marina' && moneyState(b) === 'owed')
-      .reduce((sum, b) => sum + paidInApp(b), 0);
-    expect(line.sums.owed).toBe(owed);
+      .reduce((sum, b) => sum + keptInApp(b), 0);
+    const { paid, commission, gst } = line.sums.owed;
+    expect(paid).toBe(owed);
+    expect(commission).toBeGreaterThan(0);
+    expect(line.toPay).toBe(paid - commission - gst);
     const before = payouts.totals();
-    expect(payouts.record('marina', 'UTR1')!.amount).toBe(owed);
+    expect(payouts.record('marina', 'UTR1')!.amount).toBe(line.toPay);
     expect(payouts.record('marina', 'UTR2')).toBeNull();
-    expect(payouts.totals()['paid-out']).toBe(before['paid-out'] + owed);
-    expect(payouts.totals().owed).toBe(before.owed - owed);
+    expect(payouts.totals().paidOut).toBe(before.paidOut + line.toPay);
+    expect(payouts.totals().toPay).toBe(before.toPay - line.toPay);
+    expect(payouts.totals().earned).toBe(before.earned);
   });
 
   it('matches every payout to its bookings', () => {
     const bookings = TestBed.inject(MockStore).select('bookings')();
+    expect(payouts.payouts().length).toBeGreaterThan(0);
     for (const p of payouts.payouts()) {
       const covered = bookings.filter((b) => b.payoutId === p.id);
       expect(covered.length).toBe(p.bookings);
-      expect(covered.reduce((sum, b) => sum + paidInApp(b), 0)).toBe(p.amount);
+      expect(covered.reduce((sum, b) => sum + keptInApp(b), 0)).toBe(p.paid);
+      expect(p.amount).toBe(p.paid - p.commission - p.gst - p.takenBack);
     }
   });
 });

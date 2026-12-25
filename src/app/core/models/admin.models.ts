@@ -12,7 +12,25 @@ export interface User {
   status: 'active' | 'invited' | 'off';
   addedAt: string;
   lastSignInAt: string | null;
+  /** Staff only: what a super admin lets this person open. An area that is missing is hidden. */
+  access?: Access;
 }
+
+/** Parts of the admin area that a super admin can open up to staff. */
+export type AreaId =
+  | 'vendors'
+  | 'listings'
+  | 'websites'
+  | 'bookings'
+  | 'disputes'
+  | 'payments'
+  | 'commission'
+  | 'reports'
+  | 'users'
+  | 'activity';
+
+export type AccessLevel = 'see' | 'change';
+export type Access = Partial<Record<AreaId, AccessLevel>>;
 
 /** Parts of the partner app that the super admin can switch off for one vendor. */
 export type FeatureId =
@@ -55,6 +73,8 @@ export type ActivityType =
   | 'features'
   | 'users'
   | 'payments'
+  | 'commission'
+  | 'disputes'
   | 'listings'
   | 'bookings'
   | 'selling';
@@ -79,9 +99,73 @@ export interface Payout {
   id: string;
   propertyId: string;
   vendorId: string;
+  /** The sum transferred: what guests paid, less commission, GST and money taken back. */
   amount: number;
+  /** What guests paid in the app for the bookings covered. */
+  paid: number;
+  commission: number;
+  gst: number;
+  /** Refunds on bookings that an earlier payout had already covered. */
+  takenBack: number;
   bookings: number;
   reference: string;
   paidAt: string;
   paidBy: string;
+}
+
+/**
+ * One change of a rate. Rules are only ever added, and a booking follows the rules in force
+ * when it was made, so a new rate never changes what a vendor is already owed.
+ */
+export interface FeeRule {
+  id: string;
+  /** The default commission, the GST on commission, or the id of one vendor. */
+  scope: 'default' | 'gst' | (string & {});
+  /** A percentage. Null puts the vendor back on the default rate. */
+  rate: number | null;
+  from: string;
+  by: string;
+}
+
+/** Money returned to a guest by Book Your Hour. */
+export interface Refund {
+  id: string;
+  bookingId: string;
+  propertyId: string;
+  vendorId: string;
+  amount: number;
+  reason: string;
+  at: string;
+  by: string;
+  /** What the vendor owes back, because an earlier payout covered the booking. */
+  takeBack: number;
+  /** The later payout that took it back. */
+  takenBackIn: string | null;
+}
+
+export type DisputeTopic =
+  | 'Refund request'
+  | 'Problem at the property'
+  | 'Marked as a no-show'
+  | 'Guest behaviour'
+  | 'Payment'
+  | 'Something else';
+
+export interface Dispute {
+  id: string;
+  /** The number people quote, for example "C1042". */
+  code: string;
+  bookingId: string;
+  propertyId: string;
+  vendorId: string;
+  from: 'guest' | 'vendor';
+  topic: DisputeTopic;
+  text: string;
+  /** The refund asked for. 0 when it is not about money. */
+  asked: number;
+  openedAt: string;
+  /** Seen by Book Your Hour only. */
+  notes: { at: string; by: string; text: string }[];
+  /** Null while the case is open. */
+  outcome: { at: string; by: string; refund: number; text: string } | null;
 }

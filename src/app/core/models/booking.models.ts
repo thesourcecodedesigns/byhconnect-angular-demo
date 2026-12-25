@@ -59,6 +59,8 @@ export interface Booking {
   advance: number;
   payment: 'prepaid' | 'at-property' | 'hold' | 'advance';
   paymentStatus: PaymentStatus;
+  /** The part of the app payment already returned to the guest. */
+  refunded: number;
   /** The payout that sent this money to the partner. */
   payoutId: string | null;
   status: BookingStatus;
