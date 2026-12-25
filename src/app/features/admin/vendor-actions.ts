@@ -1,6 +1,7 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
 
 import type { Vendor } from '../../core/models';
+import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
 import { VendorsService } from '../../core/services/vendors.service';
 import { ConfirmService } from '../../ui/confirm.service';
@@ -9,8 +10,12 @@ import { ConfirmService } from '../../ui/confirm.service';
 @Injectable({ providedIn: 'root' })
 export class VendorActions {
   private readonly vendors = inject(VendorsService);
+  private readonly session = inject(SessionService);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
+
+  /** Staff may be able to see vendors without deciding on them. */
+  readonly allowed = computed(() => this.session.can('vendors'));
 
   approve(v: Vendor): void {
     const problem = v.status === 'declined' ? this.vendors.emailProblem(v.ownerEmail) : null;

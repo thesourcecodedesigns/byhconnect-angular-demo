@@ -1,9 +1,10 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 
+import { mayUse } from '../data/access';
 import { actorOf, addActivity, deviceName } from '../data/activity';
 import { DEMO_ADMIN } from '../data/admin-seed';
 import { MockStore } from '../data/mock-store';
-import type { FeatureId, Role, User, Vendor } from '../models';
+import type { AccessLevel, AreaId, FeatureId, Role, User, Vendor } from '../models';
 
 const ACCOUNT_KEY = 'byhc.account';
 const PROPERTY_KEY = 'byhc.property';
@@ -41,15 +42,13 @@ export class SessionService {
     const user = this.users().find((u) => u.email === this.email());
     return user?.status === 'active' && !this.isClosed(user) ? user : null;
   });
-  readonly isStaff = computed(() => this.account()?.kind === 'staff');
   readonly isAdmin = computed(() => this.account()?.kind === 'admin');
+  /** Works for Book Your Hour: a super admin or a member of staff. */
+  readonly isPlatform = computed(() => ['admin', 'staff'].includes(this.account()?.kind ?? ''));
   /** The first screen for the person signed in. */
   readonly home = computed(() =>
-    !this.account() ? '/sign-in' : this.isAdmin() ? '/admin' : this.isStaff() ? '/staff' : '/today',
+    !this.account() ? '/sign-in' : this.isPlatform() ? '/admin' : '/today',
   );
-
-  /** Where the listing reviews open for staff and for the super admin. */
-  readonly reviewsHome = computed(() => (this.isAdmin() ? '/admin/listings' : '/staff'));
 
   /** Every partner screen is limited to the properties this person belongs to. */
   readonly myProperties = computed(() => {
@@ -99,6 +98,11 @@ export class SessionService {
   /** False when the super admin switched the feature off for this vendor. */
   hasFeature(id: FeatureId): boolean {
     return !this.vendor()?.featuresOff.includes(id);
+  }
+
+  /** What the person signed in may do in the admin area. */
+  can(area: AreaId, level: AccessLevel = 'change'): boolean {
+    return mayUse(this.account(), area, level);
   }
 
   roleAt(propertyId: string): Role | null {

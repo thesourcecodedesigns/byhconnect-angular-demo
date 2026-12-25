@@ -1,6 +1,7 @@
 import type { Booking, Property } from '../../core/models';
 import { KIND_TEXT, bookingWhen } from '../../ui/booking-text';
 import { inr } from '../../ui/inr.pipe';
+import { saveFile } from '../../ui/save-file';
 
 const escape = (text: string): string =>
   text.replace(
@@ -38,11 +39,5 @@ th{text-align:left;font-weight:400;color:#4b5563;padding:.5rem 2rem .5rem 0;vert
 <table>${rows.map(([k, v]) => `<tr><th scope="row">${k}</th><td>${escape(v)}</td></tr>`).join('')}</table></html>`;
 };
 
-export const downloadVoucher = (b: Booking, unit: string, p: Property): void => {
-  const url = URL.createObjectURL(new Blob([voucherHtml(b, unit, p)], { type: 'text/html' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `voucher-${b.code}.html`;
-  link.click();
-  URL.revokeObjectURL(url);
-};
+export const downloadVoucher = (b: Booking, unit: string, p: Property): void =>
+  saveFile(`voucher-${b.code}.html`, voucherHtml(b, unit, p), 'text/html');

@@ -5,9 +5,11 @@ import { RouterLink } from '@angular/router';
 import { type MoneyState, moneyState, paidInApp } from '../../core/data/money-state';
 import type { Booking } from '../../core/models';
 import { BookingsService } from '../../core/services/bookings.service';
+import { FeesService } from '../../core/services/fees.service';
+import { PayoutsService } from '../../core/services/payouts.service';
 import { SessionService } from '../../core/services/session.service';
 import { IconComponent } from '../../ui/icon.component';
-import { InrPipe } from '../../ui/inr.pipe';
+import { InrPipe, inr } from '../../ui/inr.pipe';
 
 const LABELS: Record<MoneyState, { label: string; tone: string }> = {
   owed: { label: 'Owed to you', tone: 'tag--good' },
@@ -22,11 +24,27 @@ const LABELS: Record<MoneyState, { label: string; tone: string }> = {
   selector: 'app-payments-page',
   imports: [DatePipe, IconComponent, InrPipe, RouterLink],
   templateUrl: './payments.page.html',
+  styles: `
+    .cell-label {
+      display: none;
+      font-weight: 400;
+      color: var(--byh-text-secondary);
+    }
+    @media (max-width: 47.99rem) {
+      .cell-label {
+        display: inline;
+      }
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PaymentsPage {
   protected readonly session = inject(SessionService);
   private readonly bookings = inject(BookingsService);
+  private readonly payouts = inject(PayoutsService);
+  protected readonly fees = inject(FeesService);
+  protected readonly rate = computed(() => this.fees.rate(this.vendorId()));
+  private readonly vendorId = computed(() => this.session.property()?.vendorId ?? '');
 
   protected readonly filter = signal<MoneyState | null>(null);
   protected readonly limit = signal(25);
@@ -51,8 +69,13 @@ export class PaymentsPage {
   private readonly rowsAll = computed(() =>
     this.bookings
       .mine()
-      .map((b) => ({ b, state: moneyState(b), unit: this.bookings.unitName(b) }))
-      .filter((r): r is { b: Booking; state: MoneyState; unit: string } => r.state !== null)
+      .map((b) => ({
+        b,
+        state: moneyState(b),
+        unit: this.bookings.unitName(b),
+        split: this.fees.split(this.vendorId(), b),
+      }))
+      .filter((r): r is typeof r & { state: MoneyState } => r.state !== null)
       .reverse(),
   );
   protected readonly found = computed(() =>
@@ -61,16 +84,27 @@ export class PaymentsPage {
   protected readonly rows = computed(() => this.found().slice(0, this.limit()));
 
   protected readonly totals = computed(() => {
-    const sum = (s: MoneyState) =>
-      this.rowsAll()
-        .filter((r) => r.state === s)
-        .reduce((t, r) => t + paidInApp(r.b), 0);
+    const line = this.payouts.balanceOf(this.session.property()?.id ?? '');
     return [
-      { label: 'Owed to you', value: sum('owed'), hint: 'app payments for finished visits' },
-      { label: 'Paid out', value: sum('paid-out'), hint: 'sent to your bank account' },
-      { label: 'Held', value: sum('held'), hint: 'app payments for current and later visits' },
-      { label: 'Collect from guests', value: sum('collect'), hint: 'pay at the property' },
-      { label: 'Refunded', value: sum('refunded'), hint: 'returned to guests' },
+      {
+        label: 'Owed to you',
+        value: line?.toPay ?? 0,
+        hint: line?.takeBack
+          ? `after commission, GST and ${inr(line.takeBack)} for refunds`
+          : 'for finished visits, after commission and GST',
+      },
+      { label: 'Paid out', value: line?.paidOut ?? 0, hint: 'sent to your bank account' },
+      {
+        label: 'Held',
+        value: line?.sums.held.net ?? 0,
+        hint: 'for current and later visits, after commission and GST',
+      },
+      {
+        label: 'Collect from guests',
+        value: line?.sums.collect.paid ?? 0,
+        hint: 'pay at the property',
+      },
+      { label: 'Refunded', value: line?.refunded ?? 0, hint: 'returned to guests' },
     ];
   });
 

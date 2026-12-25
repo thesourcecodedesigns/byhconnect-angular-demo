@@ -2,7 +2,7 @@
   <div class="page">
     <div class="page-head">
       <div>
-        <a class="link small" [routerLink]="base()">All reviews</a>
+        <a class="link small" routerLink="/admin/listings">All reviews</a>
         <h1>{{ p.name || 'Untitled ' + p.type.toLowerCase() }}</h1>
         <p>
           {{ p.type }}{{ p.location.city ? ' in ' + p.location.city : '' }}, listed by
@@ -41,12 +41,14 @@
             }
           </div>
         }
-        <div class="row">
-          <button type="button" class="btn" (click)="decideEdit(true)">Approve edit</button>
-          <button type="button" class="btn btn--outline" (click)="decideEdit(false)">
-            Turn down
-          </button>
-        </div>
+        @if (canChange()) {
+          <div class="row">
+            <button type="button" class="btn" (click)="decideEdit(true)">Approve edit</button>
+            <button type="button" class="btn btn--outline" (click)="decideEdit(false)">
+              Turn down
+            </button>
+          </div>
+        }
       </section>
     }
 
@@ -263,7 +265,7 @@
                     }}
                   </dd>
                 </dl>
-                @if (!showDocuments()) {
+                @if (!showDocuments() && canChange()) {
                   <div class="row">
                     <button type="button" class="btn btn--outline btn--sm" (click)="reveal()">
                       <app-icon name="eye" [size]="16" />Show full numbers
@@ -300,7 +302,10 @@
               >
             </p>
           }
-          @switch (p.status) {
+          @switch (canChange() ? p.status : 'see-only') {
+            @case ('see-only') {
+              <p class="muted">You can see this listing, but not decide on it.</p>
+            }
             @case ('in-review') {
               <button
                 type="button"
@@ -378,6 +383,6 @@
 } @else {
   <div class="page">
     <h1>Property not found</h1>
-    <p><a class="link" [routerLink]="base()">All reviews</a></p>
+    <p><a class="link" routerLink="/admin/listings">All reviews</a></p>
   </div>
 }

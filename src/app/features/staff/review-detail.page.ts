@@ -47,7 +47,8 @@ export class ReviewDetailPage {
   private readonly confirm = inject(ConfirmService);
 
   private readonly vendors = inject(VendorsService);
-  protected readonly base = inject(SessionService).reviewsHome;
+  private readonly session = inject(SessionService);
+  protected readonly canChange = computed(() => this.session.can('listings'));
 
   protected readonly vendor = computed(() => this.vendors.byId(this.property()?.vendorId ?? ''));
   protected readonly vendorOff = computed(() => this.vendor()?.status !== 'active');
@@ -70,7 +71,9 @@ export class ReviewDetailPage {
     const policy = CANCELLATION_POLICIES.find((c) => c.id === p.policies.cancellation)!;
     return `${policy.name}. ${policy[p.kind]}`;
   });
-  protected readonly reviewing = computed(() => this.property()?.status === 'in-review');
+  protected readonly reviewing = computed(
+    () => this.canChange() && this.property()?.status === 'in-review',
+  );
   /** External links open only when they are plain https addresses. */
   protected readonly safeLink = computed(() =>
     /^https:\/\//.test(this.property()?.externalLink ?? '') ? this.property()!.externalLink : null,

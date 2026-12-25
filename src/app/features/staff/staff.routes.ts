@@ -1,8 +1,6 @@
 import type { Routes } from '@angular/router';
 
-import { StaffShellComponent } from './staff-shell.component';
-
-/** The review screens. Staff and the super admin each show them inside their own frame. */
+/** The listing review screens, shown inside the admin area. */
 export const reviewRoutes: Routes = [
   {
     path: '',
@@ -15,8 +13,4 @@ export const reviewRoutes: Routes = [
     title: 'Review a property',
     loadComponent: () => import('./review-detail.page').then((m) => m.ReviewDetailPage),
   },
-];
-
-export const staffRoutes: Routes = [
-  { path: '', component: StaffShellComponent, children: reviewRoutes },
 ];

@@ -4,9 +4,12 @@ import { RouterLink } from '@angular/router';
 
 import { MockStore } from '../../core/data/mock-store';
 import { today } from '../../core/dates';
+import type { AreaId } from '../../core/models';
 import { ActivityService } from '../../core/services/activity.service';
+import { DisputesService } from '../../core/services/disputes.service';
 import { PayoutsService } from '../../core/services/payouts.service';
 import { PropertiesService } from '../../core/services/properties.service';
+import { SessionService } from '../../core/services/session.service';
 import { VendorsService } from '../../core/services/vendors.service';
 import type { IconName } from '../../ui/icons';
 import { IconComponent } from '../../ui/icon.component';
@@ -23,27 +26,38 @@ import { ActivityListComponent } from './activity-list.component';
           <h1>Overview</h1>
           <p>{{ day | date: 'EEEE, d MMMM' }}, across every vendor.</p>
         </div>
-        <a class="btn btn--accent" routerLink="/admin/vendors/new"
-          ><app-icon name="plus" />Add a vendor</a
-        >
-      </div>
-      <dl class="stats">
-        @for (s of stats(); track s.label) {
-          <div>
-            <dt>{{ s.label }}</dt>
-            <dd class="num">{{ s.value }}</dd>
-            <p>{{ s.hint }}</p>
-          </div>
+        @if (session.can('vendors')) {
+          <a class="btn btn--accent" routerLink="/admin/vendors/new"
+            ><app-icon name="plus" />Add a vendor</a
+          >
         }
-      </dl>
-      <div class="cols-main">
-        <section class="panel panel--flush">
-          <div class="panel-head">
-            <h2>Latest activity</h2>
-            <a class="link small" routerLink="/admin/activity">See all</a>
-          </div>
-          <app-activity-list [entries]="latest()" />
-        </section>
+      </div>
+      @if (stats().length) {
+        <dl class="stats">
+          @for (s of stats(); track s.label) {
+            <div>
+              <dt>{{ s.label }}</dt>
+              <dd class="num">{{ s.value }}</dd>
+              <p>{{ s.hint }}</p>
+            </div>
+          }
+        </dl>
+      } @else {
+        <p class="notice">
+          <app-icon name="lock" />
+          <span>Nothing is open to you yet. Ask a super admin to give you permissions.</span>
+        </p>
+      }
+      <div [class.cols-main]="session.can('activity', 'see')">
+        @if (session.can('activity', 'see')) {
+          <section class="panel panel--flush">
+            <div class="panel-head">
+              <h2>Latest activity</h2>
+              <a class="link small" routerLink="/admin/activity">See all</a>
+            </div>
+            <app-activity-list [entries]="latest()" />
+          </section>
+        }
         <section class="panel panel--flush">
           <h2>Waiting for you</h2>
           <ul class="list">
@@ -63,6 +77,8 @@ import { ActivityListComponent } from './activity-list.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OverviewPage {
+  protected readonly session = inject(SessionService);
+  private readonly disputes = inject(DisputesService);
   private readonly vendors = inject(VendorsService);
   private readonly properties = inject(PropertiesService);
   private readonly payouts = inject(PayoutsService);
@@ -76,7 +92,7 @@ export class OverviewPage {
     () => this.vendors.all().filter((v) => v.status === 'pending').length,
   );
   private readonly toPay = computed(
-    () => this.payouts.balances().filter((b) => b.sums.owed > 0).length,
+    () => this.payouts.balances().filter((b) => b.toPay > 0).length,
   );
 
   protected readonly stats = computed(() => {
@@ -84,35 +100,72 @@ export class OverviewPage {
     const money = this.payouts.totals();
     const listings = this.properties.all();
     const made = this.bookings().filter((b) => b.start === this.day && b.status !== 'cancelled');
-    return [
+    const all: { area: AreaId; label: string; value: string | number; hint: string }[] = [
       {
+        area: 'vendors',
         label: 'Active vendors',
         value: vendors.filter((v) => v.status === 'active').length,
         hint: `${this.pending()} waiting for approval`,
       },
       {
+        area: 'listings',
         label: 'Live listings',
         value: listings.filter((p) => p.status === 'live').length,
         hint: `${this.properties.waiting().length} to review`,
       },
-      { label: 'Arrivals today', value: made.length, hint: 'rooms, tables, spaces and tickets' },
-      { label: 'Owed to vendors', value: inr(money.owed), hint: 'before commission and tax' },
+      {
+        area: 'bookings',
+        label: 'Arrivals today',
+        value: made.length,
+        hint: 'rooms, tables, spaces and tickets',
+      },
+      {
+        area: 'commission',
+        label: 'Commission earned',
+        value: inr(money.earned),
+        hint: `${inr(money.expected)} still to come`,
+      },
+      {
+        area: 'payments',
+        label: 'Owed to vendors',
+        value: inr(money.toPay),
+        hint: 'after commission and GST',
+      },
     ];
+    return all.filter((s) => this.session.can(s.area, 'see'));
   });
 
   protected readonly tasks = computed(() => {
     const out: { icon: IconName; text: string; link: string }[] = [];
-    const add = (n: number, icon: IconName, link: string, one: string, many: string) => {
-      if (n) out.push({ icon, link, text: `${n} ${n === 1 ? one : many}` });
+    const add = (
+      area: AreaId,
+      n: number,
+      icon: IconName,
+      link: string,
+      one: string,
+      many: string,
+    ) => {
+      if (n && this.session.can(area, 'see'))
+        out.push({ icon, link, text: `${n} ${n === 1 ? one : many}` });
     };
     add(
+      'vendors',
       this.pending(),
-      'flag',
+      'circle-check',
       '/admin/registrations',
       'new registration to check',
       'new registrations to check',
     );
     add(
+      'disputes',
+      this.disputes.open().length,
+      'flag',
+      '/admin/disputes',
+      'refund or dispute to decide',
+      'refunds and disputes to decide',
+    );
+    add(
+      'listings',
       this.properties.waiting().length,
       'shield-check',
       '/admin/listings',
@@ -120,6 +173,7 @@ export class OverviewPage {
       'listings to review',
     );
     add(
+      'payments',
       this.toPay(),
       'indian-rupee',
       '/admin/payments',

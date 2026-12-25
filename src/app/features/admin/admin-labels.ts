@@ -1,5 +1,11 @@
 import type { MoneyState } from '../../core/data/money-state';
-import type { ActivityType, PropertyKind, User, VendorStatus } from '../../core/models';
+import type {
+  ActivityType,
+  DisputeTopic,
+  PropertyKind,
+  User,
+  VendorStatus,
+} from '../../core/models';
 
 interface Label {
   label: string;
@@ -33,6 +39,8 @@ export const ACTIVITY_LABELS: Record<ActivityType, string> = {
   users: 'Users',
   websites: 'Partner websites',
   payments: 'Payments',
+  commission: 'Commission',
+  disputes: 'Refunds and disputes',
   listings: 'Listings',
   bookings: 'Bookings',
   selling: 'Rates and offers',
@@ -46,3 +54,12 @@ export const MONEY_LABELS: Record<MoneyState, Label> = {
   collected: { label: 'Paid at the property', tone: '' },
   refunded: { label: 'Refunded', tone: 'tag--bad' },
 };
+
+export const DISPUTE_TOPICS: DisputeTopic[] = [
+  'Refund request',
+  'Problem at the property',
+  'Marked as a no-show',
+  'Guest behaviour',
+  'Payment',
+  'Something else',
+];

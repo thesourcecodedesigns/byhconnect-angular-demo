@@ -1,0 +1,73 @@
+import type { Access, AccessLevel, AreaId, User } from '../models';
+
+export interface Area {
+  id: AreaId;
+  name: string;
+  /** What a person who can change things here may do. */
+  change: string;
+  /** There is nothing to change here. */
+  seeOnly?: boolean;
+}
+
+export const AREAS: Area[] = [
+  {
+    id: 'vendors',
+    name: 'Vendors and registrations',
+    change: 'Approve, suspend and remove vendors, and switch their features',
+  },
+  { id: 'listings', name: 'Listing reviews', change: 'Approve, send back and suspend listings' },
+  { id: 'websites', name: 'Partner websites', change: 'Add, remove and switch import websites' },
+  {
+    id: 'bookings',
+    name: 'All bookings',
+    change: 'Correct a booking, or cancel it and choose the refund',
+  },
+  {
+    id: 'disputes',
+    name: 'Refunds and disputes',
+    change: 'Refund guests, open cases and settle them',
+  },
+  { id: 'payments', name: 'Payments', change: 'Record payouts to vendors' },
+  { id: 'commission', name: 'Commission and tax', change: 'Change the commission and GST rates' },
+  { id: 'reports', name: 'Reports', change: '', seeOnly: true },
+  {
+    id: 'users',
+    name: 'Partner users',
+    change: 'Add, remove and switch off people who work for vendors',
+  },
+  { id: 'activity', name: 'Activity log', change: '', seeOnly: true },
+];
+
+export const areaName = (id: AreaId): string => AREAS.find((a) => a.id === id)!.name;
+
+export interface Preset {
+  name: string;
+  access: Access;
+}
+
+/** Starting points for common jobs. */
+export const PRESETS: Preset[] = [
+  { name: 'Listing reviewer', access: { listings: 'change', vendors: 'see' } },
+  {
+    name: 'Guest support',
+    access: { bookings: 'change', disputes: 'change', vendors: 'see', users: 'see' },
+  },
+  {
+    name: 'Finance',
+    access: {
+      payments: 'change',
+      commission: 'see',
+      disputes: 'see',
+      bookings: 'see',
+      reports: 'see',
+    },
+  },
+];
+
+/** Super admins can do everything. Partners never come here. */
+export const mayUse = (user: User | null, area: AreaId, level: AccessLevel): boolean => {
+  if (user?.kind === 'admin') return true;
+  if (user?.kind !== 'staff') return false;
+  const has = user.access?.[area];
+  return level === 'see' ? !!has : has === 'change';
+};

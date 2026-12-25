@@ -19,7 +19,7 @@ import { BookingWhenPipe, KIND_TEXT } from '../../ui/booking-text';
 import { InrPipe, inr } from '../../ui/inr.pipe';
 import { StatusTagComponent } from '../../ui/status-tag.component';
 import { ClockPipe } from '../../ui/time.pipe';
-import { paidInApp } from '../../core/data/money-state';
+import { keptInApp } from '../../core/data/money-state';
 import { downloadVoucher } from './voucher';
 
 @Component({
@@ -70,7 +70,7 @@ export class BookingDetailPage {
 
   protected readonly payment = computed(() => {
     const b = this.booking()!;
-    if (b.payment === 'advance' && b.paymentStatus === 'paid')
+    if (b.payment === 'advance' && b.paymentStatus === 'paid' && !b.refunded)
       return b.status === 'completed'
         ? 'Paid in full'
         : `${inr(b.advance)} advance paid, ${inr(b.amount - b.advance)} to collect at the venue`;
@@ -86,7 +86,8 @@ export class BookingDetailPage {
       refunded: 'refunded in full',
       none: 'nothing to pay',
     }[b.paymentStatus];
-    return `${how}, ${state}`;
+    const part = b.paymentStatus === 'paid' && b.refunded ? `, ${inr(b.refunded)} refunded` : '';
+    return `${how}, ${state}${part}`;
   });
 
   protected readonly canCancel = computed(() =>
@@ -141,7 +142,7 @@ export class BookingDetailPage {
   protected async cancel(b: Booking): Promise<void> {
     const refund =
       b.paymentStatus === 'paid'
-        ? `The guest gets a full refund of ${inr(paidInApp(b))}.`
+        ? `The guest gets a full refund of ${inr(keptInApp(b))}.`
         : 'The guest has not paid anything.';
     const reason = await this.confirm.ask({
       title: `Cancel ${b.guestName}’s booking?`,

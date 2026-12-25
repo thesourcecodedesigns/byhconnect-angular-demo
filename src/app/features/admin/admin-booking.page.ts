@@ -1,0 +1,155 @@
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { Router, RouterLink } from '@angular/router';
+
+import { TICKET_REFUNDS } from '../../core/data/event-rules';
+import { moneyState, paidInApp, refundable, refundedInApp } from '../../core/data/money-state';
+import { CANCELLATION_POLICIES } from '../../core/data/reference.data';
+import type { Dispute, DisputeTopic } from '../../core/models';
+import { AdminBookingsService, type Correction } from '../../core/services/admin-bookings.service';
+import { BookingsService } from '../../core/services/bookings.service';
+import { DisputesService } from '../../core/services/disputes.service';
+import { FeesService } from '../../core/services/fees.service';
+import { SessionService } from '../../core/services/session.service';
+import { ToastService } from '../../core/services/toast.service';
+import { BookingWhenPipe, KIND_TEXT } from '../../ui/booking-text';
+import { IconComponent } from '../../ui/icon.component';
+import { InrPipe, inr } from '../../ui/inr.pipe';
+import { StatusTagComponent } from '../../ui/status-tag.component';
+import { DISPUTE_TOPICS, MONEY_LABELS } from './admin-labels';
+import { RefundFieldComponent } from './refund-field.component';
+
+type Panel = 'correct' | 'cancel' | 'refund' | 'case';
+
+@Component({
+  selector: 'app-admin-booking-page',
+  imports: [
+    BookingWhenPipe,
+    DatePipe,
+    IconComponent,
+    InrPipe,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    RefundFieldComponent,
+    RouterLink,
+    StatusTagComponent,
+  ],
+  templateUrl: './admin-booking.page.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class AdminBookingPage {
+  readonly id = input.required<string>();
+
+  protected readonly service = inject(AdminBookingsService);
+  protected readonly bookings = inject(BookingsService);
+  protected readonly session = inject(SessionService);
+  private readonly disputes = inject(DisputesService);
+  private readonly fees = inject(FeesService);
+  private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
+
+  protected readonly text = KIND_TEXT;
+  protected readonly moneyLabels = MONEY_LABELS;
+  protected readonly topics = DISPUTE_TOPICS;
+  protected readonly paidInApp = paidInApp;
+  protected readonly refundedInApp = refundedInApp;
+
+  protected readonly row = computed(() => this.service.byId(this.id()));
+  private readonly booking = computed(() => this.row()!.booking);
+  protected readonly state = computed(() => moneyState(this.booking()));
+  protected readonly most = computed(() => refundable(this.booking()));
+  protected readonly share = computed(() => this.fees.split(this.row()!.vendor.id, this.booking()));
+  protected readonly cases = computed(() =>
+    this.session.can('disputes', 'see') ? this.disputes.ofBooking(this.id()) : [],
+  );
+  protected readonly hasOpenCase = computed(() => this.cases().some((d) => !d.outcome));
+  protected readonly policy = computed(() => {
+    const { booking, property } = this.row()!;
+    if (booking.kind === 'ticket') return `Ticket rules: ${TICKET_REFUNDS}.`;
+    const policy = CANCELLATION_POLICIES.find((c) => c.id === property.policies.cancellation)!;
+    return `The property’s policy is ${policy.name.toLowerCase()}: ${policy[property.kind]}.`;
+  });
+
+  /** The form that is open. One at a time. */
+  protected readonly panel = signal<Panel | null>(null);
+  protected readonly amount = signal(0);
+  protected readonly reason = signal('');
+  protected readonly from = signal<Dispute['from']>('guest');
+  protected readonly topic = signal<DisputeTopic>('Problem at the property');
+  protected readonly draft = signal<Correction>({
+    guestName: '',
+    guestPhone: '',
+    guests: 1,
+    start: '',
+    end: '',
+    time: null,
+  });
+  protected readonly draftProblem = computed(() =>
+    this.service.correctionProblem(this.booking(), this.draft()),
+  );
+  protected readonly amountProblem = computed(() =>
+    this.amount() === 0 ? null : this.service.refundProblem(this.booking(), this.amount()),
+  );
+
+  protected open(panel: Panel): void {
+    const { guestName, guestPhone, guests, start, end, time } = this.booking();
+    this.draft.set({ guestName, guestPhone, guests, start, end, time });
+    this.amount.set(this.most());
+    this.reason.set('');
+    this.panel.set(panel);
+  }
+
+  protected edit(patch: Partial<Correction>): void {
+    this.draft.update((d) => {
+      const next = { ...d, ...patch };
+      return this.booking().kind === 'stay' ? next : { ...next, end: next.start };
+    });
+  }
+
+  protected saveCorrection(): void {
+    this.done(this.service.correct(this.id(), this.draft()), 'Booking corrected');
+  }
+
+  protected cancel(): void {
+    const amount = this.amount();
+    this.done(
+      this.service.cancel(this.id(), amount, this.reason().trim()),
+      amount ? `Booking cancelled and ${inr(amount)} refunded` : 'Booking cancelled',
+    );
+  }
+
+  protected refund(): void {
+    const amount = this.amount();
+    this.done(
+      this.service.refund(this.id(), amount, this.reason().trim()),
+      `${inr(amount)} refunded to ${this.booking().guestName}`,
+    );
+  }
+
+  protected openCase(): void {
+    const id = this.disputes.create({
+      bookingId: this.id(),
+      from: this.from(),
+      topic: this.topic(),
+      text: this.reason().trim(),
+      asked: 0,
+    });
+    void this.router.navigate(['/admin/disputes', id]);
+  }
+
+  protected setVisit(status: 'completed' | 'no-show'): void {
+    this.service.setVisit(this.id(), status);
+    this.toast.show(
+      status === 'completed' ? 'Changed to a finished visit' : 'Changed to a no-show',
+    );
+  }
+
+  private done(problem: string | null, message: string): void {
+    this.toast.show(problem ?? message);
+    if (!problem) this.panel.set(null);
+  }
+}

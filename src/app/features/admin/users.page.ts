@@ -1,5 +1,14 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -9,6 +18,7 @@ import { RouterLink } from '@angular/router';
 import { ROLE_LABELS } from '../../core/data/reference.data';
 import type { AccountKind, Role } from '../../core/models';
 import { PropertiesService } from '../../core/services/properties.service';
+import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
 import { KIND_LABELS, UsersService } from '../../core/services/users.service';
 import { IconComponent } from '../../ui/icon.component';
@@ -32,7 +42,7 @@ import { USER_STATUS } from './admin-labels';
           <h1>Users</h1>
           <p>Everyone who can sign in: partners, their teams, and Book Your Hour.</p>
         </div>
-        @if (!adding()) {
+        @if (!adding() && session.can('users')) {
           <button type="button" class="btn btn--accent" (click)="adding.set(true)">
             <app-icon name="plus" />Add a user
           </button>
@@ -56,7 +66,7 @@ import { USER_STATUS } from './admin-labels';
             <mat-form-field>
               <mat-label>Kind of account</mat-label>
               <mat-select formControlName="kind">
-                @for (k of kinds; track k) {
+                @for (k of addable(); track k) {
                   <mat-option [value]="k">{{
                     k === 'partner' ? 'Property team member' : labels[k]
                   }}</mat-option>
@@ -85,6 +95,12 @@ import { USER_STATUS } from './admin-labels';
           @if (problem()) {
             <p class="notice notice--bad" role="alert">
               <app-icon name="circle-alert" /><span>{{ problem() }}</span>
+            </p>
+          }
+          @if (form.controls.kind.value === 'staff') {
+            <p class="small muted">
+              New staff can review listings and see vendors. Change that on
+              <a class="link" routerLink="/admin/access">Staff permissions</a>.
             </p>
           }
           <p class="small muted">
@@ -177,6 +193,10 @@ import { USER_STATUS } from './admin-labels';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UsersPage {
+  /** Set by the link on the staff permissions page. */
+  readonly preset = input<string>(undefined, { alias: 'add' });
+
+  protected readonly session = inject(SessionService);
   private readonly service = inject(UsersService);
   private readonly toast = inject(ToastService);
   private readonly propertyService = inject(PropertiesService);
@@ -186,7 +206,11 @@ export class UsersPage {
   protected readonly roleLabels = ROLE_LABELS;
   protected readonly roles = Object.keys(ROLE_LABELS) as Role[];
   protected readonly kinds: AccountKind[] = ['partner', 'staff', 'admin'];
-  protected readonly adding = signal(false);
+  /** Only a super admin adds people to Book Your Hour itself. */
+  protected readonly addable = computed(() =>
+    this.session.isAdmin() ? this.kinds : this.kinds.slice(0, 1),
+  );
+  protected readonly adding = linkedSignal(() => this.preset() === 'staff');
   protected readonly problem = signal<string | null>(null);
   protected readonly kind = signal<AccountKind | null>(null);
   protected readonly search = signal('');
@@ -205,6 +229,12 @@ export class UsersPage {
     propertyId: new FormControl('', { nonNullable: true }),
     role: new FormControl<Role>('front-desk', { nonNullable: true }),
   });
+
+  constructor() {
+    effect(() => {
+      if (this.preset() === 'staff') this.form.controls.kind.setValue('staff');
+    });
+  }
 
   protected readonly rows = computed(() => {
     const words = this.search().trim().toLowerCase();

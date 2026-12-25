@@ -6,7 +6,9 @@ import { RouterLink } from '@angular/router';
 import { type Feature, FEATURES } from '../../core/data/features';
 import type { VendorDetails } from '../../core/models';
 import { ActivityService } from '../../core/services/activity.service';
-import { PayoutsService } from '../../core/services/payouts.service';
+import { FeesService } from '../../core/services/fees.service';
+import { type Balance, PayoutsService } from '../../core/services/payouts.service';
+import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
 import { UsersService } from '../../core/services/users.service';
 import { VendorsService } from '../../core/services/vendors.service';
@@ -37,6 +39,8 @@ export class VendorPage {
   readonly id = input.required<string>();
 
   protected readonly actions = inject(VendorActions);
+  protected readonly session = inject(SessionService);
+  protected readonly fees = inject(FeesService);
   private readonly service = inject(VendorsService);
   private readonly users = inject(UsersService);
   private readonly payouts = inject(PayoutsService);
@@ -67,9 +71,12 @@ export class VendorPage {
   });
   protected readonly money = computed(() => {
     const lines = this.payouts.balances().filter((b) => b.vendor.id === this.id());
-    const sum = (key: 'owed' | 'held' | 'paid-out') =>
-      lines.reduce((total, l) => total + l.sums[key], 0);
-    return { owed: sum('owed'), held: sum('held'), paid: sum('paid-out') };
+    const sum = (pick: (l: Balance) => number) => lines.reduce((total, l) => total + pick(l), 0);
+    return {
+      owed: sum((l) => l.toPay),
+      held: sum((l) => l.sums.held.net),
+      paid: sum((l) => l.paidOut),
+    };
   });
   protected readonly log = computed(() =>
     this.activity

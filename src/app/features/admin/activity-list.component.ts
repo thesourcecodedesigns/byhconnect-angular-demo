@@ -1,8 +1,9 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import type { ActivityEntry } from '../../core/models';
+import { SessionService } from '../../core/services/session.service';
 import { KIND_LABELS, UsersService } from '../../core/services/users.service';
 
 @Component({
@@ -20,7 +21,7 @@ import { KIND_LABELS, UsersService } from '../../core/services/users.service';
               }
             </p>
             <p class="small muted">
-              @if (users.byEmail(a.email)) {
+              @if (canOpenUsers() && users.byEmail(a.email)) {
                 <a class="who" [routerLink]="['/admin/users', a.email]">{{ a.name }}</a>,
                 {{ label(a) }}
               } @else if (a.email) {
@@ -53,6 +54,8 @@ export class ActivityListComponent {
   readonly entries = input.required<ActivityEntry[]>();
   readonly empty = input('Nothing here yet.');
   protected readonly users = inject(UsersService);
+  private readonly session = inject(SessionService);
+  protected readonly canOpenUsers = computed(() => this.session.can('users', 'see'));
 
   protected label(a: ActivityEntry): string {
     return a.kind === 'visitor' ? 'new registration' : KIND_LABELS[a.kind];

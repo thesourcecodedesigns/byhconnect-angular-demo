@@ -1,5 +1,6 @@
 import type { Routes } from '@angular/router';
 
+import { areaGuard, superAdminGuard } from '../../core/guards/session.guards';
 import { reviewRoutes } from '../staff/staff.routes';
 import { AdminShellComponent } from './admin-shell.component';
 
@@ -17,48 +18,99 @@ export const adminRoutes: Routes = [
       {
         path: 'registrations',
         title: 'New registrations',
+        canActivate: [areaGuard('vendors')],
         loadComponent: () => import('./registrations.page').then((m) => m.RegistrationsPage),
       },
       {
         path: 'vendors',
         title: 'Vendors',
+        canActivate: [areaGuard('vendors')],
         loadComponent: () => import('./vendors.page').then((m) => m.VendorsPage),
       },
       {
         path: 'vendors/new',
         title: 'Add a vendor',
+        canActivate: [areaGuard('vendors', 'change')],
         loadComponent: () => import('./vendor-new.page').then((m) => m.VendorNewPage),
       },
       {
         path: 'vendors/:id',
         title: 'Vendor',
+        canActivate: [areaGuard('vendors')],
         loadComponent: () => import('./vendor.page').then((m) => m.VendorPage),
       },
-      { path: 'listings', children: reviewRoutes },
+      { path: 'listings', canActivate: [areaGuard('listings')], children: reviewRoutes },
       {
         path: 'partner-sites',
         title: 'Partner websites',
+        canActivate: [areaGuard('websites')],
         loadComponent: () =>
           import('../partner-sites/partner-sites.page').then((m) => m.PartnerSitesPage),
       },
       {
         path: 'payments',
         title: 'Payments',
+        canActivate: [areaGuard('payments')],
         loadComponent: () => import('./admin-payments.page').then((m) => m.AdminPaymentsPage),
+      },
+      {
+        path: 'bookings',
+        title: 'All bookings',
+        canActivate: [areaGuard('bookings')],
+        loadComponent: () => import('./admin-bookings.page').then((m) => m.AdminBookingsPage),
+      },
+      {
+        path: 'bookings/:id',
+        title: 'Booking',
+        canActivate: [areaGuard('bookings')],
+        loadComponent: () => import('./admin-booking.page').then((m) => m.AdminBookingPage),
+      },
+      {
+        path: 'disputes',
+        title: 'Refunds and disputes',
+        canActivate: [areaGuard('disputes')],
+        loadComponent: () => import('./disputes.page').then((m) => m.DisputesPage),
+      },
+      {
+        path: 'disputes/:id',
+        title: 'Case',
+        canActivate: [areaGuard('disputes')],
+        loadComponent: () => import('./dispute.page').then((m) => m.DisputePage),
+      },
+      {
+        path: 'commission',
+        title: 'Commission and tax',
+        canActivate: [areaGuard('commission')],
+        loadComponent: () => import('./commission.page').then((m) => m.CommissionPage),
+      },
+      {
+        path: 'reports',
+        title: 'Reports',
+        canActivate: [areaGuard('reports')],
+        loadComponent: () => import('./reports.page').then((m) => m.ReportsPage),
+      },
+      {
+        path: 'access',
+        title: 'Staff permissions',
+        canActivate: [superAdminGuard],
+        loadComponent: () => import('./access.page').then((m) => m.AccessPage),
       },
       {
         path: 'users',
         title: 'Users',
+        canActivate: [areaGuard('users')],
         loadComponent: () => import('./users.page').then((m) => m.UsersPage),
       },
       {
         path: 'users/:email',
         title: 'User',
+        canActivate: [areaGuard('users')],
         loadComponent: () => import('./user.page').then((m) => m.UserPage),
       },
       {
         path: 'activity',
         title: 'Activity log',
+        canActivate: [areaGuard('activity')],
         loadComponent: () => import('./activity.page').then((m) => m.ActivityPage),
       },
       {

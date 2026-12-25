@@ -8,10 +8,10 @@ import { type MoneyState, paidInApp } from '../../core/data/money-state';
 import type { Booking, Payout } from '../../core/models';
 import { type Balance, PayoutsService } from '../../core/services/payouts.service';
 import { PropertiesService } from '../../core/services/properties.service';
+import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
 import { VendorsService } from '../../core/services/vendors.service';
 import { ConfirmService } from '../../ui/confirm.service';
-import { IconComponent } from '../../ui/icon.component';
 import { InrPipe, inr } from '../../ui/inr.pipe';
 import { MONEY_LABELS } from './admin-labels';
 
@@ -19,7 +19,7 @@ type Tab = 'balances' | 'transactions' | 'payouts';
 
 @Component({
   selector: 'app-admin-payments-page',
-  imports: [DatePipe, IconComponent, InrPipe, MatFormFieldModule, MatInputModule, RouterLink],
+  imports: [DatePipe, InrPipe, MatFormFieldModule, MatInputModule, RouterLink],
   templateUrl: './admin-payments.page.html',
   styles: `
     .cell-label {
@@ -27,7 +27,13 @@ type Tab = 'balances' | 'transactions' | 'payouts';
       font-weight: 400;
       color: var(--byh-text-secondary);
     }
+    .nowrap {
+      white-space: nowrap;
+    }
     @media (max-width: 47.99rem) {
+      .owed td:nth-child(-n + 2) {
+        grid-column: 1 / -1;
+      }
       .cell-label {
         display: inline;
       }
@@ -37,6 +43,7 @@ type Tab = 'balances' | 'transactions' | 'payouts';
 })
 export class AdminPaymentsPage {
   protected readonly service = inject(PayoutsService);
+  protected readonly session = inject(SessionService);
   private readonly properties = inject(PropertiesService);
   private readonly vendors = inject(VendorsService);
   private readonly confirm = inject(ConfirmService);
@@ -66,12 +73,13 @@ export class AdminPaymentsPage {
     return [
       {
         label: 'Taken in the app',
-        value: t.owed + t['paid-out'] + t.held,
+        value: t.takenInApp,
         hint: 'not counting refunds',
       },
-      { label: 'Owed to vendors', value: t.owed, hint: 'for finished visits' },
+      { label: 'Your commission', value: t.earned, hint: `plus ${inr(t.gst)} GST` },
+      { label: 'Owed to vendors', value: t.toPay, hint: 'for finished visits' },
       { label: 'Held', value: t.held, hint: 'for current and later visits' },
-      { label: 'Paid out', value: t['paid-out'], hint: 'sent to vendors' },
+      { label: 'Paid out', value: t.paidOut, hint: 'sent to vendors' },
       { label: 'Refunded', value: t.refunded, hint: 'returned to guests' },
     ];
   });
@@ -116,7 +124,7 @@ export class AdminPaymentsPage {
   protected async payOut(b: Balance): Promise<void> {
     const reference = await this.confirm.ask({
       title: `Record a payout to ${b.property.name}?`,
-      body: `Transfer ${inr(b.sums.owed)} to ${this.account(b)} at your bank first. This only records it. It does not move money.`,
+      body: `Transfer ${inr(b.toPay)} to ${this.account(b)} at your bank first. This only records it. It does not move money.`,
       action: 'Record payout',
       reasonLabel: 'Bank transfer reference',
     });
