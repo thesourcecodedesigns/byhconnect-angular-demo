@@ -47,17 +47,17 @@ const text = (value = '') =>
           <input matInput type="tel" formControlName="mobile" maxlength="16" />
           <mat-error>Enter a mobile number of 10 digits or more</mat-error>
         </mat-form-field>
+        @if (!vendor()) {
+          <mat-form-field>
+            <mat-label>Owner’s email</mat-label>
+            <input matInput type="email" formControlName="ownerEmail" maxlength="120" />
+            <mat-hint>Used to sign in</mat-hint>
+            <mat-error>{{
+              form.controls.ownerEmail.getError('taken') ?? 'Enter a full email address'
+            }}</mat-error>
+          </mat-form-field>
+        }
       </div>
-      @if (!vendor()) {
-        <mat-form-field>
-          <mat-label>Owner’s email</mat-label>
-          <input matInput type="email" formControlName="ownerEmail" maxlength="120" />
-          <mat-hint>Used to sign in</mat-hint>
-          <mat-error>{{
-            form.controls.ownerEmail.getError('taken') ?? 'Enter a full email address'
-          }}</mat-error>
-        </mat-form-field>
-      }
       <div class="stack">
         <h3 id="kinds">What the business lists</h3>
         <div class="row" role="group" aria-labelledby="kinds">

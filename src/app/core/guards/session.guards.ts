@@ -32,18 +32,18 @@ export const adminGuard: CanActivateFn = () => {
 /** Pages the super admin can switch off for a vendor. */
 export const featureGuard =
   (id: FeatureId): CanActivateFn =>
-  () => {
+  async () => {
     if (inject(SessionService).hasFeature(id)) return true;
     const injector = inject(Injector);
+    const today = inject(Router).parseUrl('/today');
     // Loaded only when needed, because messages bring in a large part of Angular Material.
-    void import('../services/toast.service').then(({ ToastService }) =>
-      injector
-        .get(ToastService)
-        .show(
-          `${featureName(id)} is turned off for your account. Contact Book Your Hour to turn it on.`,
-        ),
-    );
-    return inject(Router).parseUrl('/today');
+    const { ToastService } = await import('../services/toast.service');
+    injector
+      .get(ToastService)
+      .show(
+        `${featureName(id)} is turned off for your account. Contact Book Your Hour to turn it on.`,
+      );
+    return today;
   };
 
 /** Only the owner of an active business can add a property. */

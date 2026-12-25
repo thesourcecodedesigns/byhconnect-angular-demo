@@ -35,6 +35,26 @@ describe('who can open what', () => {
     expect(await url('meera@bookyourhour.example', '/today')).toBe('/staff');
   });
 
+  it('keeps everyone but the super admin out of the admin area', async () => {
+    expect(await url(null, '/admin')).toBe('/admin/sign-in');
+    TestBed.resetTestingModule();
+    expect(await url('anjali@marina.example', '/admin/payments')).toBe('/today');
+    TestBed.resetTestingModule();
+    expect(await url('meera@bookyourhour.example', '/admin/users')).toBe('/staff');
+  });
+
+  it('closes a page that is switched off for the vendor', async () => {
+    expect(await url('suresh@kovalampalm.example', '/promotions')).toBe('/today');
+    TestBed.resetTestingModule();
+    expect(await url('suresh@kovalampalm.example', '/reviews')).toBe('/reviews');
+  });
+
+  it('lets only the owner of a business add a property', async () => {
+    expect(await url('rahul@marina.example', '/properties/new')).toBe('/properties');
+    TestBed.resetTestingModule();
+    expect(await url('anjali@marina.example', '/properties/new')).toBe('/properties/new');
+  });
+
   it("does not open another partner's listing", async () => {
     expect(await url('anjali@marina.example', '/properties/slate/listing/basic')).toBe(
       '/properties',

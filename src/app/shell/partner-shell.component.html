@@ -74,7 +74,7 @@
 
 <main #main tabindex="-1">
   @if (session.vendor()?.status === 'suspended') {
-    <p class="notice notice--bad">
+    <p class="notice notice--bad vendor-off">
       <app-icon name="triangle-alert" />
       <span
         >{{ session.vendor()!.businessName }} is suspended: {{ session.vendor()!.reason }}. Guests

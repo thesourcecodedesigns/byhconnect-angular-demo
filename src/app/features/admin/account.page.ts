@@ -26,7 +26,7 @@ import { ActivityListComponent } from './activity-list.component';
             <div>
               <h2>Sign-in history</h2>
               <p class="small muted">
-                If you see a sign-in you do not recognise, change your password.
+                A sign-in you do not recognise means someone else may know your password.
               </p>
             </div>
           </div>

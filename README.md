@@ -18,13 +18,16 @@ To host the build, serve `dist/byh-partner/browser` and send unknown paths to `i
 
 ## Demo accounts
 
-Choose one on the sign-in screen. There are no passwords.
+Choose one on the sign-in screen. Partners and staff have no passwords.
 
 | Account      | Role                                                 | Try                                              |
 | ------------ | ---------------------------------------------------- | ------------------------------------------------ |
 | Anjali Nair  | Owner of a hotel, a homestay, restaurants and a hall | Switch property at the top of the menu           |
 | Rahul Das    | Front desk at the hotel, a restaurant and the hall   | Check in a guest. Prices and payments are hidden |
 | Meera Thomas | Book Your Hour staff                                 | Approve a listing or ask for changes             |
+
+The super admin signs in at `/admin/sign-in` with `admin@bookyourhour.example` and the password `demo-admin`.
+Any other account can sign in by typing its email under **Or use another email**.
 
 To see the whole path, sign in as Anjali, finish the Vembanad Lake Villa draft and send it for review.
 Then approve it as Meera. **Reset demo data** in the menu brings the samples back.
@@ -33,6 +36,21 @@ Codes are simulated: email and mobile verification always uses `2468`. Actions m
 
 To see a suggested description, open a listing's **Basic info** step and choose **Draft with AI**.
 The partner edits the draft, then uses or discards it. Guests see nothing until the listing is saved.
+
+## Super admin
+
+The super admin owns the app and has pages for:
+
+- **New registrations.** A business registers at `/register`. Its owner can sign in once it is approved.
+- **Vendors.** Add, suspend, remove or restore the owner of a hotel, restaurant or hall, and switch features on or off for them.
+  Suspending takes live listings offline, but the team can still look after open bookings. Removing also ends their sign-in,
+  and has to wait until no bookings are open.
+- **Listing reviews.** The same screens as Book Your Hour staff.
+- **Payments.** What guests paid, what each property is owed, and payouts. A payout only records a transfer made at the bank.
+- **Users.** Everyone who can sign in, their roles, and whether their sign-in is on.
+- **Activity log** and **My account.** Sign-ins, failed sign-ins and changes, by person.
+
+The switchable features are in `core/data/features.ts`. Pages use `featureGuard`, and menus use `feature` in `nav-items.ts`.
 
 ## Halls and ticketed events
 
@@ -63,4 +81,4 @@ Sample dates move forward each day, so there are always arrivals today.
 ## Not in the demo
 
 Real sign-in, AI, payments, file storage, maps, QR scanning, email, SMS and WhatsApp. AI drafts are sample text built from the listing's own details in `description-writer.ts`. iCal links are samples and do not sync.
-Commission is not decided, so amounts are shown before commission and tax. Role checks run in the browser only and are not security.
+Commission is not decided, so amounts are shown before commission and tax. Role checks, the admin password, feature switches and the activity log run in the browser only and are not security. The real API must enforce them.
