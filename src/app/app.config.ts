@@ -17,6 +17,16 @@ import {
   withInMemoryScrolling,
 } from '@angular/router';
 
+import { provideLayouts } from '@byh/layout';
+import {
+  cinema,
+  hallEvents,
+  hallSpaces,
+  restaurant,
+  seminar,
+  stadium,
+} from '@byh/layout/categories';
+
 import { routes } from './app.routes';
 
 registerLocaleData(localeEnIn);
@@ -39,6 +49,7 @@ export const appConfig: ApplicationConfig = {
       withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
     ),
+    provideLayouts(restaurant(), hallSpaces(), hallEvents(), cinema(), seminar(), stadium()),
     { provide: LOCALE_ID, useValue: 'en-IN' },
     { provide: TitleStrategy, useClass: AppTitleStrategy },
     {

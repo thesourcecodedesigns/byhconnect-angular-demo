@@ -1,11 +1,11 @@
 import { TestBed } from '@angular/core/testing';
+import { allUnits } from '@byh/layout';
+import { SEAT_TEMPLATES } from '@byh/layout/categories';
 
 import { defaultTickets } from '../data/app-settings';
 import { availability, hasStarted, pickTogether, ticketRules } from '../data/event-rules';
-import { allUnits } from '../data/layout-checks';
 import { listingQuality } from '../data/listing-quality';
 import { MockStore } from '../data/mock-store';
-import { SEAT_MAP_TEMPLATES } from '../data/seat-map-templates';
 import { datesOfRun, planShowtimes } from '../data/showtimes';
 import { addDays, today } from '../dates';
 import type { EventShow } from '../models';
@@ -45,7 +45,7 @@ describe('showtimes and seats', () => {
   });
 
   it('chooses seats side by side and stops at an aisle or a taken seat', () => {
-    const layout = SEAT_MAP_TEMPLATES.find((t) => t.id === 'multiplex')!.build('x');
+    const layout = SEAT_TEMPLATES.find((t) => t.id === 'multiplex')!.build('x');
     const row = allUnits(layout)
       .filter((u) => u.row === 'A')
       .sort((a, b) => a.x - b.x);
@@ -175,7 +175,7 @@ describe('cinemas and seminar halls', () => {
         (m) => m.required && (m.step === 'units' || m.step === 'pricing'),
       );
     expect(required()).toEqual([]);
-    const layout = SEAT_MAP_TEMPLATES.find((t) => t.id === 'small-screen')!.build('new');
+    const layout = SEAT_TEMPLATES.find((t) => t.id === 'small-screen')!.build('new');
     const id = events.createMap('Screen 4', null, layout);
     expect(events.map(id)!.spaceId).toBe(id);
     expect(events.mapProblems(events.map(id)!)).toEqual([]);

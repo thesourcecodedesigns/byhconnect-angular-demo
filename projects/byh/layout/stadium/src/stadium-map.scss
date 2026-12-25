@@ -1,0 +1,104 @@
+@use '../../styles/tiers';
+
+:host {
+  display: block;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--lv-font);
+  user-select: none;
+}
+
+.grass {
+  fill: light-dark(#cfe3c4, #24401f);
+}
+
+.rope,
+.circle,
+.line {
+  fill: none;
+  stroke: light-dark(#fff, #8fae85);
+  stroke-width: 0.4;
+}
+
+.circle {
+  stroke-dasharray: 1.2 1;
+}
+
+.strip {
+  fill: light-dark(#dcc38d, #8a754a);
+}
+
+// The colours are the ones of the seats.
+.stand {
+  @include tiers.tiers;
+
+  cursor: pointer;
+  outline: none;
+
+  path {
+    fill: color-mix(in srgb, var(--tier) 16%, var(--lv-surface));
+    stroke: var(--tier);
+    stroke-width: 0.35;
+  }
+
+  text {
+    font-weight: 700;
+    text-anchor: middle;
+    dominant-baseline: central;
+    fill: var(--lv-text);
+    pointer-events: none;
+  }
+
+  .note {
+    font-weight: 500;
+    fill: var(--lv-muted);
+  }
+
+  &:hover path {
+    fill: color-mix(in srgb, var(--tier) 30%, var(--lv-surface));
+  }
+}
+
+.stand.full {
+  --tier: light-dark(#a9b0a4, #5a6552);
+}
+
+.stand.out {
+  path,
+  &:hover path {
+    fill: var(--lv-off);
+    stroke: var(--lv-out-line);
+    stroke-dasharray: 1 0.8;
+  }
+
+  &[aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+}
+
+.stand.problem path {
+  stroke: var(--lv-problem);
+  stroke-width: 0.8;
+}
+
+.stand.selected {
+  path,
+  &:hover path {
+    fill: var(--lv-strong);
+    stroke: var(--lv-strong);
+  }
+
+  text,
+  .note {
+    fill: var(--lv-on-strong);
+  }
+}
+
+.stand:focus-visible path {
+  stroke: var(--lv-focus);
+  stroke-width: 0.9;
+}

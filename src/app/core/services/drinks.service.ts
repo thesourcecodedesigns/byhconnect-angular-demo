@@ -8,7 +8,7 @@ import { SessionService } from './session.service';
 
 export type DrinkDetails = Pick<Drink, 'name' | 'description' | 'price' | 'alcoholic'>;
 
-/** The drinks menu of the hall, cinema or seminar hall that is open now. */
+/** The drinks menu of the hall, cinema, seminar hall or stadium that is open now. */
 @Injectable({ providedIn: 'root' })
 export class DrinksService {
   private readonly store = inject(MockStore);

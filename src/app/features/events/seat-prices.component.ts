@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { allUnits, tiersOf } from '@byh/layout';
 
-import { tiersOf } from '../../core/data/event-rules';
-import { allUnits } from '../../core/data/layout-checks';
 import { EventsService } from '../../core/services/events.service';
 import { ToastService } from '../../core/services/toast.service';
 

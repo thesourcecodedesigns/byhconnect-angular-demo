@@ -80,12 +80,14 @@ const short = (minutes: number): string => clock(toTime(minutes)).replace(':00',
                           }
                         </a>
                       }
-                      @if (c.closed) {
+                      @if (r.out) {
+                        <span class="slot closed">Out of service</span>
+                      } @else if (c.closed) {
                         <span class="slot closed">Closed</span>
                       } @else if (!c.slots.length) {
                         <span class="free">Free</span>
                       }
-                      @if (!c.closed) {
+                      @if (!c.closed && !r.out) {
                         @for (h of c.closedHours; track h) {
                           <span class="slot closed">Closed {{ h }}</span>
                         }
@@ -126,6 +128,7 @@ export class SpaceCalendarPage {
       id: s.unitId,
       label: s.label,
       seats: s.seats,
+      out: this.spaces.isOut(propertyId, s.unitId),
       days: this.dates().map((date) => ({
         date,
         closed: this.spaces.isClosed(propertyId, s.unitId, date),

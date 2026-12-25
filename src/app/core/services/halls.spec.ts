@@ -1,8 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { addRows, allUnits, redrawRow, rowsOf } from '@byh/layout';
+import { SEAT_TEMPLATES } from '@byh/layout/categories';
 
-import { addRows, redrawRow, rowsOf } from '../../features/events/seat-rows';
-import { allUnits } from '../data/layout-checks';
-import { SEAT_MAP_TEMPLATES } from '../data/seat-map-templates';
 import { addDays, today } from '../dates';
 import { BookingViewService } from './booking-view.service';
 import { BookingsService } from './bookings.service';
@@ -162,7 +161,7 @@ describe('halls and events', () => {
 });
 
 describe('seat rows', () => {
-  const start = () => SEAT_MAP_TEMPLATES.find((t) => t.id === 'theatre')!.build('m');
+  const start = () => SEAT_TEMPLATES.find((t) => t.id === 'theatre')!.build('m');
 
   it('adds rows behind the last one with new names', () => {
     const layout = start();

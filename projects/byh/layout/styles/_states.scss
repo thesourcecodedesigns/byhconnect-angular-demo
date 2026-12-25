@@ -1,0 +1,47 @@
+// Choosing, focus and editing. Loaded last, because these win over the colours of a unit.
+@mixin states {
+  .any .unit {
+    cursor: pointer;
+  }
+
+  .any .unit.selected .body {
+    stroke: var(--lv-focus);
+    stroke-width: 0.2;
+  }
+
+  // A browser draws its own ring in the units of the drawing, which is far too large.
+  .unit,
+  .landmark {
+    outline: none;
+  }
+
+  .unit:focus-visible,
+  .landmark:focus-visible {
+    .body {
+      stroke: var(--lv-focus);
+      stroke-width: 0.25;
+    }
+  }
+
+  .editable {
+    background: var(--lv-surface);
+    // Lets a finger scroll the page unless it starts on a table.
+    touch-action: pan-y;
+
+    .unit,
+    .landmark {
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .problem .body {
+      stroke: var(--lv-problem);
+      stroke-width: 0.2;
+    }
+
+    .selected .body {
+      stroke: var(--lv-strong);
+      stroke-width: 0.25;
+    }
+  }
+}

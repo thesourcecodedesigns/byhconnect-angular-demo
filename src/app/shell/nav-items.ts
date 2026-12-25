@@ -87,11 +87,17 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         kinds: ['seminar'],
       },
       {
+        path: '/events',
+        label: 'Matches and stands',
+        icon: 'trophy',
+        kinds: ['stadium'],
+      },
+      {
         path: '/drinks',
         label: 'Drinks menu',
         icon: 'wine',
         managerOnly: true,
-        kinds: ['hall', 'cinema', 'seminar'],
+        kinds: ['hall', 'cinema', 'seminar', 'stadium'],
         feature: 'events',
       },
       {

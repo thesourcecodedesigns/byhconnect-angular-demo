@@ -13,6 +13,8 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
+import { ALL_IN_SERVICE, isOutOfService, standName, standsOf } from '@byh/layout';
+import { LayoutViewer } from '@byh/layout/viewer';
 
 import { hasStarted, ticketRules } from '../../core/data/event-rules';
 import { addDays, today } from '../../core/dates';
@@ -20,7 +22,6 @@ import { EventsService } from '../../core/services/events.service';
 import { SessionService } from '../../core/services/session.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { ToastService } from '../../core/services/toast.service';
-import { LayoutViewComponent } from '../../layout-view/layout-view.component';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
 import { InrPipe, inr } from '../../ui/inr.pipe';
@@ -37,7 +38,7 @@ import { TicketPreviewComponent } from './ticket-preview.component';
     DatePipe,
     IconComponent,
     InrPipe,
-    LayoutViewComponent,
+    LayoutViewer,
     MatFormFieldModule,
     MatInputModule,
     RouterLink,
@@ -52,7 +53,7 @@ export class EventDetailPage {
   readonly show = input<string>();
 
   protected readonly session = inject(SessionService);
-  private readonly service = inject(EventsService);
+  protected readonly service = inject(EventsService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
   private readonly dialog = inject(MatDialog);
@@ -61,10 +62,9 @@ export class EventDetailPage {
   protected readonly day = today();
   protected readonly cinema = this.service.isCinema;
   protected readonly seated = this.service.seated;
+  protected readonly stadium = this.service.isStadium;
   /** What a show is called here, inside a sentence. */
-  protected readonly word = computed(() =>
-    this.session.property()?.kind === 'seminar' ? 'date' : 'show',
-  );
+  protected readonly word = computed(() => (this.seated() && !this.cinema() ? 'date' : 'show'));
   protected readonly max = this.service.maxTickets;
   protected readonly refunds = computed(() => {
     const rules = ticketRules(this.session.property()?.kind, this.settings.tickets());
@@ -119,6 +119,10 @@ export class EventDetailPage {
     const show = this.current();
     return show ? this.service.statuses(show) : {};
   });
+  protected readonly out = computed(() => {
+    const show = this.current();
+    return show ? this.service.outOfService(show) : ALL_IN_SERVICE;
+  });
   protected readonly saleProblem = computed(() => {
     const show = this.current();
     return show?.status === 'draft' ? this.service.saleProblem(show) : null;
@@ -133,19 +137,45 @@ export class EventDetailPage {
     const floors = this.layout()?.floors ?? [];
     return floors.find((f) => f.id === this.levelId()) ?? floors[0] ?? null;
   });
+  /** The stands of a stadium, with what is sold in each. */
+  protected readonly stands = computed(() => {
+    const layout = this.layout();
+    return layout ? standsOf(layout, this.statuses(), this.out()) : [];
+  });
+  protected readonly openedStand = computed(() => {
+    const floor = this.floor();
+    const stand = this.stands().find((s) => s.id === floor?.id);
+    return floor && stand ? { ...stand, name: standName(floor) } : null;
+  });
+
+  protected openStand(id: string): void {
+    this.levelId.set(id);
+    this.seatId.set(null);
+  }
+
+  protected holdStand(hold: boolean): void {
+    const stand = this.openedStand()!;
+    this.service.holdStand(this.current()!.id, stand.id, hold);
+    this.toast.show(
+      hold ? `The free seats of ${stand.label} are held back` : `${stand.label} is on sale again`,
+    );
+  }
+
   protected readonly seatId = linkedSignal<string, string | null>({
     source: this.showId,
     computation: () => null,
   });
   protected readonly seat = computed(() => {
-    const unit = this.layout()
-      ?.floors.flatMap((f) => f.units)
-      .find((u) => u.unitId === this.seatId());
+    const floor = this.layout()?.floors.find((f) =>
+      f.units.some((u) => u.unitId === this.seatId()),
+    );
+    const unit = floor?.units.find((u) => u.unitId === this.seatId());
     const show = this.current();
     if (!unit || !show) return null;
     return {
       ...unit,
       tier: this.sales()!.tiers.find((t) => t.id === unit.sectionId)?.label ?? '',
+      out: isOutOfService(this.out(), floor!.id, unit.unitId),
       held: show.heldSeats.includes(unit.unitId),
       order: this.service.orderFor(show.id, unit.unitId),
     };
@@ -204,9 +234,12 @@ export class EventDetailPage {
       reasons: [
         this.cinema()
           ? 'Projector or sound fault'
-          : this.seated()
-            ? 'Speaker cannot attend'
-            : 'Performer cannot attend',
+          : this.stadium()
+            ? 'Rain, or the ground is not fit to play'
+            : this.seated()
+              ? 'Speaker cannot attend'
+              : 'Performer cannot attend',
+        ...(this.stadium() ? ['A team cannot play'] : []),
         'Too few tickets sold',
         'Problem at the venue',
       ],
@@ -241,20 +274,23 @@ export class EventDetailPage {
     if (!a) return null;
     if (!a.date || !a.time || !a.gatesOpen) return 'Fill in the date and both times.';
     if (a.date < this.day) return 'Choose today or a later date.';
-    if (a.gatesOpen > a.time) return 'Doors must open before the show starts.';
+    if (a.gatesOpen > a.time)
+      return `${this.stadium() ? 'Gates' : 'Doors'} must open before the start.`;
     if (
       this.shows().some((s) => s.status !== 'cancelled' && s.date === a.date && s.time === a.time)
     )
-      return 'This event already has a show at that time.';
+      return `This ${this.stadium() ? 'match' : 'event'} already has a ${this.word()} at that time.`;
     return null;
   });
 
   protected startAdding(): void {
     this.adding.set({
       date: addDays(this.day, 14),
-      ...(this.seated()
-        ? { time: '10:00', gatesOpen: '09:30' }
-        : { time: '19:30', gatesOpen: '18:30' }),
+      ...(this.stadium()
+        ? { time: '19:30', gatesOpen: '17:30' }
+        : this.seated()
+          ? { time: '10:00', gatesOpen: '09:30' }
+          : { time: '19:30', gatesOpen: '18:30' }),
     });
   }
 
@@ -273,6 +309,10 @@ export class EventDetailPage {
     });
     this.adding.set(null);
     this.showId.set(id);
-    this.toast.show('Show added. Check the prices, then put it on sale.');
+    this.toast.show(
+      this.stadium()
+        ? 'Date added. Check the prices, then put it on sale.'
+        : 'Show added. Check the prices, then put it on sale.',
+    );
   }
 }

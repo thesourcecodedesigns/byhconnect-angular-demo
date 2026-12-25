@@ -1,9 +1,19 @@
 import { Injectable, computed, inject } from '@angular/core';
+import {
+  LayoutCategories,
+  type LayoutProblem,
+  type OutOfService,
+  allUnits,
+  sectionKey,
+  tiersOf,
+} from '@byh/layout';
 
-import { type LayoutProblem, allUnits, checkLayout, sectionKey } from '../data/layout-checks';
+import { mapIdOf } from '../data/event-rules';
+import { bookingProblems, checkPlan } from '../data/layout-checks';
+import { planCategory } from '../data/layout-category';
+import { isUnitOut, isUpcoming } from '../data/out-of-service';
 import { MockStore } from '../data/mock-store';
 import { newId } from '../ids';
-import { tiersOf } from '../data/event-rules';
 import { today } from '../dates';
 import { closedThen, closureCovers, holdsStock, visitSlot } from '../data/availability';
 import type { Booking, BookingView, Layout, UnitClosure, ViewOptions } from '../models';
@@ -15,6 +25,7 @@ export class BookingViewService {
   private readonly store = inject(MockStore);
   private readonly session = inject(SessionService);
   private readonly activity = inject(ActivityService);
+  private readonly categories = inject(LayoutCategories);
   private readonly views = this.store.select('views');
   private readonly bookings = this.store.select('bookings');
   private readonly seatMaps = this.store.select('seatMaps');
@@ -86,15 +97,31 @@ export class BookingViewService {
     this.change(propertyId, (v) => ({ ...v, options }));
   }
 
+  /** What keeps a draft from going live. */
   problems(view: BookingView, draft: Layout): LayoutProblem[] {
-    const bookings = this.bookings().filter((b) => b.propertyId === view.propertyId);
-    const found = checkLayout(draft, view.versions[0]?.layout ?? null, bookings, today());
-    return draft.viewType === 'spacePlan' ? [...found, ...this.spaceProblems(view, draft)] : found;
+    const limits = this.categories.get(planCategory(draft.viewType))?.limits;
+    return [
+      ...checkPlan(draft, view.versions[0]?.layout ?? null, this.bookingsOf(view), today(), limits),
+      ...this.spaceProblems(view, draft),
+    ];
+  }
+
+  /** The problems that are not in the drawing itself: bookings, rates and shows. */
+  saleProblems(view: BookingView, draft: Layout): LayoutProblem[] {
+    return [
+      ...bookingProblems(draft, view.versions[0]?.layout ?? null, this.bookingsOf(view), today()),
+      ...this.spaceProblems(view, draft),
+    ];
+  }
+
+  private bookingsOf(view: BookingView): Booking[] {
+    return this.bookings().filter((b) => b.propertyId === view.propertyId);
   }
 
   /** A space needs a rate, and must stay on the plan while a show has tickets on sale there. */
   private spaceProblems(view: BookingView, draft: Layout): LayoutProblem[] {
     const out: LayoutProblem[] = [];
+    if (draft.viewType !== 'spacePlan') return out;
     for (const f of draft.floors)
       for (const u of f.units)
         if (!(view.dayRates[u.unitId] > 0))
@@ -187,6 +214,29 @@ export class BookingViewService {
       ...v,
       closures: v.closures.filter((c) => c.id !== closureId),
     }));
+  }
+
+  /** Counts at once. Bookings already made are not cancelled. */
+  setOutOfService(propertyId: string, outOfService: OutOfService): void {
+    this.change(propertyId, (v) => ({ ...v, outOfService }));
+    this.activity.logFor(propertyId, 'selling', 'Changed what is out of service at {name}');
+  }
+
+  /** Upcoming bookings of tables or spaces that are out of service, and tickets for shows in them. */
+  outBookings(propertyId: string): Booking[] {
+    const view = this.forProperty(propertyId);
+    if (!view?.outOfService) return [];
+    const spaceOf = (b: Booking): string | null => {
+      const show = b.showId && this.shows().find((s) => s.id === b.showId);
+      const event = show && this.events().find((e) => e.id === show.eventId);
+      return (event && this.seatMaps().find((m) => m.id === mapIdOf(show, event))?.spaceId) || null;
+    };
+    return this.bookingsOf(view)
+      .filter((b) => {
+        const unitId = isUpcoming(b, today()) && (b.unitId ?? spaceOf(b));
+        return !!unitId && isUnitOut(view, unitId);
+      })
+      .sort((a, b) => a.start.localeCompare(b.start));
   }
 
   private change(propertyId: string, fn: (v: BookingView) => BookingView): void {

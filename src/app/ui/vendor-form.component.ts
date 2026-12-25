@@ -106,6 +106,7 @@ export class VendorFormComponent {
     { id: 'hall', name: 'Halls and venues' },
     { id: 'cinema', name: 'Movie theatres' },
     { id: 'seminar', name: 'Seminar halls' },
+    { id: 'stadium', name: 'Stadiums' },
   ];
   protected readonly chosen = signal<PropertyKind[]>([]);
   protected readonly tried = signal(false);

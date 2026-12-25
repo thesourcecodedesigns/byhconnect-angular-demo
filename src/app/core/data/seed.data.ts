@@ -1,3 +1,11 @@
+import { allUnits } from '@byh/layout';
+import {
+  SEAT_TEMPLATES,
+  banquetVenue,
+  diningFloor,
+  layoutFromCounts,
+} from '@byh/layout/categories';
+
 import type {
   ActivityEntry,
   Announcement,
@@ -21,6 +29,9 @@ import type {
   HelpCentre,
   Homepage,
   IdType,
+  Landmark,
+  LandmarkKind,
+  Layout,
   LayoutUnit,
   LegalPage,
   Member,
@@ -85,16 +96,13 @@ import { buildPlans } from './plans';
 import { buildAsks, buildSaves, buildSearchDays } from './reach-seed';
 import { buildTranslations } from './translation-seed';
 import { isTableTaken, nightState, rateKey } from './availability';
-import { allUnits } from './layout-checks';
-import { amberHallLayout, amberLayout, layoutFromCounts } from './layout-templates';
 import { STEPS } from './listing-quality';
 import { buildSettings } from './app-settings';
 import { DEMO_GUEST, buildAnnouncements, buildGuests, buildReviews } from './oversight-seed';
-import { img, poster } from './reference.data';
+import { img, poster, stadiumArt } from './reference.data';
 import { doorsOpen } from './showtimes';
 import { mapIdOf, showLayout, soldSeats, ticketTotal } from './event-rules';
 import { drinksTotal, orderedDrink } from './drinks';
-import { SEAT_MAP_TEMPLATES } from './seat-map-templates';
 import { slotsOverlap, spaceSlots } from './spaces';
 import {
   longerPrice,
@@ -627,6 +635,51 @@ const buildProperties = (day: string): Property[] => {
       },
       documents: filedDocuments('Marina Hospitality LLP'),
     }),
+    make('periyar-stadium', {
+      ...live(40),
+      name: 'Periyar Cricket Stadium',
+      kind: 'stadium',
+      type: 'Stadium',
+      rating: 4.7,
+      reviewCount: 912,
+      basic: {
+        yearBuilt: 2016,
+        bookingsSince: 2017,
+        hostType: 'business',
+        hostLivesHere: false,
+        ...contact('hello@periyarstadium.example', '+91 90000 00015'),
+        description:
+          'A floodlit cricket ground by the river, with a pavilion, nine stands and an upper tier. Choose your stand and your own seats, and enter by the gate on your ticket.',
+      },
+      location: {
+        address: 'Stadium Road, Thottakkattukara',
+        locality: 'Aluva',
+        city: 'Kochi',
+        pincode: '683108',
+        lat: 10.1152,
+        lng: 76.3489,
+        directions: 'Ten minutes on foot from Aluva metro station. Parking is behind Gate 5.',
+      },
+      amenities: ['Parking', 'Covered seats', 'Floodlights', 'Food stalls', 'Big screen'],
+      photos: [
+        ['night-match', 'Ground'] as const,
+        ['stands', 'Stands'] as const,
+        ['day-ground', 'Ground'] as const,
+        ['pitch', 'Ground'] as const,
+      ].map(([name, category], i): Photo => ({
+        id: `periyar-stadium-ph${i}`,
+        src: stadiumArt(name),
+        category,
+      })),
+      policies: {
+        ...defaultPolicies(),
+        opens: '09:00',
+        closes: '23:00',
+        houseRules:
+          'No bottles, cans, fireworks or outside food. Bags are checked at every gate. You cannot come back in after you leave.',
+      },
+      documents: filedDocuments('Marina Hospitality LLP'),
+    }),
     make('villa', {
       name: 'Vembanad Lake Villa',
       type: 'Villa',
@@ -1041,6 +1094,7 @@ const MEMBERS: Member[] = [
     'amber-hall',
     'marina-cinemas',
     'kayal-seminars',
+    'periyar-stadium',
     'villa',
     'brew',
   ].map((propertyId): Member => ({
@@ -1051,7 +1105,7 @@ const MEMBERS: Member[] = [
     role: 'owner',
     status: 'active',
   })),
-  ...['marina', 'amber', 'amber-hall', 'marina-cinemas', 'kayal-seminars'].map(
+  ...['marina', 'amber', 'amber-hall', 'marina-cinemas', 'kayal-seminars', 'periyar-stadium'].map(
     (propertyId): Member => ({
       id: `m-rahul-${propertyId}`,
       propertyId,
@@ -1087,7 +1141,7 @@ const CODE_PREFIX: Record<BookingKind, string> = {
 };
 const GROUPS: GuestGroup[] = ['Solo', 'Business', 'Group', 'Family'];
 
-const HALL_LAYOUT = amberHallLayout('amber-hall');
+const HALL_LAYOUT = banquetVenue('amber-hall');
 const HALL_SPACES = allUnits(HALL_LAYOUT);
 /** Full-day rates in rupees. The Main Hall matches the guest app. */
 const HALL_RATES: Record<string, number> = {
@@ -1152,6 +1206,9 @@ const DRINKS: Drink[] = [
   drink('dr-cine-water', 'marina-cinemas', 'Mineral water', 'A 500 ml bottle', 60),
   drink('dr-filter', 'kayal-seminars', 'Filter coffee', 'Served in the foyer', 80),
   drink('dr-lime', 'kayal-seminars', 'Fresh lime juice', 'With or without sugar', 70),
+  drink('dr-st-cola', 'periyar-stadium', 'Cola', 'In a paper cup, 400 ml', 120),
+  drink('dr-st-lime', 'periyar-stadium', 'Lime soda', 'Sweet or salted', 90),
+  drink('dr-st-water', 'periyar-stadium', 'Drinking water', 'In a paper cup, 400 ml', 30),
 ];
 
 /** Invented movies, so the demo uses nobody's title or artwork. */
@@ -1290,6 +1347,51 @@ const SEMINARS: VenueEvent[] = [
   },
 ];
 
+/** Invented teams and tournaments, so the demo uses nobody's name. */
+const match = (
+  id: string,
+  home: string,
+  away: string,
+  tournament: string,
+  format: string,
+  more: Partial<VenueEvent>,
+): VenueEvent => ({
+  id,
+  propertyId: 'periyar-stadium',
+  title: `${home} v ${away}`,
+  performer: tournament,
+  category: 'Cricket',
+  language: '',
+  minAge: 0,
+  durationMinutes: 240,
+  image: stadiumArt('night-match'),
+  description: '',
+  seatMapId: 'ground-main',
+  organiserPhone: '+91 98470 44510',
+  tags: [],
+  match: { home, away, format },
+  ...more,
+});
+
+const MATCHES: VenueEvent[] = [
+  match('match-t20', 'Kochi Kingfishers', 'Malabar Hornbills', 'Backwater T20 Cup', 'T20', {
+    description:
+      'The opening night of the cup, under lights. Gates open two hours early, with music before the toss.',
+    tags: ['Under lights', 'Opening night'],
+  }),
+  match('match-women', 'Kerala Queens', 'Nilgiri Falcons', 'Women’s Backwater T20 Cup', 'T20', {
+    image: stadiumArt('stands'),
+    description: 'Both sides are unbeaten, and the winner goes straight to the final.',
+    tags: ['Women’s cricket'],
+  }),
+  match('match-one-day', 'Kochi Kingfishers', 'Konkan Rays', 'Coastal One-Day Trophy', 'One-day', {
+    durationMinutes: 480,
+    image: stadiumArt('day-ground'),
+    description: 'Fifty overs a side, with a 45-minute break between the innings.',
+    tags: ['Day match'],
+  }),
+];
+
 /** Screen, movie, format, language and the times it plays each day. */
 const PROGRAMME: [string, string, MovieFormat, string, string[]][] = [
   ['screen-1', 'movie-orbit', '3D', 'English', ['10:00', '16:30', '19:45', '22:45']],
@@ -1339,7 +1441,7 @@ const buildEvents = (day: string): Pick<DbState, 'seatMaps' | 'events' | 'shows'
     template: string,
     more: Partial<SeatMap> = {},
   ): SeatMap => {
-    const layout = SEAT_MAP_TEMPLATES.find((t) => t.id === template)!.build(id);
+    const layout = SEAT_TEMPLATES.find((t) => t.id === template)!.build(id);
     return {
       id,
       propertyId: 'amber-hall',
@@ -1371,6 +1473,11 @@ const buildEvents = (day: string): Pick<DbState, 'seatMaps' | 'events' | 'shows'
     heldSeats: [],
     ...patch,
   });
+  const ground = map('ground-main', 'Main Ground', 'ground-main', 'cricket-ground', {
+    propertyId: 'periyar-stadium',
+    prices: { pavilion: 2500, premium: 1200, general: 600, upper: 350 },
+  });
+  const upperF = ground.draft.floors.at(-1)!.units.map((u) => u.unitId);
   return {
     seatMaps: [
       map('map-main', 'Main Hall, theatre rows', 'amber-hall-main-hall', 'theatre'),
@@ -1386,6 +1493,7 @@ const buildEvents = (day: string): Pick<DbState, 'seatMaps' | 'events' | 'shows'
         propertyId: 'kayal-seminars',
         prices: { standard: 1200 },
       }),
+      ground,
     ],
     events: [
       {
@@ -1438,6 +1546,7 @@ const buildEvents = (day: string): Pick<DbState, 'seatMaps' | 'events' | 'shows'
       },
       ...MOVIES,
       ...SEMINARS,
+      ...MATCHES,
     ],
     shows: [
       show('show-comedy-past', 'event-comedy', { date: addDays(day, -7) }),
@@ -1485,6 +1594,27 @@ const buildEvents = (day: string): Pick<DbState, 'seatMaps' | 'events' | 'shows'
         status: 'draft',
         mapVersion: null,
         prices: { front: 299, standard: 199 },
+      }),
+      show('show-match-today', 'match-t20', {
+        time: '19:30',
+        gatesOpen: '17:30',
+        prices: { pavilion: 2500, premium: 1200, general: 600, upper: 350 },
+        // The whole of Upper F is kept for the sponsor.
+        heldSeats: upperF,
+      }),
+      show('show-match-women', 'match-women', {
+        date: addDays(day, 5),
+        time: '19:00',
+        gatesOpen: '17:30',
+        prices: { pavilion: 1500, premium: 700, general: 300, upper: 150 },
+      }),
+      show('show-match-one-day', 'match-one-day', {
+        date: addDays(day, 16),
+        time: '13:30',
+        gatesOpen: '11:30',
+        status: 'draft',
+        mapVersion: null,
+        prices: { pavilion: 2000, premium: 900, general: 450, upper: 250 },
       }),
     ],
   };
@@ -1890,6 +2020,8 @@ const buildBookings = (
 
   for (const id of seatedOnly) sellTickets(id, SOLD_SHARE[id]);
   for (const s of hall.shows) if (s.seatMapId) sellTickets(s.id, movieShare(s, day));
+  sellTickets('show-match-today', 0.2);
+  sellTickets('show-match-women', 0.04);
 
   // One guest who keeps missing table bookings. The latest one belongs to a sample dispute.
   const absent = guests.find((g) => g.id === 'g-absent')!;
@@ -2012,6 +2144,25 @@ const defaultOptions = () => ({
   maxParty: 8,
   filters: ['section', 'size', 'number'] as TableFilter[],
 });
+
+/** The three floors of The Amber Table. */
+const amberLayout = (prefix: string): Layout => ({
+  schemaVersion: 1,
+  viewType: 'tablePlan',
+  floors: [
+    diningFloor(prefix, 1, back('1F-pool', 'pool', 'Pool', 4, 16, 5)),
+    diningFloor(prefix, 2, back('2F-bar', 'bar', 'Wine bar', 4, 16, 4)),
+    diningFloor(prefix, 3, back('3F-window', 'window', 'Harbour view', 1, 22, 2)),
+  ],
+});
+const back = (
+  id: string,
+  kind: LandmarkKind,
+  label: string,
+  x: number,
+  w: number,
+  h: number,
+): Landmark => ({ id, kind, label, x, y: 1, w, h });
 
 const buildViews = (day: string): BookingView[] => {
   const amber = amberLayout('amber');
@@ -2413,6 +2564,13 @@ export const monthlyFigures = (
       bookings: 310,
       visits: 1900,
       volume: 620,
+    },
+    'periyar-stadium': {
+      revenue: 4_180_000,
+      paidInApp: 4_180_000,
+      bookings: 2650,
+      visits: 18_700,
+      volume: 6400,
     },
     kovalam: { revenue: 610_000, paidInApp: 336_000, bookings: 121, visits: 3100, volume: 236 },
     highrange: { revenue: 742_000, paidInApp: 452_000, bookings: 74, visits: 3400, volume: 142 },

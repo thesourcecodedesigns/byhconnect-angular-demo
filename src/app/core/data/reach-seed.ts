@@ -23,6 +23,7 @@ const SAVED: Record<string, number> = {
   'amber-hall': 22,
   'marina-cinemas': 9,
   'kayal-seminars': 6,
+  'periyar-stadium': 14,
   kovalam: 31,
   highrange: 38,
   beypore: 12,
@@ -84,6 +85,7 @@ export const buildSearchDays = (
     hall: [2.6, 5.2, 1.7],
     cinema: [1.3, 2.2, 1.5],
     seminar: [1.6, 2.9, 1.6],
+    stadium: [1.4, 2.6, 1.8],
   };
   return Array.from({ length: SEARCH_DAYS }, (_, i) => i).flatMap((i) => {
     const date = addDays(day, i - SEARCH_DAYS + 1);

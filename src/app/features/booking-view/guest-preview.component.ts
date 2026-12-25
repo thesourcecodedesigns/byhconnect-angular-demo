@@ -8,9 +8,10 @@ import {
   signal,
 } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { ALL_IN_SERVICE, isOutOfService, sectionKey } from '@byh/layout';
+import { LayoutViewer } from '@byh/layout/viewer';
 
 import { isClosed, isTableTaken, openingProblem, visitSlot } from '../../core/data/availability';
-import { sectionKey } from '../../core/data/layout-checks';
 import { MockStore } from '../../core/data/mock-store';
 import { addDays, toMinutes, toTime, today } from '../../core/dates';
 import type { BookingView, LayoutUnit, TableFilter, UnitStatus } from '../../core/models';
@@ -18,7 +19,6 @@ import { PropertiesService } from '../../core/services/properties.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { TablesService, hasPassed } from '../../core/services/tables.service';
 import { ToastService } from '../../core/services/toast.service';
-import { LayoutViewComponent } from '../../layout-view/layout-view.component';
 import { InrPipe } from '../../ui/inr.pipe';
 import { ClockPipe } from '../../ui/time.pipe';
 
@@ -32,7 +32,7 @@ const SIZES: { label: string; min: number; max: number }[] = [
 /** The guest's table picker at phone size, drawn with the same component as the editor. */
 @Component({
   selector: 'app-guest-preview',
-  imports: [ClockPipe, DatePipe, InrPipe, LayoutViewComponent, MatDialogModule],
+  imports: [ClockPipe, DatePipe, InrPipe, LayoutViewer, MatDialogModule],
   template: `
     <div class="phone">
       <header>
@@ -109,7 +109,14 @@ const SIZES: { label: string; min: number; max: number }[] = [
         }
       </div>
       <div class="plan">
-        <app-layout-view [floor]="floor()" [statuses]="statuses()" (pick)="toggle($event)" />
+        <byh-layout-viewer
+          category="restaurant"
+          [layout]="data.view.draft"
+          [floorId]="floor().id"
+          [statuses]="statuses()"
+          [outOfService]="out"
+          (pick)="toggle($event)"
+        />
       </div>
       <footer aria-live="polite">
         @if (picked(); as u) {
@@ -189,6 +196,7 @@ const SIZES: { label: string; min: number; max: number }[] = [
 })
 export class GuestPreviewComponent {
   protected readonly data = inject<{ name: string; view: BookingView }>(MAT_DIALOG_DATA);
+  protected readonly out = this.data.view.outOfService ?? ALL_IN_SERVICE;
   private readonly bookings = inject(MockStore).select('bookings');
   private readonly tables = inject(TablesService);
   private readonly toast = inject(ToastService);
@@ -249,7 +257,11 @@ export class GuestPreviewComponent {
     return Object.fromEntries(
       this.floor().units.map((u): [string, UnitStatus] => {
         const section = sectionKey(this.floor().id, u.sectionId);
-        if (over || isClosed(u.unitId, section, this.date(), closures, slot))
+        if (
+          over ||
+          isOutOfService(this.out, this.floor().id, u.unitId) ||
+          isClosed(u.unitId, section, this.date(), closures, slot)
+        )
           return [u.unitId, 'closed'];
         if (isTableTaken(u.unitId, this.date(), this.time(), options.visitMinutes, this.bookings()))
           return [u.unitId, 'booked'];

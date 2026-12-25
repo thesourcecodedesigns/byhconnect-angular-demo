@@ -7,7 +7,7 @@
       <p>
         {{
           service.seated()
-            ? 'Tickets are sold for the seats of a room. Draw one first.'
+            ? 'Tickets are sold for the seats of a ' + service.roomWord().one + '. Draw one first.'
             : 'Tickets are sold from a seat map. Draw one first.'
         }}
       </p>
@@ -20,13 +20,26 @@
       <section class="panel">
         <h2>Details</h2>
         <div class="form-grid">
-          <mat-form-field>
-            <mat-label>{{
-              cinema() ? 'Title' : service.seated() ? 'Name' : 'Event name'
-            }}</mat-label>
-            <input matInput formControlName="title" maxlength="60" />
-            <mat-error>Enter a name</mat-error>
-          </mat-form-field>
+          @if (stadium()) {
+            <mat-form-field>
+              <mat-label>Home team</mat-label>
+              <input matInput formControlName="home" maxlength="28" />
+              <mat-error>Enter the home team</mat-error>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Away team</mat-label>
+              <input matInput formControlName="away" maxlength="28" />
+              <mat-error>Enter the away team</mat-error>
+            </mat-form-field>
+          } @else {
+            <mat-form-field>
+              <mat-label>{{
+                cinema() ? 'Title' : service.seated() ? 'Name' : 'Event name'
+              }}</mat-label>
+              <input matInput formControlName="title" maxlength="60" />
+              <mat-error>Enter a name</mat-error>
+            </mat-form-field>
+          }
           <mat-form-field>
             <mat-label>{{ word().performer }}</mat-label>
             <input matInput formControlName="performer" maxlength="60" />
@@ -48,24 +61,35 @@
             </mat-form-field>
           } @else {
             <mat-form-field>
-              <mat-label>Type</mat-label>
-              <mat-select formControlName="category">
+              <mat-label>{{ stadium() ? 'Sport' : 'Type' }}</mat-label>
+              <mat-select formControlName="category" (valueChange)="chooseCategory()">
                 @for (c of categories(); track c) {
                   <mat-option [value]="c">{{ c }}</mat-option>
                 }
               </mat-select>
             </mat-form-field>
           }
-          <mat-form-field>
-            <mat-label>{{ cinema() ? 'Languages' : 'Language' }}</mat-label>
-            <input
-              matInput
-              formControlName="language"
-              maxlength="30"
-              [placeholder]="cinema() ? 'Malayalam, English' : ''"
-            />
-            <mat-error>Enter a language</mat-error>
-          </mat-form-field>
+          @if (stadium()) {
+            <mat-form-field>
+              <mat-label>Format</mat-label>
+              <mat-select formControlName="format">
+                @for (x of formats(); track x) {
+                  <mat-option [value]="x">{{ x }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          } @else {
+            <mat-form-field>
+              <mat-label>{{ cinema() ? 'Languages' : 'Language' }}</mat-label>
+              <input
+                matInput
+                formControlName="language"
+                maxlength="30"
+                [placeholder]="cinema() ? 'Malayalam, English' : ''"
+              />
+              <mat-error>Enter a language</mat-error>
+            </mat-form-field>
+          }
           @if (!cinema()) {
             <mat-form-field>
               <mat-label>Ages</mat-label>
@@ -108,7 +132,7 @@
                 matInput
                 formControlName="tags"
                 maxlength="120"
-                placeholder="Malayalam, Indie, Folk"
+                [placeholder]="stadium() ? 'Under lights, Final' : 'Malayalam, Indie, Folk'"
               />
               <mat-hint>Up to {{ maxTags }}, with commas between them</mat-hint>
               <mat-error>{{ tagsProblem(form.controls.tags.value) }}</mat-error>
@@ -123,9 +147,11 @@
       </section>
       @if (!cinema()) {
         <section class="panel">
-          <h2>{{ service.seated() ? 'Room' : 'Seat map' }}</h2>
+          <h2>{{ stadium() ? 'Ground' : service.seated() ? 'Room' : 'Seat map' }}</h2>
           <mat-form-field>
-            <mat-label>{{ service.seated() ? 'Room' : 'Seat map' }}</mat-label>
+            <mat-label>{{
+              stadium() ? 'Ground' : service.seated() ? 'Room' : 'Seat map'
+            }}</mat-label>
             <mat-select formControlName="seatMapId">
               @for (m of service.maps(); track m.id) {
                 <mat-option [value]="m.id">{{ m.name }}</mat-option>

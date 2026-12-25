@@ -1,0 +1,102 @@
+<svg
+  #svg
+  class="plan"
+  [class.editable]="editable()"
+  [class.any]="view.pickAny()"
+  [attr.viewBox]="'0 0 ' + floor().width + ' ' + floor().height"
+  role="group"
+  [attr.aria-label]="'Floor ' + floor().label"
+  (pointermove)="moveDrag($event)"
+  (pointerup)="endDrag()"
+  (pointercancel)="cancelDrag()"
+  (pointerdown)="clear()"
+>
+  @if (editable()) {
+    <defs>
+      <pattern id="layout-grid" width="1" height="1" patternUnits="userSpaceOnUse">
+        <path d="M1 0H0V1" class="grid" />
+      </pattern>
+    </defs>
+  }
+  @if (view.backdrop()) {
+    <image [attr.href]="view.backdrop()" x="0" y="0" [attr.width]="floor().width" [attr.height]="floor().height" opacity="0.4" />
+  }
+  @if (editable()) {
+    <rect [attr.width]="floor().width" [attr.height]="floor().height" fill="url(#layout-grid)" />
+  }
+
+  @for (s of sectionLabels(); track s.id) {
+    <text class="section" [attr.x]="s.x" [attr.y]="s.y">{{ s.label }}</text>
+  }
+
+  @for (l of landmarks(); track l.id) {
+    <g
+      class="landmark"
+      [class]="'landmark--' + l.kind"
+      [class.selected]="selectedId() === l.id"
+      [class.problem]="view.problemIds().has(l.id)"
+      [attr.transform]="'translate(' + l.x + ' ' + l.y + ')'"
+      [attr.tabindex]="editable() ? 0 : null"
+      [attr.role]="editable() ? 'button' : 'img'"
+      [attr.aria-label]="l.label"
+      (pointerdown)="startDrag($event, l.id, l)"
+      (keydown)="onKey($event, l.id, 'available')"
+    >
+      <rect class="body" [attr.width]="l.w" [attr.height]="l.h" rx="0.5" />
+      <text [attr.x]="l.w / 2" [attr.y]="l.h / 2">{{ l.label }}</text>
+    </g>
+  }
+
+  @for (u of units(); track u.unitId) {
+    <g
+      class="unit"
+      [class]="'unit--' + u.status"
+      [class.out]="u.out"
+      [class.space]="u.shape === 'space'"
+      [class.selected]="selectedId() === u.unitId"
+      [class.problem]="view.problemIds().has(u.unitId)"
+      [attr.transform]="'translate(' + u.x + ' ' + u.y + ')'"
+      tabindex="0"
+      role="button"
+      [attr.aria-label]="u.text"
+      [attr.aria-pressed]="selectedId() === u.unitId || u.status === 'selected'"
+      [attr.aria-disabled]="blocked(u)"
+      (pointerdown)="startDrag($event, u.unitId, u)"
+      (click)="choose(u.unitId, u.status)"
+      (keydown)="onKey($event, u.unitId, u.status)"
+    >
+      <rect class="hit" [attr.width]="u.w" [attr.height]="u.h" />
+      @for (s of u.seatsAt; track $index) {
+        <rect
+          class="seat"
+          [attr.x]="s.x - seatSize / 2"
+          [attr.y]="s.y - seatSize / 2"
+          [attr.width]="seatSize"
+          [attr.height]="seatSize"
+          rx="0.28"
+        />
+      }
+      @if (u.shape === 'round') {
+        <ellipse class="body" [attr.cx]="u.w / 2" [attr.cy]="u.h / 2" [attr.rx]="u.w / 2 - gap" [attr.ry]="u.h / 2 - gap" />
+      } @else if (u.shape === 'space') {
+        <rect class="body" x="0.1" y="0.1" [attr.width]="u.w - 0.2" [attr.height]="u.h - 0.2" rx="0.5" />
+      } @else {
+        <rect class="body" [attr.x]="gap" [attr.y]="gap" [attr.width]="u.w - gap * 2" [attr.height]="u.h - gap * 2" rx="0.4" />
+      }
+      @if (u.out) {
+        <path class="cross" [attr.d]="cross(u)" />
+      }
+      @if (u.shape === 'space') {
+        <text [attr.x]="u.w / 2" [attr.y]="u.h / 2 - 0.55" [style.font-size.px]="u.fontSize">{{ u.label }}</text>
+        <text class="capacity" [attr.x]="u.w / 2" [attr.y]="u.h / 2 + 0.75">
+          {{ note(u) }}
+        </text>
+      } @else {
+        <text [attr.x]="u.w / 2" [attr.y]="u.h / 2">{{ u.label }}</text>
+        @if (!u.out && (u.status === 'booked' || u.status === 'closed')) {
+          <text class="state" [attr.x]="u.w / 2" [attr.y]="u.h / 2 + 0.75">{{ u.status }}</text>
+        }
+      }
+    </g>
+  }
+</svg>

@@ -1,0 +1,55 @@
+@use '../../styles/theme';
+
+:host {
+  @include theme.theme;
+
+  display: block;
+}
+
+.message {
+  margin: 0;
+  padding: 1rem;
+  color: var(--lv-muted);
+  text-align: center;
+}
+
+.loading {
+  width: 100%;
+
+  // Read out, not shown: a design usually arrives within a moment.
+  span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.key {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0.5rem;
+  color: var(--lv-muted);
+  font-family: var(--lv-font);
+  font-size: 0.875rem;
+
+  span::first-letter {
+    text-transform: uppercase;
+  }
+
+  span {
+    display: block;
+  }
+
+  svg {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    fill: var(--lv-off);
+    stroke: var(--lv-out-line);
+    stroke-width: 1;
+  }
+}

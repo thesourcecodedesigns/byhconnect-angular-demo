@@ -10,8 +10,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
+import { LayoutCategories } from '@byh/layout';
 
-import { SEAT_MAP_TEMPLATES } from '../../core/data/seat-map-templates';
+import { isSeated } from '../../core/data/reference.data';
 import { newId } from '../../core/ids';
 import { EventsService } from '../../core/services/events.service';
 import { SessionService } from '../../core/services/session.service';
@@ -92,12 +93,13 @@ export class SeatMapStartPage {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
 
+  private readonly categories = inject(LayoutCategories);
   private readonly kind = computed(() => {
     const kind = this.session.property()?.kind;
-    return kind === 'cinema' || kind === 'seminar' ? kind : 'hall';
+    return isSeated(kind) ? kind : 'hall';
   });
-  protected readonly templates = computed(() =>
-    SEAT_MAP_TEMPLATES.filter((t) => t.kind === this.kind()),
+  protected readonly templates = computed(
+    () => this.categories.get(this.service.category())?.templates ?? [],
   );
   protected readonly words = computed(
     () =>
@@ -116,6 +118,11 @@ export class SeatMapStartPage {
           title: 'New room',
           intro: 'Draw its seats once. Every seminar in this room uses them.',
           example: 'Main Auditorium',
+        },
+        stadium: {
+          title: 'New ground',
+          intro: 'Draw its stands and seats once. Every match on this ground uses them.',
+          example: 'Main Ground',
         },
       })[this.kind()],
   );

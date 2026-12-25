@@ -6,7 +6,6 @@ import {
   inject,
   linkedSignal,
   signal,
-  viewChild,
 } from '@angular/core';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
@@ -14,9 +13,11 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { type OutOfService, sectionKey } from '@byh/layout';
 
-import { sectionKey } from '../../core/data/layout-checks';
 import { today } from '../../core/dates';
+import { planCategory } from '../../core/data/layout-category';
+import { bookedLayout } from '../../core/data/out-of-service';
 import type { TableFilter, UnitClosure, ViewOptions, ViewVersion } from '../../core/models';
 import { BookingViewService } from '../../core/services/booking-view.service';
 import { SessionService } from '../../core/services/session.service';
@@ -25,11 +26,12 @@ import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
 import { InrPipe } from '../../ui/inr.pipe';
+import { ServicePanelComponent } from '../../ui/service-panel.component';
 import { ClockPipe } from '../../ui/time.pipe';
 import { GuestPreviewComponent } from './guest-preview.component';
 import { SpacePreviewComponent } from '../spaces/space-preview.component';
 import { SpaceRatesComponent } from '../spaces/space-rates.component';
-import { LayoutEditorComponent } from './layout-editor.component';
+import { PlanEditorComponent } from './plan-editor.component';
 
 const FILTERS: { id: TableFilter; label: string }[] = [
   { id: 'section', label: 'Section, such as the terrace' },
@@ -47,7 +49,7 @@ const NO_CLOSING = () => ({
   reason: '',
 });
 
-type Tab = 'plan' | 'rates' | 'options' | 'closures' | 'versions';
+type Tab = 'plan' | 'rates' | 'options' | 'closures' | 'service' | 'versions';
 
 @Component({
   selector: 'app-booking-view-page',
@@ -56,12 +58,13 @@ type Tab = 'plan' | 'rates' | 'options' | 'closures' | 'versions';
     DatePipe,
     IconComponent,
     InrPipe,
-    LayoutEditorComponent,
     MatCheckboxModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
     MatSlideToggleModule,
+    PlanEditorComponent,
+    ServicePanelComponent,
     SpaceRatesComponent,
   ],
   templateUrl: './booking-view.page.html',
@@ -84,7 +87,6 @@ export class BookingViewPage {
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
   private readonly dialog = inject(MatDialog);
-  private readonly editor = viewChild(LayoutEditorComponent);
 
   protected readonly property = this.session.property;
   protected readonly view = this.service.current;
@@ -94,25 +96,37 @@ export class BookingViewPage {
   protected readonly hold = computed(() => this.settings.all().tableHold);
 
   private readonly propertyId = computed(() => this.property()?.id);
-  /** Goes back to the plan when another property is opened. */
+  /** Goes back to the first tab when another property is opened. */
   private readonly chosenTab = linkedSignal<string | undefined, Tab>({
     source: this.propertyId,
     computation: () => 'plan',
   });
-  /** Front desk staff may only close tables. */
-  protected readonly tab = computed<Tab>(() =>
-    this.session.canManage() ? (this.view() ? this.chosenTab() : 'plan') : 'closures',
-  );
+  /** Front desk staff may only close tables and take them out of service. */
+  protected readonly tab = computed<Tab>(() => {
+    if (this.session.canManage()) return this.view() ? this.chosenTab() : 'plan';
+    return this.view() && this.chosenTab() === 'service' ? 'service' : 'closures';
+  });
   protected readonly isHall = computed(() => this.property()?.kind === 'hall');
   protected readonly word = computed(() => (this.isHall() ? 'space' : 'table'));
-  protected readonly tabs = computed<{ id: Tab; label: string }[]>(() => [
-    { id: 'plan', label: this.isHall() ? 'Space plan' : 'Table plan' },
-    this.isHall()
-      ? { id: 'rates', label: 'Space rates' }
-      : { id: 'options', label: 'Booking options' },
-    { id: 'closures', label: 'Closures' },
-    { id: 'versions', label: 'Versions' },
-  ]);
+  protected readonly tabs = computed<{ id: Tab; label: string }[]>(() => {
+    const daily: { id: Tab; label: string }[] = [
+      { id: 'closures', label: 'Closures' },
+      { id: 'service', label: 'Out of service' },
+    ];
+    if (!this.session.canManage()) return daily;
+    return [
+      { id: 'plan', label: this.isHall() ? 'Space plan' : 'Table plan' },
+      this.isHall()
+        ? { id: 'rates', label: 'Space rates' }
+        : { id: 'options', label: 'Booking options' },
+      ...daily,
+      { id: 'versions', label: 'Versions' },
+    ];
+  });
+
+  protected readonly category = computed(() => planCategory(this.view()!.draft.viewType));
+  protected readonly bookedPlan = computed(() => bookedLayout(this.view()!));
+  protected readonly affected = computed(() => this.service.outBookings(this.propertyId() ?? ''));
 
   protected readonly problemCount = computed(() => {
     const v = this.view();
@@ -237,6 +251,10 @@ export class BookingViewPage {
     this.toast.show(`${label} is open again`);
   }
 
+  protected setOutOfService(out: OutOfService): void {
+    this.service.setOutOfService(this.property()!.id, out);
+  }
+
   protected unitCount(v: ViewVersion): number {
     return v.layout.floors.reduce((sum, f) => sum + f.units.length, 0);
   }
@@ -249,7 +267,6 @@ export class BookingViewPage {
     });
     if (!ok) return;
     this.service.saveDraft(this.property()!.id, structuredClone(v.layout));
-    this.editor()?.resetHistory();
     this.chosenTab.set('plan');
     this.toast.show(`Version ${v.number} is now your draft`);
   }

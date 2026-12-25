@@ -1,0 +1,5 @@
+@use '../../styles/panels';
+
+byh-layout-editor {
+  @include panels.panels;
+}

@@ -35,8 +35,8 @@
       <div>
         <h1>Add your first property</h1>
         <p>
-          List a stay, a place to eat, a hall, a movie theatre or a seminar hall. You can save a
-          draft at any point.
+          List a stay, a place to eat, a hall, a movie theatre, a seminar hall or a stadium. You can
+          save a draft at any point.
         </p>
       </div>
       <a class="btn btn--accent" routerLink="/properties/new">Add a property</a>
@@ -151,7 +151,7 @@
       <div class="stack" style="gap: 1.5rem">
         @if (isSeated() || (isHall() && shows().length)) {
           <section class="panel panel--flush">
-            <h2>{{ property()!.kind === 'seminar' ? 'Seminars today' : 'Shows today' }}</h2>
+            <h2>{{ showsToday() }}</h2>
             <ul class="list">
               @for (s of shows(); track s.id) {
                 <li>
@@ -167,7 +167,13 @@
                       <strong>{{ s.event.title }}</strong>
                     }
                     <p class="small muted">
-                      {{ s.time | clock }}, {{ s.room ? s.room + ', doors' : 'gates' }} open
+                      {{ s.time | clock }},
+                      {{
+                        s.room
+                          ? s.room + ', ' + (property()!.kind === 'stadium' ? 'gates' : 'doors')
+                          : 'gates'
+                      }}
+                      open
                       {{ s.gatesOpen | clock }}
                     </p>
                   </div>

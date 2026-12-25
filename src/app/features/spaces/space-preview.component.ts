@@ -8,8 +8,9 @@ import {
   signal,
 } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { ALL_IN_SERVICE, allUnits } from '@byh/layout';
+import { LayoutViewer } from '@byh/layout/viewer';
 
-import { allUnits } from '../../core/data/layout-checks';
 import { DEMO_GUEST, DEMO_ID } from '../../core/data/oversight-seed';
 import { ADVANCE_PARTS } from '../../core/data/price';
 import { EVENT_TYPES } from '../../core/data/reference.data';
@@ -21,7 +22,6 @@ import { SettingsService } from '../../core/services/settings.service';
 import { SpacesService } from '../../core/services/spaces.service';
 import { TokensService } from '../../core/services/tokens.service';
 import { ToastService } from '../../core/services/toast.service';
-import { LayoutViewComponent } from '../../layout-view/layout-view.component';
 import { sharedIdText } from '../../ui/booking-text';
 import { InrPipe } from '../../ui/inr.pipe';
 import { PriceBreakdownComponent } from '../../ui/price-breakdown.component';
@@ -30,20 +30,14 @@ import { ClockPipe } from '../../ui/time.pipe';
 /** The guest's space picker at phone size. Each space is free or taken on its own. */
 @Component({
   selector: 'app-space-preview',
-  imports: [
-    ClockPipe,
-    DatePipe,
-    InrPipe,
-    LayoutViewComponent,
-    MatDialogModule,
-    PriceBreakdownComponent,
-  ],
+  imports: [ClockPipe, DatePipe, InrPipe, LayoutViewer, MatDialogModule, PriceBreakdownComponent],
   templateUrl: './space-preview.component.html',
   styleUrl: './guest-phone.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SpacePreviewComponent {
   protected readonly data = inject<{ name: string; view: BookingView }>(MAT_DIALOG_DATA);
+  protected readonly out = this.data.view.outOfService ?? ALL_IN_SERVICE;
   private readonly spaces = inject(SpacesService);
   private readonly wallet = inject(TokensService);
   private readonly toast = inject(ToastService);

@@ -1,6 +1,6 @@
 import type { TypeOption } from '../data/reference.data';
 import type { PriceVersion } from './pricing.models';
-import type { CancellationPolicyId, PropertyKind } from './property.models';
+import type { CancellationPolicyId, PropertyKind, SeatedKind } from './property.models';
 
 /** Someone who books in the guest app. */
 export interface Guest {
@@ -48,11 +48,11 @@ export interface CancellationPolicy {
 export interface TicketRules {
   /** Movies: a full refund until this many hours before the show. */
   movieHours: number;
-  /** Events and seminars: days before with everything back, then with half of it back. */
+  /** Events, seminars and matches: days before with everything back, then with half of it back. */
   fullDays: number;
   halfDays: number;
   /** Seats in one order. */
-  maxSeats: Record<'hall' | 'cinema' | 'seminar', number>;
+  maxSeats: Record<'hall' | SeatedKind, number>;
 }
 
 /**

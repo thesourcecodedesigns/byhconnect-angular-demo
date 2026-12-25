@@ -1,0 +1,149 @@
+// What every drawing of a floor shares. The colours come from the viewer.
+:host {
+  display: block;
+}
+
+.plan {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  font-family: var(--lv-font);
+}
+
+text {
+  font-size: 1.05px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--lv-text);
+  pointer-events: none;
+}
+
+.section {
+  font-size: 0.85px;
+  font-weight: 600;
+  text-anchor: start;
+  fill: var(--lv-muted);
+}
+
+.grid {
+  fill: none;
+  stroke: var(--lv-grid);
+  stroke-width: 0.03;
+}
+
+.hit {
+  fill: transparent;
+}
+
+.landmark {
+  text {
+    font-size: 0.85px;
+    font-weight: 600;
+    fill: var(--lv-muted);
+  }
+
+  .body {
+    fill: var(--lv-landmark);
+    stroke: transparent;
+    stroke-width: 0.12;
+  }
+}
+
+.landmark--pool .body {
+  fill: light-dark(#cfe5f3, #1f4560);
+}
+
+.landmark--entrance .body {
+  fill: var(--lv-strong);
+}
+
+.landmark--entrance text {
+  fill: var(--lv-entrance-text);
+  font-size: 0.7px;
+}
+
+.unit {
+  cursor: pointer;
+
+  .body {
+    fill: var(--lv-surface);
+    stroke: light-dark(#7c8a75, #87947e);
+    stroke-width: 0.1;
+  }
+
+  .seat {
+    fill: light-dark(#b9c5b2, #55614b);
+  }
+}
+
+.unit:hover .body {
+  fill: var(--lv-hover);
+}
+
+.unit--selected .body {
+  fill: var(--lv-picked);
+  stroke: light-dark(#1b5e20, #7ccb82);
+  stroke-width: 0.22;
+}
+
+.unit--selected .seat {
+  fill: light-dark(#1b5e20, #7ccb82);
+}
+
+.unit--booked,
+.unit--closed {
+  cursor: not-allowed;
+
+  .body,
+  &:hover .body {
+    fill: light-dark(#d3d7d0, #3a4233);
+    stroke: light-dark(#d3d7d0, #3a4233);
+  }
+
+  .seat {
+    fill: light-dark(#dfe2dd, #2c3326);
+  }
+
+  text {
+    fill: var(--lv-muted);
+    transform: translateY(-0.3px);
+  }
+
+  .state {
+    font-size: 0.62px;
+    font-weight: 500;
+    transform: none;
+  }
+}
+
+// Broken or under repair. The cross tells it from a booked one without its colour.
+.unit.out {
+  .body {
+    stroke: var(--lv-out-line);
+    stroke-dasharray: 0.3 0.25;
+  }
+
+  .cross {
+    fill: none;
+    stroke: var(--lv-out-line);
+    stroke-width: 0.06;
+    stroke-opacity: 0.55;
+    stroke-linecap: round;
+    pointer-events: none;
+  }
+}
+
+.unit.out:not(.unit--selected) .body {
+  fill: var(--lv-off);
+}
+
+.plan:not(.editable, .any) .unit.out {
+  cursor: not-allowed;
+}
+
+.unit--closed .body {
+  stroke: light-dark(#7c8a75, #87947e);
+  stroke-dasharray: 0.3 0.25;
+}

@@ -1,0 +1,168 @@
+# @byh/layout
+
+Draws table plans, hall spaces, seat maps and stadiums. It uses Angular signals, and each design is downloaded
+only when a layout needs it.
+
+| Entry point                                             | What is in it                                                               |
+| ------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `@byh/layout`                                           | The saved format, drawing checks, undo history, limits and `provideLayouts` |
+| `@byh/layout/viewer`                                    | `<byh-layout-viewer>`                                                       |
+| `@byh/layout/editor`                                    | `<byh-layout-editor>`, and the parts its tools are made of                  |
+| `@byh/layout/out-of-service`                            | `<byh-out-of-service>`, for what is broken or under repair                  |
+| `@byh/layout/categories`                                | Ready categories, with their starting templates                             |
+| `@byh/layout/tables`                                    | The design for tables and hall spaces. Loaded by the viewer                 |
+| `@byh/layout/seats`                                     | The design for rows of seats. Loaded by the viewer                          |
+| `@byh/layout/stadium`                                   | The design for stands around a pitch. Loaded by the viewer                  |
+| `@byh/layout/tables/edit`, `seats/edit`, `stadium/edit` | The tools of each design. Loaded by the editor                              |
+
+Import from the design entry points and their tools only inside `import()`, or they join the first download.
+
+## Set up
+
+List the categories the app shows. Each one takes settings to replace:
+
+```ts
+import { cinema, restaurant, stadium } from '@byh/layout/categories';
+import { provideLayouts } from '@byh/layout';
+
+providers: [provideLayouts(restaurant(), cinema(), stadium({ limits: { stands: 60 } }))];
+```
+
+Then show a layout. The viewer finds the design from the category:
+
+```html
+<byh-layout-viewer
+  category="cinema"
+  [layout]="layout()"
+  [statuses]="statuses()"
+  (pick)="choose($event)"
+/>
+```
+
+| Input          | Meaning                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------- |
+| `category`     | `restaurant`, `hall-spaces`, `hall-events`, `cinema`, `seminar`, `stadium`, or one you add  |
+| `config`       | Settings of the category to replace here only: words, limits, landmarks, templates, pitch   |
+| `layout`       | The drawing                                                                                 |
+| `floorId`      | The floor, level or stand to show. `[(floorId)]` also works                                 |
+| `part`         | `auto`, `overview` or `floor`. In `auto`, a stadium shows its stands until one is open      |
+| `statuses`     | What is free, chosen, taken or closed, by unit ID. A stadium map then counts the free seats |
+| `outOfService` | What is broken or under repair. Guests cannot choose it, whatever its status is             |
+| `selectedId`   | The unit with a ring around it                                                              |
+| `problemIds`   | Units, landmarks or stands to mark in red                                                   |
+| `pickAny`      | Taken units can be chosen too                                                               |
+| `editable`     | Items can be dragged, or moved with the arrow keys                                          |
+| `backdrop`     | A photo under the drawing                                                                   |
+
+Outputs are `pick`, `floorIdChange` and `moved`.
+
+## Edit a layout
+
+```html
+<byh-layout-editor category="cinema" [(layout)]="draft" [extraProblems]="problems()">
+  <span editorStatus>Draft saved</span>
+</byh-layout-editor>
+```
+
+| Input or output | Meaning                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------ |
+| `category`      | As for the viewer                                                                                      |
+| `config`        | As for the viewer                                                                                      |
+| `layout`        | The draft. Every change comes back at once. While it is `null`, the editor offers the templates        |
+| `outOfService`  | Shown on the drawing, as in the viewer                                                                 |
+| `extraProblems` | What the app found wrong, such as a table with upcoming bookings. The editor checks the drawing itself |
+
+Text marked `editorStatus` is shown beside the undo buttons, and other content above the checks. Undo steps are
+forgotten when the app shows another drawing. On a phone, the editor shows a list instead of the drawing.
+
+## Take something out of service
+
+A damaged seat, a table under repair or a closed stand is not the same as a booked one, so it is kept apart from
+`statuses` and from the drawing. It counts at once, for every version of the drawing:
+
+```html
+<byh-out-of-service category="stadium" [layout]="layout()" [(outOfService)]="out" />
+
+<byh-layout-viewer category="stadium" [layout]="layout()" [outOfService]="out()" />
+```
+
+`<byh-out-of-service>` works with every category. The partner chooses one or more units, a whole row, or a whole
+floor or stand, and writes a reason. Content inside it is shown below its list.
+
+The value has the reason for each ID, and starts as `ALL_IN_SERVICE`:
+
+```ts
+const out: OutOfService = {
+  units: { 'stand-b-C12': 'Broken seat' },
+  floors: { 'stand-d': 'Roof repair' },
+};
+```
+
+- Guests see a cross and the words "out of service", never the reason. They cannot open a stand that is out as a whole.
+- With `pickAny` or `editable`, a partner can still choose everything.
+- A unit that is already booked stays booked. The app decides what to do with the booking.
+- `outOfServiceIds`, `isOutOfService`, `takeOut` and `putBack` from `@byh/layout` do the same in code. Use the first
+  one to refuse a booking on the server side too. `standsOf` counts these seats as `out`.
+
+## Colours
+
+The drawing follows the page's light or dark `color-scheme`. To use your own colours, set any of these on `:root`
+or on a parent: `--byh-layout-` followed by `font`, `text`, `muted`, `surface`, `landmark`, `grid`, `hover`, `strong`,
+`on-strong`, `entrance-text`, `picked`, `held`, `held-line`, `out-line`, `focus`, `problem`, `panel-line`,
+`control-line`, `off` or `radius`.
+
+## Settings of a category
+
+Pass any of these to a category in `provideLayouts`, or to one viewer or editor with `[config]`. What you leave out
+keeps its value.
+
+| Setting      | Meaning                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------- |
+| `words`      | `one` and `many`, such as "table" and "tables", the word for each `status`, and `outOfService`       |
+| `limits`     | `label` length, `capacity` of one table or space, `unitsPerFloor`, price `tiers` and `stands`        |
+| `landmarks`  | What a partner can add, with a starting size                                                         |
+| `templates`  | The drawings to start from                                                                           |
+| `fromCounts` | Draws a first layout from the number of tables of each size. The editor asks for them if this is set |
+| `features`   | `floors`: floors or levels can be added. `trace`: a photo can be traced                              |
+| `pitch`      | `cricket` or `field`, for a stadium                                                                  |
+| `design`     | The drawing and the tools to load                                                                    |
+
+The limits start at 1,000 units on a floor, 6 price tiers and 40 stands.
+
+## Add a category
+
+When an existing design suits it, a category is only settings. A bus is rows of seats:
+
+```ts
+import { cinema } from '@byh/layout/categories';
+
+const bus = {
+  ...cinema({ limits: { unitsPerFloor: 60 }, features: { floors: false } }),
+  id: 'bus',
+};
+
+provideLayouts(cinema(), bus);
+```
+
+Then use `category="bus"`. Give it its own `templates` too, because these are still the ones of a cinema.
+
+For a new way of drawing, write two components and name them in `design`:
+
+```ts
+design: {
+  id: 'boat',
+  view: () => import('./boat-drawing').then((m) => m.BoatDrawing),
+  edit: () => import('./boat-editor').then((m) => m.BoatEditor),
+}
+```
+
+- The drawing injects `LAYOUT_VIEW` from `@byh/layout/viewer`. Extending `FloorDrawing` gives it choosing, dragging
+  and the keyboard. `seats/src/seats-drawing.ts` is the shortest example.
+- The editor injects `LAYOUT_EDITING` from `@byh/layout/editor` and fills `<byh-editor-frame>` with its own tools.
+  `seats/edit/src/seats-editor.ts` is the shortest example. Leave `edit` out for a category that is only shown.
+
+## Work on it
+
+Open `/layout-demo` in the app to try every category, with the editor beside the guest view. Nothing there is saved.
+
+`npm run build:layout` builds it and `npm run test:layout` tests it.

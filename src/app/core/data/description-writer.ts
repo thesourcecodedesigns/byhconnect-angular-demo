@@ -61,6 +61,7 @@ const offer = (p: Property): string => {
   if (p.kind === 'hall') return 'Each space is booked on its own.';
   if (p.kind === 'cinema') return 'You choose your own seats for every show.';
   if (p.kind === 'seminar') return 'Every seat is numbered, and you choose your own.';
+  if (p.kind === 'stadium') return 'You choose your stand and your own seats for every match.';
   const rooms = p.roomTypes;
   if (!rooms.length) return '';
   if (p.listingChoice === 'entire') {
@@ -92,6 +93,7 @@ const FRIENDLY: Record<Property['kind'], { invite: string; bye: string }> = {
   hall: { invite: 'Hold your event', bye: 'We look forward to hosting your event.' },
   cinema: { invite: 'Come and watch', bye: 'See you at the movies.' },
   seminar: { invite: 'Come and learn', bye: 'We look forward to seeing you there.' },
+  stadium: { invite: 'Come and cheer', bye: 'See you at the match.' },
 };
 
 /**

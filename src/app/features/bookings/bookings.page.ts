@@ -152,6 +152,7 @@ export class BookingsPage {
       hall: 'Here now',
       cinema: 'Admitted',
       seminar: 'Admitted',
+      stadium: 'Admitted',
     }[kind];
   }
 

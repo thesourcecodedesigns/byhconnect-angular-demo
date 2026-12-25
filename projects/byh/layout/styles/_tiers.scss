@@ -1,0 +1,17 @@
+// The colour of each price tier, in the order the tiers are listed.
+$tiers: (
+  0: light-dark(#ba0001, #ff8a80),
+  1: light-dark(#d97706, #f5a742),
+  2: light-dark(#64748b, #9fb0c8),
+  3: light-dark(#1b5e20, #7ccb82),
+  4: light-dark(#0065ad, #6db8f2),
+  5: light-dark(#7e22ce, #c99bf5),
+);
+
+@mixin tiers {
+  @each $index, $colour in $tiers {
+    &[data-tier='#{$index}'] {
+      --tier: #{$colour};
+    }
+  }
+}

@@ -219,7 +219,7 @@
           } @empty {
             <p class="small muted">Your movies appear here once their tickets are on sale.</p>
           }
-        } @else if (p.kind === 'hall' || p.kind === 'seminar') {
+        } @else if (p.kind === 'hall' || seated()) {
           @if (p.kind === 'hall') {
             <h3>Spaces</h3>
             @for (s of spaces(); track s.unitId) {
@@ -267,7 +267,7 @@
             }
           }
           @if (shows().length) {
-            <h3>{{ p.kind === 'seminar' ? 'Upcoming seminars' : 'Upcoming shows' }}</h3>
+            <h3>{{ showsTitle[p.kind] ?? 'Upcoming shows' }}</h3>
             @for (s of shows(); track s.id) {
               <div class="room">
                 <div>
@@ -280,8 +280,11 @@
                 </p>
               </div>
             }
-          } @else if (p.kind === 'seminar') {
-            <p class="small muted">Your seminars appear here once their tickets are on sale.</p>
+          } @else if (seated()) {
+            <p class="small muted">
+              Your {{ p.kind === 'seminar' ? 'seminars' : 'matches' }} appear here once their
+              tickets are on sale.
+            </p>
           }
           <p class="small muted">
             Open {{ p.policies.opens | clock }} to {{ p.policies.closes | clock }}.
