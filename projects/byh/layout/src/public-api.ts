@@ -5,6 +5,7 @@ export * from './lib/geometry';
 export * from './lib/history';
 export * from './lib/ids';
 export * from './lib/placement';
+export { LAYOUT_VERSION, type ReadLayout, readLayout } from './lib/read-layout';
 export * from './lib/rows';
 export * from './lib/service';
 export * from './lib/stands';
