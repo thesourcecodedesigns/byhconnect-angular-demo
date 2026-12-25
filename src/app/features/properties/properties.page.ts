@@ -18,9 +18,11 @@ import { StatusTagComponent } from '../../ui/status-tag.component';
           <h1>Properties</h1>
           <p>Every place you own or work at.</p>
         </div>
-        <a class="btn btn--accent" routerLink="/properties/new"
-          ><app-icon name="plus" />Add a property</a
-        >
+        @if (session.vendorForNew()) {
+          <a class="btn btn--accent" routerLink="/properties/new"
+            ><app-icon name="plus" />Add a property</a
+          >
+        }
       </div>
       <section class="panel panel--flush">
         <ul class="list">
@@ -53,7 +55,7 @@ import { StatusTagComponent } from '../../ui/status-tag.component';
               }
             </li>
           } @empty {
-            <li class="empty">Nothing here yet. Add your first property.</li>
+            <li class="empty">Nothing here yet.</li>
           }
         </ul>
       </section>
@@ -62,7 +64,7 @@ import { StatusTagComponent } from '../../ui/status-tag.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PropertiesPage {
-  private readonly session = inject(SessionService);
+  protected readonly session = inject(SessionService);
   private readonly views = inject(BookingViewService);
   private readonly router = inject(Router);
 

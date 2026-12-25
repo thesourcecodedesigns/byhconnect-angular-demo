@@ -67,10 +67,21 @@
       }
     </button>
   }
-  <button mat-menu-item routerLink="/properties/new">Add a property</button>
+  @if (session.vendorForNew()) {
+    <button mat-menu-item routerLink="/properties/new">Add a property</button>
+  }
 </mat-menu>
 
 <main #main tabindex="-1">
+  @if (session.vendor()?.status === 'suspended') {
+    <p class="notice notice--bad vendor-off">
+      <app-icon name="triangle-alert" />
+      <span
+        >{{ session.vendor()!.businessName }} is suspended: {{ session.vendor()!.reason }}. Guests
+        cannot find your listings. Open bookings still stand. Contact Book Your Hour.</span
+      >
+    </p>
+  }
   <router-outlet />
 </main>
 

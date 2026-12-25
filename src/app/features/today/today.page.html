@@ -14,7 +14,14 @@
 </ng-template>
 
 <div class="page">
-  @if (!property()) {
+  @if (!property() && !session.vendorForNew()) {
+    <div class="page-head">
+      <div>
+        <h1>No property yet</h1>
+        <p>Ask the owner of the property to add you to their team.</p>
+      </div>
+    </div>
+  } @else if (!property()) {
     <div class="page-head">
       <div>
         <h1>Add your first property</h1>
@@ -109,7 +116,7 @@
       >
     </div>
 
-    @if (property()!.status === 'suspended') {
+    @if (property()!.status === 'suspended' && session.vendor()?.status !== 'suspended') {
       <p class="notice notice--bad">
         <app-icon name="triangle-alert" />
         <span
@@ -137,12 +144,16 @@
               @for (s of shows(); track s.id) {
                 <li>
                   <div class="grow">
-                    <a
-                      class="link"
-                      [routerLink]="['/events', s.eventId]"
-                      [queryParams]="{ show: s.id }"
-                      >{{ s.event.title }}</a
-                    >
+                    @if (session.hasFeature('events')) {
+                      <a
+                        class="link"
+                        [routerLink]="['/events', s.eventId]"
+                        [queryParams]="{ show: s.id }"
+                        >{{ s.event.title }}</a
+                      >
+                    } @else {
+                      <strong>{{ s.event.title }}</strong>
+                    }
                     <p class="small muted">
                       {{ s.time | clock }}, gates open {{ s.gatesOpen | clock }}
                     </p>

@@ -3,6 +3,7 @@ import { Injectable, computed, inject } from '@angular/core';
 import { MockStore } from '../data/mock-store';
 import { newId } from '../ids';
 import type { Promotion } from '../models';
+import { ActivityService } from './activity.service';
 import { SessionService } from './session.service';
 
 /** Messages, promotions and reviews of the property that is open now. */
@@ -10,6 +11,7 @@ import { SessionService } from './session.service';
 export class EngagementService {
   private readonly store = inject(MockStore);
   private readonly session = inject(SessionService);
+  private readonly activity = inject(ActivityService);
   private readonly allConversations = this.store.select('conversations');
   private readonly allPromotions = this.store.select('promotions');
   private readonly allReviews = this.store.select('reviews');
@@ -90,24 +92,34 @@ export class EngagementService {
       { ...p, id: newId('pr'), propertyId, paused: false, bookings: 0 },
       ...list,
     ]);
+    this.log(`Added the promotion “${p.name}” at {name}`);
   }
 
   togglePromotion(id: string): void {
+    const p = this.promotions().find((x) => x.id === id)!;
+    this.log(`${p.paused ? 'Resumed' : 'Paused'} the promotion “${p.name}” at {name}`);
     this.store.update('promotions', (list) =>
       list.map((p) => (p.id === id ? { ...p, paused: !p.paused } : p)),
     );
   }
 
   removePromotion(id: string): void {
+    const p = this.promotions().find((x) => x.id === id)!;
+    this.log(`Removed the promotion “${p.name}” at {name}`);
     this.store.update('promotions', (list) => list.filter((p) => p.id !== id));
   }
 
   /** A review takes one reply, which cannot be changed afterwards. */
   replyToReview(id: string, text: string): void {
+    this.log('Replied to a review of {name}');
     this.store.update('reviews', (list) =>
       list.map((r) =>
         r.id === id && !r.reply ? { ...r, reply: { text, at: new Date().toISOString() } } : r,
       ),
     );
+  }
+
+  private log(text: string): void {
+    this.activity.logFor(this.session.property()!.id, 'selling', text);
   }
 }

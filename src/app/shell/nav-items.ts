@@ -1,4 +1,4 @@
-import type { Property } from '../core/models';
+import type { FeatureId, Property } from '../core/models';
 import type { IconName } from '../ui/icons';
 
 export interface NavItem {
@@ -9,6 +9,8 @@ export interface NavItem {
   /** Only useful once guests can book. */
   liveOnly?: boolean;
   kinds?: Property['kind'][];
+  /** Hidden while this is switched off for the vendor. */
+  feature?: FeatureId;
   /** Shown in the bottom bar on phones. */
   primary?: boolean;
 }
@@ -30,6 +32,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         path: '/messages',
         label: 'Messages',
         icon: 'message-square',
+        feature: 'messages',
         liveOnly: true,
         primary: true,
       },
@@ -59,12 +62,26 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         liveOnly: true,
         kinds: ['hall'],
       },
-      { path: '/events', label: 'Events and tickets', icon: 'ticket', kinds: ['hall'] },
-      { path: '/promotions', label: 'Promotions', icon: 'tag', managerOnly: true, liveOnly: true },
+      {
+        path: '/events',
+        label: 'Events and tickets',
+        icon: 'ticket',
+        kinds: ['hall'],
+        feature: 'events',
+      },
+      {
+        path: '/promotions',
+        label: 'Promotions',
+        icon: 'tag',
+        managerOnly: true,
+        liveOnly: true,
+        feature: 'promotions',
+      },
       {
         path: '/calendar-sync',
         label: 'Calendar sync',
         icon: 'refresh-cw',
+        feature: 'calendar-sync',
         managerOnly: true,
         liveOnly: true,
         kinds: ['stay'],
@@ -81,11 +98,12 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         managerOnly: true,
         liveOnly: true,
       },
-      { path: '/reviews', label: 'Reviews', icon: 'star', liveOnly: true },
+      { path: '/reviews', label: 'Reviews', icon: 'star', liveOnly: true, feature: 'reviews' },
       {
         path: '/performance',
         label: 'Performance',
         icon: 'chart-column',
+        feature: 'performance',
         managerOnly: true,
         liveOnly: true,
       },
@@ -100,9 +118,15 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   },
 ];
 
-export const canOpen = (item: NavItem, property: Property | null, canManage: boolean): boolean => {
+export const canOpen = (
+  item: NavItem,
+  property: Property | null,
+  canManage: boolean,
+  hasFeature: (id: FeatureId) => boolean,
+): boolean => {
   if (item.path === '/properties' || item.path === '/today') return true;
   if (!property) return false;
+  if (item.feature && !hasFeature(item.feature)) return false;
   if (item.managerOnly && !canManage) return false;
   if (item.liveOnly && property.status !== 'live' && property.status !== 'suspended') return false;
   return !item.kinds || item.kinds.includes(property.kind);

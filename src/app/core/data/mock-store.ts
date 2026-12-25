@@ -1,14 +1,21 @@
 import { Injectable, computed, signal } from '@angular/core';
 import type { Signal } from '@angular/core';
 
-import { type DbState, buildSeed, rollForward } from './seed.data';
+import { type DbState, buildPartnerSites, buildSeed, rollForward } from './seed.data';
 
-const KEY = 'byhc.demo.v2';
+const KEY = 'byhc.demo.v3';
+const OLD_KEY = 'byhc.demo.v2';
 
 const load = (): DbState => {
   try {
+    // Saved by an earlier version of the demo. It would use up the browser's storage.
+    localStorage.removeItem(OLD_KEY);
     const saved = localStorage.getItem(KEY);
-    if (saved) return rollForward(JSON.parse(saved) as DbState);
+    if (saved) {
+      const state = JSON.parse(saved) as DbState;
+      // Data saved before partner sites existed gets the default list.
+      return rollForward({ ...state, partnerSites: state.partnerSites ?? buildPartnerSites() });
+    }
   } catch {
     // Unreadable or blocked storage: start from the sample data.
   }

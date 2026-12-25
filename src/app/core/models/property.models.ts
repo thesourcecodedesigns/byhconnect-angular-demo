@@ -148,12 +148,15 @@ export interface PendingEdit {
 
 export interface Property {
   id: string;
+  vendorId: string;
   name: string;
   kind: PropertyKind;
   type: PropertyType;
   listingChoice: ListingChoice | null;
-  /** The listing's existing Airbnb or Booking.com page, kept for staff to check. */
+  /** The listing's existing page on another booking site, kept for staff to check. */
   externalLink: string;
+  /** Set when details were filled in from that page. Lists the steps the partner should check. */
+  importedFrom?: { siteName: string; at: string; steps: StepId[] } | null;
   status: PropertyStatus;
   rating: number | null;
   reviewCount: number;
@@ -174,6 +177,8 @@ export interface Property {
   submittedAt: string | null;
   pendingEdit: PendingEdit | null;
   descriptionDraft?: DescriptionDraft | null;
+  /** True while the listing is offline only because its vendor is suspended or removed. */
+  heldWithVendor?: boolean;
   /** When on, a booking waits for the partner before it is confirmed. */
   acceptFirst: boolean;
   welcomeNote: string;
@@ -188,11 +193,4 @@ export interface Member {
   email: string;
   role: Role;
   status: 'active' | 'invited';
-}
-
-export interface Account {
-  email: string;
-  name: string;
-  kind: 'partner' | 'staff';
-  summary: string;
 }

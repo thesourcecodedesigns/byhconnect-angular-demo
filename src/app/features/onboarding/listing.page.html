@@ -64,6 +64,13 @@
     </p>
   }
 
+  @if (toCheck(); as site) {
+    <p class="notice notice--good">
+      <app-icon name="download" />
+      <span>Filled in from {{ site }}. Check it, then save this step.</span>
+    </p>
+  }
+
   @for (c of comments(); track $index) {
     <div class="notice notice--wait">
       <app-icon name="message-square" />
@@ -155,12 +162,14 @@
         <button
           type="button"
           class="btn btn--accent"
-          [disabled]="!quality().canSubmit"
+          [disabled]="!quality().canSubmit || suspended()"
           (click)="submit()"
         >
           Send for review
         </button>
-        @if (!quality().canSubmit) {
+        @if (suspended()) {
+          <p class="small muted">You can send it once your account is active again.</p>
+        } @else if (!quality().canSubmit) {
           <p class="small muted">Finish the required items to send it.</p>
         }
       }

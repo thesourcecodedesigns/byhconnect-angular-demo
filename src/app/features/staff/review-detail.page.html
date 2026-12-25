@@ -2,9 +2,12 @@
   <div class="page">
     <div class="page-head">
       <div>
-        <a class="link small" routerLink="/staff">All reviews</a>
+        <a class="link small" [routerLink]="base()">All reviews</a>
         <h1>{{ p.name || 'Untitled ' + p.type.toLowerCase() }}</h1>
-        <p>{{ p.type }}{{ p.location.city ? ' in ' + p.location.city : '' }}</p>
+        <p>
+          {{ p.type }}{{ p.location.city ? ' in ' + p.location.city : '' }}, listed by
+          {{ vendor()?.businessName }}
+        </p>
       </div>
       <app-status-tag [status]="p.status" />
     </div>
@@ -84,6 +87,11 @@
                         }}</a>
                       } @else {
                         {{ p.externalLink }}
+                      }
+                      @if (p.importedFrom; as from) {
+                        <p class="small muted">
+                          Details imported from {{ from.siteName }} on {{ from.at | date: 'd MMM' }}
+                        </p>
                       }
                     </dd>
                   }
@@ -284,9 +292,22 @@
       <div class="stack decision" style="gap: 1.25rem">
         <section class="panel">
           <h2>Decision</h2>
+          @if (vendorOff()) {
+            <p class="notice notice--wait">
+              <app-icon name="lock" /><span
+                >{{ vendor()?.businessName }} is {{ vendor()?.status }}. The listing cannot go live
+                until a super admin reactivates the vendor.</span
+              >
+            </p>
+          }
           @switch (p.status) {
             @case ('in-review') {
-              <button type="button" class="btn" [disabled]="problems().length" (click)="approve()">
+              <button
+                type="button"
+                class="btn"
+                [disabled]="problems().length || vendorOff()"
+                (click)="approve()"
+              >
                 Approve
               </button>
               <button
@@ -308,7 +329,9 @@
               </button>
             }
             @case ('suspended') {
-              <button type="button" class="btn" (click)="reinstate()">Put back live</button>
+              <button type="button" class="btn" [disabled]="vendorOff()" (click)="reinstate()">
+                Put back live
+              </button>
             }
             @default {
               <p class="muted">The partner is still working on this listing.</p>
@@ -355,6 +378,6 @@
 } @else {
   <div class="page">
     <h1>Property not found</h1>
-    <p><a class="link" routerLink="/staff">All reviews</a></p>
+    <p><a class="link" [routerLink]="base()">All reviews</a></p>
   </div>
 }

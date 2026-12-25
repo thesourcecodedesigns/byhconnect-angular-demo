@@ -22,7 +22,9 @@
         </button>
       </div>
     }
-    <app-description-draft [property]="typed()" (use)="useDescription($event)" />
+    @if (session.hasFeature('ai-descriptions')) {
+      <app-description-draft [property]="typed()" (use)="useDescription($event)" />
+    }
     <div class="form-grid">
       <mat-form-field>
         <mat-label>Year built</mat-label>

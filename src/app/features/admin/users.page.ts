@@ -1,0 +1,255 @@
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { RouterLink } from '@angular/router';
+
+import { ROLE_LABELS } from '../../core/data/reference.data';
+import type { AccountKind, Role } from '../../core/models';
+import { PropertiesService } from '../../core/services/properties.service';
+import { ToastService } from '../../core/services/toast.service';
+import { KIND_LABELS, UsersService } from '../../core/services/users.service';
+import { IconComponent } from '../../ui/icon.component';
+import { USER_STATUS } from './admin-labels';
+
+@Component({
+  selector: 'app-users-page',
+  imports: [
+    DatePipe,
+    IconComponent,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    ReactiveFormsModule,
+    RouterLink,
+  ],
+  template: `
+    <div class="page">
+      <div class="page-head">
+        <div>
+          <h1>Users</h1>
+          <p>Everyone who can sign in: partners, their teams, and Book Your Hour.</p>
+        </div>
+        @if (!adding()) {
+          <button type="button" class="btn btn--accent" (click)="adding.set(true)">
+            <app-icon name="plus" />Add a user
+          </button>
+        }
+      </div>
+
+      @if (adding()) {
+        <form class="panel" [formGroup]="form" (ngSubmit)="add()">
+          <h2>Add a user</h2>
+          <div class="form-grid">
+            <mat-form-field>
+              <mat-label>Name</mat-label>
+              <input matInput formControlName="name" maxlength="80" autocomplete="off" />
+              <mat-error>Enter a name</mat-error>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Email</mat-label>
+              <input matInput type="email" formControlName="email" autocomplete="off" />
+              <mat-error>Enter a full email address</mat-error>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Kind of account</mat-label>
+              <mat-select formControlName="kind">
+                @for (k of kinds; track k) {
+                  <mat-option [value]="k">{{
+                    k === 'partner' ? 'Property team member' : labels[k]
+                  }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            @if (form.controls.kind.value === 'partner') {
+              <mat-form-field>
+                <mat-label>Property</mat-label>
+                <mat-select formControlName="propertyId">
+                  @for (p of properties(); track p.id) {
+                    <mat-option [value]="p.id">{{ p.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>Role</mat-label>
+                <mat-select formControlName="role">
+                  @for (r of roles; track r) {
+                    <mat-option [value]="r">{{ roleLabels[r] }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            }
+          </div>
+          @if (problem()) {
+            <p class="notice notice--bad" role="alert">
+              <app-icon name="circle-alert" /><span>{{ problem() }}</span>
+            </p>
+          }
+          <p class="small muted">
+            To add a hotel, restaurant or hall owner, use
+            <a class="link" routerLink="/admin/vendors/new">Add a vendor</a>.
+          </p>
+          <div class="row">
+            <button type="submit" class="btn">Add user</button>
+            <button type="button" class="btn btn--text" (click)="adding.set(false)">Close</button>
+          </div>
+        </form>
+      }
+
+      <section class="panel panel--flush">
+        <div class="panel-head">
+          <div class="row">
+            <button
+              type="button"
+              class="chip"
+              [attr.aria-pressed]="!kind()"
+              (click)="kind.set(null)"
+            >
+              Everyone
+            </button>
+            @for (k of kinds; track k) {
+              <button
+                type="button"
+                class="chip"
+                [attr.aria-pressed]="kind() === k"
+                (click)="kind.set(k)"
+              >
+                {{ k === 'partner' ? 'Partners' : labels[k] }}
+              </button>
+            }
+          </div>
+          <mat-form-field class="search">
+            <mat-label>Search by name or email</mat-label>
+            <input
+              matInput
+              type="search"
+              [value]="search()"
+              (input)="search.set($any($event.target).value)"
+            />
+          </mat-form-field>
+        </div>
+        <table class="table table--cards">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Works at</th>
+              <th scope="col">Last sign-in</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of rows(); track r.user.email) {
+              <tr>
+                <td>
+                  <a class="link" [routerLink]="['/admin/users', r.user.email]">{{
+                    r.user.name
+                  }}</a>
+                  <div class="small muted">{{ r.user.email }}</div>
+                </td>
+                <td>{{ r.where }}</td>
+                <td class="num">
+                  {{
+                    r.user.lastSignInAt ? (r.user.lastSignInAt | date: 'd MMM, h:mm a') : 'Never'
+                  }}
+                </td>
+                <td>
+                  <span class="tag" [class]="statuses[r.user.status].tone">{{
+                    statuses[r.user.status].label
+                  }}</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (!rows().length) {
+          <p class="empty">No users match.</p>
+        }
+      </section>
+    </div>
+  `,
+  styles: `
+    .search {
+      max-width: 22rem;
+    }
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class UsersPage {
+  private readonly service = inject(UsersService);
+  private readonly toast = inject(ToastService);
+  private readonly propertyService = inject(PropertiesService);
+
+  protected readonly labels = KIND_LABELS;
+  protected readonly statuses = USER_STATUS;
+  protected readonly roleLabels = ROLE_LABELS;
+  protected readonly roles = Object.keys(ROLE_LABELS) as Role[];
+  protected readonly kinds: AccountKind[] = ['partner', 'staff', 'admin'];
+  protected readonly adding = signal(false);
+  protected readonly problem = signal<string | null>(null);
+  protected readonly kind = signal<AccountKind | null>(null);
+  protected readonly search = signal('');
+  protected readonly properties = computed(() => this.propertyService.open().filter((p) => p.name));
+
+  protected readonly form = new FormGroup({
+    name: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(/\S/)],
+    }),
+    email: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.email],
+    }),
+    kind: new FormControl<AccountKind>('partner', { nonNullable: true }),
+    propertyId: new FormControl('', { nonNullable: true }),
+    role: new FormControl<Role>('front-desk', { nonNullable: true }),
+  });
+
+  protected readonly rows = computed(() => {
+    const words = this.search().trim().toLowerCase();
+    return this.service
+      .withPlaces()
+      .filter(
+        ({ user }) =>
+          (!this.kind() || user.kind === this.kind()) &&
+          `${user.name} ${user.email}`.toLowerCase().includes(words),
+      )
+      .map(({ user, owns, places }) => ({
+        user,
+        where:
+          user.kind !== 'partner'
+            ? KIND_LABELS[user.kind]
+            : owns.length
+              ? `${owns.map((v) => v.businessName).join(', ')}, owner`
+              : places.length
+                ? places.map((p) => p.name).join(', ')
+                : 'No property',
+      }))
+      .sort((a, b) => a.user.name.localeCompare(b.user.name));
+  });
+
+  protected add(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    const v = this.form.getRawValue();
+    const name = v.name.trim();
+    const email = v.email.trim().toLowerCase();
+    if (v.kind === 'partner') {
+      this.problem.set(
+        v.propertyId ? this.service.teamProblem(email, v.propertyId) : 'Choose a property.',
+      );
+      if (this.problem()) return;
+      this.service.addToTeam(v.propertyId, name, email, v.role);
+    } else {
+      this.problem.set(this.service.byEmail(email) ? 'This email already has an account.' : null);
+      if (this.problem()) return;
+      this.service.addPlatformUser(name, email, v.kind);
+    }
+    this.form.reset();
+    this.adding.set(false);
+    this.toast.show(`${name} added. The demo does not send emails.`);
+  }
+}

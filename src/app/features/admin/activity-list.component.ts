@@ -1,0 +1,60 @@
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+
+import type { ActivityEntry } from '../../core/models';
+import { KIND_LABELS, UsersService } from '../../core/services/users.service';
+
+@Component({
+  selector: 'app-activity-list',
+  imports: [DatePipe, RouterLink],
+  template: `
+    <ul class="list">
+      @for (a of entries(); track a.id) {
+        <li>
+          <div class="grow">
+            <p>
+              {{ a.text }}
+              @if (a.failed) {
+                <span class="tag tag--bad">Failed</span>
+              }
+            </p>
+            <p class="small muted">
+              @if (users.byEmail(a.email)) {
+                <a class="who" [routerLink]="['/admin/users', a.email]">{{ a.name }}</a>,
+                {{ label(a) }}
+              } @else if (a.email) {
+                {{ a.name }}, {{ label(a) }}
+              } @else {
+                Nobody signed in
+              }
+              @if (a.device) {
+                <span>&middot; {{ a.device }}</span>
+              }
+            </p>
+          </div>
+          <time class="small muted num" [attr.datetime]="a.at">{{
+            a.at | date: 'd MMM, h:mm a'
+          }}</time>
+        </li>
+      } @empty {
+        <li class="empty">{{ empty() }}</li>
+      }
+    </ul>
+  `,
+  styles: `
+    .who {
+      text-underline-offset: 3px;
+    }
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ActivityListComponent {
+  readonly entries = input.required<ActivityEntry[]>();
+  readonly empty = input('Nothing here yet.');
+  protected readonly users = inject(UsersService);
+
+  protected label(a: ActivityEntry): string {
+    return a.kind === 'visitor' ? 'new registration' : KIND_LABELS[a.kind];
+  }
+}

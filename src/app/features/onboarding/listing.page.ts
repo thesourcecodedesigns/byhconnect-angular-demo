@@ -15,6 +15,7 @@ import { STEPS, listingQuality, stepTitle } from '../../core/data/listing-qualit
 import type { Property, StepId } from '../../core/models';
 import { BookingViewService } from '../../core/services/booking-view.service';
 import { PropertiesService } from '../../core/services/properties.service';
+import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
@@ -60,6 +61,7 @@ export class ListingPage {
   readonly step = input.required<string>();
 
   private readonly service = inject(PropertiesService);
+  private readonly session = inject(SessionService);
   private readonly views = inject(BookingViewService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
@@ -93,7 +95,16 @@ export class ListingPage {
   protected readonly comments = computed(() =>
     this.saved().comments.filter((c) => c.step === this.current()),
   );
+  /** The site this step was filled in from, until the partner saves the step. */
+  protected readonly toCheck = computed(() => {
+    const { importedFrom, savedSteps } = this.saved();
+    const step = this.current();
+    return importedFrom?.steps.includes(step) && !savedSteps.includes(step)
+      ? importedFrom.siteName
+      : null;
+  });
   protected readonly locked = computed(() => this.saved().status === 'in-review');
+  protected readonly suspended = computed(() => this.session.vendor()?.status !== 'active');
   protected readonly isDraft = computed(() =>
     ['draft', 'changes-requested'].includes(this.saved().status),
   );
@@ -135,7 +146,7 @@ export class ListingPage {
   }
 
   protected submit(): void {
-    if (!this.save()) return;
+    if (this.suspended() || !this.save()) return;
     if (!this.quality().canSubmit) {
       this.toast.show('Finish the required items first');
       return;

@@ -1,0 +1,48 @@
+import type { MoneyState } from '../../core/data/money-state';
+import type { ActivityType, PropertyKind, User, VendorStatus } from '../../core/models';
+
+interface Label {
+  label: string;
+  tone: string;
+}
+
+export const VENDOR_STATUS: Record<VendorStatus, Label> = {
+  pending: { label: 'Waiting for approval', tone: 'tag--wait' },
+  active: { label: 'Active', tone: 'tag--good' },
+  suspended: { label: 'Suspended', tone: 'tag--bad' },
+  declined: { label: 'Declined', tone: '' },
+  removed: { label: 'Removed', tone: '' },
+};
+
+export const USER_STATUS: Record<User['status'], Label> = {
+  active: { label: 'Active', tone: 'tag--good' },
+  invited: { label: 'Not signed in yet', tone: 'tag--wait' },
+  off: { label: 'Sign-in off', tone: 'tag--bad' },
+};
+
+export const KIND_NAMES: Record<PropertyKind, string> = {
+  stay: 'Stays',
+  restaurant: 'Restaurants and cafés',
+  hall: 'Halls',
+};
+
+export const ACTIVITY_LABELS: Record<ActivityType, string> = {
+  'sign-in': 'Sign-ins',
+  vendors: 'Vendors',
+  features: 'Features',
+  users: 'Users',
+  websites: 'Partner websites',
+  payments: 'Payments',
+  listings: 'Listings',
+  bookings: 'Bookings',
+  selling: 'Rates and offers',
+};
+
+export const MONEY_LABELS: Record<MoneyState, Label> = {
+  owed: { label: 'Owed to vendor', tone: 'tag--good' },
+  'paid-out': { label: 'Paid out', tone: '' },
+  held: { label: 'Held until the visit', tone: 'tag--info' },
+  collect: { label: 'Vendor collects', tone: 'tag--wait' },
+  collected: { label: 'Paid at the property', tone: '' },
+  refunded: { label: 'Refunded', tone: 'tag--bad' },
+};

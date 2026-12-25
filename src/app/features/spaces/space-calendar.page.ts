@@ -128,9 +128,11 @@ export class SpaceCalendarPage {
           label: x.label,
           showId: x.showId,
           text: `${short(x.from)} to ${x.to === 1440 ? 'midnight' : short(x.to)}`,
-          link: x.showId
-            ? ['/events', this.events.show(x.showId)!.eventId]
-            : ['/bookings', x.bookingId!],
+          link: !x.showId
+            ? ['/bookings', x.bookingId!]
+            : this.session.hasFeature('events')
+              ? ['/events', this.events.show(x.showId)!.eventId]
+              : null,
         })),
       })),
     }));

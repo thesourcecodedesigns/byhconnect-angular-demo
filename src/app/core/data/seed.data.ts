@@ -1,5 +1,5 @@
 import type {
-  Account,
+  ActivityEntry,
   Booking,
   BookingKind,
   BookingStatus,
@@ -12,6 +12,8 @@ import type {
   LayoutUnit,
   Member,
   MonthlyFigures,
+  PartnerSite,
+  Payout,
   Photo,
   PhotoCategory,
   Policies,
@@ -22,9 +24,19 @@ import type {
   RoomType,
   SeatMap,
   SpaceDuration,
+  User,
+  Vendor,
   VenueEvent,
 } from '../models';
 import { addDays, daysBetween, toIsoDate, today } from '../dates';
+import {
+  OTHER_OWNERS,
+  VENDOR_OF,
+  buildActivity,
+  buildPayouts,
+  buildUsers,
+  buildVendors,
+} from './admin-seed';
 import { isTableTaken, nightState, rateKey } from './availability';
 import { allUnits } from './layout-checks';
 import { amberHallLayout, amberLayout, layoutFromCounts } from './layout-templates';
@@ -37,6 +49,10 @@ import { SPACE_DURATIONS, slotsOverlap, spaceAdvance, spacePrice, spaceSlots } f
 export interface DbState {
   /** The local date the relative dates below were written for. */
   seededOn: string;
+  vendors: Vendor[];
+  users: User[];
+  activity: ActivityEntry[];
+  payouts: Payout[];
   properties: Property[];
   members: Member[];
   bookings: Booking[];
@@ -49,28 +65,8 @@ export interface DbState {
   promotions: Promotion[];
   reviews: Review[];
   calendarLinks: CalendarLink[];
+  partnerSites: PartnerSite[];
 }
-
-export const ACCOUNTS: Account[] = [
-  {
-    email: 'anjali@marina.example',
-    name: 'Anjali Nair',
-    kind: 'partner',
-    summary: 'Owner of a hotel, a homestay, two restaurants and a hall',
-  },
-  {
-    email: 'rahul@marina.example',
-    name: 'Rahul Das',
-    kind: 'partner',
-    summary: 'Front desk at a hotel, a restaurant and a hall',
-  },
-  {
-    email: 'meera@bookyourhour.example',
-    name: 'Meera Thomas',
-    kind: 'staff',
-    summary: 'Book Your Hour staff',
-  },
-];
 
 /** Repeatable pseudo-random numbers, so everyone sees the same demo. */
 const randomFrom = (seed: number) => (): number => {
@@ -119,6 +115,7 @@ export const defaultPolicies = (): Policies => ({
 
 export const emptyProperty = (id: string): Property => ({
   id,
+  vendorId: '',
   name: '',
   kind: 'stay',
   type: 'Homestay',
@@ -236,6 +233,7 @@ const buildProperties = (day: string): Property[] => {
 
   const make = (id: string, patch: Partial<Property>): Property => ({
     ...emptyProperty(id),
+    vendorId: VENDOR_OF[id] ?? 'v-marina',
     savedSteps: allSteps,
     ...patch,
   });
@@ -697,6 +695,7 @@ const buildProperties = (day: string): Property[] => {
 };
 
 const MEMBERS: Member[] = [
+  ...OTHER_OWNERS,
   ...['marina', 'courtyard', 'amber', 'amber-hall', 'villa', 'brew'].map((propertyId): Member => ({
     id: `m-anjali-${propertyId}`,
     propertyId,
@@ -910,6 +909,7 @@ export const emptyBooking = (
     advance: 0,
     payment: 'at-property',
     paymentStatus: 'due',
+    payoutId: null,
     status: 'confirmed',
     createdAt,
     expiresAt: null,
@@ -1123,6 +1123,18 @@ const buildBookings = (
       sold += group.length;
     }
   }
+
+  // The resort of another vendor: a few arrivals each day.
+  const kovalam = properties.find((p) => p.id === 'kovalam')!;
+  for (let offset = -14; offset <= 14; offset++)
+    for (let i = 0; i < 2; i++)
+      addStay(
+        'kovalam',
+        kovalam.roomTypes[0],
+        addDays(day, offset),
+        1 + Math.floor(rnd() * 3),
+        rnd() < 0.2 ? 2 : 1,
+      );
   return out;
 };
 
@@ -1511,13 +1523,37 @@ const buildPromotions = (day: string): Promotion[] => [
 ];
 
 /** Creates a fresh copy of the demo data, dated around today. */
+/** The booking sites partners can import from until the super admin changes the list. */
+export const buildPartnerSites = (day = today()): PartnerSite[] =>
+  (
+    [
+      ['airbnb', 'Airbnb', ['airbnb.com', 'airbnb.co.in']],
+      ['booking', 'Booking.com', ['booking.com']],
+      ['makemytrip', 'MakeMyTrip', ['makemytrip.com']],
+      ['oyo', 'OYO', ['oyorooms.com']],
+      ['goibibo', 'Goibibo', ['goibibo.com']],
+    ] as [string, string, string[]][]
+  ).map(([id, name, domains]) => ({
+    id,
+    name,
+    domains,
+    active: true,
+    addedAt: `${addDays(day, -30)}T05:30:00.000Z`,
+    addedBy: 'Book Your Hour',
+  }));
+
 export const buildSeed = (day = today()): DbState => {
   const properties = buildProperties(day);
   const views = buildViews(day);
   const hall = buildEvents(day);
   const bookings = buildBookings(day, properties, allUnits(views[0].draft), hall);
+  const payouts = buildPayouts(day, bookings);
   return {
     seededOn: day,
+    vendors: buildVendors(day),
+    users: buildUsers(day),
+    activity: buildActivity(day),
+    payouts,
     properties,
     members: structuredClone(MEMBERS),
     bookings,
@@ -1536,6 +1572,7 @@ export const buildSeed = (day = today()): DbState => {
         lastSyncedAt: hoursFromNow(-2),
       },
     ],
+    partnerSites: buildPartnerSites(day),
   };
 };
 
@@ -1563,6 +1600,7 @@ export const monthlyFigures = (
     courtyard: { revenue: 118_000, visits: 940, volume: 49 },
     amber: { revenue: 1_480_000, visits: 6100, volume: 690 },
     'amber-hall': { revenue: 1_120_000, visits: 3900, volume: 41 },
+    kovalam: { revenue: 610_000, visits: 3100, volume: 236 },
   };
   const base = shape[propertyId];
   if (!base) return [];
