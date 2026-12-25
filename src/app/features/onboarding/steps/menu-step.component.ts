@@ -1,0 +1,171 @@
+import { ChangeDetectionStrategy, Component, type OnInit, inject, input } from '@angular/core';
+import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { RouterLink } from '@angular/router';
+
+import { newId } from '../../../core/ids';
+import type { MenuItem, Property } from '../../../core/models';
+import { BookingViewService } from '../../../core/services/booking-view.service';
+import { IconComponent } from '../../../ui/icon.component';
+import { ListingStep } from '../listing-step';
+
+const rupees = (value: number, min = 0) =>
+  new FormControl(value, {
+    nonNullable: true,
+    validators: [
+      Validators.required,
+      Validators.min(min),
+      Validators.max(100_000),
+      Validators.pattern(/^\d+$/),
+    ],
+  });
+const required = (value: string) =>
+  new FormControl(value, {
+    nonNullable: true,
+    validators: [Validators.required, Validators.pattern(/\S/)],
+  });
+
+@Component({
+  selector: 'app-menu-step',
+  imports: [
+    IconComponent,
+    MatButtonToggleModule,
+    MatFormFieldModule,
+    MatInputModule,
+    ReactiveFormsModule,
+    RouterLink,
+  ],
+  providers: [{ provide: ListingStep, useExisting: MenuStepComponent }],
+  template: `
+    <div class="panel" [formGroup]="dining">
+      <div class="form-grid">
+        <mat-form-field>
+          <mat-label>Usual price per person</mat-label>
+          <span matTextPrefix>₹&nbsp;</span>
+          <input matInput type="number" formControlName="pricePerPerson" min="0" />
+          <mat-error>Enter whole rupees</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Minimum spend per table</mat-label>
+          <span matTextPrefix>₹&nbsp;</span>
+          <input matInput type="number" formControlName="minimumSpend" min="0" />
+          <mat-error>Enter whole rupees</mat-error>
+        </mat-form-field>
+      </div>
+      <p class="muted small">
+        @if (views.forProperty(property().id)) {
+          Time slots, visit length and party size are in
+          <a class="link" routerLink="/booking-view">Booking view</a>, under Booking options.
+        } @else {
+          Time slots, visit length and party size open once you draw a table plan in step 3.
+        }
+      </p>
+    </div>
+    <div class="panel">
+      <h3>Menu</h3>
+      @for (g of items.controls; track g.controls.id.value; let i = $index) {
+        <div class="item" [formGroup]="g">
+          <mat-form-field>
+            <mat-label>Section</mat-label>
+            <input matInput formControlName="section" maxlength="30" placeholder="Starters" />
+            <mat-error>Add a section</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Dish</mat-label>
+            <input matInput formControlName="name" maxlength="60" />
+            <mat-error>Name the dish</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Price</mat-label>
+            <span matTextPrefix>₹&nbsp;</span>
+            <input matInput type="number" formControlName="price" min="1" />
+            <mat-error>Enter rupees</mat-error>
+          </mat-form-field>
+          <div class="row">
+            <mat-button-toggle-group
+              formControlName="veg"
+              [attr.aria-label]="'Food type of ' + (g.controls.name.value || 'this dish')"
+              hideSingleSelectionIndicator
+            >
+              <mat-button-toggle [value]="true"
+                ><span class="veg-mark"></span> Veg</mat-button-toggle
+              >
+              <mat-button-toggle [value]="false"
+                ><span class="veg-mark non-veg"></span> Non-veg</mat-button-toggle
+              >
+            </mat-button-toggle-group>
+            <button
+              type="button"
+              class="btn btn--danger btn--icon"
+              [attr.aria-label]="'Remove ' + (g.controls.name.value || 'dish')"
+              (click)="items.removeAt(i)"
+            >
+              <app-icon name="trash-2" />
+            </button>
+          </div>
+        </div>
+      }
+      <div>
+        <button type="button" class="btn btn--outline" (click)="add()">
+          <app-icon name="plus" />Add a dish
+        </button>
+      </div>
+    </div>
+  `,
+  styles: `
+    :host {
+      display: grid;
+      gap: 1rem;
+    }
+    .item {
+      display: grid;
+      gap: 0.75rem;
+      grid-template-columns: 1fr 1fr;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--byh-border-subtle);
+    }
+    .veg-mark {
+      margin-right: 0.25rem;
+      vertical-align: -1px;
+    }
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class MenuStepComponent extends ListingStep implements OnInit {
+  readonly property = input.required<Property>();
+  protected readonly views = inject(BookingViewService);
+
+  protected readonly dining = new FormGroup({ pricePerPerson: rupees(0), minimumSpend: rupees(0) });
+  protected readonly items = new FormArray<ReturnType<typeof this.group>>([]);
+
+  ngOnInit(): void {
+    this.dining.setValue(this.property().dining);
+    for (const m of this.property().menu) this.items.push(this.group(m));
+  }
+
+  protected add(): void {
+    const section = this.items.controls.at(-1)?.controls.section.value ?? '';
+    this.items.push(this.group({ id: newId('dish'), section, name: '', price: 0, veg: true }));
+  }
+
+  collect(): Partial<Property> | null {
+    if (this.dining.invalid || this.items.invalid) {
+      this.dining.markAllAsTouched();
+      this.items.markAllAsTouched();
+      return null;
+    }
+    return { dining: this.dining.getRawValue(), menu: this.items.getRawValue() };
+  }
+
+  private group(m: MenuItem) {
+    return new FormGroup({
+      id: new FormControl(m.id, { nonNullable: true }),
+      section: required(m.section),
+      name: required(m.name),
+      price: rupees(m.price, 1),
+      veg: new FormControl(m.veg, { nonNullable: true }),
+    });
+  }
+}

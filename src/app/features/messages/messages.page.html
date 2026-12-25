@@ -1,0 +1,126 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>Messages</h1>
+      <p>{{ session.property()?.name }}</p>
+    </div>
+  </div>
+
+  <div class="inbox" [class.has-open]="open()">
+    <section class="panel panel--flush people" aria-label="Conversations">
+      <ul>
+        @for (c of service.conversations(); track c.id) {
+          <li>
+            <button
+              type="button"
+              [attr.aria-current]="c.id === openId()"
+              (click)="openId.set(c.id)"
+            >
+              <span class="who">
+                <strong>{{ c.guestName }}</strong>
+                <span class="small muted">{{ c.messages.at(-1)?.at | date: 'd MMM' }}</span>
+              </span>
+              <span class="last small muted">{{ c.messages.at(-1)?.text }}</span>
+              @if (c.unread) {
+                <span class="tag tag--bad">{{ c.unread }} new</span>
+              }
+            </button>
+          </li>
+        } @empty {
+          <li class="empty">No messages yet. You can start a chat from any booking.</li>
+        }
+      </ul>
+    </section>
+
+    <section class="panel panel--flush chat" aria-label="Conversation">
+      @if (open(); as c) {
+        <div class="panel-head">
+          <div class="row">
+            <button
+              type="button"
+              class="btn btn--text btn--icon back"
+              aria-label="All conversations"
+              (click)="openId.set(null)"
+            >
+              <app-icon name="arrow-left" />
+            </button>
+            <div>
+              <h2>{{ c.guestName }}</h2>
+              @if (booking(); as b) {
+                <a class="link small" [routerLink]="['/bookings', b.id]"
+                  >{{ unit() }}, {{ b.start | date: 'd MMM' }}</a
+                >
+              }
+            </div>
+          </div>
+        </div>
+        <ol #thread class="thread" tabindex="0" aria-label="Messages">
+          @for (m of c.messages; track m.id) {
+            <li [class.mine]="m.from === 'partner'">
+              <p>
+                <span class="sr-only">{{ m.from === 'partner' ? 'You' : c.guestName }}: </span
+                >{{ m.text }}
+              </p>
+              <span class="small muted">{{ m.at | date: 'd MMM, h:mm a' }}</span>
+            </li>
+          }
+        </ol>
+        <form class="write" (submit)="$event.preventDefault(); send()">
+          <mat-form-field>
+            <mat-label>Reply</mat-label>
+            <textarea
+              matInput
+              rows="2"
+              maxlength="1000"
+              [value]="text()"
+              (input)="text.set($any($event.target).value)"
+              (keydown.control.enter)="send()"
+              (keydown.meta.enter)="send()"
+            ></textarea>
+          </mat-form-field>
+          <button type="submit" class="btn" [disabled]="!text().trim()">
+            <app-icon name="send" [size]="18" />Send
+          </button>
+        </form>
+      } @else {
+        <p class="empty">Choose a conversation to read it.</p>
+      }
+    </section>
+  </div>
+
+  @if (session.canManage()) {
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Welcome note</h2>
+        @if (!editingNote()) {
+          <button type="button" class="btn btn--outline btn--sm" (click)="editingNote.set(true)">
+            Edit note
+          </button>
+        }
+      </div>
+      @if (editingNote()) {
+        <form class="stack" (submit)="$event.preventDefault(); saveNote(note.value)">
+          <mat-form-field>
+            <mat-label>Sent when a booking is confirmed</mat-label>
+            <textarea
+              matInput
+              #note
+              rows="3"
+              maxlength="500"
+              [value]="session.property()!.welcomeNote"
+            ></textarea>
+          </mat-form-field>
+          <div class="row">
+            <button type="submit" class="btn" [disabled]="!note.value.trim()">Save note</button>
+            <button type="button" class="btn btn--text" (click)="editingNote.set(false)">
+              Keep the old one
+            </button>
+          </div>
+        </form>
+      } @else {
+        <p>{{ session.property()?.welcomeNote }}</p>
+        <p class="small muted">Sent when a booking is confirmed.</p>
+      }
+    </section>
+  }
+</div>

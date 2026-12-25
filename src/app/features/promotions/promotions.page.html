@@ -1,0 +1,99 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>Promotions</h1>
+      <p>Offers show on your listing in the guest app. You pay for the discount.</p>
+    </div>
+    @if (!creating()) {
+      <button type="button" class="btn btn--accent" (click)="creating.set(true)">
+        <app-icon name="plus" />Create promotion
+      </button>
+    }
+  </div>
+
+  @if (creating()) {
+    <form class="panel" [formGroup]="form" (ngSubmit)="save()">
+      <h2>New promotion</h2>
+      <div class="form-grid">
+        <mat-form-field>
+          <mat-label>Name guests see</mat-label>
+          <input matInput formControlName="name" maxlength="40" />
+          <mat-error>Give the promotion a name</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Type</mat-label>
+          <mat-select formControlName="kind">
+            @for (k of kinds; track k) {
+              <mat-option [value]="k">{{ k }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Discount</mat-label>
+          <input matInput type="number" formControlName="percent" min="5" max="70" />
+          <span matTextSuffix>%</span>
+          <mat-error>Enter 5 to 70</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>From</mat-label>
+          <input matInput type="date" formControlName="from" [min]="day" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Until</mat-label>
+          <input matInput type="date" formControlName="to" [min]="form.value.from ?? day" />
+        </mat-form-field>
+      </div>
+      @if (form.hasError('order')) {
+        <p class="notice notice--bad" role="alert">
+          <app-icon name="circle-alert" /><span
+            >The end date must be on or after the start date.</span
+          >
+        </p>
+      }
+      @if (form.controls.percent.valid && example()) {
+        <p class="muted">
+          A price of {{ example() | inr }} becomes
+          <strong>{{ example() * (1 - form.controls.percent.value / 100) | inr }}</strong> for the
+          guest.
+        </p>
+      }
+      <div class="row">
+        <button type="submit" class="btn">Create promotion</button>
+        <button type="button" class="btn btn--text" (click)="creating.set(false)">Close</button>
+      </div>
+    </form>
+  }
+
+  <section class="panel panel--flush">
+    <ul class="list">
+      @for (p of service.promotions(); track p.id) {
+        <li>
+          <div class="grow">
+            <strong>{{ p.name }}</strong>
+            <p class="small muted">
+              {{ p.percent }}% off, {{ p.kind.toLowerCase() }}. {{ p.from | date: 'd MMM y' }} to
+              {{ p.to | date: 'd MMM y' }}. {{ p.bookings }}
+              {{ p.bookings === 1 ? 'booking' : 'bookings' }}.
+            </p>
+          </div>
+          <span class="tag" [class]="state(p).tone">{{ state(p).label }}</span>
+          @if (p.to >= day) {
+            <button type="button" class="btn btn--outline btn--sm" (click)="toggle(p)">
+              {{ p.paused ? 'Resume' : 'Pause' }}
+            </button>
+          }
+          <button
+            type="button"
+            class="btn btn--danger btn--sm btn--icon"
+            [attr.aria-label]="'Delete ' + p.name"
+            (click)="remove(p)"
+          >
+            <app-icon name="trash-2" [size]="16" />
+          </button>
+        </li>
+      } @empty {
+        <li class="empty">No promotions yet. Create one to stand out in search.</li>
+      }
+    </ul>
+  </section>
+</div>

@@ -1,0 +1,130 @@
+.cols {
+  display: grid;
+  gap: 1.5rem;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.weekday {
+  padding-bottom: 0.25rem;
+  color: var(--byh-text-secondary);
+  font-size: var(--byh-text-xs);
+  font-weight: 600;
+  text-align: center;
+}
+
+.day {
+  display: grid;
+  align-content: start;
+  gap: 0.125rem;
+  min-height: 6rem;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--byh-border-subtle);
+  border-radius: var(--byh-radius-sm);
+  background: var(--byh-bg-surface);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--byh-border-control);
+  }
+
+  &:disabled {
+    background: transparent;
+    border-color: transparent;
+    color: var(--byh-text-muted);
+    cursor: default;
+  }
+
+  &.full {
+    background: var(--byh-bg-surface-muted);
+  }
+
+  &.picked {
+    background: var(--byh-bg-app-warm);
+    border-color: var(--byh-bg-dark);
+  }
+}
+
+.date {
+  font-size: var(--byh-text-xs);
+  color: var(--byh-text-secondary);
+}
+
+.price {
+  font-size: var(--byh-text-sm);
+
+  &.changed {
+    font-weight: 800;
+  }
+}
+
+.free,
+.flags {
+  font-size: var(--byh-text-xs);
+  color: var(--byh-text-secondary);
+}
+
+.flags span {
+  display: block;
+  color: var(--byh-text-warning);
+  font-weight: 600;
+}
+
+.pair {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: 1fr 1fr;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0 0 0.5rem;
+  font-size: var(--byh-text-sm);
+  color: var(--byh-text-secondary);
+}
+
+.weekdays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+
+  .chip {
+    padding-inline: 0.625rem;
+  }
+}
+
+@media (min-width: 75rem) {
+  .cols {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .calendar {
+    margin-inline: -0.5rem;
+    padding: 0.75rem 0.5rem !important;
+  }
+
+  .day {
+    min-height: 5.25rem;
+    padding: 0.25rem;
+  }
+
+  .price,
+  .free,
+  .flags {
+    font-size: 0.625rem;
+  }
+}

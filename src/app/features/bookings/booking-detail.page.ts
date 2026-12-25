@@ -1,0 +1,183 @@
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { Router, RouterLink } from '@angular/router';
+
+import { CANCELLATION_POLICIES } from '../../core/data/reference.data';
+import { daysBetween, today } from '../../core/dates';
+import type { Booking } from '../../core/models';
+import { BookingsService } from '../../core/services/bookings.service';
+import { EngagementService } from '../../core/services/engagement.service';
+import { SessionService } from '../../core/services/session.service';
+import { ToastService } from '../../core/services/toast.service';
+import { ConfirmService } from '../../ui/confirm.service';
+import { IconComponent } from '../../ui/icon.component';
+import { InrPipe, inr } from '../../ui/inr.pipe';
+import { StatusTagComponent } from '../../ui/status-tag.component';
+import { ClockPipe } from '../../ui/time.pipe';
+import { downloadVoucher } from './voucher';
+
+@Component({
+  selector: 'app-booking-detail-page',
+  imports: [
+    ClockPipe,
+    DatePipe,
+    IconComponent,
+    InrPipe,
+    MatFormFieldModule,
+    MatInputModule,
+    RouterLink,
+    StatusTagComponent,
+  ],
+  templateUrl: './booking-detail.page.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class BookingDetailPage {
+  readonly id = input.required<string>();
+
+  protected readonly session = inject(SessionService);
+  private readonly service = inject(BookingsService);
+  private readonly engagement = inject(EngagementService);
+  private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
+  private readonly router = inject(Router);
+
+  protected readonly booking = computed(() => this.service.byId(this.id()));
+  protected readonly unit = computed(() =>
+    this.booking() ? this.service.unitName(this.booking()!) : '',
+  );
+  protected readonly nights = computed(() =>
+    daysBetween(this.booking()!.start, this.booking()!.end),
+  );
+  protected readonly day = today();
+
+  protected readonly policy = computed(() => {
+    const p = this.session.property()!;
+    const policy = CANCELLATION_POLICIES.find((c) => c.id === p.policies.cancellation)!;
+    return p.kind === 'stay' ? policy.stay : policy.restaurant;
+  });
+
+  protected readonly payment = computed(() => {
+    const b = this.booking()!;
+    const how = { prepaid: 'Prepaid', 'at-property': 'Pay at the property', hold: 'Table hold' }[
+      b.payment
+    ];
+    const state = {
+      due: 'not paid yet',
+      paid: 'paid',
+      refunded: 'refunded in full',
+      none: 'nothing to pay',
+    }[b.paymentStatus];
+    return `${how}, ${state}`;
+  });
+
+  protected readonly canCancel = computed(() =>
+    ['confirmed', 'awaiting-payment'].includes(this.booking()!.status),
+  );
+  protected readonly canChange = computed(
+    () => this.booking()!.status === 'confirmed' && !this.booking()!.change,
+  );
+
+  /** The change form, or null while it is closed. */
+  protected readonly draft = signal<{ start: string; end: string; time: string | null } | null>(
+    null,
+  );
+  protected readonly draftProblem = computed(() => {
+    const d = this.draft();
+    const b = this.booking();
+    if (!d || !b) return null;
+    if (d.start === b.start && d.end === b.end && d.time === b.time)
+      return 'Choose a different date or time.';
+    return this.service.changeProblem(b, d.start, d.end, d.time);
+  });
+
+  protected accept(b: Booking): void {
+    this.service.accept(b.id);
+    this.toast.show(
+      b.payment === 'prepaid'
+        ? 'Accepted. The guest now has 2 hours to pay.'
+        : 'Accepted and confirmed',
+    );
+  }
+
+  protected async decline(b: Booking): Promise<void> {
+    const reason = await this.confirm.ask({
+      title: `Decline ${b.guestName}’s booking?`,
+      body: 'The room goes back on sale and the guest is told. They have not been charged.',
+      action: 'Decline booking',
+      danger: true,
+      reasons: [
+        'Rooms not available',
+        'Guest request cannot be met',
+        'Property closed on these dates',
+      ],
+    });
+    if (!reason) return;
+    this.service.decline(b.id, reason);
+    this.toast.show('Booking declined');
+  }
+
+  protected async cancel(b: Booking): Promise<void> {
+    const refund =
+      b.paymentStatus === 'paid'
+        ? `The guest gets a full refund of ${inr(b.amount)}.`
+        : 'The guest has not paid anything.';
+    const reason = await this.confirm.ask({
+      title: `Cancel ${b.guestName}’s booking?`,
+      body: `${refund} This cannot be undone.`,
+      action: 'Cancel booking',
+      keep: 'Keep booking',
+      danger: true,
+      reasons: [
+        'Maintenance problem',
+        'Overbooked on another site',
+        'Property closed',
+        'The guest asked us to cancel',
+      ],
+    });
+    if (!reason) return;
+    this.service.cancel(b.id, reason);
+    this.toast.show('Booking cancelled');
+  }
+
+  protected markPaid(b: Booking): void {
+    this.service.markPaid(b.id);
+    this.toast.show('Payment received. The booking is confirmed.');
+  }
+
+  protected message(b: Booking): void {
+    const conversation = this.engagement.conversationFor(b.id, b.guestName);
+    void this.router.navigate(['/messages'], { queryParams: { chat: conversation } });
+  }
+
+  protected startChange(b: Booking): void {
+    this.draft.set({ start: b.start, end: b.end, time: b.time });
+  }
+
+  protected editDraft(patch: Partial<{ start: string; end: string; time: string }>): void {
+    this.draft.update((d) => {
+      const next = { ...d!, ...patch };
+      return this.booking()!.kind === 'table' ? { ...next, end: next.start } : next;
+    });
+  }
+
+  protected propose(b: Booking): void {
+    this.service.proposeChange(b.id, this.draft()!);
+    this.draft.set(null);
+    this.toast.show('Change sent. The booking stays as it is until the guest agrees.');
+  }
+
+  protected withdraw(b: Booking): void {
+    this.service.withdrawChange(b.id);
+    this.toast.show('Proposed change withdrawn');
+  }
+
+  protected agree(b: Booking): void {
+    this.toast.show(this.service.agreeChange(b.id) ?? 'The guest agreed. The booking is updated.');
+  }
+
+  protected voucher(b: Booking): void {
+    downloadVoucher(b, this.unit(), this.session.property()!);
+  }
+}

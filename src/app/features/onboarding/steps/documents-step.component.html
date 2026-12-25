@@ -1,0 +1,124 @@
+@if (!isOwner()) {
+  <p class="notice">
+    <app-icon name="lock" /><span
+      >Only the owner can see and change documents and the payout account.</span
+    >
+  </p>
+} @else if (!open()) {
+  <div class="panel">
+    <dl class="facts">
+      <dt>PAN</dt>
+      <dd class="num">{{ mask(property().documents.pan) }}</dd>
+      <dt>GSTIN</dt>
+      <dd class="num">
+        {{
+          property().documents.gstRegistered ? mask(property().documents.gstin) : 'Not registered'
+        }}
+      </dd>
+      @if (property().kind === 'restaurant') {
+        <dt>FSSAI licence</dt>
+        <dd class="num">{{ mask(property().documents.fssai) }}</dd>
+      }
+      <dt>Proof of ownership</dt>
+      <dd>{{ property().documents.ownershipProof || 'Not added' }}</dd>
+      <dt>Bank account</dt>
+      <dd class="num">{{ mask(property().documents.accountNumber) }}</dd>
+    </dl>
+    <div class="row">
+      <button type="button" class="btn btn--outline" (click)="reveal()">
+        <app-icon name="eye" />Show and edit
+      </button>
+      <span class="small muted">Each view is recorded.</span>
+    </div>
+  </div>
+} @else {
+  <p class="notice notice--wait">
+    <app-icon name="triangle-alert" /><span
+      >This is a demo. Use made-up numbers, not real documents or bank details.</span
+    >
+  </p>
+  <div class="stack" style="gap: 1.25rem; margin-top: 1rem" [formGroup]="form">
+    <div class="panel">
+      <h3>Tax and licences</h3>
+      <mat-form-field>
+        <mat-label>PAN</mat-label>
+        <input
+          matInput
+          formControlName="pan"
+          maxlength="10"
+          autocomplete="off"
+          placeholder="ABCDE1234F"
+        />
+        <mat-error>A PAN has 5 letters, 4 digits and a letter</mat-error>
+      </mat-form-field>
+      <mat-checkbox formControlName="gstRegistered">Registered for GST</mat-checkbox>
+      @if (form.controls.gstRegistered.value) {
+        <mat-form-field>
+          <mat-label>GSTIN</mat-label>
+          <input matInput formControlName="gstin" maxlength="15" autocomplete="off" />
+          <mat-error>A GSTIN has 15 characters and includes your PAN</mat-error>
+        </mat-form-field>
+      }
+      @if (property().kind === 'restaurant') {
+        <mat-form-field>
+          <mat-label>FSSAI licence number</mat-label>
+          <input
+            matInput
+            formControlName="fssai"
+            maxlength="14"
+            inputmode="numeric"
+            autocomplete="off"
+          />
+          <mat-hint>14 digits</mat-hint>
+          <mat-error>An FSSAI licence number has 14 digits</mat-error>
+        </mat-form-field>
+      }
+      <div class="row">
+        <label class="btn btn--outline">
+          <app-icon name="upload" />{{
+            form.controls.ownershipProof.value ? 'Replace proof' : 'Add proof of ownership or lease'
+          }}
+          <input class="sr-only" type="file" accept="image/*,.pdf" (change)="chooseFile($event)" />
+        </label>
+        <span class="small muted">{{
+          form.controls.ownershipProof.value || 'The demo keeps the file name only'
+        }}</span>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Payout account</h3>
+      <mat-form-field>
+        <mat-label>Account holder</mat-label>
+        <input matInput formControlName="accountName" autocomplete="off" />
+      </mat-form-field>
+      <div class="form-grid">
+        <mat-form-field>
+          <mat-label>Account number</mat-label>
+          <input
+            matInput
+            formControlName="accountNumber"
+            inputmode="numeric"
+            maxlength="18"
+            autocomplete="off"
+          />
+          <mat-error>Enter 9 to 18 digits</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>IFSC</mat-label>
+          <input matInput formControlName="ifsc" maxlength="11" autocomplete="off" />
+          <mat-error>An IFSC has 11 characters, such as DEMO0001234</mat-error>
+        </mat-form-field>
+      </div>
+    </div>
+  </div>
+}
+@if (isOwner() && property().documentViews.length) {
+  <details class="small" style="margin-top: 1rem">
+    <summary>Who opened these documents</summary>
+    <ul>
+      @for (v of property().documentViews; track $index) {
+        <li>{{ v.by }}, {{ v.at | date: 'd MMM y, h:mm a' }}</li>
+      }
+    </ul>
+  </details>
+}

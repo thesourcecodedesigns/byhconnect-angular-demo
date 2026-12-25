@@ -1,0 +1,103 @@
+<div class="stack" style="gap: 1.25rem" [formGroup]="form">
+  <div class="panel">
+    <mat-form-field>
+      <mat-label>Name guests see</mat-label>
+      <input matInput formControlName="name" maxlength="80" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Description</mat-label>
+      <textarea matInput formControlName="description" rows="4" maxlength="600"></textarea>
+      <mat-hint align="end">{{ form.controls.description.value.length }} of 600</mat-hint>
+    </mat-form-field>
+    <div class="form-grid">
+      <mat-form-field>
+        <mat-label>Year built</mat-label>
+        <input matInput type="number" formControlName="yearBuilt" />
+        <mat-error>Enter a year from 1700 to {{ thisYear }}</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Taking bookings since</mat-label>
+        <input matInput type="number" formControlName="bookingsSince" />
+        <mat-error>Enter a year from 1900 to {{ thisYear }}</mat-error>
+      </mat-form-field>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3 id="host-label">Who runs it?</h3>
+    <mat-button-toggle-group
+      formControlName="hostType"
+      aria-labelledby="host-label"
+      style="justify-self: start"
+    >
+      <mat-button-toggle value="individual">An individual</mat-button-toggle>
+      <mat-button-toggle value="business">A business</mat-button-toggle>
+    </mat-button-toggle-group>
+    @if (property().kind === 'stay') {
+      <mat-checkbox formControlName="hostLivesHere">The host lives at the property</mat-checkbox>
+    }
+  </div>
+
+  <div class="panel">
+    <h3>Contact details for guests</h3>
+    @for (field of $any(['email', 'mobile']); track field) {
+      <div class="row" style="align-items: flex-start">
+        <mat-form-field style="flex: 1 1 14rem; width: auto">
+          <mat-label>{{ field === 'email' ? 'Email' : 'Mobile' }}</mat-label>
+          <input matInput [type]="field === 'email' ? 'email' : 'tel'" [formControlName]="field" />
+          <mat-error>{{
+            field === 'email' ? 'Enter a full email address' : 'Enter at least 10 digits'
+          }}</mat-error>
+        </mat-form-field>
+        @if (isVerified(field)) {
+          <span class="tag tag--good" style="margin-top: 0.875rem"
+            ><app-icon name="check" [size]="14" />Verified</span
+          >
+        } @else {
+          <button
+            type="button"
+            class="btn btn--outline"
+            [disabled]="!canVerify(field)"
+            (click)="startVerify(field)"
+          >
+            Verify
+          </button>
+        }
+      </div>
+      @if (verifying() === field) {
+        <div class="notice">
+          <div class="row">
+            <mat-form-field style="width: 9rem">
+              <mat-label>Code</mat-label>
+              <input
+                matInput
+                #code
+                inputmode="numeric"
+                maxlength="4"
+                autocomplete="one-time-code"
+                (keydown.enter)="$event.preventDefault(); checkCode(code.value)"
+              />
+            </mat-form-field>
+            <button type="button" class="btn" (click)="checkCode(code.value)">Confirm</button>
+            <span role="status"
+              >{{ codeWrong() ? 'That code is not right. ' : '' }}The demo code is
+              {{ demoCode }}.</span
+            >
+          </div>
+        </div>
+      }
+    }
+    <div class="form-grid">
+      <mat-form-field>
+        <mat-label>WhatsApp (optional)</mat-label>
+        <input matInput type="tel" formControlName="whatsapp" />
+        <mat-error>Enter at least 10 digits</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Landline (optional)</mat-label>
+        <input matInput type="tel" formControlName="landline" />
+        <mat-error>Enter digits only</mat-error>
+      </mat-form-field>
+    </div>
+  </div>
+</div>

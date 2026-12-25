@@ -1,0 +1,266 @@
+import { DestroyRef, Injectable, computed, inject } from '@angular/core';
+
+import { holdsStock, isClosed, isTableTaken, nightState } from '../data/availability';
+import { allUnits, sectionKey } from '../data/layout-checks';
+import { MockStore } from '../data/mock-store';
+import { ACCEPT_WINDOW_HOURS } from '../data/reference.data';
+import { eachDate, today } from '../dates';
+import type { Booking, ChangeProposal } from '../models';
+import { SessionService } from './session.service';
+
+const now = (): string => new Date().toISOString();
+
+@Injectable({ providedIn: 'root' })
+export class BookingsService {
+  private readonly store = inject(MockStore);
+  private readonly session = inject(SessionService);
+  private readonly bookings = this.store.select('bookings');
+  private readonly properties = this.store.select('properties');
+  private readonly views = this.store.select('views');
+
+  /** Bookings of the property that is open now, earliest first. */
+  readonly mine = computed(() => {
+    const id = this.session.property()?.id;
+    return this.bookings()
+      .filter((b) => b.propertyId === id)
+      .sort((a, b) => (a.start + (a.time ?? '')).localeCompare(b.start + (b.time ?? '')));
+  });
+
+  readonly awaiting = computed(() => this.mine().filter((b) => b.status === 'awaiting'));
+
+  constructor() {
+    this.expireOld();
+    const timer = setInterval(() => this.expireOld(), 30_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  byId(id: string): Booking | undefined {
+    return this.mine().find((b) => b.id === id);
+  }
+
+  byCode(code: string): Booking | undefined {
+    const wanted = code.replace(/\s/g, '').toUpperCase();
+    return this.mine().find((b) => b.code === wanted);
+  }
+
+  /** The room type or table a booking is for. */
+  unitName(b: Booking): string {
+    if (b.kind === 'table') {
+      const view = this.views().find((v) => v.propertyId === b.propertyId);
+      const layouts = [
+        view?.versions[0]?.layout,
+        view?.draft,
+        ...(view?.versions.slice(1).map((v) => v.layout) ?? []),
+      ];
+      for (const layout of layouts) {
+        const unit = layout && allUnits(layout).find((u) => u.unitId === b.unitId);
+        if (unit) return `Table ${unit.label}`;
+      }
+      return 'Table';
+    }
+    const room = this.properties()
+      .find((p) => p.id === b.propertyId)
+      ?.roomTypes.find((r) => r.id === b.roomTypeId);
+    return `${room?.name ?? 'Room'}${b.units > 1 ? ` × ${b.units}` : ''}`;
+  }
+
+  /** The most rooms of one type already sold on any night from today. */
+  peakSold(roomTypeId: string): number {
+    const day = today();
+    const upcoming = this.bookings().filter(
+      (b) => b.roomTypeId === roomTypeId && holdsStock(b) && b.end > day,
+    );
+    const nights = new Map<string, number>();
+    for (const b of upcoming) {
+      for (const d of eachDate(b.start > day ? b.start : day, b.end))
+        nights.set(d, (nights.get(d) ?? 0) + b.units);
+    }
+    return Math.max(0, ...nights.values());
+  }
+
+  accept(id: string): void {
+    this.change(id, (b) =>
+      b.payment === 'prepaid'
+        ? {
+            ...b,
+            status: 'awaiting-payment',
+            expiresAt: new Date(Date.now() + ACCEPT_WINDOW_HOURS * 3_600_000).toISOString(),
+            events: [
+              ...b.events,
+              { at: now(), text: `Accepted by ${this.me()}. The guest has 2 hours to pay.` },
+            ],
+          }
+        : {
+            ...b,
+            status: 'confirmed',
+            expiresAt: null,
+            events: [...b.events, { at: now(), text: `Accepted by ${this.me()}` }],
+          },
+    );
+  }
+
+  /** Demo only: the payment gateway will report this once it exists. */
+  markPaid(id: string): void {
+    this.change(id, (b) => ({
+      ...b,
+      status: 'confirmed',
+      paymentStatus: 'paid',
+      expiresAt: null,
+      events: [...b.events, { at: now(), text: 'Paid by the guest' }],
+    }));
+  }
+
+  decline(id: string, reason: string): void {
+    this.change(id, (b) => ({
+      ...b,
+      status: 'declined',
+      paymentStatus: 'none',
+      expiresAt: null,
+      events: [...b.events, { at: now(), text: `Declined by ${this.me()}: ${reason}` }],
+    }));
+  }
+
+  /** When a partner cancels, the guest gets everything back. */
+  cancel(id: string, reason: string): void {
+    this.change(id, (b) => ({
+      ...b,
+      status: 'cancelled',
+      paymentStatus: b.paymentStatus === 'paid' ? 'refunded' : 'none',
+      expiresAt: null,
+      change: null,
+      events: [...b.events, { at: now(), text: `Cancelled by ${this.me()}: ${reason}` }],
+    }));
+  }
+
+  checkIn(id: string): void {
+    this.move(id, 'checked-in', `Checked in by ${this.me()}`);
+  }
+
+  noShow(id: string): void {
+    this.move(id, 'no-show', `Marked as a no-show by ${this.me()}`);
+  }
+
+  complete(id: string): void {
+    this.change(id, (b) => ({
+      ...b,
+      status: 'completed',
+      paymentStatus: b.payment === 'at-property' ? 'paid' : b.paymentStatus,
+      events: [
+        ...b.events,
+        { at: now(), text: b.kind === 'stay' ? 'Checked out' : 'Visit finished' },
+      ],
+    }));
+  }
+
+  /** Why the new dates or time cannot be offered, or null when they can. */
+  changeProblem(b: Booking, start: string, end: string, time: string | null): string | null {
+    const others = this.bookings().filter((o) => o.id !== b.id);
+    if (start < today()) return 'Choose a date from today onwards.';
+    if (b.kind === 'stay') {
+      if (end <= start) return 'Check-out must be after check-in.';
+      const room = this.properties()
+        .find((p) => p.id === b.propertyId)
+        ?.roomTypes.find((r) => r.id === b.roomTypeId);
+      if (!room) return 'This room type no longer exists.';
+      const full = eachDate(start, end).find(
+        (d) => nightState(room, d, this.store.select('rates')(), others).free < b.units,
+      );
+      return full ? `${room.name} is full on ${full.split('-').reverse().join('/')}.` : null;
+    }
+    const view = this.views().find((v) => v.propertyId === b.propertyId);
+    if (!view || !time || !b.unitId) return 'Choose a time.';
+    if (time < view.options.firstSlot || time > view.options.lastSlot) {
+      return `Choose a time between ${view.options.firstSlot} and ${view.options.lastSlot}.`;
+    }
+    const floor = (view.versions[0]?.layout ?? view.draft).floors.find((f) =>
+      f.units.some((u) => u.unitId === b.unitId),
+    );
+    const unit = floor?.units.find((u) => u.unitId === b.unitId);
+    if (
+      unit &&
+      isClosed(unit.unitId, sectionKey(floor!.id, unit.sectionId), start, view.closures)
+    ) {
+      return 'This table is closed on that date.';
+    }
+    return isTableTaken(b.unitId, start, time, view.options.visitMinutes, others)
+      ? 'This table is already booked then.'
+      : null;
+  }
+
+  proposeChange(id: string, change: Omit<ChangeProposal, 'status'>): void {
+    this.change(id, (b) => ({
+      ...b,
+      change: { ...change, status: 'waiting' },
+      events: [
+        ...b.events,
+        { at: now(), text: `Change proposed by ${this.me()}. Waiting for the guest to agree.` },
+      ],
+    }));
+  }
+
+  withdrawChange(id: string): void {
+    this.change(id, (b) => ({
+      ...b,
+      change: null,
+      events: [...b.events, { at: now(), text: 'Proposed change withdrawn' }],
+    }));
+  }
+
+  /** Demo only: the guest agrees in the Book Your Hour app. Returns the reason when the slot has since gone. */
+  agreeChange(id: string): string | null {
+    const b = this.byId(id);
+    if (!b?.change) return 'There is no change to agree to.';
+    const { start, end, time } = b.change;
+    const problem = this.changeProblem(b, start, end, time);
+    if (problem) return problem;
+    this.change(id, (x) => ({
+      ...x,
+      start,
+      end,
+      time,
+      change: null,
+      events: [...x.events, { at: now(), text: 'The guest agreed to the change' }],
+    }));
+    return null;
+  }
+
+  private expireOld(): void {
+    const at = now();
+    const late = (b: Booking) => !!b.expiresAt && b.expiresAt <= at;
+    if (!this.bookings().some(late)) return;
+    this.store.update('bookings', (list) =>
+      list.map((b) =>
+        late(b)
+          ? {
+              ...b,
+              status: 'expired',
+              paymentStatus: 'none',
+              expiresAt: null,
+              events: [
+                ...b.events,
+                {
+                  at: b.expiresAt!,
+                  text:
+                    b.status === 'awaiting'
+                      ? 'Expired: not accepted within 2 hours'
+                      : 'Expired: not paid within 2 hours',
+                },
+              ],
+            }
+          : b,
+      ),
+    );
+  }
+
+  private me(): string {
+    return this.session.account()?.name ?? 'Unknown';
+  }
+
+  private move(id: string, status: Booking['status'], text: string): void {
+    this.change(id, (b) => ({ ...b, status, events: [...b.events, { at: now(), text }] }));
+  }
+
+  private change(id: string, fn: (b: Booking) => Booking): void {
+    this.store.update('bookings', (list) => list.map((b) => (b.id === id ? fn(b) : b)));
+  }
+}

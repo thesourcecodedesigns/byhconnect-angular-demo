@@ -1,0 +1,167 @@
+import { DatePipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  type ElementRef,
+  afterRenderEffect,
+  computed,
+  inject,
+  input,
+  viewChild,
+} from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+
+import { STEPS, listingQuality, stepTitle } from '../../core/data/listing-quality';
+import type { Property, StepId } from '../../core/models';
+import { BookingViewService } from '../../core/services/booking-view.service';
+import { PropertiesService } from '../../core/services/properties.service';
+import { ToastService } from '../../core/services/toast.service';
+import { ConfirmService } from '../../ui/confirm.service';
+import { IconComponent } from '../../ui/icon.component';
+import { StatusTagComponent } from '../../ui/status-tag.component';
+import { ListingStep } from './listing-step';
+import { AmenitiesStepComponent } from './steps/amenities-step.component';
+import { BasicStepComponent } from './steps/basic-step.component';
+import { DocumentsStepComponent } from './steps/documents-step.component';
+import { LocationStepComponent } from './steps/location-step.component';
+import { MenuStepComponent } from './steps/menu-step.component';
+import { PhotosStepComponent } from './steps/photos-step.component';
+import { PoliciesStepComponent } from './steps/policies-step.component';
+import { PricingStepComponent } from './steps/pricing-step.component';
+import { RoomsStepComponent } from './steps/rooms-step.component';
+import { TablesStepComponent } from './steps/tables-step.component';
+
+@Component({
+  selector: 'app-listing-page',
+  imports: [
+    AmenitiesStepComponent,
+    BasicStepComponent,
+    DatePipe,
+    DocumentsStepComponent,
+    IconComponent,
+    LocationStepComponent,
+    MenuStepComponent,
+    PhotosStepComponent,
+    PoliciesStepComponent,
+    PricingStepComponent,
+    RoomsStepComponent,
+    RouterLink,
+    StatusTagComponent,
+    TablesStepComponent,
+  ],
+  templateUrl: './listing.page.html',
+  styleUrl: './listing.page.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ListingPage {
+  readonly id = input.required<string>();
+  readonly step = input.required<string>();
+
+  private readonly service = inject(PropertiesService);
+  private readonly views = inject(BookingViewService);
+  private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
+  private readonly router = inject(Router);
+  private readonly form = viewChild(ListingStep);
+  private readonly stepBar = viewChild<ElementRef<HTMLElement>>('stepBar');
+
+  protected readonly steps = STEPS;
+  protected readonly stepTitle = stepTitle;
+  protected readonly saved = computed(() => this.service.byId(this.id())!);
+  /** Shows the partner their own unapproved edits instead of what guests see. */
+  protected readonly property = computed<Property>(() => {
+    const p = this.saved();
+    if (!p.pendingEdit) return p;
+    const { submittedAt: _submittedAt, ...edit } = p.pendingEdit;
+    return { ...p, ...edit };
+  });
+  protected readonly current = computed<StepId>(
+    () => STEPS.find((s) => s.id === this.step())?.id ?? 'basic',
+  );
+  protected readonly index = computed(() => STEPS.findIndex((s) => s.id === this.current()));
+  protected readonly next = computed<StepId | null>(() => STEPS[this.index() + 1]?.id ?? null);
+  protected readonly title = computed(() => stepTitle(this.current(), this.saved().kind));
+  protected readonly quality = computed(() =>
+    listingQuality(this.property(), this.views.tableCount(this.id())),
+  );
+  protected readonly comments = computed(() =>
+    this.saved().comments.filter((c) => c.step === this.current()),
+  );
+  protected readonly locked = computed(() => this.saved().status === 'in-review');
+  protected readonly isDraft = computed(() =>
+    ['draft', 'changes-requested'].includes(this.saved().status),
+  );
+
+  constructor() {
+    // Keeps the open step visible when the bar is wider than the screen.
+    afterRenderEffect(() => {
+      const bar = this.stepBar()?.nativeElement;
+      const item = bar?.children[this.index()] as HTMLElement | undefined;
+      if (bar && item) bar.scrollLeft = item.offsetLeft - (bar.clientWidth - item.offsetWidth) / 2;
+    });
+  }
+
+  protected readonly pendingText = computed(() => {
+    const edit = this.saved().pendingEdit;
+    const parts = [
+      edit?.name && 'name',
+      edit?.location && 'address',
+      edit?.photos && 'photos',
+    ].filter(Boolean);
+    return `Your new ${parts.join(' and ')} ${parts.length > 1 || edit?.photos ? 'are' : 'is'}`;
+  });
+
+  protected isDone(step: StepId): boolean {
+    return (
+      this.saved().savedSteps.includes(step) &&
+      !this.quality().missing.some((m) => m.step === step && m.required)
+    );
+  }
+
+  protected hasComment(step: StepId): boolean {
+    return this.saved().comments.some((c) => c.step === step);
+  }
+
+  /** Saves the open step, then moves on. Stays here when something is not valid. */
+  protected saveAndGo(step: StepId | null): void {
+    if (!this.save()) return;
+    if (step) void this.router.navigate(['/properties', this.id(), 'listing', step]);
+  }
+
+  protected submit(): void {
+    if (!this.save()) return;
+    if (!this.quality().canSubmit) {
+      this.toast.show('Finish the required items first');
+      return;
+    }
+    this.service.submit(this.id());
+    void this.router.navigateByUrl('/today');
+    this.toast.show('Sent for review. You will see the answer on Today.');
+  }
+
+  protected async withdraw(): Promise<void> {
+    const ok = await this.confirm.ask({
+      title: 'Take the listing back?',
+      body: 'It leaves the review queue. Send it again when you finish editing.',
+      action: 'Take back and edit',
+      keep: 'Leave it in review',
+    });
+    if (ok) this.service.withdraw(this.id());
+  }
+
+  private save(): boolean {
+    if (this.locked()) return true;
+    const patch = this.form()?.collect();
+    if (!patch) {
+      this.toast.show('Check the highlighted fields before you continue');
+      return false;
+    }
+    const inReview = this.service.saveStep(this.id(), this.current(), patch);
+    if (inReview)
+      this.toast.show(
+        'Sent for review. Guests see the old details until our team approves the change.',
+      );
+    else this.toast.show(this.isDraft() ? 'Draft saved' : 'Saved');
+    return true;
+  }
+}

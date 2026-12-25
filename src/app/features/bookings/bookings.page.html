@@ -1,0 +1,100 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>Bookings</h1>
+      <p>{{ session.property()?.name }}</p>
+    </div>
+    @if (session.canManage() && isStay()) {
+      <mat-slide-toggle
+        [checked]="session.property()!.acceptFirst"
+        (change)="setAcceptFirst($event.checked)"
+      >
+        Accept bookings first
+      </mat-slide-toggle>
+    }
+  </div>
+
+  @if (session.property()?.acceptFirst) {
+    <p class="notice">
+      <span>
+        New bookings hold the room for 2 hours while you decide. The guest is charged only after you
+        accept. Bookings already confirmed do not change.
+      </span>
+    </p>
+  }
+
+  <section class="panel panel--flush">
+    <div class="panel-head">
+      <div class="row">
+        @for (f of filters(); track f.id) {
+          <button
+            type="button"
+            class="chip"
+            [attr.aria-pressed]="!search() && filter() === f.id"
+            (click)="choose(f.id)"
+          >
+            {{ f.label }} <span class="num">{{ f.count }}</span>
+          </button>
+        }
+      </div>
+      <mat-form-field style="max-width: 20rem">
+        <mat-label>Name, code or phone</mat-label>
+        <input
+          matInput
+          type="search"
+          [value]="search()"
+          (input)="search.set($any($event.target).value)"
+        />
+      </mat-form-field>
+    </div>
+
+    <table class="table table--cards">
+      <thead>
+        <tr>
+          <th scope="col">Guest</th>
+          <th scope="col">{{ isStay() ? 'Dates' : 'Date and time' }}</th>
+          <th scope="col">{{ isStay() ? 'Room' : 'Table' }}</th>
+          <th scope="col" class="end">{{ isStay() ? 'Total' : 'Hold' }}</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (b of rows(); track b.id) {
+          <tr>
+            <td>
+              <a class="link" [routerLink]="['/bookings', b.id]">{{ b.guestName }}</a>
+              <div class="small muted num">{{ b.code }}</div>
+            </td>
+            <td class="num">
+              @if (b.kind === 'stay') {
+                {{ b.start | date: 'd MMM' }} to {{ b.end | date: 'd MMM' }}
+              } @else {
+                {{ b.start | date: 'EEE, d MMM' }}, {{ b.time | clock }}
+              }
+            </td>
+            <td>
+              {{ unit(b) }}
+              <div class="small muted">
+                {{ b.guests }} {{ b.guests === 1 ? 'guest' : 'guests' }}
+              </div>
+            </td>
+            <td class="end num">{{ b.amount | inr }}</td>
+            <td><app-status-tag [status]="b.status" [table]="b.kind === 'table'" /></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    @if (!rows().length) {
+      <p class="empty">
+        {{ search() ? 'No booking matches “' + search() + '”.' : 'No bookings here.' }}
+      </p>
+    }
+    @if (hidden() > 0) {
+      <div class="row" style="padding: 1rem 1.25rem">
+        <button type="button" class="btn btn--outline" (click)="showMore()">
+          Show more ({{ hidden() }} left)
+        </button>
+      </div>
+    }
+  </section>
+</div>

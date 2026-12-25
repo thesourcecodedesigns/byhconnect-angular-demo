@@ -1,0 +1,134 @@
+<div class="page" style="max-width: 60rem">
+  @if (canGoBack()) {
+    <div>
+      <button type="button" class="btn btn--text" (click)="back()">
+        <app-icon name="arrow-left" />Back
+      </button>
+    </div>
+  }
+
+  @switch (question()) {
+    @case ('type') {
+      <div class="page-head">
+        <div>
+          <h1>What do you want to list?</h1>
+          <p>Choose the closest match. Halls and event venues join later.</p>
+        </div>
+      </div>
+      <h2>Places to stay</h2>
+      <div class="choices">
+        @for (t of stays; track t.type) {
+          <button type="button" class="choice" (click)="chooseType(t)">
+            <app-icon [name]="t.icon" />
+            <span>
+              <strong>{{ t.type }}</strong>
+              <span>{{ t.hint }}</span>
+            </span>
+          </button>
+        }
+      </div>
+      <h2>Places to eat and drink</h2>
+      <div class="choices">
+        @for (t of restaurants; track t.type) {
+          <button type="button" class="choice" (click)="chooseType(t)">
+            <app-icon [name]="t.icon" />
+            <span>
+              <strong>{{ t.type }}</strong>
+              <span>{{ t.hint }}</span>
+            </span>
+          </button>
+        }
+      </div>
+    }
+    @case ('space') {
+      <div class="page-head"><h1>What will guests book?</h1></div>
+      <div class="choices">
+        <button type="button" class="choice" (click)="chooseSpace(true)">
+          <app-icon name="key-round" />
+          <span>
+            <strong>The entire property</strong>
+            <span>One group has the whole place, such as a 2 BHK villa</span>
+          </span>
+        </button>
+        <button type="button" class="choice" (click)="chooseSpace(false)">
+          <app-icon name="bed-double" />
+          <span>
+            <strong>Rooms in it</strong>
+            <span>Different guests can stay at the same time</span>
+          </span>
+        </button>
+      </div>
+    }
+    @case ('rooms') {
+      <div class="page-head"><h1>Are your rooms different from each other?</h1></div>
+      <div class="choices">
+        <button type="button" class="choice" (click)="chooseRooms('individual')">
+          <app-icon name="door-open" />
+          <span>
+            <strong>Each room is different</strong>
+            <span>Guests choose a particular room, such as the Garden Room</span>
+          </span>
+        </button>
+        <button type="button" class="choice" (click)="chooseRooms('grouped')">
+          <app-icon name="layout-grid" />
+          <span>
+            <strong>Several rooms are alike</strong>
+            <span>Guests choose a category, such as one of 5 deluxe rooms</span>
+          </span>
+        </button>
+      </div>
+    }
+    @case ('elsewhere') {
+      <div class="page-head">
+        <div>
+          <h1>Is it already on Airbnb or Booking.com?</h1>
+          <p>
+            A link helps our team check your listing faster. We do not copy photos or text from it.
+          </p>
+        </div>
+      </div>
+      @if (listedElsewhere()) {
+        <form
+          class="panel"
+          style="max-width: 40rem"
+          (submit)="$event.preventDefault(); linkOk() && create(choice(), link().trim())"
+        >
+          <mat-form-field>
+            <mat-label>Link to your listing</mat-label>
+            <input
+              matInput
+              type="url"
+              placeholder="https://www.airbnb.co.in/rooms/..."
+              [value]="link()"
+              (input)="link.set($any($event.target).value)"
+            />
+            <mat-hint>An Airbnb or Booking.com page</mat-hint>
+          </mat-form-field>
+          <div class="row">
+            <button type="submit" class="btn" [disabled]="!linkOk()">Continue</button>
+            <button type="button" class="btn btn--text" (click)="create(choice(), '')">
+              Skip the link
+            </button>
+          </div>
+        </form>
+      } @else {
+        <div class="choices">
+          <button type="button" class="choice" (click)="listedElsewhere.set(true)">
+            <app-icon name="link" />
+            <span>
+              <strong>Yes, add the link</strong>
+              <span>You still add photos and details yourself</span>
+            </span>
+          </button>
+          <button type="button" class="choice" (click)="create(choice(), '')">
+            <app-icon name="pencil" />
+            <span>
+              <strong>No, start fresh</strong>
+              <span>Go straight to the listing steps</span>
+            </span>
+          </button>
+        </div>
+      }
+    }
+  }
+</div>

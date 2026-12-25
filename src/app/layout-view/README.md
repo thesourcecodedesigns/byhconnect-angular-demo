@@ -1,0 +1,4 @@
+# Layout view
+
+Draws a table plan as SVG from the layout format in the booking view builder plan. It only depends on Angular and
+the layout models, so it can move into a library shared with the guest app without changes.

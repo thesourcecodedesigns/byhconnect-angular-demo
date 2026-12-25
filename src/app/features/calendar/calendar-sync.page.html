@@ -1,0 +1,103 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>Calendar sync</h1>
+      <p>Share blocked dates with other booking sites through iCal links.</p>
+    </div>
+  </div>
+  <p class="notice notice--wait">
+    <app-icon name="triangle-alert" />
+    <span
+      >iCal links are not live. Airbnb reads them every 3 hours, so a double booking is still
+      possible in between.</span
+    >
+  </p>
+
+  @if (!anySingle()) {
+    <section class="panel">
+      <h2>Not available for grouped rooms</h2>
+      <p class="muted">
+        iCal can only say that a date is blocked, not how many rooms are left. Every room type at
+        {{ session.property()?.name }} has more than one room, so use the rates calendar to block
+        rooms by hand.
+      </p>
+    </section>
+  }
+
+  @for (r of rooms(); track r.id) {
+    @if (r.single) {
+      <section class="panel">
+        <h2>{{ r.name }}</h2>
+        <div class="stack">
+          <h3>Send our bookings to other sites</h3>
+          <div class="row">
+            <code class="small" style="overflow-wrap: anywhere">{{ r.exportUrl }}</code>
+            <button type="button" class="btn btn--outline btn--sm" (click)="copy(r.exportUrl)">
+              <app-icon name="copy" [size]="16" />Copy
+            </button>
+          </div>
+          <p class="small muted">
+            Sample address. Anyone who has it can see the blocked dates, so share it only with
+            booking sites.
+          </p>
+        </div>
+        <div class="stack">
+          <h3>Bring in blocked dates</h3>
+          @for (l of r.links; track l.id) {
+            <div class="row row--between">
+              <div>
+                <strong>{{ l.name }}</strong>
+                <p class="small muted">
+                  {{
+                    l.lastSyncedAt
+                      ? 'Last read ' + (l.lastSyncedAt | date: 'd MMM, h:mm a')
+                      : 'Not read yet'
+                  }}
+                </p>
+              </div>
+              <div class="row">
+                <button type="button" class="btn btn--outline btn--sm" (click)="sync(l.id)">
+                  Read now
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--danger btn--sm"
+                  (click)="remove(l.id, l.name)"
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+          }
+          @if (adding() === r.id) {
+            <form
+              class="form-grid"
+              (submit)="$event.preventDefault(); add(r.id, name.value, url.value)"
+            >
+              <mat-form-field>
+                <mat-label>Site</mat-label>
+                <input matInput #name maxlength="40" placeholder="Airbnb" />
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>iCal address</mat-label>
+                <input matInput #url type="url" placeholder="https://" />
+              </mat-form-field>
+              <div class="row">
+                <button type="submit" class="btn">Add calendar</button>
+                <button type="button" class="btn btn--text" (click)="adding.set(null)">
+                  Close
+                </button>
+              </div>
+            </form>
+          } @else {
+            <div>
+              <button type="button" class="btn btn--outline btn--sm" (click)="adding.set(r.id)">
+                <app-icon name="plus" [size]="16" />Add a calendar
+              </button>
+            </div>
+          }
+        </div>
+      </section>
+    }
+  }
+</div>
