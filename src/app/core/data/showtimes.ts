@@ -50,16 +50,21 @@ export const planShowtimes = (
     for (const time of [...new Set(times)].sort()) {
       const start = toMinutes(time);
       if (date < today() || (date === today() && start <= clock)) {
-        plan.skip.push({ date, time, why: 'this time has passed' });
+        plan.skip.push({ date, time, why: $localize`this time has passed` });
         continue;
       }
       const slot = {
         from: toMinutes(doorsOpen(time)),
         to: Math.min(DAY_MINUTES, start + minutes),
-        label: 'another show in this run',
+        label: $localize`another show in this run`,
       };
       const clash = busy.find((b) => b.from < slot.to && slot.from < b.to);
-      if (clash) plan.skip.push({ date, time, why: `the screen is in use for ${clash.label}` });
+      if (clash)
+        plan.skip.push({
+          date,
+          time,
+          why: $localize`the screen is in use for ${clash.label}:label:`,
+        });
       else {
         plan.add.push({ date, time });
         busy.push(slot);

@@ -1,7 +1,7 @@
 <div class="page" style="max-width: 60rem">
   @if (canGoBack()) {
     <div>
-      <button type="button" class="btn btn--text" (click)="back()">
+      <button type="button" class="btn btn--text" (click)="back()" i18n>
         <app-icon name="arrow-left" />Back
       </button>
     </div>
@@ -11,23 +11,25 @@
     @case ('type') {
       <div class="page-head">
         <div>
-          <h1>Add a property</h1>
-          <p>Bring in a listing you already have, or start fresh.</p>
+          <h1 i18n>Add a property</h1>
+          <p i18n>Bring in a listing you already have, or start fresh.</p>
         </div>
       </div>
       @if (link()) {
         <p class="notice notice--good">
           <app-icon name="link" />
-          <span>We kept your link for our team to check. Now choose what you are listing.</span>
+          <span i18n
+            >We kept your link for our team to check. Now choose what you are listing.</span
+          >
         </p>
       } @else if (canImport()) {
         <app-import-panel (fetched)="review($event)" (byHand)="link.set($event)" />
       }
       <div>
         <h2>
-          {{ link() ? 'What do you want to list?' : 'Or start fresh: what do you want to list?' }}
+          {{ link() ? texts.whatDoYouWant : texts.orStartFreshWhat }}
         </h2>
-        <p class="muted">Choose the closest match.</p>
+        <p class="muted" i18n>Choose the closest match.</p>
       </div>
       @for (g of groups(); track g.title) {
         <h3>{{ g.title }}</h3>
@@ -36,7 +38,7 @@
             <button type="button" class="choice" (click)="chooseType(t)">
               <app-icon [name]="t.icon" />
               <span>
-                <strong>{{ t.type }}</strong>
+                <strong>{{ t.type | term }}</strong>
                 <span>{{ t.hint }}</span>
               </span>
             </button>
@@ -45,39 +47,39 @@
       }
     }
     @case ('space') {
-      <div class="page-head"><h1>What will guests book?</h1></div>
+      <div class="page-head"><h1 i18n>What will guests book?</h1></div>
       <div class="choices">
         <button type="button" class="choice" (click)="chooseSpace(true)">
           <app-icon name="key-round" />
           <span>
-            <strong>The entire property</strong>
-            <span>One group has the whole place, such as a 2 BHK villa</span>
+            <strong i18n>The entire property</strong>
+            <span i18n>One group has the whole place, such as a 2 BHK villa</span>
           </span>
         </button>
         <button type="button" class="choice" (click)="chooseSpace(false)">
           <app-icon name="bed-double" />
           <span>
-            <strong>Rooms in it</strong>
-            <span>Different guests can stay at the same time</span>
+            <strong i18n>Rooms in it</strong>
+            <span i18n>Different guests can stay at the same time</span>
           </span>
         </button>
       </div>
     }
     @case ('rooms') {
-      <div class="page-head"><h1>Are your rooms different from each other?</h1></div>
+      <div class="page-head"><h1 i18n>Are your rooms different from each other?</h1></div>
       <div class="choices">
         <button type="button" class="choice" (click)="create('individual')">
           <app-icon name="door-open" />
           <span>
-            <strong>Each room is different</strong>
-            <span>Guests choose a particular room, such as the Garden Room</span>
+            <strong i18n>Each room is different</strong>
+            <span i18n>Guests choose a particular room, such as the Garden Room</span>
           </span>
         </button>
         <button type="button" class="choice" (click)="create('grouped')">
           <app-icon name="layout-grid" />
           <span>
-            <strong>Several rooms are alike</strong>
-            <span>Guests choose a category, such as one of 5 deluxe rooms</span>
+            <strong i18n>Several rooms are alike</strong>
+            <span i18n>Guests choose a category, such as one of 5 deluxe rooms</span>
           </span>
         </button>
       </div>

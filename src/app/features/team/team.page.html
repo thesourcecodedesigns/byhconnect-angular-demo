@@ -1,11 +1,11 @@
 <div class="page">
   <div class="page-head">
     <div>
-      <h1>Team</h1>
-      <p>People who can work on {{ session.property()?.name || 'this property' }}.</p>
+      <h1 i18n>Team</h1>
+      <p i18n>People who can work on {{ session.property()?.name || texts.thisProperty }}.</p>
     </div>
     @if (session.isOwner() && !inviting()) {
-      <button type="button" class="btn btn--accent" (click)="inviting.set(true)">
+      <button type="button" class="btn btn--accent" (click)="inviting.set(true)" i18n>
         <app-icon name="plus" />Invite someone
       </button>
     }
@@ -13,22 +13,22 @@
 
   @if (inviting()) {
     <form class="panel" [formGroup]="form" (ngSubmit)="invite()">
-      <h2>Invite someone</h2>
+      <h2 i18n>Invite someone</h2>
       <div class="form-grid">
         <mat-form-field>
-          <mat-label>Name</mat-label>
+          <mat-label i18n>Name</mat-label>
           <input matInput formControlName="name" autocomplete="off" />
-          <mat-error>Enter a name</mat-error>
+          <mat-error i18n>Enter a name</mat-error>
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Email</mat-label>
+          <mat-label i18n>Email</mat-label>
           <input matInput type="email" formControlName="email" autocomplete="off" />
           <mat-error>{{
-            form.controls.email.getError('taken') ?? 'Enter a full email address'
+            form.controls.email.getError(texts.taken) ?? texts.enterAFullEmail
           }}</mat-error>
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Role</mat-label>
+          <mat-label i18n>Role</mat-label>
           <mat-select formControlName="role">
             @for (r of roles; track r.id) {
               <mat-option [value]="r.id">{{ labels[r.id] }}</mat-option>
@@ -37,8 +37,10 @@
         </mat-form-field>
       </div>
       <div class="row">
-        <button type="submit" class="btn">Send invite</button>
-        <button type="button" class="btn btn--text" (click)="inviting.set(false)">Close</button>
+        <button type="submit" class="btn" i18n>Send invite</button>
+        <button type="button" class="btn btn--text" (click)="inviting.set(false)" i18n>
+          Close
+        </button>
       </div>
     </form>
   }
@@ -49,22 +51,22 @@
         @for (m of service.members(); track m.id) {
           <li>
             <div class="grow">
-              <strong>{{ m.name }}{{ m.email === me() ? ' (you)' : '' }}</strong>
+              <strong>{{ m.name }}{{ m.email === me() ? texts.you : '' }}</strong>
               <p class="small muted">{{ m.email }}</p>
             </div>
             @if (m.status === 'invited') {
-              <span class="tag tag--wait">Invited</span>
+              <span class="tag tag--wait" i18n>Invited</span>
             }
             @if (session.isOwner() && !isLastOwner(m) && m.email !== me()) {
               <mat-form-field style="width: 10rem">
-                <mat-label>Role</mat-label>
+                <mat-label i18n>Role</mat-label>
                 <mat-select [value]="m.role" (valueChange)="changeRole(m, $event)">
                   @for (r of roles; track r.id) {
                     <mat-option [value]="r.id">{{ labels[r.id] }}</mat-option>
                   }
                 </mat-select>
               </mat-form-field>
-              <button type="button" class="btn btn--danger btn--sm" (click)="remove(m)">
+              <button type="button" class="btn btn--danger btn--sm" (click)="remove(m)" i18n>
                 Remove
               </button>
             } @else {
@@ -75,7 +77,7 @@
       </ul>
     </section>
     <section class="panel">
-      <h2>What each role can do</h2>
+      <h2 i18n>What each role can do</h2>
       @for (r of roles; track r.id) {
         <div>
           <h3>{{ labels[r.id] }}</h3>

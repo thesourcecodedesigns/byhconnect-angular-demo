@@ -94,17 +94,17 @@ export class BookingsService {
       const map = this.store
         .select('seatMaps')()
         .find((m) => !!show && !!event && m.id === mapIdOf(show, event));
-      if (!show || !event || !map) return 'Tickets';
+      if (!show || !event || !map) return $localize`Tickets`;
       const screen = show.seatMapId ? `, ${map.name}` : '';
       return `${event.title}${screen}: ${seatsLabel(showLayout(show, map), b.seatIds)}`;
     }
     if (b.kind === 'table' || b.kind === 'space') {
-      const word = b.kind === 'space' ? 'Space' : 'Table';
+      const word = b.kind === 'space' ? $localize`Space` : $localize`Table`;
       const unit = this.unitOf(b);
-      return !unit ? word : b.kind === 'space' ? unit.label : `Table ${unit.label}`;
+      return !unit ? word : b.kind === 'space' ? unit.label : $localize`Table ${unit.label}:label:`;
     }
     const room = this.roomOf(b);
-    return `${room?.name ?? 'Room'}${b.units > 1 ? ` × ${b.units}` : ''}`;
+    return `${room?.name ?? $localize`Room`}${b.units > 1 ? ` × ${b.units}` : ''}`;
   }
 
   /** The most guests this booking can hold, or null when it cannot be told. */
@@ -131,7 +131,7 @@ export class BookingsService {
 
   accept(id: string): void {
     const hours = this.settings.all().payHours;
-    this.log(id, 'Accepted');
+    this.log(id, $localize`Accepted`);
     this.change(id, (b) =>
       b.payment === 'prepaid'
         ? {
@@ -142,7 +142,7 @@ export class BookingsService {
               ...b.events,
               {
                 at: now(),
-                text: `Accepted by ${this.me()}. The guest has ${countOf(hours, 'hour')} to pay.`,
+                text: $localize`Accepted by ${this.me()}:me:. The guest has ${countOf(hours, $localize`hour`)}:hours: to pay.`,
               },
             ],
           }
@@ -150,7 +150,7 @@ export class BookingsService {
             ...b,
             status: 'confirmed',
             expiresAt: null,
-            events: [...b.events, { at: now(), text: `Accepted by ${this.me()}` }],
+            events: [...b.events, { at: now(), text: $localize`Accepted by ${this.me()}:me:` }],
           },
     );
   }
@@ -161,20 +161,23 @@ export class BookingsService {
   }
 
   decline(id: string, reason: string): void {
-    this.log(id, 'Declined');
+    this.log(id, $localize`Declined`);
     this.change(id, (b) => ({
       ...b,
       status: 'declined',
       cancelled: { by: this.me(), reason },
       paymentStatus: 'none',
       expiresAt: null,
-      events: [...b.events, { at: now(), text: `Declined by ${this.me()}: ${reason}` }],
+      events: [
+        ...b.events,
+        { at: now(), text: $localize`Declined by ${this.me()}:me:: ${reason}:reason:` },
+      ],
     }));
   }
 
   /** When a partner cancels, the guest gets everything back. */
   cancel(id: string, reason: string): void {
-    this.log(id, 'Cancelled');
+    this.log(id, $localize`Cancelled`);
     this.change(id, (b) => ({
       ...b,
       status: 'cancelled',
@@ -183,13 +186,16 @@ export class BookingsService {
       expiresAt: null,
       change: null,
       extend: null,
-      events: [...b.events, { at: now(), text: `Cancelled by ${this.me()}: ${reason}` }],
+      events: [
+        ...b.events,
+        { at: now(), text: $localize`Cancelled by ${this.me()}:me:: ${reason}:reason:` },
+      ],
     }));
   }
 
   checkIn(id: string): void {
-    this.log(id, 'Checked in');
-    this.move(id, 'checked-in', `Checked in by ${this.me()}`, { arrivedAt: now() });
+    this.log(id, $localize`Checked in`);
+    this.move(id, 'checked-in', $localize`Checked in by ${this.me()}:me:`, { arrivedAt: now() });
   }
 
   /**
@@ -198,7 +204,7 @@ export class BookingsService {
    */
   scanTicket(id: string): GateScan {
     const b = this.byId(id);
-    if (!b) return { problem: 'This ticket is not for this property.' };
+    if (!b) return { problem: $localize`This ticket is not for this property.` };
     const scan = gateScan(b, today(), new Date());
     if (scan === 'enter') this.checkIn(id);
     if (scan === 'leave') this.complete(id);
@@ -209,7 +215,7 @@ export class BookingsService {
   handOver(id: string, drinkId: string, count: number): string | null {
     const b = this.byId(id);
     const line = b?.drinks.find((d) => d.drinkId === drinkId);
-    if (!b || !line) return 'This drink is not on the order.';
+    if (!b || !line) return $localize`This drink is not on the order.`;
     const problem = handOverProblem(b);
     if (problem) return problem;
     const collected = Math.min(line.quantity, Math.max(0, line.collected + count));
@@ -217,8 +223,8 @@ export class BookingsService {
     if (!moved) return null;
     const text =
       moved > 0
-        ? `${moved} × ${line.name} collected, given by ${this.me()}`
-        : `${-moved} × ${line.name} put back by ${this.me()}`;
+        ? $localize`${moved}:moved: × ${line.name}:name: collected, given by ${this.me()}:me:`
+        : $localize`${-moved}:moved: × ${line.name}:name: put back by ${this.me()}:me:`;
     this.change(id, (x) => ({
       ...x,
       drinks: x.drinks.map((d) => (d.drinkId === drinkId ? { ...d, collected } : d)),
@@ -239,16 +245,19 @@ export class BookingsService {
   }
 
   noShow(id: string): void {
-    this.log(id, 'Marked as a no-show');
-    this.move(id, 'no-show', `Marked as a no-show by ${this.me()}`);
+    this.log(id, $localize`Marked as a no-show`);
+    this.move(id, 'no-show', $localize`Marked as a no-show by ${this.me()}:me:`);
   }
 
   /** Ends a visit. Without a payment, anything still to collect stays on the list of bills. */
   complete(id: string, paid?: Collection): void {
-    this.log(id, 'Finished');
+    this.log(id, $localize`Finished`);
     const kind = this.byId(id)?.kind;
-    const text = kind === 'stay' || kind === 'ticket' ? 'Checked out' : 'Visit finished';
-    this.move(id, 'completed', `${text}, recorded by ${this.me()}`, { leftAt: now() });
+    const text =
+      kind === 'stay' || kind === 'ticket' ? $localize`Checked out` : $localize`Visit finished`;
+    this.move(id, 'completed', $localize`${text}:value:, recorded by ${this.me()}:me:`, {
+      leftAt: now(),
+    });
     if (paid) this.collect(id, paid);
   }
 
@@ -256,7 +265,7 @@ export class BookingsService {
   foodBillProblem(bill: number | undefined): string | null {
     return Number.isInteger(bill) && bill! >= 1 && bill! <= 1_000_000
       ? null
-      : 'Enter the food bill in whole rupees.';
+      : $localize`Enter the food bill in whole rupees.`;
   }
 
   /** Records what the guest paid at the property. The whole of what is left is paid at once. */
@@ -269,8 +278,8 @@ export class BookingsService {
       const amount = billOf(next).pending ?? 0;
       const at = now();
       const text = amount
-        ? `${inr(amount)} paid at the property by ${paid.method === 'UPI' ? 'UPI' : paid.method.toLowerCase()}, recorded by ${this.me()}`
-        : `Food bill of ${inr(paid.bill ?? 0)} covered by the hold, recorded by ${this.me()}`;
+        ? $localize`${inr(amount)}:amount: paid at the property by ${paid.method === 'UPI' ? $localize`UPI` : paid.method.toLowerCase()}:word:, recorded by ${this.me()}:me:`
+        : $localize`Food bill of ${inr(paid.bill ?? 0)}:amount: covered by the hold, recorded by ${this.me()}:me:`;
       return {
         ...next,
         paymentStatus: b.payment === 'at-property' ? 'paid' : b.paymentStatus,
@@ -278,20 +287,20 @@ export class BookingsService {
         events: [...b.events, { at, text }],
       };
     });
-    this.log(id, 'Recorded a payment');
+    this.log(id, $localize`Recorded a payment`);
   }
 
   /** Why the new dates or time cannot be offered, or null when they can. */
   changeProblem(b: Booking, start: string, end: string, time: string | null): string | null {
     const others = this.bookings().filter((o) => o.id !== b.id);
-    if (start < today()) return 'Choose a date from today onwards.';
+    if (start < today()) return $localize`Choose a date from today onwards.`;
     const property = this.properties().find((p) => p.id === b.propertyId);
     const early = property && openingProblem(property, start);
     if (early) return early;
     if (b.kind === 'stay') {
-      if (end <= start) return 'Check-out must be after check-in.';
+      if (end <= start) return $localize`Check-out must be after check-in.`;
       const room = this.roomOf(b);
-      if (!room) return 'This room type no longer exists.';
+      if (!room) return $localize`This room type no longer exists.`;
       const full = eachDate(start, end).find(
         (d) =>
           nightState(
@@ -302,11 +311,13 @@ export class BookingsService {
             this.store.select('calendarLinks')(),
           ).free < b.units,
       );
-      return full ? `${room.name} is full on ${full.split('-').reverse().join('/')}.` : null;
+      return full
+        ? $localize`${room.name}:name: is full on ${full.split('-').reverse().join('/')}:reverse:.`
+        : null;
     }
-    if (b.kind === 'ticket') return 'Tickets are for one show and cannot move.';
+    if (b.kind === 'ticket') return $localize`Tickets are for one show and cannot move.`;
     if (b.kind === 'space') {
-      if (!b.duration || !time) return 'Choose a time.';
+      if (!b.duration || !time) return $localize`Choose a time.`;
       return (
         this.spaces.problem(
           {
@@ -323,11 +334,11 @@ export class BookingsService {
       );
     }
     const view = this.views().find((v) => v.propertyId === b.propertyId);
-    if (!view || !time || !b.unitId) return 'Choose a time.';
+    if (!view || !time || !b.unitId) return $localize`Choose a time.`;
     if (time < view.options.firstSlot || time > view.options.lastSlot) {
-      return `Choose a time between ${view.options.firstSlot} and ${view.options.lastSlot}.`;
+      return $localize`Choose a time between ${view.options.firstSlot}:firstSlot: and ${view.options.lastSlot}:lastSlot:.`;
     }
-    if (isUnitOut(view, b.unitId)) return 'This table is out of service.';
+    if (isUnitOut(view, b.unitId)) return $localize`This table is out of service.`;
     const floor = (view.versions[0]?.layout ?? view.draft).floors.find((f) =>
       f.units.some((u) => u.unitId === b.unitId),
     );
@@ -342,10 +353,10 @@ export class BookingsService {
         visitSlot(time, view.options.visitMinutes),
       )
     ) {
-      return 'This table is closed at that time.';
+      return $localize`This table is closed at that time.`;
     }
     return isTableTaken(b.unitId, start, time, view.options.visitMinutes, others)
-      ? 'This table is already booked then.'
+      ? $localize`This table is already booked then.`
       : null;
   }
 
@@ -376,29 +387,35 @@ export class BookingsService {
 
   /** Why this booking cannot change tables, or null when it can. */
   moveProblem(b: Booking): string | null {
-    if (b.kind !== 'table') return 'Only table bookings can move.';
-    if (!['confirmed', 'checked-in'].includes(b.status)) return 'This booking is not open.';
-    return this.freeTables(b).length ? null : 'No other table is free then for this many guests.';
+    if (b.kind !== 'table') return $localize`Only table bookings can move.`;
+    if (!['confirmed', 'checked-in'].includes(b.status))
+      return $localize`This booking is not open.`;
+    return this.freeTables(b).length
+      ? null
+      : $localize`No other table is free then for this many guests.`;
   }
 
   /** The time and the price stay the same, so the guest does not have to agree. */
   moveTable(id: string, unitId: string): string | null {
     const b = this.byId(id);
-    if (!b) return 'This booking no longer exists.';
+    if (!b) return $localize`This booking no longer exists.`;
     const problem = this.moveProblem(b);
     if (problem) return problem;
     const to = this.freeTables(b).find((t) => t.unitId === unitId);
-    if (!to) return 'This table has just been taken. Choose another one.';
+    if (!to) return $localize`This table has just been taken. Choose another one.`;
     const from = this.unitName(b);
     this.change(id, (x) => ({
       ...x,
       unitId,
       events: [
         ...x.events,
-        { at: now(), text: `Moved from ${from} to Table ${to.label} by ${this.me()}` },
+        {
+          at: now(),
+          text: $localize`Moved from ${from}:from: to Table ${to.label}:label: by ${this.me()}:me:`,
+        },
       ],
     }));
-    this.log(id, 'Moved to another table');
+    this.log(id, $localize`Moved to another table`);
     return null;
   }
 
@@ -408,7 +425,10 @@ export class BookingsService {
       change: { ...change, status: 'waiting' },
       events: [
         ...b.events,
-        { at: now(), text: `Change proposed by ${this.me()}. Waiting for the guest to agree.` },
+        {
+          at: now(),
+          text: $localize`Change proposed by ${this.me()}:me:. Waiting for the guest to agree.`,
+        },
       ],
     }));
   }
@@ -417,14 +437,14 @@ export class BookingsService {
     this.change(id, (b) => ({
       ...b,
       change: null,
-      events: [...b.events, { at: now(), text: 'Proposed change withdrawn' }],
+      events: [...b.events, { at: now(), text: $localize`Proposed change withdrawn` }],
     }));
   }
 
   /** Demo only: the guest agrees in the Book Your Hour app. Returns the reason when the slot has since gone. */
   agreeChange(id: string): string | null {
     const b = this.byId(id);
-    if (!b?.change) return 'There is no change to agree to.';
+    if (!b?.change) return $localize`There is no change to agree to.`;
     const { start, end, time } = b.change;
     const problem = this.changeProblem(b, start, end, time);
     if (problem) return problem;
@@ -435,7 +455,7 @@ export class BookingsService {
       time,
       change: null,
       extend: null,
-      events: [...x.events, { at: now(), text: 'The guest agreed to the change' }],
+      events: [...x.events, { at: now(), text: $localize`The guest agreed to the change` }],
     }));
     return null;
   }
@@ -479,8 +499,8 @@ export class BookingsService {
                   at: b.expiresAt!,
                   text:
                     b.status === 'awaiting'
-                      ? 'Expired: not accepted in time'
-                      : 'Expired: not paid in time',
+                      ? $localize`Expired: not accepted in time`
+                      : $localize`Expired: not paid in time`,
                 },
               ],
             }
@@ -491,11 +511,16 @@ export class BookingsService {
 
   private log(id: string, verb: string): void {
     const b = this.byId(id);
-    if (b) this.activity.logFor(b.propertyId, 'bookings', `${verb}: booking ${b.code} at {name}`);
+    if (b)
+      this.activity.logFor(
+        b.propertyId,
+        'bookings',
+        $localize`${verb}:verb:: booking ${b.code}:code: at {name}`,
+      );
   }
 
   private me(): string {
-    return this.session.account()?.name ?? 'Unknown';
+    return this.session.account()?.name ?? $localize`Unknown`;
   }
 
   private move(

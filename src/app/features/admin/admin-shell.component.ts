@@ -32,134 +32,159 @@ interface AdminLink {
 
 const GROUPS: { label: string; items: AdminLink[] }[] = [
   {
-    label: 'Every day',
+    label: $localize`Every day`,
     items: [
-      { path: '/admin', label: 'Overview', icon: 'layout-grid', primary: true },
+      { path: '/admin', label: $localize`Overview`, icon: 'layout-grid', primary: true },
       {
         path: '/admin/registrations',
-        label: 'New registrations',
+        label: $localize`New registrations`,
         icon: 'circle-check',
         area: 'vendors',
       },
       {
         path: '/admin/bookings',
-        label: 'All bookings',
+        label: $localize`All bookings`,
         icon: 'calendar-days',
         area: 'bookings',
         primary: true,
       },
       {
         path: '/admin/disputes',
-        label: 'Refunds & disputes',
+        label: $localize`Refunds & disputes`,
         icon: 'flag',
         area: 'disputes',
       },
       {
         path: '/admin/tickets',
-        label: 'Support tickets',
+        label: $localize`Support tickets`,
         icon: 'message-square',
         area: 'support',
       },
-      { path: '/admin/reviews', label: 'Guest reviews', icon: 'star', area: 'reviews' },
+      { path: '/admin/reviews', label: $localize`Guest reviews`, icon: 'star', area: 'reviews' },
     ],
   },
   {
-    label: 'Business',
+    label: $localize`Business`,
     items: [
       {
         path: '/admin/vendors',
-        label: 'Vendors',
+        label: $localize`Vendors`,
         icon: 'building-2',
         area: 'vendors',
         primary: true,
       },
-      { path: '/admin/plans', label: 'Vendor plans', icon: 'sparkles', area: 'plans' },
-      { path: '/admin/listings', label: 'Listing reviews', icon: 'shield-check', area: 'listings' },
+      { path: '/admin/plans', label: $localize`Vendor plans`, icon: 'sparkles', area: 'plans' },
+      {
+        path: '/admin/listings',
+        label: $localize`Listing reviews`,
+        icon: 'shield-check',
+        area: 'listings',
+      },
       {
         path: '/admin/documents',
-        label: 'Document expiry',
+        label: $localize`Document expiry`,
         icon: 'file-text',
         area: 'documents',
       },
       {
         path: '/admin/announcements',
-        label: 'Announcements',
+        label: $localize`Announcements`,
         icon: 'megaphone',
         area: 'announcements',
       },
-      { path: '/admin/partner-sites', label: 'Partner websites', icon: 'link', area: 'websites' },
+      {
+        path: '/admin/partner-sites',
+        label: $localize`Partner websites`,
+        icon: 'link',
+        area: 'websites',
+      },
     ],
   },
   {
-    label: 'Guest app',
+    label: $localize`Guest app`,
     items: [
       {
         path: '/admin/homepage',
-        label: 'Homepage and coupons',
+        label: $localize`Homepage and coupons`,
         icon: 'house',
         area: 'homepage',
       },
       {
         path: '/admin/tokens',
-        label: 'Tokens and scratch cards',
+        label: $localize`Tokens and scratch cards`,
         icon: 'ticket',
         area: 'tokens',
       },
       {
         path: '/admin/notifications',
-        label: 'Guest notifications',
+        label: $localize`Guest notifications`,
         icon: 'bell',
         area: 'notifications',
       },
       {
         path: '/admin/translations',
-        label: 'Translations',
+        label: $localize`Translations`,
         icon: 'languages',
         area: 'translations',
       },
-      { path: '/admin/help', label: 'Help and legal pages', icon: 'info', area: 'help' },
+      { path: '/admin/help', label: $localize`Help and legal pages`, icon: 'info', area: 'help' },
     ],
   },
   {
-    label: 'Money',
+    label: $localize`Money`,
     items: [
       {
         path: '/admin/payments',
-        label: 'Payments',
+        label: $localize`Payments`,
         icon: 'indian-rupee',
         area: 'payments',
         primary: true,
       },
-      { path: '/admin/commission', label: 'Commission and tax', icon: 'tag', area: 'commission' },
-      { path: '/admin/reports', label: 'Reports', icon: 'chart-column', area: 'reports' },
+      {
+        path: '/admin/commission',
+        label: $localize`Commission and tax`,
+        icon: 'tag',
+        area: 'commission',
+      },
+      { path: '/admin/reports', label: $localize`Reports`, icon: 'chart-column', area: 'reports' },
     ],
   },
   {
-    label: 'People',
+    label: $localize`People`,
     items: [
-      { path: '/admin/guests', label: 'Guests', icon: 'contact', area: 'guests' },
+      { path: '/admin/guests', label: $localize`Guests`, icon: 'contact', area: 'guests' },
       {
         path: '/admin/account-requests',
-        label: 'Account requests',
+        label: $localize`Account requests`,
         icon: 'trash-2',
         area: 'guests',
       },
-      { path: '/admin/users', label: 'Users', icon: 'users', area: 'users' },
+      { path: '/admin/users', label: $localize`Users`, icon: 'users', area: 'users' },
       {
         path: '/admin/access',
-        label: 'Staff permissions',
+        label: $localize`Staff permissions`,
         icon: 'lock',
         superAdminOnly: true,
       },
-      { path: '/admin/activity', label: 'Activity log', icon: 'history', area: 'activity' },
-      { path: '/admin/account', label: 'My account', icon: 'key-round' },
+      {
+        path: '/admin/activity',
+        label: $localize`Activity log`,
+        icon: 'history',
+        area: 'activity',
+      },
+      { path: '/admin/account', label: $localize`My account`, icon: 'key-round' },
     ],
   },
   {
-    label: 'Setup',
+    label: $localize`Setup`,
     items: [
-      { path: '/admin/settings', label: 'App settings', icon: 'settings', area: 'settings' },
-      { path: '/admin/theme', label: 'Theme', icon: 'palette', area: 'settings' },
+      {
+        path: '/admin/settings',
+        label: $localize`App settings`,
+        icon: 'settings',
+        area: 'settings',
+      },
+      { path: '/admin/theme', label: $localize`Theme`, icon: 'palette', area: 'settings' },
     ],
   },
 ];
@@ -222,7 +247,7 @@ export class AdminShellComponent {
   private readonly translations = inject(TranslationsService);
 
   protected readonly roleName = computed(() =>
-    this.session.isAdmin() ? 'Super admin' : 'Book Your Hour staff',
+    this.session.isAdmin() ? $localize`Super admin` : $localize`Book Your Hour staff`,
   );
   protected readonly groups = computed(() =>
     GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => this.shows(i)) })).filter(

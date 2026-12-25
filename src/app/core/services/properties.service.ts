@@ -1,5 +1,6 @@
 import { Injectable, computed, inject } from '@angular/core';
 
+import { term } from '../data/terms';
 import { stepTitle } from '../data/listing-quality';
 import { MockStore } from '../data/mock-store';
 import { emptyProperty } from '../data/seed.data';
@@ -96,7 +97,7 @@ export class PropertiesService {
       },
     ]);
     this.session.openProperty(id);
-    this.log(id, `Started a new ${choice.type.toLowerCase()} listing`);
+    this.log(id, $localize`Started a new ${term(choice.type).toLowerCase()}:type: listing`);
     return id;
   }
 
@@ -134,61 +135,64 @@ export class PropertiesService {
     this.log(
       id,
       sentForReview
-        ? 'Sent an edit of {name} for review'
-        : `Saved ${stepTitle(step, this.byId(id)!.kind)} for {name}`,
+        ? $localize`Sent an edit of {name} for review`
+        : $localize`Saved ${stepTitle(step, this.byId(id)!.kind)}:kind: for {name}`,
     );
     return sentForReview;
   }
 
   submit(id: string): void {
     this.change(id, (p) => ({
-      ...this.withEvent(p, 'Sent for review'),
+      ...this.withEvent(p, $localize`Sent for review`),
       status: 'in-review',
       comments: [],
       submittedAt: new Date().toISOString(),
     }));
-    this.log(id, 'Sent {name} for review');
+    this.log(id, $localize`Sent {name} for review`);
   }
 
   /** Lets a partner take a listing back to edit it before staff have answered. */
   withdraw(id: string): void {
-    this.change(id, (p) => ({ ...this.withEvent(p, 'Taken back for editing'), status: 'draft' }));
-    this.log(id, 'Took {name} back for editing');
+    this.change(id, (p) => ({
+      ...this.withEvent(p, $localize`Taken back for editing`),
+      status: 'draft',
+    }));
+    this.log(id, $localize`Took {name} back for editing`);
   }
 
   approve(id: string): void {
     this.change(id, (p) => ({
-      ...this.withEvent(p, `Approved by ${this.me()}`),
+      ...this.withEvent(p, $localize`Approved by ${this.me()}:me:`),
       status: 'live',
       comments: [],
     }));
-    this.log(id, 'Approved {name}');
+    this.log(id, $localize`Approved {name}`);
   }
 
   requestChanges(id: string, comments: ReviewComment[]): void {
     this.change(id, (p) => ({
-      ...this.withEvent(p, `Changes requested by ${this.me()}`),
+      ...this.withEvent(p, $localize`Changes requested by ${this.me()}:me:`),
       status: 'changes-requested',
       comments,
     }));
-    this.log(id, 'Asked for changes to {name}');
+    this.log(id, $localize`Asked for changes to {name}`);
   }
 
   suspend(id: string, reason: string): void {
     this.change(id, (p) => ({
-      ...this.withEvent(p, `Suspended by ${this.me()}: ${reason}`),
+      ...this.withEvent(p, $localize`Suspended by ${this.me()}:me:: ${reason}:reason:`),
       status: 'suspended',
     }));
-    this.log(id, `Suspended {name}: ${reason}`);
+    this.log(id, $localize`Suspended {name}: ${reason}:reason:`);
   }
 
   reinstate(id: string): void {
     this.change(id, (p) => ({
-      ...this.withEvent(p, `Put back live by ${this.me()}`),
+      ...this.withEvent(p, $localize`Put back live by ${this.me()}:me:`),
       status: 'live',
       heldWithVendor: false,
     }));
-    this.log(id, 'Put {name} back live');
+    this.log(id, $localize`Put {name} back live`);
   }
 
   decideEdit(id: string, approved: boolean): void {
@@ -197,11 +201,14 @@ export class PropertiesService {
       const { submittedAt: _submittedAt, ...edit } = p.pendingEdit;
       const next = this.withEvent(
         p,
-        `Listing edit ${approved ? 'approved' : 'turned down'} by ${this.me()}`,
+        $localize`Listing edit ${approved ? $localize`approved` : $localize`turned down`}:word: by ${this.me()}:me:`,
       );
       return { ...next, ...(approved ? edit : {}), pendingEdit: null };
     });
-    this.log(id, `${approved ? 'Approved' : 'Turned down'} an edit of {name}`);
+    this.log(
+      id,
+      $localize`${approved ? $localize`Approved` : $localize`Turned down`}:word: an edit of {name}`,
+    );
   }
 
   logDocumentView(id: string): void {
@@ -209,7 +216,7 @@ export class PropertiesService {
       ...p,
       documentViews: [{ at: new Date().toISOString(), by: this.me() }, ...p.documentViews],
     }));
-    this.log(id, 'Opened the documents of {name}');
+    this.log(id, $localize`Opened the documents of {name}`);
   }
 
   /** Keeps a suggested description apart from the one guests see. Null discards it. */
@@ -230,7 +237,7 @@ export class PropertiesService {
   }
 
   private me(): string {
-    return this.session.account()?.name ?? 'Unknown';
+    return this.session.account()?.name ?? $localize`Unknown`;
   }
 
   private withEvent(p: Property, text: string): Property {

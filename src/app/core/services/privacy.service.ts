@@ -50,10 +50,10 @@ export class PrivacyService {
       .select('tickets')()
       .filter((t) => t.guestId === guestId && t.status !== 'resolved').length;
     return [
-      bookings && countOf(bookings, 'open booking'),
-      refunds && `${countOf(refunds, 'refund')} on the way`,
-      cases && countOf(cases, 'open case'),
-      tickets && countOf(tickets, 'support ticket'),
+      bookings && countOf(bookings, $localize`open booking`),
+      refunds && $localize`${countOf(refunds, $localize`refund`)}:refunds: on the way`,
+      cases && countOf(cases, $localize`open case`),
+      tickets && countOf(tickets, $localize`support ticket`),
     ].filter((x) => !!x) as string[];
   }
 
@@ -61,18 +61,21 @@ export class PrivacyService {
   ask(guestId: string): void {
     this.changeGuest(guestId, (g) => ({
       ...g,
-      deletion: { askedAt: new Date().toISOString(), via: 'Recorded by Book Your Hour' },
+      deletion: { askedAt: new Date().toISOString(), via: $localize`Recorded by Book Your Hour` },
     }));
     this.activity.log(
       'guests',
-      `Recorded that ${this.name(guestId)} asked to delete their account`,
+      $localize`Recorded that ${this.name(guestId)}:guestId: asked to delete their account`,
     );
   }
 
   /** The guest changed their mind. */
   keep(guestId: string): void {
     this.changeGuest(guestId, (g) => ({ ...g, deletion: null }));
-    this.activity.log('guests', `Kept the account of ${this.name(guestId)}, as they asked`);
+    this.activity.log(
+      'guests',
+      $localize`Kept the account of ${this.name(guestId)}:guestId:, as they asked`,
+    );
   }
 
   /**
@@ -81,10 +84,10 @@ export class PrivacyService {
    */
   remove(guestId: string): string | null {
     const guest = this.guests().find((g) => g.id === guestId);
-    if (!guest || guest.deletedAt) return 'This account is already deleted.';
-    if (!guest.deletion) return 'The guest has not asked for this.';
+    if (!guest || guest.deletedAt) return $localize`This account is already deleted.`;
+    if (!guest.deletion) return $localize`The guest has not asked for this.`;
     const open = this.blockers(guestId);
-    if (open.length) return `Finish this first: ${open.join(', ')}.`;
+    if (open.length) return $localize`Finish this first: ${open.join(', ')}:open:.`;
     const mine = this.bookings().filter((b) => b.guestId === guestId);
     const ids = new Set(mine.map((b) => b.id));
     const names = new Set([guest.name, ...mine.map((b) => b.guestName)]);
@@ -128,7 +131,7 @@ export class PrivacyService {
       blocked: null,
       deletedAt: at,
     }));
-    this.activity.log('guests', 'Deleted a guest account, as the guest asked');
+    this.activity.log('guests', $localize`Deleted a guest account, as the guest asked`);
     return null;
   }
 
@@ -141,7 +144,7 @@ export class PrivacyService {
     const [min, max] = ID_DAYS;
     return Number.isInteger(days) && days >= min && days <= max
       ? null
-      : `Enter a whole number of days from ${min} to ${max}.`;
+      : $localize`Enter a whole number of days from ${min}:min: to ${max}:max:.`;
   }
 
   /** Applies at once, to past visits too. Returns how many IDs were removed. */
@@ -151,7 +154,7 @@ export class PrivacyService {
     const removed = removeOldIds(this.store);
     this.activity.log(
       'guests',
-      `Set shared IDs to be kept for ${countOf(days, 'day')} after a visit`,
+      $localize`Set shared IDs to be kept for ${countOf(days, $localize`day`)}:days: after a visit`,
     );
     return removed;
   }

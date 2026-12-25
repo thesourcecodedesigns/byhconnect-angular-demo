@@ -1,8 +1,8 @@
 <div class="page">
   <div class="page-head">
     <div>
-      <h1>Payments</h1>
-      <p>
+      <h1 i18n>Payments</h1>
+      <p i18n>
         What guests paid
         {{ paidFor() }}, and what you are owed.
       </p>
@@ -20,20 +20,26 @@
   <p class="notice">
     <app-icon name="info" />
     <span
-      >Book Your Hour keeps {{ rate() }}% of what guests pay in the app, plus {{ fees.gst() }}% GST
-      on that commission, and none on the tax you charge. A booking keeps the rate it was made with.
-      These are sample rates.
+      ><ng-container i18n
+        >Book Your Hour keeps {{ rate() }}% of what guests pay in the app, plus {{ fees.gst() }}%
+        GST on that commission, and none on the tax you charge. A booking keeps the rate it was made
+        with. These are sample rates.</ng-container
+      >
       @if (session.property()?.kind === 'hall') {
-        The balance of a space rental is paid to you at the venue. See it under Bills of guests.
+        <ng-container i18n
+          >The balance of a space rental is paid to you at the venue. See it under Bills of
+          guests.</ng-container
+        >
       }
     </span>
   </p>
-  <div class="row" role="group" aria-label="Payments">
+  <div class="row" role="group" aria-label="Payments" i18n-aria-label>
     <button
       type="button"
       class="chip"
       [attr.aria-pressed]="tab() === 'app'"
       (click)="tab.set('app')"
+      i18n
     >
       Payouts
     </button>
@@ -42,6 +48,7 @@
       class="chip"
       [attr.aria-pressed]="tab() === 'bills'"
       (click)="tab.set('bills')"
+      i18n
     >
       Bills of guests
     </button>
@@ -52,7 +59,13 @@
     <section class="panel panel--flush">
       <div class="panel-head">
         <div class="row">
-          <button type="button" class="chip" [attr.aria-pressed]="!filter()" (click)="show(null)">
+          <button
+            type="button"
+            class="chip"
+            [attr.aria-pressed]="!filter()"
+            (click)="show(null)"
+            i18n
+          >
             All
           </button>
           @for (s of states; track s) {
@@ -70,13 +83,13 @@
       <table class="table table--cards">
         <thead>
           <tr>
-            <th scope="col">Booking</th>
-            <th scope="col">Visit</th>
-            <th scope="col">Method</th>
-            <th scope="col">Status</th>
-            <th scope="col" class="end">Guest paid</th>
-            <th scope="col" class="end">Commission and GST</th>
-            <th scope="col" class="end">You get</th>
+            <th scope="col" i18n>Booking</th>
+            <th scope="col" i18n>Visit</th>
+            <th scope="col" i18n>Method</th>
+            <th scope="col" i18n>Status</th>
+            <th scope="col" class="end" i18n>Guest paid</th>
+            <th scope="col" class="end" i18n>Commission and GST</th>
+            <th scope="col" class="end" i18n>You get</th>
           </tr>
         </thead>
         <tbody>
@@ -97,34 +110,34 @@
                 <span class="tag" [class]="labels[r.state].tone">{{ labels[r.state].label }}</span>
               </td>
               <td class="end num">
-                <span class="cell-label">Guest paid </span
+                <span class="cell-label" i18n>Guest paid </span
                 >{{ (r.state === 'refunded' ? paidInApp(r.b) : r.split.paid) | inr }}
                 @if (r.b.refunded && r.state !== 'refunded') {
-                  <div class="small muted">after {{ r.b.refunded | inr }} refund</div>
+                  <div class="small muted" i18n>after {{ r.b.refunded | inr }} refund</div>
                 }
                 @if (r.split.topUp) {
-                  <div class="small muted">
+                  <div class="small muted" i18n>
                     and {{ r.split.topUp | inr }} from Book Your Hour for discounts
                   </div>
                 }
               </td>
               <td class="end num">
-                <span class="cell-label">Commission and GST </span
+                <span class="cell-label" i18n>Commission and GST </span
                 >{{ r.split.commission + r.split.gst | inr }}
               </td>
               <td class="end num strong">
-                <span class="cell-label">You get </span>{{ r.split.net | inr }}
+                <span class="cell-label" i18n>You get </span>{{ r.split.net | inr }}
               </td>
             </tr>
           }
         </tbody>
       </table>
       @if (!rows().length) {
-        <p class="empty">No payments here.</p>
+        <p class="empty" i18n>No payments here.</p>
       }
       @if (found().length > rows().length) {
         <div class="row" style="padding: 1rem 1.25rem">
-          <button type="button" class="btn btn--outline" (click)="limit.set(limit() + 25)">
+          <button type="button" class="btn btn--outline" (click)="limit.set(limit() + 25)" i18n>
             Show more ({{ found().length - rows().length }} left)
           </button>
         </div>

@@ -13,12 +13,12 @@ import { InrPipe, inr } from '../../ui/inr.pipe';
 import { BillsComponent } from './bills.component';
 
 const LABELS: Record<MoneyState, { label: string; tone: string }> = {
-  owed: { label: 'Owed to you', tone: 'tag--good' },
-  'paid-out': { label: 'Paid out', tone: '' },
-  held: { label: 'Held until the visit', tone: 'tag--info' },
-  collect: { label: 'Collect from guest', tone: 'tag--wait' },
-  collected: { label: 'Paid to you directly', tone: '' },
-  refunded: { label: 'Refunded', tone: 'tag--bad' },
+  owed: { label: $localize`Owed to you`, tone: 'tag--good' },
+  'paid-out': { label: $localize`Paid out`, tone: '' },
+  held: { label: $localize`Held until the visit`, tone: 'tag--info' },
+  collect: { label: $localize`Collect from guest`, tone: 'tag--wait' },
+  collected: { label: $localize`Paid to you directly`, tone: '' },
+  refunded: { label: $localize`Refunded`, tone: 'tag--bad' },
 };
 
 @Component({
@@ -53,20 +53,20 @@ export class PaymentsPage {
   protected readonly labels = LABELS;
   protected readonly paidInApp = paidInApp;
   protected readonly methods: Record<Booking['payment'], string> = {
-    prepaid: 'Prepaid',
-    hold: 'Table hold',
-    advance: 'Advance',
-    'at-property': 'At the property',
+    prepaid: $localize`Prepaid`,
+    hold: $localize`Table hold`,
+    advance: $localize`Advance`,
+    'at-property': $localize`At the property`,
   };
   protected readonly paidFor = computed(
     () =>
       ({
-        stay: 'for their stays',
-        restaurant: 'in table holds',
-        hall: 'in space advances and for tickets',
-        cinema: 'for movie tickets',
-        seminar: 'for seminar tickets',
-        stadium: 'for match tickets',
+        stay: $localize`for their stays`,
+        restaurant: $localize`in table holds`,
+        hall: $localize`in space advances and for tickets`,
+        cinema: $localize`for movie tickets`,
+        seminar: $localize`for seminar tickets`,
+        stadium: $localize`for match tickets`,
       })[this.session.property()?.kind ?? 'stay'],
   );
   protected readonly states = Object.keys(LABELS) as MoneyState[];
@@ -92,24 +92,32 @@ export class PaymentsPage {
     const line = this.payouts.balanceOf(this.session.property()?.id ?? '');
     return [
       {
-        label: 'Owed to you',
+        label: $localize`Owed to you`,
         value: line?.toPay ?? 0,
         hint: line?.takeBack
-          ? `after commission, GST and ${inr(line.takeBack)} for refunds`
-          : 'for finished visits, after commission and GST',
+          ? $localize`after commission, GST and ${inr(line.takeBack)}:amount: for refunds`
+          : $localize`for finished visits, after commission and GST`,
       },
-      { label: 'Paid out', value: line?.paidOut ?? 0, hint: 'sent to your bank account' },
       {
-        label: 'Held',
+        label: $localize`Paid out`,
+        value: line?.paidOut ?? 0,
+        hint: $localize`sent to your bank account`,
+      },
+      {
+        label: $localize`Held`,
         value: line?.sums.held.net ?? 0,
-        hint: 'for current and later visits, after commission and GST',
+        hint: $localize`for current and later visits, after commission and GST`,
       },
       {
-        label: 'Collect from guests',
+        label: $localize`Collect from guests`,
         value: line?.sums.collect.paid ?? 0,
-        hint: 'pay at the property',
+        hint: $localize`pay at the property`,
       },
-      { label: 'Refunded', value: line?.refunded ?? 0, hint: 'returned to guests' },
+      {
+        label: $localize`Refunded`,
+        value: line?.refunded ?? 0,
+        hint: $localize`returned to guests`,
+      },
     ];
   });
 

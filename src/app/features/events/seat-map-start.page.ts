@@ -34,7 +34,7 @@ import { IconComponent } from '../../ui/icon.component';
         <form class="panel" (submit)="$event.preventDefault(); create()">
           <div class="form-grid">
             <mat-form-field>
-              <mat-label>Name</mat-label>
+              <mat-label i18n>Name</mat-label>
               <input
                 matInput
                 maxlength="40"
@@ -45,16 +45,18 @@ import { IconComponent } from '../../ui/icon.component';
             </mat-form-field>
             @if (!service.seated()) {
               <mat-form-field>
-                <mat-label>Space</mat-label>
+                <mat-label i18n>Space</mat-label>
                 <mat-select [value]="spaceId()" (valueChange)="spaceId.set($event)">
                   @for (s of service.spaces(); track s.unitId) {
-                    <mat-option [value]="s.unitId">{{ s.label }}, up to {{ s.seats }}</mat-option>
+                    <mat-option [value]="s.unitId" i18n
+                      >{{ s.label }}, up to {{ s.seats }}</mat-option
+                    >
                   }
                 </mat-select>
               </mat-form-field>
             }
           </div>
-          <h2>Start with</h2>
+          <h2 i18n>Start with</h2>
           <div class="choices">
             @for (t of templates(); track t.id) {
               <button
@@ -72,15 +74,15 @@ import { IconComponent } from '../../ui/icon.component';
             }
           </div>
           <div>
-            <button type="submit" class="btn" [disabled]="!ready()">
+            <button type="submit" class="btn" [disabled]="!ready()" i18n>
               Create {{ service.roomWord().one }}
             </button>
           </div>
         </form>
       } @else {
         <section class="panel">
-          <p>Seats are set up inside a space, so draw your space plan first.</p>
-          <div><a class="btn" routerLink="/booking-view">Open booking view</a></div>
+          <p i18n>Seats are set up inside a space, so draw your space plan first.</p>
+          <div><a class="btn" routerLink="/booking-view" i18n>Open booking view</a></div>
         </section>
       }
     </div>
@@ -105,24 +107,24 @@ export class SeatMapStartPage {
     () =>
       ({
         hall: {
-          title: 'New seat map',
-          intro: 'Draw it once and use it for as many events as you like.',
-          example: 'Main Hall, theatre style',
+          title: $localize`New seat map`,
+          intro: $localize`Draw it once and use it for as many events as you like.`,
+          example: $localize`Main Hall, theatre style`,
         },
         cinema: {
-          title: 'New screen',
-          intro: 'Draw its seats once. Every showtime on this screen uses them.',
-          example: 'Screen 1',
+          title: $localize`New screen`,
+          intro: $localize`Draw its seats once. Every showtime on this screen uses them.`,
+          example: $localize`Screen 1`,
         },
         seminar: {
-          title: 'New room',
-          intro: 'Draw its seats once. Every seminar in this room uses them.',
-          example: 'Main Auditorium',
+          title: $localize`New room`,
+          intro: $localize`Draw its seats once. Every seminar in this room uses them.`,
+          example: $localize`Main Auditorium`,
         },
         stadium: {
-          title: 'New ground',
-          intro: 'Draw its stands and seats once. Every match on this ground uses them.',
-          example: 'Main Ground',
+          title: $localize`New ground`,
+          intro: $localize`Draw its stands and seats once. Every match on this ground uses them.`,
+          example: $localize`Main Ground`,
         },
       })[this.kind()],
   );

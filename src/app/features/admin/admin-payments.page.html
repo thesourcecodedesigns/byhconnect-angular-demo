@@ -1,8 +1,8 @@
 <div class="page">
   <div class="page-head">
     <div>
-      <h1>Payments</h1>
-      <p>What guests paid across every vendor, what is owed, and what you have paid out.</p>
+      <h1 i18n>Payments</h1>
+      <p i18n>What guests paid across every vendor, what is owed, and what you have paid out.</p>
     </div>
   </div>
   <dl class="stats">
@@ -14,7 +14,7 @@
       </div>
     }
   </dl>
-  <div class="row" role="group" aria-label="View">
+  <div class="row" role="group" aria-label="View" i18n-aria-label>
     @for (t of tabs; track t.id) {
       <button
         type="button"
@@ -30,16 +30,16 @@
   @switch (tab()) {
     @case ('balances') {
       <section class="panel panel--flush">
-        <h2>Owed to vendors</h2>
+        <h2 i18n>Owed to vendors</h2>
         <table class="table table--cards owed">
           <thead>
             <tr>
-              <th scope="col">Property</th>
-              <th scope="col">Bank account</th>
-              <th scope="col" class="end">Guests paid</th>
-              <th scope="col" class="end">Commission and GST</th>
-              <th scope="col" class="end">To pay now</th>
-              <th scope="col"><span class="sr-only">Payout</span></th>
+              <th scope="col" i18n>Property</th>
+              <th scope="col" i18n>Bank account</th>
+              <th scope="col" class="end" i18n>Guests paid</th>
+              <th scope="col" class="end" i18n>Commission and GST</th>
+              <th scope="col" class="end" i18n>To pay now</th>
+              <th scope="col"><span class="sr-only" i18n>Payout</span></th>
             </tr>
           </thead>
           <tbody>
@@ -53,33 +53,34 @@
                     }}</a>
                   </div>
                 </td>
-                <td class="small">{{ account(b) || 'None on file' }}</td>
+                <td class="small">{{ account(b) || texts.noneOnFile }}</td>
                 <td class="end num">
-                  <span class="cell-label">Guests paid </span>{{ b.sums.owed.paid | inr }}
+                  <span class="cell-label" i18n>Guests paid </span>{{ b.sums.owed.paid | inr }}
                   @if (b.sums.owed.topUp) {
-                    <div class="small muted">
+                    <div class="small muted" i18n>
                       and {{ b.sums.owed.topUp | inr }} we pay for discounts
                     </div>
                   }
                   @if (b.owedBookings) {
                     <div class="small muted nowrap">
-                      {{ b.owedBookings }} {{ b.owedBookings === 1 ? 'booking' : 'bookings' }}
+                      {{ b.owedBookings }}
+                      {{ b.owedBookings === 1 ? texts.booking : texts.bookings }}
                     </div>
                   }
                 </td>
                 <td class="end num">
-                  <span class="cell-label">Commission and GST </span
+                  <span class="cell-label" i18n>Commission and GST </span
                   >{{ b.sums.owed.commission + b.sums.owed.gst | inr }}
                 </td>
                 <td class="end num strong">
-                  <span class="cell-label">To pay </span>{{ b.toPay | inr }}
+                  <span class="cell-label" i18n>To pay </span>{{ b.toPay | inr }}
                   @if (b.takeBack) {
-                    <div class="small muted">less {{ b.takeBack | inr }} for refunds</div>
+                    <div class="small muted" i18n>less {{ b.takeBack | inr }} for refunds</div>
                   }
                 </td>
                 <td class="end">
                   @if (b.toPay < 0) {
-                    <span class="tag tag--wait">Carried over</span>
+                    <span class="tag tag--wait" i18n>Carried over</span>
                   } @else if (b.toPay) {
                     @if (session.can('payments')) {
                       <button
@@ -87,12 +88,13 @@
                         class="btn btn--sm"
                         [disabled]="!!service.problem(b)"
                         (click)="payOut(b)"
+                        i18n
                       >
                         Record payout<span class="sr-only"> to {{ b.property.name }}</span>
                       </button>
                     }
                   } @else {
-                    <span class="tag tag--good">Settled</span>
+                    <span class="tag tag--good" i18n>Settled</span>
                   }
                 </td>
               </tr>
@@ -100,7 +102,7 @@
           </tbody>
         </table>
         @if (!service.balances().length) {
-          <p class="empty">No property has taken money yet.</p>
+          <p class="empty" i18n>No property has taken money yet.</p>
         }
       </section>
     }
@@ -108,7 +110,13 @@
       <section class="panel panel--flush">
         <div class="panel-head">
           <div class="row">
-            <button type="button" class="chip" [attr.aria-pressed]="!state()" (click)="show(null)">
+            <button
+              type="button"
+              class="chip"
+              [attr.aria-pressed]="!state()"
+              (click)="show(null)"
+              i18n
+            >
               All
             </button>
             @for (s of states; track s) {
@@ -123,7 +131,7 @@
             }
           </div>
           <mat-form-field style="max-width: 24rem">
-            <mat-label>Search by guest, code, property or vendor</mat-label>
+            <mat-label i18n>Search by guest, code, property or vendor</mat-label>
             <input
               matInput
               type="search"
@@ -135,13 +143,13 @@
         <table class="table table--cards">
           <thead>
             <tr>
-              <th scope="col">Booking</th>
-              <th scope="col">Property</th>
-              <th scope="col">Visit</th>
-              <th scope="col">Method</th>
-              <th scope="col">Status</th>
-              <th scope="col" class="end">Amount</th>
-              <th scope="col" class="end">Commission</th>
+              <th scope="col" i18n>Booking</th>
+              <th scope="col" i18n>Property</th>
+              <th scope="col" i18n>Visit</th>
+              <th scope="col" i18n>Method</th>
+              <th scope="col" i18n>Status</th>
+              <th scope="col" class="end" i18n>Amount</th>
+              <th scope="col" class="end" i18n>Commission</th>
             </tr>
           </thead>
           <tbody>
@@ -165,27 +173,27 @@
                 <td class="end num strong">
                   {{ (t.state === 'refunded' ? paidInApp(t.booking) : t.split.paid) | inr }}
                   @if (t.booking.refunded && t.state !== 'refunded') {
-                    <div class="small muted">after {{ t.booking.refunded | inr }} refund</div>
+                    <div class="small muted" i18n>after {{ t.booking.refunded | inr }} refund</div>
                   }
                   @if (t.split.topUp) {
-                    <div class="small muted">
+                    <div class="small muted" i18n>
                       and {{ t.split.topUp | inr }} we pay for discounts
                     </div>
                   }
                 </td>
                 <td class="end num">
-                  <span class="cell-label">Commission </span>{{ t.split.commission | inr }}
+                  <span class="cell-label" i18n>Commission </span>{{ t.split.commission | inr }}
                 </td>
               </tr>
             }
           </tbody>
         </table>
         @if (!rows().length) {
-          <p class="empty">No payments match.</p>
+          <p class="empty" i18n>No payments match.</p>
         }
         @if (found().length > rows().length) {
           <div class="row" style="padding: 1rem 1.25rem">
-            <button type="button" class="btn btn--outline" (click)="limit.set(limit() + 25)">
+            <button type="button" class="btn btn--outline" (click)="limit.set(limit() + 25)" i18n>
               Show more ({{ found().length - rows().length }} left)
             </button>
           </div>
@@ -200,16 +208,16 @@
     }
     @case ('payouts') {
       <section class="panel panel--flush">
-        <h2>Payout history</h2>
+        <h2 i18n>Payout history</h2>
         <table class="table table--cards">
           <thead>
             <tr>
-              <th scope="col">Paid</th>
-              <th scope="col">Property</th>
-              <th scope="col">Reference</th>
-              <th scope="col">Recorded by</th>
-              <th scope="col" class="end">Commission and GST</th>
-              <th scope="col" class="end">Amount sent</th>
+              <th scope="col" i18n>Paid</th>
+              <th scope="col" i18n>Property</th>
+              <th scope="col" i18n>Reference</th>
+              <th scope="col" i18n>Recorded by</th>
+              <th scope="col" class="end" i18n>Commission and GST</th>
+              <th scope="col" class="end" i18n>Amount sent</th>
             </tr>
           </thead>
           <tbody>
@@ -223,19 +231,19 @@
                 <td class="num">{{ p.reference }}</td>
                 <td>{{ p.paidBy }}</td>
                 <td class="end num">
-                  <span class="cell-label">Commission and GST </span
+                  <span class="cell-label" i18n>Commission and GST </span
                   >{{ p.commission + p.gst | inr }}
                   @if (p.takenBack) {
-                    <div class="small muted">and {{ p.takenBack | inr }} for refunds</div>
+                    <div class="small muted" i18n>and {{ p.takenBack | inr }} for refunds</div>
                   }
                 </td>
                 <td class="end num strong">
                   {{ p.amount | inr }}
                   @if (p.topUp) {
-                    <div class="small muted">with {{ p.topUp | inr }} for discounts</div>
+                    <div class="small muted" i18n>with {{ p.topUp | inr }} for discounts</div>
                   }
                   <div class="small muted">
-                    {{ p.bookings }} {{ p.bookings === 1 ? 'booking' : 'bookings' }}
+                    {{ p.bookings }} {{ p.bookings === 1 ? texts.booking : texts.bookings }}
                   </div>
                 </td>
               </tr>
@@ -243,7 +251,7 @@
           </tbody>
         </table>
         @if (!service.payouts().length) {
-          <p class="empty">No payouts yet.</p>
+          <p class="empty" i18n>No payouts yet.</p>
         }
       </section>
     }

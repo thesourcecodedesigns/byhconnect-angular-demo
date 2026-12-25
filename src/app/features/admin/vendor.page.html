@@ -3,7 +3,7 @@
     <div class="page-head">
       <div>
         <h1>{{ v.businessName }}</h1>
-        <p>{{ kindText() }} in {{ v.city }}</p>
+        <p i18n>{{ kindText() }} in {{ v.city }}</p>
       </div>
       <span class="tag" [class]="labels[v.status].tone">{{ labels[v.status].label }}</span>
     </div>
@@ -20,8 +20,8 @@
           <section class="panel panel--flush">
             <div class="panel-head">
               <div>
-                <h2>Features</h2>
-                <p class="small muted">
+                <h2 i18n>Features</h2>
+                <p class="small muted" i18n>
                   The plan switches these on. A change you make here applies to this vendor only.
                 </p>
               </div>
@@ -33,16 +33,18 @@
                     <strong [id]="'feature-' + f.id">{{ f.name }}</strong>&ngsp;
                     @if (byHand(f)) {
                       <span class="tag tag--info">{{
-                        isOn(f) ? 'Added by hand' : 'Turned off by hand'
+                        isOn(f) ? texts.addedByHand : texts.turnedOffByHand
                       }}</span>
                     }
                     @if (!isOn(f)) {
                       <p class="small">{{ f.whenOff }}</p>
                     } @else if (unused(f)) {
-                      <p class="small muted">None of their listings use this yet.</p>
+                      <p class="small muted" i18n>None of their listings use this yet.</p>
                     }
                   </div>
-                  <span class="small muted" aria-hidden="true">{{ isOn(f) ? 'On' : 'Off' }}</span>
+                  <span class="small muted" aria-hidden="true">{{
+                    isOn(f) ? texts.onText : texts.off
+                  }}</span>
                   <mat-slide-toggle
                     [disabled]="!actions.allowed()"
                     [checked]="isOn(f)"
@@ -55,7 +57,7 @@
           </section>
 
           <section class="panel panel--flush">
-            <h2>Listings</h2>
+            <h2 i18n>Listings</h2>
             <ul class="list">
               @for (p of listings(); track p.id) {
                 <li>
@@ -67,25 +69,25 @@
                   <div class="grow">
                     @if (session.can('listings', 'see')) {
                       <a class="link" [routerLink]="['/admin/listings/properties', p.id]">{{
-                        p.name || 'Untitled ' + p.type.toLowerCase()
+                        p.name || texts.untitled((p.type | term).toLowerCase())
                       }}</a>
                     } @else {
-                      <strong>{{ p.name || 'Untitled ' + p.type.toLowerCase() }}</strong>
+                      <strong>{{ p.name || texts.untitled((p.type | term).toLowerCase()) }}</strong>
                     }
                     <p class="small muted">
-                      {{ p.type }}{{ p.location.city ? ', ' + p.location.city : '' }}
+                      {{ p.type | term }}{{ p.location.city ? ', ' + p.location.city : '' }}
                     </p>
                   </div>
                   <app-status-tag [status]="p.status" />
                 </li>
               } @empty {
-                <li class="empty">No listings yet.</li>
+                <li class="empty" i18n>No listings yet.</li>
               }
             </ul>
           </section>
 
           <section class="panel panel--flush">
-            <h2>People</h2>
+            <h2 i18n>People</h2>
             <ul class="list">
               @for (u of team(); track u.user.email) {
                 <li>
@@ -100,10 +102,10 @@
                     <p class="small muted">{{ u.user.email }}</p>
                   </div>
                   @if (u.user.email === v.ownerEmail) {
-                    <span class="tag">Owner of the business</span>
+                    <span class="tag" i18n>Owner of the business</span>
                   }
                   @if (u.user.status === 'off') {
-                    <span class="tag tag--bad">Sign-in off</span>
+                    <span class="tag tag--bad" i18n>Sign-in off</span>
                   }
                 </li>
               }
@@ -113,8 +115,12 @@
 
         @if (session.can('activity', 'see')) {
           <section class="panel panel--flush">
-            <h2>Activity</h2>
-            <app-activity-list [entries]="log()" empty="Nothing recorded for this vendor yet." />
+            <h2 i18n>Activity</h2>
+            <app-activity-list
+              [entries]="log()"
+              empty="Nothing recorded for this vendor yet."
+              i18n-empty
+            />
           </section>
         }
       </div>
@@ -125,29 +131,31 @@
         }
         @if (actions.allowed()) {
           <section class="panel">
-            <h2>Account</h2>
+            <h2 i18n>Account</h2>
             @switch (v.status) {
               @case ('pending') {
-                <button type="button" class="btn" (click)="actions.approve(v)">Approve</button>
-                <button type="button" class="btn btn--danger" (click)="actions.decline(v)">
+                <button type="button" class="btn" (click)="actions.approve(v)" i18n>Approve</button>
+                <button type="button" class="btn btn--danger" (click)="actions.decline(v)" i18n>
                   Decline
                 </button>
               }
               @case ('declined') {
-                <button type="button" class="btn" (click)="actions.approve(v)">
+                <button type="button" class="btn" (click)="actions.approve(v)" i18n>
                   Approve after all
                 </button>
               }
               @case ('removed') {
-                <button type="button" class="btn" (click)="actions.restore(v)">
+                <button type="button" class="btn" (click)="actions.restore(v)" i18n>
                   Restore vendor
                 </button>
               }
               @default {
                 @if (v.status === 'suspended') {
-                  <button type="button" class="btn" (click)="actions.restore(v)">Reactivate</button>
+                  <button type="button" class="btn" (click)="actions.restore(v)" i18n>
+                    Reactivate
+                  </button>
                 } @else {
-                  <button type="button" class="btn btn--outline" (click)="actions.suspend(v)">
+                  <button type="button" class="btn btn--outline" (click)="actions.suspend(v)" i18n>
                     Suspend vendor
                   </button>
                 }
@@ -156,13 +164,15 @@
                   class="btn btn--danger"
                   [disabled]="openBookings() > 0"
                   (click)="actions.remove(v)"
+                  i18n
                 >
                   Remove vendor
                 </button>
                 @if (openBookings(); as n) {
-                  <p class="small muted">
-                    {{ n }} {{ n === 1 ? 'booking is' : 'bookings are' }} still open. Suspend the
-                    vendor to stop new ones. You can remove it once they are finished or cancelled.
+                  <p class="small muted" i18n>
+                    {{ n }} {{ n === 1 ? texts.bookingIs : texts.bookingsAre }} still open. Suspend
+                    the vendor to stop new ones. You can remove it once they are finished or
+                    cancelled.
                   </p>
                 }
               }
@@ -172,22 +182,26 @@
 
         @if (joined() && session.can('payments', 'see')) {
           <section class="panel">
-            <h2>Money</h2>
+            <h2 i18n>Money</h2>
             <dl class="facts num">
-              <dt>Commission</dt>
-              <dd>{{ fees.rate(v.id) }}%{{ fees.ownRate(v.id) === null ? '' : ', own rate' }}</dd>
-              <dt>Owed now</dt>
+              <dt i18n>Commission</dt>
+              <dd>{{ fees.rate(v.id) }}%{{ fees.ownRate(v.id) === null ? '' : texts.ownRate }}</dd>
+              <dt i18n>Owed now</dt>
               <dd>{{ money().owed | inr }}</dd>
-              <dt>Held</dt>
+              <dt i18n>Held</dt>
               <dd>{{ money().held | inr }}</dd>
-              <dt>Paid out</dt>
+              <dt i18n>Paid out</dt>
               <dd>{{ money().paid | inr }}</dd>
             </dl>
-            <a class="link small" routerLink="/admin/payments">Open payments</a>
+            <a class="link small" routerLink="/admin/payments" i18n>Open payments</a>
           </section>
         }
         @if (joined() && session.can('bookings', 'see')) {
-          <a class="btn btn--outline" routerLink="/admin/bookings" [queryParams]="{ vendor: v.id }"
+          <a
+            class="btn btn--outline"
+            routerLink="/admin/bookings"
+            [queryParams]="{ vendor: v.id }"
+            i18n
             ><app-icon name="calendar-days" />See their bookings</a
           >
         }
@@ -197,12 +211,13 @@
             class="btn btn--outline"
             routerLink="/admin/announcements"
             [queryParams]="{ vendor: v.id }"
+            i18n
             ><app-icon name="megaphone" />Send them a notice</a
           >
         }
         @if (alerts().length && session.can('documents', 'see')) {
           <section class="panel">
-            <h2>Documents</h2>
+            <h2 i18n>Documents</h2>
             <ul class="stack">
               @for (d of alerts(); track d.key) {
                 <li>
@@ -211,37 +226,37 @@
                 </li>
               }
             </ul>
-            <a class="link small" routerLink="/admin/documents">Open document expiry</a>
+            <a class="link small" routerLink="/admin/documents" i18n>Open document expiry</a>
           </section>
         }
 
         <section class="panel">
           <div class="row row--between">
-            <h2>Details</h2>
+            <h2 i18n>Details</h2>
             @if (!editing() && actions.allowed()) {
-              <button type="button" class="btn btn--text btn--sm" (click)="editing.set(true)">
+              <button type="button" class="btn btn--text btn--sm" (click)="editing.set(true)" i18n>
                 <app-icon name="pencil" [size]="16" />Edit
               </button>
             }
           </div>
           @if (editing()) {
-            <app-vendor-form [vendor]="v" action="Save" (send)="save($event)">
-              <button type="button" class="btn btn--text" (click)="editing.set(false)">
+            <app-vendor-form [vendor]="v" action="Save" i18n-action (send)="save($event)">
+              <button type="button" class="btn btn--text" (click)="editing.set(false)" i18n>
                 Cancel
               </button>
             </app-vendor-form>
           } @else {
             <dl class="facts">
-              <dt>Owner</dt>
+              <dt i18n>Owner</dt>
               <dd>{{ v.ownerName }}</dd>
-              <dt>Email</dt>
+              <dt i18n>Email</dt>
               <dd>{{ v.ownerEmail }}</dd>
-              <dt>Mobile</dt>
+              <dt i18n>Mobile</dt>
               <dd>{{ v.mobile }}</dd>
-              <dt>Registered</dt>
+              <dt i18n>Registered</dt>
               <dd>{{ v.registeredAt | date: 'd MMM y' }}</dd>
               @if (v.note) {
-                <dt>Note</dt>
+                <dt i18n>Note</dt>
                 <dd>{{ v.note }}</dd>
               }
             </dl>
@@ -252,7 +267,7 @@
   </div>
 } @else {
   <div class="page">
-    <h1>Vendor not found</h1>
-    <p><a class="link" routerLink="/admin/vendors">All vendors</a></p>
+    <h1 i18n>Vendor not found</h1>
+    <p><a class="link" routerLink="/admin/vendors" i18n>All vendors</a></p>
   </div>
 }

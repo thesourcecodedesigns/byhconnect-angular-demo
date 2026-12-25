@@ -9,7 +9,7 @@ import type {
 
 export const LANGUAGES: { id: Language; name: string; own: string }[] = [
   { id: 'hi', name: 'Hindi', own: 'हिन्दी' },
-  { id: 'ml', name: 'Malayalam', own: 'മലയാളം' },
+  { id: 'ml', name: $localize`Malayalam`, own: 'മലയാളം' },
 ];
 
 export type TextState = 'missing' | 'waiting' | 'old' | 'approved';
@@ -26,9 +26,9 @@ export const sourceTexts = (
     ...live.flatMap((p): SourceText[] => {
       const base = { group: 'listings' as const, owner: p.name };
       return [
-        { ...base, part: 'Description', key: 'description', text: p.basic.description },
-        { ...base, part: 'Directions', key: 'directions', text: p.location.directions },
-        { ...base, part: 'Rules', key: 'rules', text: p.policies.houseRules },
+        { ...base, part: $localize`Description`, key: 'description', text: p.basic.description },
+        { ...base, part: $localize`Directions`, key: 'directions', text: p.location.directions },
+        { ...base, part: $localize`Rules`, key: 'rules', text: p.policies.houseRules },
       ].map((t) => ({ ...t, key: `property/${p.id}/${t.key}` }));
     }),
     ...events
@@ -37,7 +37,7 @@ export const sourceTexts = (
         key: `event/${e.id}/description`,
         group: 'events',
         owner: e.title,
-        part: 'Description',
+        part: $localize`Description`,
         text: e.description,
       })),
     ...help.articles
@@ -45,8 +45,8 @@ export const sourceTexts = (
       .flatMap((a): SourceText[] => {
         const base = { group: 'help' as const, owner: a.question };
         return [
-          { ...base, part: 'Question', key: `help/${a.id}/question`, text: a.question },
-          { ...base, part: 'Answer', key: `help/${a.id}/answer`, text: a.answer },
+          { ...base, part: $localize`Question`, key: `help/${a.id}/question`, text: a.question },
+          { ...base, part: $localize`Answer`, key: `help/${a.id}/answer`, text: a.answer },
         ];
       }),
   ].filter((t) => t.text.trim());

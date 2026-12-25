@@ -54,7 +54,7 @@ export class DisputesService {
       outcome: null,
     };
     this.store.update('disputes', (list) => [...list, dispute]);
-    this.log(dispute, 'Opened');
+    this.log(dispute, $localize`Opened`);
     return dispute.id;
   }
 
@@ -68,25 +68,34 @@ export class DisputesService {
   /** Closes the case, with a refund or without one. Returns the reason when it cannot. */
   settle(id: string, refund: number, text: string): string | null {
     const d = this.byId(id);
-    if (!d || d.outcome) return 'This case is already settled.';
+    if (!d || d.outcome) return $localize`This case is already settled.`;
     if (refund) {
-      const problem = this.bookings.refund(d.bookingId, refund, `case ${d.code}`);
+      const problem = this.bookings.refund(d.bookingId, refund, $localize`case ${d.code}:code:`);
       if (problem) return problem;
     }
     this.change(id, (x) => ({
       ...x,
       outcome: { at: new Date().toISOString(), by: this.me(), refund, text },
     }));
-    this.log(d, refund ? `Settled with a refund of ${inr(refund)}` : 'Settled without a refund');
+    this.log(
+      d,
+      refund
+        ? $localize`Settled with a refund of ${inr(refund)}:amount:`
+        : $localize`Settled without a refund`,
+    );
     return null;
   }
 
   private log(d: Dispute, verb: string): void {
-    this.activity.logFor(d.propertyId, 'disputes', `${verb}: case ${d.code} at {name}`);
+    this.activity.logFor(
+      d.propertyId,
+      'disputes',
+      $localize`${verb}:verb:: case ${d.code}:code: at {name}`,
+    );
   }
 
   private me(): string {
-    return this.session.account()?.name ?? 'Unknown';
+    return this.session.account()?.name ?? $localize`Unknown`;
   }
 
   private change(id: string, fn: (d: Dispute) => Dispute): void {

@@ -13,18 +13,19 @@ import { ReportsService } from '../../core/services/reports.service';
     <section class="panel">
       <div class="panel-head">
         <div>
-          <h2>From search to booking</h2>
-          <p class="small muted">
+          <h2 i18n>From search to booking</h2>
+          <p class="small muted" i18n>
             {{ whole() }} of every 1,000 searches end in a confirmed booking. All cities.
           </p>
         </div>
-        <div class="row" role="group" aria-label="Days">
+        <div class="row" role="group" aria-label="Days" i18n-aria-label>
           @for (d of spans; track d) {
             <button
               type="button"
               class="chip"
               [attr.aria-pressed]="days() === d"
               (click)="days.set(d)"
+              i18n
             >
               Last {{ d }} days
             </button>
@@ -41,7 +42,7 @@ import { ReportsService } from '../../core/services/reports.service';
           </li>
         }
       </ol>
-      <p class="small muted">
+      <p class="small muted" i18n>
         Confirmed bookings are counted from the demo, by the day they were made. The steps before
         are sample figures, plus one for each booking you make here.
       </p>
@@ -105,7 +106,7 @@ export class SearchStepsComponent {
         share:
           before === undefined
             ? ''
-            : `${before ? Math.round((s.count / before) * 100) : 0}% of the step before`,
+            : $localize`${before ? Math.round((s.count / before) * 100) : 0}:before:% of the step before`,
       };
     }),
   );

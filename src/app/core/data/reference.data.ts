@@ -83,9 +83,9 @@ export const isPlan = (p: Photo): boolean => p.category === 'Room plan';
 
 /** What a seated venue calls the rooms its seats are in. */
 export const ROOM_WORDS: Record<SeatedKind, { one: string; many: string }> = {
-  cinema: { one: 'screen', many: 'screens' },
-  seminar: { one: 'room', many: 'rooms' },
-  stadium: { one: 'ground', many: 'grounds' },
+  cinema: { one: $localize`screen`, many: $localize`screens` },
+  seminar: { one: $localize`room`, many: $localize`rooms` },
+  stadium: { one: $localize`ground`, many: $localize`grounds` },
 };
 
 export const img = (name: string): string => `/images/${name}.webp`;
@@ -99,44 +99,84 @@ export interface TypeOption {
 
 /** The types on offer until the super admin changes them in the app settings. */
 export const TYPE_OPTIONS: TypeOption[] = [
-  { type: 'Hotel', kind: 'stay', icon: 'hotel', hint: 'Rooms sold by category' },
-  { type: 'Homestay', kind: 'stay', icon: 'house', hint: 'Guests stay in your home' },
-  { type: 'Villa', kind: 'stay', icon: 'trees', hint: 'A private house' },
-  { type: 'Apartment', kind: 'stay', icon: 'building-2', hint: 'A flat with a kitchen' },
-  { type: 'Resort', kind: 'stay', icon: 'palmtree', hint: 'Rooms with leisure facilities' },
-  { type: 'Guest house', kind: 'stay', icon: 'door-open', hint: 'A small place with a few rooms' },
-  { type: 'Bed and breakfast', kind: 'stay', icon: 'bed-double', hint: 'Rooms with breakfast' },
-  { type: 'Farm stay', kind: 'stay', icon: 'tent-tree', hint: 'Rooms on a working farm' },
-  { type: 'Cottage', kind: 'stay', icon: 'key-round', hint: 'A small independent house' },
-  { type: 'Houseboat', kind: 'stay', icon: 'sailboat', hint: 'Overnight stays on the water' },
-  { type: 'Heritage home', kind: 'stay', icon: 'castle', hint: 'An older home with history' },
-  { type: 'Restaurant', kind: 'restaurant', icon: 'utensils', hint: 'Table bookings by time slot' },
-  { type: 'Café', kind: 'restaurant', icon: 'coffee', hint: 'Coffee, snacks and light meals' },
-  { type: 'Bar', kind: 'restaurant', icon: 'wine', hint: 'Drinks with table booking' },
+  { type: 'Hotel', kind: 'stay', icon: 'hotel', hint: $localize`Rooms sold by category` },
+  { type: 'Homestay', kind: 'stay', icon: 'house', hint: $localize`Guests stay in your home` },
+  { type: 'Villa', kind: 'stay', icon: 'trees', hint: $localize`A private house` },
+  { type: 'Apartment', kind: 'stay', icon: 'building-2', hint: $localize`A flat with a kitchen` },
+  {
+    type: 'Resort',
+    kind: 'stay',
+    icon: 'palmtree',
+    hint: $localize`Rooms with leisure facilities`,
+  },
+  {
+    type: 'Guest house',
+    kind: 'stay',
+    icon: 'door-open',
+    hint: $localize`A small place with a few rooms`,
+  },
+  {
+    type: 'Bed and breakfast',
+    kind: 'stay',
+    icon: 'bed-double',
+    hint: $localize`Rooms with breakfast`,
+  },
+  { type: 'Farm stay', kind: 'stay', icon: 'tent-tree', hint: $localize`Rooms on a working farm` },
+  { type: 'Cottage', kind: 'stay', icon: 'key-round', hint: $localize`A small independent house` },
+  {
+    type: 'Houseboat',
+    kind: 'stay',
+    icon: 'sailboat',
+    hint: $localize`Overnight stays on the water`,
+  },
+  {
+    type: 'Heritage home',
+    kind: 'stay',
+    icon: 'castle',
+    hint: $localize`An older home with history`,
+  },
+  {
+    type: 'Restaurant',
+    kind: 'restaurant',
+    icon: 'utensils',
+    hint: $localize`Table bookings by time slot`,
+  },
+  {
+    type: 'Café',
+    kind: 'restaurant',
+    icon: 'coffee',
+    hint: $localize`Coffee, snacks and light meals`,
+  },
+  { type: 'Bar', kind: 'restaurant', icon: 'wine', hint: $localize`Drinks with table booking` },
   {
     type: 'Event hall',
     kind: 'hall',
     icon: 'landmark',
-    hint: 'Weddings, parties and ticketed shows',
+    hint: $localize`Weddings, parties and ticketed shows`,
   },
-  { type: 'Meeting venue', kind: 'hall', icon: 'presentation', hint: 'Meetings and conferences' },
+  {
+    type: 'Meeting venue',
+    kind: 'hall',
+    icon: 'presentation',
+    hint: $localize`Meetings and conferences`,
+  },
   {
     type: 'Movie theatre',
     kind: 'cinema',
     icon: 'clapperboard',
-    hint: 'Screens, showtimes and seat booking',
+    hint: $localize`Screens, showtimes and seat booking`,
   },
   {
     type: 'Seminar hall',
     kind: 'seminar',
     icon: 'graduation-cap',
-    hint: 'Seminars and talks with numbered seats',
+    hint: $localize`Seminars and talks with numbered seats`,
   },
   {
     type: 'Stadium',
     kind: 'stadium',
     icon: 'trophy',
-    hint: 'Cricket and other matches, with seats by stand',
+    hint: $localize`Cricket and other matches, with seats by stand`,
   },
 ];
 
@@ -262,9 +302,9 @@ export const AMENITIES: Record<PropertyKind, { group: string; items: string[] }[
 };
 
 export const ROLE_LABELS: Record<Role, string> = {
-  owner: 'Owner',
-  manager: 'Manager',
-  'front-desk': 'Front desk',
+  owner: $localize`Owner`,
+  manager: $localize`Manager`,
+  'front-desk': $localize`Front desk`,
 };
 
 const STAY_LIBRARY: string[] = [

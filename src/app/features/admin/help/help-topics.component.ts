@@ -8,21 +8,22 @@ import { HelpService } from '../../../core/services/help.service';
 import { SessionService } from '../../../core/services/session.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { IconComponent } from '../../../ui/icon.component';
+import { TermPipe } from '../../../ui/term.pipe';
 
 const CONTACT: { key: keyof SupportContact; label: string; type: string }[] = [
-  { key: 'phone', label: 'Support phone', type: 'tel' },
-  { key: 'phoneHours', label: 'When it is answered', type: 'text' },
-  { key: 'email', label: 'Support email', type: 'email' },
-  { key: 'emailReply', label: 'How fast you reply', type: 'text' },
+  { key: 'phone', label: $localize`Support phone`, type: 'tel' },
+  { key: 'phoneHours', label: $localize`When it is answered`, type: 'text' },
+  { key: 'email', label: $localize`Support email`, type: 'email' },
+  { key: 'emailReply', label: $localize`How fast you reply`, type: 'text' },
 ];
 
 /** The topics that group the answers, and how guests reach support. */
 @Component({
   selector: 'app-help-topics',
-  imports: [IconComponent, MatFormFieldModule, MatInputModule],
+  imports: [TermPipe, IconComponent, MatFormFieldModule, MatInputModule],
   template: `
     <form class="panel" (submit)="$event.preventDefault(); saveContact()">
-      <h2>Contact support</h2>
+      <h2 i18n>Contact support</h2>
       <div class="form-grid">
         @for (f of fields; track f.key) {
           <mat-form-field>
@@ -46,7 +47,12 @@ const CONTACT: { key: keyof SupportContact; label: string; type: string }[] = [
       }
       @if (canChange()) {
         <div>
-          <button type="submit" class="btn" [disabled]="!contactChanged() || !!contactProblem()">
+          <button
+            type="submit"
+            class="btn"
+            [disabled]="!contactChanged() || !!contactProblem()"
+            i18n
+          >
             Save contact
           </button>
         </div>
@@ -54,9 +60,9 @@ const CONTACT: { key: keyof SupportContact; label: string; type: string }[] = [
     </form>
     @if (draft(); as d) {
       <form class="panel" (submit)="$event.preventDefault(); save()">
-        <h2>{{ d.id ? 'Edit topic' : 'New topic' }}</h2>
+        <h2>{{ d.id ? texts.editTopic : texts.newTopic }}</h2>
         <mat-form-field>
-          <mat-label>Name</mat-label>
+          <mat-label i18n>Name</mat-label>
           <input
             matInput
             maxlength="40"
@@ -66,7 +72,7 @@ const CONTACT: { key: keyof SupportContact; label: string; type: string }[] = [
           />
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Groups, one on each line</mat-label>
+          <mat-label i18n>Groups, one on each line</mat-label>
           <textarea
             matInput
             rows="4"
@@ -81,16 +87,16 @@ const CONTACT: { key: keyof SupportContact; label: string; type: string }[] = [
           </p>
         }
         <div class="row">
-          <button type="submit" class="btn">Save topic</button>
-          <button type="button" class="btn btn--text" (click)="draft.set(null)">Cancel</button>
+          <button type="submit" class="btn" i18n>Save topic</button>
+          <button type="button" class="btn btn--text" (click)="draft.set(null)" i18n>Cancel</button>
         </div>
       </form>
     }
     <section class="panel panel--flush">
       <div class="panel-head">
-        <h2>Topics</h2>
+        <h2 i18n>Topics</h2>
         @if (canChange() && !draft()) {
-          <button type="button" class="btn btn--outline btn--sm" (click)="edit(null)">
+          <button type="button" class="btn btn--outline btn--sm" (click)="edit(null)" i18n>
             <app-icon name="plus" [size]="16" />Add a topic
           </button>
         }
@@ -100,15 +106,15 @@ const CONTACT: { key: keyof SupportContact; label: string; type: string }[] = [
           <li>
             <div class="grow">
               <strong>{{ t.name }}</strong>
-              <p class="small muted">{{ t.groups.join(', ') }}</p>
-              <p class="small muted">{{ count(service.count(t.id), 'answer') }}</p>
+              <p class="small muted">{{ t.groups | term }}</p>
+              <p class="small muted">{{ count(service.count(t.id), texts.answer) }}</p>
             </div>
             @if (canChange()) {
-              <button type="button" class="btn btn--text btn--sm" (click)="edit(t)">
+              <button type="button" class="btn btn--text btn--sm" (click)="edit(t)" i18n>
                 Edit<span class="sr-only"> {{ t.name }}</span>
               </button>
               @if (!service.count(t.id)) {
-                <button type="button" class="btn btn--danger btn--sm" (click)="remove(t)">
+                <button type="button" class="btn btn--danger btn--sm" (click)="remove(t)" i18n>
                   Delete<span class="sr-only"> {{ t.name }}</span>
                 </button>
               }
@@ -128,6 +134,13 @@ const CONTACT: { key: keyof SupportContact; label: string; type: string }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HelpTopicsComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    editTopic: $localize`Edit topic`,
+    newTopic: $localize`New topic`,
+    answer: $localize`answer`,
+  };
+
   protected readonly service = inject(HelpService);
   private readonly session = inject(SessionService);
   private readonly toast = inject(ToastService);
@@ -153,7 +166,7 @@ export class HelpTopicsComponent {
 
   protected saveContact(): void {
     if (!this.contactChanged()) return;
-    this.toast.show(this.service.saveContact(this.contact()) ?? 'Saved');
+    this.toast.show(this.service.saveContact(this.contact()) ?? $localize`Saved`);
   }
 
   protected edit(t: HelpTopic | null): void {
@@ -181,11 +194,11 @@ export class HelpTopicsComponent {
     this.problem.set(this.service.saveTopic(this.draft()!));
     if (this.problem()) return;
     this.draft.set(null);
-    this.toast.show('Topic saved');
+    this.toast.show($localize`Topic saved`);
   }
 
   protected remove(t: HelpTopic): void {
     if (this.draft()?.id === t.id) this.draft.set(null);
-    this.toast.show(this.service.removeTopic(t) ?? 'Topic deleted');
+    this.toast.show(this.service.removeTopic(t) ?? $localize`Topic deleted`);
   }
 }

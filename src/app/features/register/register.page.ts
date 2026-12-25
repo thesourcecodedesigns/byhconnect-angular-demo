@@ -3,35 +3,37 @@ import { RouterLink } from '@angular/router';
 
 import type { VendorDetails } from '../../core/models';
 import { VendorsService } from '../../core/services/vendors.service';
+import { LanguageMenuComponent } from '../../shell/language-menu.component';
 import { IconComponent } from '../../ui/icon.component';
 import { VendorFormComponent } from '../../ui/vendor-form.component';
 
 @Component({
   selector: 'app-register-page',
-  imports: [IconComponent, RouterLink, VendorFormComponent],
+  imports: [IconComponent, LanguageMenuComponent, RouterLink, VendorFormComponent],
   template: `
     <main class="page page--narrow">
-      <img src="/logo/logo-mark.svg" alt="Book Your Hour" width="50" height="50" />
+      <img src="/logo/logo-mark.svg" alt="Book Your Hour" i18n-alt width="50" height="50" />
+      <app-language-menu />
       @if (sentTo(); as email) {
-        <h1>Registration sent</h1>
+        <h1 i18n>Registration sent</h1>
         <p class="notice notice--good">
           <app-icon name="circle-check" />
-          <span
+          <span i18n
             >Our team checks every new business. Once yours is approved, sign in with
             <strong>{{ email }}</strong>.</span
           >
         </p>
-        <div><a class="btn" routerLink="/sign-in">Go to sign in</a></div>
+        <div><a class="btn" routerLink="/sign-in" i18n>Go to sign in</a></div>
       } @else {
         <div class="page-head">
           <div>
-            <h1>Register your business</h1>
-            <p>For owners of hotels, homestays, restaurants, cafés, bars and halls.</p>
+            <h1 i18n>Register your business</h1>
+            <p i18n>For owners of hotels, homestays, restaurants, cafés, bars and halls.</p>
           </div>
         </div>
         <section class="panel">
-          <app-vendor-form action="Send registration" (send)="register($event)">
-            <a class="btn btn--text" routerLink="/sign-in">I already have an account</a>
+          <app-vendor-form action="Send registration" i18n-action (send)="register($event)">
+            <a class="btn btn--text" routerLink="/sign-in" i18n>I already have an account</a>
           </app-vendor-form>
         </section>
       }

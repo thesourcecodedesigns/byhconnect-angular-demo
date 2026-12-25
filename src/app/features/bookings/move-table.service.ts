@@ -22,11 +22,12 @@ import { BookingWhenPipe } from '../../ui/booking-text';
   selector: 'app-move-table-dialog',
   imports: [BookingWhenPipe, MatDialogModule],
   template: `
-    <h2 mat-dialog-title>Move {{ booking.guestName }} to another table</h2>
+    <h2 mat-dialog-title i18n>Move {{ booking.guestName }} to another table</h2>
     <mat-dialog-content>
-      <p>
+      <p i18n>
         Now at {{ now }}, {{ booking | bookingWhen }}, {{ booking.guests }}
-        {{ booking.guests === 1 ? 'guest' : 'guests' }}. These tables are free then and big enough.
+        {{ booking.guests === 1 ? texts.guest : texts.guests }}. These tables are free then and big
+        enough.
       </p>
       @for (f of floors(); track f.name) {
         <div class="floor" role="group" [attr.aria-label]="f.name">
@@ -39,7 +40,7 @@ import { BookingWhenPipe } from '../../ui/booking-text';
                 [attr.aria-pressed]="t.unitId === picked()"
                 (click)="picked.set(t.unitId)"
               >
-                {{ t.label }}, {{ t.seats }} {{ t.seats === 1 ? 'seat' : 'seats' }}
+                {{ t.label }}, {{ t.seats }} {{ t.seats === 1 ? texts.seat : texts.seats }}
               </button>
             }
           </div>
@@ -47,8 +48,8 @@ import { BookingWhenPipe } from '../../ui/booking-text';
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button type="button" class="btn btn--text" mat-dialog-close>Go back</button>
-      <button type="button" class="btn" [disabled]="!picked()" (click)="move()">
+      <button type="button" class="btn btn--text" mat-dialog-close i18n>Go back</button>
+      <button type="button" class="btn" [disabled]="!picked()" (click)="move()" i18n>
         Move booking
       </button>
     </mat-dialog-actions>
@@ -71,6 +72,14 @@ import { BookingWhenPipe } from '../../ui/booking-text';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class MoveTableDialogComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    guest: $localize`guest`,
+    guests: $localize`guests`,
+    seat: $localize`seat`,
+    seats: $localize`seats`,
+  };
+
   protected readonly booking = inject<Booking>(MAT_DIALOG_DATA);
   private readonly ref = inject(MatDialogRef);
   private readonly service = inject(BookingsService);
@@ -95,7 +104,9 @@ class MoveTableDialogComponent {
     }
     this.ref.close();
     const moved = this.service.byId(this.booking.id)!;
-    this.toast.show(`${moved.guestName} is now at ${this.service.unitName(moved)}`);
+    this.toast.show(
+      $localize`${moved.guestName}:guestName: is now at ${this.service.unitName(moved)}:moved:`,
+    );
   }
 }
 

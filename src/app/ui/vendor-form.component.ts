@@ -28,38 +28,38 @@ const text = (value = '') =>
     <form class="stack" style="gap: 1rem" [formGroup]="form" (ngSubmit)="submit()">
       <div class="form-grid">
         <mat-form-field>
-          <mat-label>Business name</mat-label>
+          <mat-label i18n>Business name</mat-label>
           <input matInput formControlName="businessName" maxlength="80" />
-          <mat-error>Enter the business name</mat-error>
+          <mat-error i18n>Enter the business name</mat-error>
         </mat-form-field>
         <mat-form-field>
-          <mat-label>City</mat-label>
+          <mat-label i18n>City</mat-label>
           <input matInput formControlName="city" maxlength="60" />
-          <mat-error>Enter the city</mat-error>
+          <mat-error i18n>Enter the city</mat-error>
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Owner’s name</mat-label>
+          <mat-label i18n>Owner’s name</mat-label>
           <input matInput formControlName="ownerName" maxlength="80" />
-          <mat-error>Enter the owner’s name</mat-error>
+          <mat-error i18n>Enter the owner’s name</mat-error>
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Mobile</mat-label>
+          <mat-label i18n>Mobile</mat-label>
           <input matInput type="tel" formControlName="mobile" maxlength="16" />
-          <mat-error>Enter a mobile number of 10 digits or more</mat-error>
+          <mat-error i18n>Enter a mobile number of 10 digits or more</mat-error>
         </mat-form-field>
         @if (!vendor()) {
           <mat-form-field>
-            <mat-label>Owner’s email</mat-label>
+            <mat-label i18n>Owner’s email</mat-label>
             <input matInput type="email" formControlName="ownerEmail" maxlength="120" />
-            <mat-hint>Used to sign in</mat-hint>
+            <mat-hint i18n>Used to sign in</mat-hint>
             <mat-error>{{
-              form.controls.ownerEmail.getError('taken') ?? 'Enter a full email address'
+              form.controls.ownerEmail.getError(texts.taken) ?? texts.enterAFullEmail
             }}</mat-error>
           </mat-form-field>
         }
       </div>
       <div class="stack">
-        <h3 id="kinds">What the business lists</h3>
+        <h3 id="kinds" i18n>What the business lists</h3>
         <div class="row" role="group" aria-labelledby="kinds">
           @for (k of kinds; track k.id) {
             <button
@@ -73,11 +73,11 @@ const text = (value = '') =>
           }
         </div>
         @if (tried() && !chosen().length) {
-          <p class="small error" role="alert">Choose at least one.</p>
+          <p class="small error" role="alert" i18n>Choose at least one.</p>
         }
       </div>
       <mat-form-field>
-        <mat-label>Anything else? (optional)</mat-label>
+        <mat-label i18n>Anything else? (optional)</mat-label>
         <textarea matInput rows="2" maxlength="300" formControlName="note"></textarea>
       </mat-form-field>
       <div class="row">
@@ -94,6 +94,12 @@ const text = (value = '') =>
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VendorFormComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    taken: $localize`taken`,
+    enterAFullEmail: $localize`Enter a full email address`,
+  };
+
   private readonly vendors = inject(VendorsService);
   readonly action = input.required<string>();
   /** Set to change an existing vendor. Their email stays the same. */
@@ -101,12 +107,12 @@ export class VendorFormComponent {
   readonly send = output<VendorDetails>();
 
   protected readonly kinds: { id: PropertyKind; name: string }[] = [
-    { id: 'stay', name: 'Hotels and stays' },
-    { id: 'restaurant', name: 'Restaurants, cafés and bars' },
-    { id: 'hall', name: 'Halls and venues' },
-    { id: 'cinema', name: 'Movie theatres' },
-    { id: 'seminar', name: 'Seminar halls' },
-    { id: 'stadium', name: 'Stadiums' },
+    { id: 'stay', name: $localize`Hotels and stays` },
+    { id: 'restaurant', name: $localize`Restaurants, cafés and bars` },
+    { id: 'hall', name: $localize`Halls and venues` },
+    { id: 'cinema', name: $localize`Movie theatres` },
+    { id: 'seminar', name: $localize`Seminar halls` },
+    { id: 'stadium', name: $localize`Stadiums` },
   ];
   protected readonly chosen = signal<PropertyKind[]>([]);
   protected readonly tried = signal(false);

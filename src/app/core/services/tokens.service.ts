@@ -99,14 +99,16 @@ export class TokensService {
       lines.push({
         at: `${b.earnedOn}T00:00:00`,
         tokens: b.tokens,
-        text: from ? `Earned with booking ${from}` : 'Added by Book Your Hour',
+        text: from
+          ? $localize`Earned with booking ${from}:from:`
+          : $localize`Added by Book Your Hour`,
         bookingId: b.bookingId,
       });
       if (b.left && b.lastDay < day)
         lines.push({
           at: `${addDays(b.lastDay, 1)}T00:00:00`,
           tokens: -b.left,
-          text: 'Ended without being used',
+          text: $localize`Ended without being used`,
           bookingId: null,
         });
     }
@@ -133,7 +135,7 @@ export class TokensService {
   /** Takes what the guest used when booking, the oldest tokens first. */
   spend(b: Booking): void {
     if (b.price.tokens)
-      this.take(b.guestId, b.price.tokens, 'spent', `Used on booking ${b.code}`, b);
+      this.take(b.guestId, b.price.tokens, 'spent', $localize`Used on booking ${b.code}:code:`, b);
   }
 
   /** A booking that did not go ahead returns its tokens and takes back the ones it earned. */
@@ -144,7 +146,11 @@ export class TokensService {
         const part = spent.from.find((f) => f.batchId === x.id);
         return part ? { ...x, left: x.left + part.tokens } : x;
       });
-      this.addMove({ ...spent, kind: 'returned', text: `Returned from booking ${b.code}` });
+      this.addMove({
+        ...spent,
+        kind: 'returned',
+        text: $localize`Returned from booking ${b.code}:code:`,
+      });
     }
     const card = this.batches().find((x) => x.bookingId === b.id);
     if (card?.card === 'new')
@@ -154,7 +160,7 @@ export class TokensService {
         b.guestId,
         card.tokens,
         'taken-back',
-        `Taken back, because booking ${b.code} did not go ahead`,
+        $localize`Taken back, because booking ${b.code}:code: did not go ahead`,
         b,
         card.id,
       );
@@ -172,16 +178,16 @@ export class TokensService {
 
   rulesProblem(r: TokenRules): string | null {
     const names: Record<keyof typeof TOKEN_RANGES, string> = {
-      perBooking: 'tokens for each booking',
-      value: 'value of a token',
-      minBalance: 'smallest balance',
-      maxPerOrder: 'most tokens on one order',
-      validDays: 'days that tokens last',
+      perBooking: $localize`tokens for each booking`,
+      value: $localize`value of a token`,
+      minBalance: $localize`smallest balance`,
+      maxPerOrder: $localize`most tokens on one order`,
+      validDays: $localize`days that tokens last`,
     };
     for (const key of Object.keys(TOKEN_RANGES) as (keyof typeof TOKEN_RANGES)[]) {
       const [min, max] = TOKEN_RANGES[key];
       if (!Number.isInteger(r[key]) || r[key] < min || r[key] > max)
-        return `Enter the ${names[key]} as a whole number from ${min} to ${max}.`;
+        return $localize`Enter the ${names[key]}:key: as a whole number from ${min}:min: to ${max}:max:.`;
     }
     return null;
   }
@@ -194,8 +200,8 @@ export class TokensService {
     this.activity.log(
       'tokens',
       old.on !== r.on
-        ? `Switched tokens ${r.on ? 'on' : 'off'}`
-        : `Changed the token rules: ${r.perBooking} a booking, ₹${r.value} each, from ${r.minBalance}, up to ${r.maxPerOrder} an order, for ${r.validDays} days`,
+        ? $localize`Switched tokens ${r.on ? $localize`on` : $localize`off`}:word:`
+        : $localize`Changed the token rules: ${r.perBooking}:perBooking: a booking, ₹${r.value}:r: each, from ${r.minBalance}:minBalance:, up to ${r.maxPerOrder}:maxPerOrder: an order, for ${r.validDays}:validDays: days`,
     );
     return null;
   }
@@ -204,18 +210,20 @@ export class TokensService {
   adjust(guestId: string, tokens: number, reason: string): string | null {
     const most = TOKEN_RANGES.maxPerOrder[1];
     if (!Number.isInteger(tokens) || !tokens || Math.abs(tokens) > most)
-      return `Enter a whole number of tokens up to ${most}.`;
-    if (!reason.trim()) return 'Write a reason.';
+      return $localize`Enter a whole number of tokens up to ${most}:most:.`;
+    if (!reason.trim()) return $localize`Write a reason.`;
     const { balance } = this.wallet(guestId);
-    if (-tokens > balance) return `This guest has only ${balance} tokens.`;
+    if (-tokens > balance) return $localize`This guest has only ${balance}:balance: tokens.`;
     if (tokens > 0) this.addBatch(guestId, tokens, this.rules().validDays, 'scratched');
-    else this.take(guestId, -tokens, 'removed', `Removed: ${reason.trim()}`);
+    else this.take(guestId, -tokens, 'removed', $localize`Removed: ${reason.trim()}:reason:`);
     const name = this.store
       .select('guests')()
       .find((g) => g.id === guestId)?.name;
     this.activity.log(
       'tokens',
-      `${tokens > 0 ? 'Added' : 'Removed'} ${Math.abs(tokens)} tokens ${tokens > 0 ? 'to' : 'from'} ${name}: ${reason.trim()}`,
+      tokens > 0
+        ? $localize`Added ${tokens}:tokens: tokens to ${name}:name:: ${reason.trim()}:reason:`
+        : $localize`Removed ${-tokens}:tokens: tokens from ${name}:name:: ${reason.trim()}:reason:`,
     );
     return null;
   }

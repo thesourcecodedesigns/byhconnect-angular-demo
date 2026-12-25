@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 
-import { bookingWhen } from '../../ui/booking-text';
+import { bookingWhenInEnglish } from '../../ui/booking-text';
 import {
   CHANNELS,
   NOTICE_EVENTS,
@@ -33,7 +33,7 @@ export class NotificationsService {
     this.store.update('noticeRules', (list) => list.map((r) => (r.id === rule.id ? next : r)));
     this.activity.log(
       'notifications',
-      `Changed the guest message “${NOTICE_EVENTS[rule.id].name}”`,
+      $localize`Changed the guest message “${NOTICE_EVENTS[rule.id].name}:name:”`,
     );
     return null;
   }
@@ -78,7 +78,7 @@ export class NotificationsService {
     this.send(event, b.guestId, {
       property: property?.name ?? 'The property',
       code: b.code,
-      visit: bookingWhen(b),
+      visit: bookingWhenInEnglish(b),
       ...words,
     });
   }

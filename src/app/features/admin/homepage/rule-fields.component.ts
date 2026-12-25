@@ -5,14 +5,15 @@ import { MatSelectModule } from '@angular/material/select';
 import { RULES, ruleChoices, ruleInfo } from '../../../core/data/search-rules';
 import type { HomeTab, RuleBy, SearchRule } from '../../../core/models';
 import { SettingsService } from '../../../core/services/settings.service';
+import { TermPipe } from '../../../ui/term.pipe';
 
 /** What a tile or a tag finds. The two fields stand side by side in a form grid. */
 @Component({
   selector: 'app-rule-fields',
-  imports: [MatFormFieldModule, MatSelectModule],
+  imports: [TermPipe, MatFormFieldModule, MatSelectModule],
   template: `
     <mat-form-field>
-      <mat-label>Finds places by</mat-label>
+      <mat-label i18n>Finds places by</mat-label>
       <mat-select [value]="rule().by" (valueChange)="changed.emit({ by: $event, value: '' })">
         @for (r of rules(); track r.by) {
           <mat-option [value]="r.by">{{ r.label }}</mat-option>
@@ -27,7 +28,7 @@ import { SettingsService } from '../../../core/services/settings.service';
           (valueChange)="changed.emit({ by: rule().by, value: $event })"
         >
           @for (c of choices(); track c) {
-            <mat-option [value]="c">{{ c }}</mat-option>
+            <mat-option [value]="c">{{ c | term }}</mat-option>
           }
         </mat-select>
       </mat-form-field>

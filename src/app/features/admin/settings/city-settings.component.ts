@@ -27,10 +27,10 @@ const KERALA = { lat: 10.3, lng: 76.4 };
   template: `
     @if (draft(); as d) {
       <form class="panel" (submit)="$event.preventDefault(); save()">
-        <h2>{{ d.id ? 'Edit city' : 'New city' }}</h2>
+        <h2>{{ d.id ? texts.editCity : texts.newCity }}</h2>
         <div class="form-grid">
           <mat-form-field>
-            <mat-label>Name</mat-label>
+            <mat-label i18n>Name</mat-label>
             <input
               matInput
               maxlength="40"
@@ -40,7 +40,7 @@ const KERALA = { lat: 10.3, lng: 76.4 };
             />
           </mat-form-field>
           <mat-form-field>
-            <mat-label>State</mat-label>
+            <mat-label i18n>State</mat-label>
             <input
               matInput
               maxlength="40"
@@ -50,11 +50,12 @@ const KERALA = { lat: 10.3, lng: 76.4 };
             />
           </mat-form-field>
         </div>
-        <p class="small muted">
+        <p class="small muted" i18n>
           Click the map to put the pin on the city. New listings there start from it.
         </p>
         <app-map-pin
           label="Map with the city"
+          i18n-label
           [lat]="d.lat || start.lat"
           [lng]="d.lng || start.lng"
           [zoom]="d.id ? 11 : 7"
@@ -62,7 +63,7 @@ const KERALA = { lat: 10.3, lng: 76.4 };
         />
         <div class="form-grid">
           <mat-form-field>
-            <mat-label>Latitude</mat-label>
+            <mat-label i18n>Latitude</mat-label>
             <input
               matInput
               type="number"
@@ -72,7 +73,7 @@ const KERALA = { lat: 10.3, lng: 76.4 };
             />
           </mat-form-field>
           <mat-form-field>
-            <mat-label>Longitude</mat-label>
+            <mat-label i18n>Longitude</mat-label>
             <input
               matInput
               type="number"
@@ -83,8 +84,8 @@ const KERALA = { lat: 10.3, lng: 76.4 };
           </mat-form-field>
         </div>
         @if (d.id && used(d)) {
-          <p class="small muted">
-            A new name also changes the address of {{ count(used(d), 'listing') }}.
+          <p class="small muted" i18n>
+            A new name also changes the address of {{ count(used(d), texts.listing) }}.
           </p>
         }
         @if (problem()) {
@@ -93,19 +94,19 @@ const KERALA = { lat: 10.3, lng: 76.4 };
           </p>
         }
         <div class="row">
-          <button type="submit" class="btn">{{ d.id ? 'Save city' : 'Add city' }}</button>
-          <button type="button" class="btn btn--text" (click)="draft.set(null)">Cancel</button>
+          <button type="submit" class="btn">{{ d.id ? texts.saveCity : texts.addCity }}</button>
+          <button type="button" class="btn btn--text" (click)="draft.set(null)" i18n>Cancel</button>
         </div>
       </form>
     }
     <section class="panel panel--flush">
       <div class="panel-head">
         <div>
-          <h2>Cities</h2>
-          <p class="small muted">Where vendors can list a property.</p>
+          <h2 i18n>Cities</h2>
+          <p class="small muted" i18n>Where vendors can list a property.</p>
         </div>
         @if (canChange() && !draft()) {
-          <button type="button" class="btn btn--outline btn--sm" (click)="edit(null)">
+          <button type="button" class="btn btn--outline btn--sm" (click)="edit(null)" i18n>
             <app-icon name="plus" [size]="16" />Add a city
           </button>
         }
@@ -116,21 +117,21 @@ const KERALA = { lat: 10.3, lng: 76.4 };
             <app-icon name="map-pin" />
             <div class="grow">
               <strong>{{ c.name }}</strong>
-              <p class="small muted">{{ c.state }}. {{ count(used(c), 'listing') }}</p>
+              <p class="small muted">{{ c.state }}. {{ count(used(c), texts.listing) }}</p>
             </div>
             <mat-slide-toggle
               [checked]="c.on"
               [disabled]="!canChange()"
-              [aria-label]="'Offer ' + c.name + ' to vendors'"
+              [aria-label]="texts.offerToVendors(c.name)"
               (change)="setOn(c, $event.checked); $event.source.checked = isOn(c.id)"
-              >{{ c.on ? 'On' : 'Off' }}</mat-slide-toggle
+              >{{ c.on ? texts.onText : texts.off }}</mat-slide-toggle
             >
             @if (canChange()) {
               <div class="row">
-                <button type="button" class="btn btn--text btn--sm" (click)="edit(c)">
+                <button type="button" class="btn btn--text btn--sm" (click)="edit(c)" i18n>
                   Edit<span class="sr-only"> {{ c.name }}</span>
                 </button>
-                <button type="button" class="btn btn--danger btn--sm" (click)="remove(c)">
+                <button type="button" class="btn btn--danger btn--sm" (click)="remove(c)" i18n>
                   Delete<span class="sr-only"> {{ c.name }}</span>
                 </button>
               </div>
@@ -139,7 +140,7 @@ const KERALA = { lat: 10.3, lng: 76.4 };
         }
       </ul>
     </section>
-    <p class="small muted">
+    <p class="small muted" i18n>
       Switching a city off stops vendors choosing it for a listing. Listings already there do not
       change. A city can be deleted only when no listing uses it.
     </p>
@@ -154,6 +155,18 @@ const KERALA = { lat: 10.3, lng: 76.4 };
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CitySettingsComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    editCity: $localize`Edit city`,
+    newCity: $localize`New city`,
+    listing: $localize`listing`,
+    saveCity: $localize`Save city`,
+    addCity: $localize`Add city`,
+    offerToVendors: (name: unknown) => $localize`Offer ${name}:name: to vendors`,
+    onText: $localize`On`,
+    off: $localize`Off`,
+  };
+
   private readonly service = inject(SettingsService);
   private readonly session = inject(SessionService);
   private readonly confirm = inject(ConfirmService);
@@ -194,31 +207,33 @@ export class CitySettingsComponent {
     if (this.problem()) return;
     this.draft.set(null);
     this.toast.show(
-      d.id ? `${d.name.trim()} is saved` : `Vendors can now list in ${d.name.trim()}`,
+      d.id
+        ? $localize`${d.name.trim()}:name: is saved`
+        : $localize`Vendors can now list in ${d.name.trim()}:name:`,
     );
   }
 
   protected setOn(c: City, on: boolean): void {
     this.toast.show(
       this.service.setCityOn(c.id, on) ??
-        `Vendors ${on ? 'can' : 'can no longer'} choose ${c.name}`,
+        $localize`Vendors ${on ? $localize`can` : $localize`can no longer`}:word: choose ${c.name}:name:`,
     );
   }
 
   protected async remove(c: City): Promise<void> {
     const inUse = this.service.cityInUse(c);
     if (inUse) {
-      this.toast.show(`${c.name} cannot be deleted. ${inUse}`);
+      this.toast.show($localize`${c.name}:name: cannot be deleted. ${inUse}:inUse:`);
       return;
     }
     const ok = await this.confirm.ask({
-      title: `Delete ${c.name}?`,
-      body: 'No listing uses it. Its popular areas leave the homepage too.',
-      action: 'Delete city',
+      title: $localize`Delete ${c.name}:name:?`,
+      body: $localize`No listing uses it. Its popular areas leave the homepage too.`,
+      action: $localize`Delete city`,
       danger: true,
     });
     if (!ok) return;
-    this.toast.show(this.service.removeCity(c) ?? `${c.name} is deleted`);
+    this.toast.show(this.service.removeCity(c) ?? $localize`${c.name}:name: is deleted`);
     if (this.draft()?.id === c.id) this.draft.set(null);
   }
 }

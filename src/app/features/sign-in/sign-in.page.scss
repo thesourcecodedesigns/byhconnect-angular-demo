@@ -1,6 +1,7 @@
 main {
   min-height: 100dvh;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 11rem 1fr;
 }
 
@@ -11,6 +12,9 @@ main {
 }
 
 section {
+  // Lets long words wrap instead of widening the page.
+  min-width: 0;
+  overflow-wrap: break-word;
   padding: 2rem 1.25rem 3rem;
   max-width: 34rem;
   width: 100%;

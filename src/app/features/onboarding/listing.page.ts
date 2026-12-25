@@ -35,10 +35,12 @@ import { SeatRoomsStepComponent } from './steps/seat-rooms-step.component';
 import { SpaceRatesStepComponent } from './steps/space-rates-step.component';
 import { TablesStepComponent } from './steps/tables-step.component';
 import { TicketPricesStepComponent } from './steps/ticket-prices-step.component';
+import { TermPipe } from '../../ui/term.pipe';
 
 @Component({
   selector: 'app-listing-page',
   imports: [
+    TermPipe,
     AmenitiesStepComponent,
     BasicStepComponent,
     DatePipe,
@@ -62,6 +64,15 @@ import { TicketPricesStepComponent } from './steps/ticket-prices-step.component'
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ListingPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    newText: (type: unknown) => $localize`New ${type}:type:`,
+    saveDraft: $localize`Save draft`,
+    save: $localize`Save`,
+    required: $localize`Required`,
+    addsPoints: (points: unknown) => $localize`Adds ${points}:points: points`,
+  };
+
   readonly id = input.required<string>();
   readonly step = input.required<string>();
 
@@ -127,11 +138,11 @@ export class ListingPage {
   protected readonly pendingText = computed(() => {
     const edit = this.saved().pendingEdit;
     const parts = [
-      edit?.name && 'name',
-      edit?.location && 'address',
-      edit?.photos && 'photos',
+      edit?.name && $localize`name`,
+      edit?.location && $localize`address`,
+      edit?.photos && $localize`photos`,
     ].filter(Boolean);
-    return `Your new ${parts.join(' and ')} ${parts.length > 1 || edit?.photos ? 'are' : 'is'}`;
+    return parts.join(', ');
   });
 
   protected isDone(step: StepId): boolean {
@@ -154,20 +165,20 @@ export class ListingPage {
   protected submit(): void {
     if (this.suspended() || !this.save()) return;
     if (!this.quality().canSubmit) {
-      this.toast.show('Finish the required items first');
+      this.toast.show($localize`Finish the required items first`);
       return;
     }
     this.service.submit(this.id());
     void this.router.navigateByUrl('/today');
-    this.toast.show('Sent for review. You will see the answer on Today.');
+    this.toast.show($localize`Sent for review. You will see the answer on Today.`);
   }
 
   protected async withdraw(): Promise<void> {
     const ok = await this.confirm.ask({
-      title: 'Take the listing back?',
-      body: 'It leaves the review queue. Send it again when you finish editing.',
-      action: 'Take back and edit',
-      keep: 'Leave it in review',
+      title: $localize`Take the listing back?`,
+      body: $localize`It leaves the review queue. Send it again when you finish editing.`,
+      action: $localize`Take back and edit`,
+      keep: $localize`Leave it in review`,
     });
     if (ok) this.service.withdraw(this.id());
   }
@@ -176,15 +187,15 @@ export class ListingPage {
     if (this.locked()) return true;
     const patch = this.form()?.collect();
     if (!patch) {
-      this.toast.show('Check the highlighted fields before you continue');
+      this.toast.show($localize`Check the highlighted fields before you continue`);
       return false;
     }
     const inReview = this.service.saveStep(this.id(), this.current(), patch);
     if (inReview)
       this.toast.show(
-        'Sent for review. Guests see the old details until our team approves the change.',
+        $localize`Sent for review. Guests see the old details until our team approves the change.`,
       );
-    else this.toast.show(this.isDraft() ? 'Draft saved' : 'Saved');
+    else this.toast.show(this.isDraft() ? $localize`Draft saved` : $localize`Saved`);
     return true;
   }
 }

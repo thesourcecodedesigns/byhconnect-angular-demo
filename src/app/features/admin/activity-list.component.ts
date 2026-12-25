@@ -5,19 +5,20 @@ import { RouterLink } from '@angular/router';
 import type { ActivityEntry } from '../../core/models';
 import { SessionService } from '../../core/services/session.service';
 import { KIND_LABELS, UsersService } from '../../core/services/users.service';
+import { TermPipe } from '../../ui/term.pipe';
 
 @Component({
   selector: 'app-activity-list',
-  imports: [DatePipe, RouterLink],
+  imports: [TermPipe, DatePipe, RouterLink],
   template: `
     <ul class="list">
       @for (a of entries(); track a.id) {
         <li>
           <div class="grow">
             <p>
-              {{ a.text }}
+              {{ a.text | term }}
               @if (a.failed) {
-                <span class="tag tag--bad">Failed</span>
+                <span class="tag tag--bad" i18n>Failed</span>
               }
             </p>
             <p class="small muted">
@@ -27,7 +28,7 @@ import { KIND_LABELS, UsersService } from '../../core/services/users.service';
               } @else if (a.email) {
                 {{ a.name }}, {{ label(a) }}
               } @else {
-                Nobody signed in
+                <ng-container i18n>Nobody signed in</ng-container>
               }
               @if (a.device) {
                 <span>&middot; {{ a.device }}</span>
@@ -52,12 +53,12 @@ import { KIND_LABELS, UsersService } from '../../core/services/users.service';
 })
 export class ActivityListComponent {
   readonly entries = input.required<ActivityEntry[]>();
-  readonly empty = input('Nothing here yet.');
+  readonly empty = input($localize`Nothing here yet.`);
   protected readonly users = inject(UsersService);
   private readonly session = inject(SessionService);
   protected readonly canOpenUsers = computed(() => this.session.can('users', 'see'));
 
   protected label(a: ActivityEntry): string {
-    return a.kind === 'visitor' ? 'new registration' : KIND_LABELS[a.kind];
+    return a.kind === 'visitor' ? $localize`new registration` : KIND_LABELS[a.kind];
   }
 }

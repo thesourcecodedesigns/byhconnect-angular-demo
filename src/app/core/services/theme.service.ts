@@ -43,6 +43,6 @@ export class ThemeService {
     if (sameTheme(theme, this.theme())) return;
     const { main, accent } = theme;
     this.store.update('settings', (s) => ({ ...s, theme: { main, accent } }));
-    this.activity.log('settings', `Changed the app colours to ${themeName(theme)}`);
+    this.activity.log('settings', $localize`Changed the app colours to ${themeName(theme)}:theme:`);
   }
 }

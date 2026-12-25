@@ -4,6 +4,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 
+import { term } from '../../../core/data/terms';
 import { countOf } from '../../../core/data/app-settings';
 import type { PropertyKind, TypeSetting } from '../../../core/models';
 import { SessionService } from '../../../core/services/session.service';
@@ -12,10 +13,12 @@ import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmService } from '../../../ui/confirm.service';
 import { IconComponent } from '../../../ui/icon.component';
 import { KIND_NAMES } from '../admin-labels';
+import { TermPipe } from '../../../ui/term.pipe';
 
 @Component({
   selector: 'app-type-settings',
   imports: [
+    TermPipe,
     IconComponent,
     MatFormFieldModule,
     MatInputModule,
@@ -25,21 +28,22 @@ import { KIND_NAMES } from '../admin-labels';
   template: `
     @if (canChange()) {
       <form class="panel" (submit)="$event.preventDefault(); add()">
-        <h2>Add a property category</h2>
+        <h2 i18n>Add a property category</h2>
         <div class="form-grid">
           <mat-form-field>
-            <mat-label>Name</mat-label>
+            <mat-label i18n>Name</mat-label>
             <input
               matInput
               maxlength="30"
               autocomplete="off"
               placeholder="Hostel"
+              i18n-placeholder
               [value]="name()"
               (input)="name.set($any($event.target).value); problem.set(null)"
             />
           </mat-form-field>
           <mat-form-field>
-            <mat-label>Works like</mat-label>
+            <mat-label i18n>Works like</mat-label>
             <mat-select [value]="kind()" (valueChange)="kind.set($event)">
               @for (k of kinds; track k) {
                 <mat-option [value]="k">{{ names[k] }}</mat-option>
@@ -47,12 +51,13 @@ import { KIND_NAMES } from '../admin-labels';
             </mat-select>
           </mat-form-field>
           <mat-form-field>
-            <mat-label>Short description (optional)</mat-label>
+            <mat-label i18n>Short description (optional)</mat-label>
             <input
               matInput
               maxlength="50"
               autocomplete="off"
               placeholder="Beds in shared rooms"
+              i18n-placeholder
               [value]="hint()"
               (input)="hint.set($any($event.target).value)"
             />
@@ -64,7 +69,7 @@ import { KIND_NAMES } from '../admin-labels';
           </p>
         }
         <div>
-          <button type="submit" class="btn" [disabled]="!name().trim()">Add category</button>
+          <button type="submit" class="btn" [disabled]="!name().trim()" i18n>Add category</button>
         </div>
       </form>
     }
@@ -76,25 +81,25 @@ import { KIND_NAMES } from '../admin-labels';
             <li>
               <app-icon [name]="t.icon" />
               <div class="grow">
-                <strong>{{ t.type }}</strong>
+                <strong>{{ t.type | term }}</strong>
                 <p class="small muted">
-                  {{ t.hint ? t.hint + '. ' : '' }}{{ count(used(t), 'listing') }}
+                  {{ t.hint ? t.hint + '. ' : '' }}{{ count(used(t), texts.listing) }}
                 </p>
               </div>
               <mat-slide-toggle
                 [checked]="t.on"
                 [disabled]="!canChange()"
-                [aria-label]="'Offer ' + t.type + ' to vendors'"
+                [aria-label]="texts.offerToVendors(t.type)"
                 (change)="setOn(t, $event.checked); $event.source.checked = isOn(t.type)"
-                >{{ t.on ? 'On' : 'Off' }}</mat-slide-toggle
+                >{{ t.on ? texts.onText : texts.off }}</mat-slide-toggle
               >
               @if (canChange()) {
                 <div class="row">
-                  <button type="button" class="btn btn--text btn--sm" (click)="edit(t)">
-                    Edit<span class="sr-only"> {{ t.type }}</span>
+                  <button type="button" class="btn btn--text btn--sm" (click)="edit(t)" i18n>
+                    Edit<span class="sr-only"> {{ t.type | term }}</span>
                   </button>
-                  <button type="button" class="btn btn--danger btn--sm" (click)="remove(t)">
-                    Delete<span class="sr-only"> {{ t.type }}</span>
+                  <button type="button" class="btn btn--danger btn--sm" (click)="remove(t)" i18n>
+                    Delete<span class="sr-only"> {{ t.type | term }}</span>
                   </button>
                 </div>
               }
@@ -105,14 +110,14 @@ import { KIND_NAMES } from '../admin-labels';
                 >
                   <div class="form-grid">
                     <mat-form-field>
-                      <mat-label>Name</mat-label>
+                      <mat-label i18n>Name</mat-label>
                       <input matInput #newName maxlength="30" autocomplete="off" [value]="t.type" />
                       @if (used(t)) {
-                        <mat-hint>Changes on {{ count(used(t), 'listing') }} too</mat-hint>
+                        <mat-hint i18n>Changes on {{ count(used(t), texts.listing) }} too</mat-hint>
                       }
                     </mat-form-field>
                     <mat-form-field>
-                      <mat-label>Short description (optional)</mat-label>
+                      <mat-label i18n>Short description (optional)</mat-label>
                       <input matInput #newHint maxlength="50" autocomplete="off" [value]="t.hint" />
                     </mat-form-field>
                   </div>
@@ -122,8 +127,13 @@ import { KIND_NAMES } from '../admin-labels';
                     </p>
                   }
                   <div class="row">
-                    <button type="submit" class="btn btn--sm">Save category</button>
-                    <button type="button" class="btn btn--text btn--sm" (click)="editing.set(null)">
+                    <button type="submit" class="btn btn--sm" i18n>Save category</button>
+                    <button
+                      type="button"
+                      class="btn btn--text btn--sm"
+                      (click)="editing.set(null)"
+                      i18n
+                    >
                       Cancel
                     </button>
                   </div>
@@ -134,7 +144,7 @@ import { KIND_NAMES } from '../admin-labels';
         </ul>
       </section>
     }
-    <p class="small muted">
+    <p class="small muted" i18n>
       Switching a category off stops vendors choosing it for a new property. Its listings do not
       change. A category can be deleted only when no listing uses it.
     </p>
@@ -158,6 +168,14 @@ import { KIND_NAMES } from '../admin-labels';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TypeSettingsComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    listing: $localize`listing`,
+    offerToVendors: (type: string) => $localize`Offer ${term(type)}:type: to vendors`,
+    onText: $localize`On`,
+    off: $localize`Off`,
+  };
+
   protected readonly service = inject(SettingsService);
   private readonly session = inject(SessionService);
   private readonly confirm = inject(ConfirmService);
@@ -196,13 +214,13 @@ export class TypeSettingsComponent {
     if (this.problem()) return;
     this.name.set('');
     this.hint.set('');
-    this.toast.show(`Vendors can now list a ${name.toLowerCase()}`);
+    this.toast.show($localize`Vendors can now list a ${name.toLowerCase()}:name:`);
   }
 
   protected setOn(t: TypeSetting, on: boolean): void {
     this.toast.show(
       this.service.setTypeOn(t.type, on) ??
-        `Vendors ${on ? 'can' : 'can no longer'} choose ${t.type}`,
+        $localize`Vendors ${on ? $localize`can` : $localize`can no longer`}:word: choose ${term(t.type)}:type:`,
     );
   }
 
@@ -215,21 +233,24 @@ export class TypeSettingsComponent {
     this.editProblem.set(this.service.editType(t.type, name, hint));
     if (this.editProblem()) return;
     this.editing.set(null);
-    this.toast.show(`${name.trim()} is saved`);
+    this.toast.show($localize`${name.trim()}:name: is saved`);
   }
 
   protected async remove(t: TypeSetting): Promise<void> {
     const inUse = this.service.typeInUse(t.type);
     if (inUse) {
-      this.toast.show(`${t.type} cannot be deleted. ${inUse}`);
+      this.toast.show($localize`${term(t.type)}:type: cannot be deleted. ${inUse}:inUse:`);
       return;
     }
     const ok = await this.confirm.ask({
-      title: `Delete ${t.type}?`,
-      body: 'No listing uses it. To stop offering it for a while, switch it off instead.',
-      action: 'Delete category',
+      title: $localize`Delete ${term(t.type)}:type:?`,
+      body: $localize`No listing uses it. To stop offering it for a while, switch it off instead.`,
+      action: $localize`Delete category`,
       danger: true,
     });
-    if (ok) this.toast.show(this.service.removeType(t.type) ?? `${t.type} is deleted`);
+    if (ok)
+      this.toast.show(
+        this.service.removeType(t.type) ?? $localize`${term(t.type)}:type: is deleted`,
+      );
   }
 }

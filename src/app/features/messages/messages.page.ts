@@ -31,6 +31,11 @@ import { IconComponent } from '../../ui/icon.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MessagesPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    you: $localize`You`,
+  };
+
   /** The conversation to open, from the address bar. */
   readonly chat = input<string>();
 
@@ -77,6 +82,6 @@ export class MessagesPage {
   protected saveNote(note: string): void {
     this.properties.setWelcomeNote(this.session.property()!.id, note.trim());
     this.editingNote.set(false);
-    this.toast.show('Welcome note saved');
+    this.toast.show($localize`Welcome note saved`);
   }
 }

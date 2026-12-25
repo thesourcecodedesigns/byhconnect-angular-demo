@@ -24,10 +24,12 @@ import { ActivityListComponent } from './activity-list.component';
 import { KIND_NAMES, VENDOR_STATUS } from './admin-labels';
 import { VendorActions } from './vendor-actions';
 import { VendorPlanComponent } from './vendor-plan.component';
+import { TermPipe } from '../../ui/term.pipe';
 
 @Component({
   selector: 'app-vendor-page',
   imports: [
+    TermPipe,
     ActivityListComponent,
     DatePipe,
     IconComponent,
@@ -42,6 +44,18 @@ import { VendorPlanComponent } from './vendor-plan.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VendorPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    addedByHand: $localize`Added by hand`,
+    turnedOffByHand: $localize`Turned off by hand`,
+    onText: $localize`On`,
+    off: $localize`Off`,
+    untitled: (type: unknown) => $localize`Untitled ${type}:type:`,
+    bookingIs: $localize`booking is`,
+    bookingsAre: $localize`bookings are`,
+    ownRate: $localize`, own rate`,
+  };
+
   readonly id = input.required<string>();
 
   protected readonly actions = inject(VendorActions);
@@ -117,12 +131,14 @@ export class VendorPage {
 
   protected setFeature(f: Feature, on: boolean): void {
     this.service.setFeature(this.id(), f.id, on);
-    this.toast.show(`${f.name} is ${on ? 'on' : 'off'} for ${this.vendor()!.businessName}`);
+    this.toast.show(
+      $localize`${f.name}:name: is ${on ? $localize`on` : $localize`off`}:word: for ${this.vendor()!.businessName}:businessName:`,
+    );
   }
 
   protected save(details: VendorDetails): void {
     this.service.saveDetails(this.id(), details);
     this.editing.set(false);
-    this.toast.show('Details saved');
+    this.toast.show($localize`Details saved`);
   }
 }

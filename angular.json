@@ -45,7 +45,12 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "670kB",
+                  "maximumWarning": "50kB",
+                  "maximumError": "100kB"
+                },
+                {
+                  "type": "anyScript",
+                  "maximumWarning": "450kB",
                   "maximumError": "1MB"
                 },
                 {
@@ -75,6 +80,14 @@
             }
           },
           "defaultConfiguration": "development"
+        },
+        "extract-i18n": {
+          "builder": "@angular/build:extract-i18n",
+          "options": {
+            "buildTarget": "byh-partner:build:development",
+            "format": "json",
+            "progress": false
+          }
         },
         "test": {
           "builder": "@angular/build:unit-test"

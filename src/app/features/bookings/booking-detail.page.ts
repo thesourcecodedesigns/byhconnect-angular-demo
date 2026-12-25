@@ -33,10 +33,12 @@ import { DrinksOrderComponent } from './drinks-order.component';
 import { MoveTableService } from './move-table.service';
 import { CollectService } from './collect.service';
 import { downloadVoucher } from './voucher';
+import { TermPipe } from '../../ui/term.pipe';
 
 @Component({
   selector: 'app-booking-detail-page',
   imports: [
+    TermPipe,
     BookingMoneyComponent,
     BookingWhenPipe,
     CancelStepsComponent,
@@ -57,6 +59,21 @@ import { downloadVoucher } from './voucher';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BookingDetailPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    night: $localize`night`,
+    nights: $localize`nights`,
+    removedBecauseTheVisit: $localize`Removed, because the visit was long ago`,
+    declined: $localize`Declined`,
+    cancelled: $localize`Cancelled`,
+    checkIn: $localize`Check-in`,
+    date: $localize`Date`,
+    theseDatesAreFree: $localize`These dates are free. The price stays the same.`,
+    enterTheFoodBill: $localize`Enter the food bill`,
+    recordThePayment: $localize`Record the payment`,
+    qrCodeOfBooking: (code: unknown) => $localize`QR code of booking ${code}:code:`,
+  };
+
   readonly id = input.required<string>();
 
   protected readonly session = inject(SessionService);
@@ -119,7 +136,7 @@ export class BookingDetailPage {
     const b = this.booking();
     if (!d || !b) return null;
     if (d.start === b.start && d.end === b.end && d.time === b.time)
-      return 'Choose a different date or time.';
+      return $localize`Choose a different date or time.`;
     return this.service.changeProblem(b, d.start, d.end, d.time);
   });
 
@@ -127,54 +144,54 @@ export class BookingDetailPage {
     this.service.accept(b.id);
     this.toast.show(
       b.payment === 'prepaid'
-        ? `Accepted. The guest now has ${countOf(this.settings.all().payHours, 'hour')} to pay.`
-        : 'Accepted and confirmed',
+        ? $localize`Accepted. The guest now has ${countOf(this.settings.all().payHours, $localize`hour`)}:payHours: to pay.`
+        : $localize`Accepted and confirmed`,
     );
   }
 
   protected async decline(b: Booking): Promise<void> {
     const reason = await this.confirm.ask({
-      title: `Decline ${b.guestName}’s booking?`,
-      body: 'The room goes back on sale and the guest is told. They have not been charged.',
-      action: 'Decline booking',
+      title: $localize`Decline ${b.guestName}:guestName:’s booking?`,
+      body: $localize`The room goes back on sale and the guest is told. They have not been charged.`,
+      action: $localize`Decline booking`,
       danger: true,
       reasons: [
-        'Rooms not available',
-        'Guest request cannot be met',
-        'Property closed on these dates',
+        $localize`Rooms not available`,
+        $localize`Guest request cannot be met`,
+        $localize`Property closed on these dates`,
       ],
     });
     if (!reason) return;
     this.service.decline(b.id, reason);
-    this.toast.show('Booking declined');
+    this.toast.show($localize`Booking declined`);
   }
 
   protected async cancel(b: Booking): Promise<void> {
     const refund =
       b.paymentStatus === 'paid'
-        ? `The guest gets a full refund of ${inr(keptInApp(b))}.`
-        : 'The guest has not paid anything.';
+        ? $localize`The guest gets a full refund of ${inr(keptInApp(b))}:amount:.`
+        : $localize`The guest has not paid anything.`;
     const reason = await this.confirm.ask({
-      title: `Cancel ${b.guestName}’s booking?`,
-      body: `${refund} This cannot be undone.`,
-      action: 'Cancel booking',
-      keep: 'Keep booking',
+      title: $localize`Cancel ${b.guestName}:guestName:’s booking?`,
+      body: $localize`${refund}:refund: This cannot be undone.`,
+      action: $localize`Cancel booking`,
+      keep: $localize`Keep booking`,
       danger: true,
       reasons: [
-        'Maintenance problem',
-        'Overbooked on another site',
-        'Property closed',
-        'The guest asked us to cancel',
+        $localize`Maintenance problem`,
+        $localize`Overbooked on another site`,
+        $localize`Property closed`,
+        $localize`The guest asked us to cancel`,
       ],
     });
     if (!reason) return;
     this.service.cancel(b.id, reason);
-    this.toast.show('Booking cancelled');
+    this.toast.show($localize`Booking cancelled`);
   }
 
   protected markPaid(b: Booking): void {
     this.service.markPaid(b.id);
-    this.toast.show('Payment received. The booking is confirmed.');
+    this.toast.show($localize`Payment received. The booking is confirmed.`);
   }
 
   /** Why the latest payment did not go through, or null when it did. */
@@ -185,7 +202,9 @@ export class BookingDetailPage {
 
   protected failPayment(b: Booking): void {
     this.attempts.fail(b.id, FAIL_REASONS[this.attempts.ofBooking(b.id).length % 4]);
-    this.toast.show('The payment failed. The guest can try again until the time runs out.');
+    this.toast.show(
+      $localize`The payment failed. The guest can try again until the time runs out.`,
+    );
   }
 
   protected message(b: Booking): void {
@@ -207,16 +226,18 @@ export class BookingDetailPage {
   protected propose(b: Booking): void {
     this.service.proposeChange(b.id, this.draft()!);
     this.draft.set(null);
-    this.toast.show('Change sent. The booking stays as it is until the guest agrees.');
+    this.toast.show($localize`Change sent. The booking stays as it is until the guest agrees.`);
   }
 
   protected withdraw(b: Booking): void {
     this.service.withdrawChange(b.id);
-    this.toast.show('Proposed change withdrawn');
+    this.toast.show($localize`Proposed change withdrawn`);
   }
 
   protected agree(b: Booking): void {
-    this.toast.show(this.service.agreeChange(b.id) ?? 'The guest agreed. The booking is updated.');
+    this.toast.show(
+      this.service.agreeChange(b.id) ?? $localize`The guest agreed. The booking is updated.`,
+    );
   }
 
   protected voucher(b: Booking): void {

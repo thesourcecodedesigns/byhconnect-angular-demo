@@ -8,10 +8,10 @@ export interface ThemePreset extends ThemeColours {
 /** The first one is the Book Your Hour brand, as written in `_tokens.scss`. */
 export const THEME_PRESETS: ThemePreset[] = [
   { name: 'Book Your Hour', main: '#162311', accent: '#ba0001' },
-  { name: 'Navy and orange', main: '#14284b', accent: '#c2410c' },
-  { name: 'Teal and amber', main: '#0f3d3e', accent: '#a34a07' },
-  { name: 'Plum and pink', main: '#3b1535', accent: '#b0125b' },
-  { name: 'Slate and teal', main: '#1f2937', accent: '#0f766e' },
+  { name: $localize`Navy and orange`, main: '#14284b', accent: '#c2410c' },
+  { name: $localize`Teal and amber`, main: '#0f3d3e', accent: '#a34a07' },
+  { name: $localize`Plum and pink`, main: '#3b1535', accent: '#b0125b' },
+  { name: $localize`Slate and teal`, main: '#1f2937', accent: '#0f766e' },
 ];
 
 export const DEFAULT_THEME: ThemeColours = {
@@ -23,7 +23,7 @@ export const sameTheme = (a: ThemeColours, b: ThemeColours): boolean =>
   a.main === b.main && a.accent === b.accent;
 
 export const themeName = (theme: ThemeColours): string =>
-  THEME_PRESETS.find((p) => sameTheme(p, theme))?.name ?? 'Your own colours';
+  THEME_PRESETS.find((p) => sameTheme(p, theme))?.name ?? $localize`Your own colours`;
 
 type Palette = Record<`--byh-${string}`, string>;
 

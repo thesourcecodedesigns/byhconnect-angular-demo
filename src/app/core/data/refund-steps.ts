@@ -22,8 +22,8 @@ export const needsHelp = (r: RefundTrack, day: string): boolean =>
   r.stage === 'failed' || isLate(r, day);
 
 export const REFUND_TEXT: Record<RefundStage, string> = {
-  started: 'Being prepared',
-  sent: 'With the bank',
-  reached: 'Reached the guest',
-  failed: 'Refused by the bank',
+  started: $localize`Being prepared`,
+  sent: $localize`With the bank`,
+  reached: $localize`Reached the guest`,
+  failed: $localize`Refused by the bank`,
 };

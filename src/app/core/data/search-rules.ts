@@ -1,10 +1,11 @@
 import type { HomeTab, Property, RuleBy, SearchRule } from '../models';
 import { EVENT_TYPES, RESTAURANT_STYLES } from './reference.data';
+import { term } from './terms';
 
 export const HOME_TABS: { id: HomeTab; label: string }[] = [
-  { id: 'stay', label: 'Rooms' },
-  { id: 'restaurant', label: 'Dineout' },
-  { id: 'hall', label: 'Halls' },
+  { id: 'stay', label: $localize`Rooms` },
+  { id: 'restaurant', label: $localize`Dineout` },
+  { id: 'hall', label: $localize`Halls` },
 ];
 
 /** How many tiles the guest app has room for under each tab. */
@@ -12,17 +13,17 @@ export const TILES_PER_TAB = 8;
 
 export const RULES: { by: RuleBy; label: string; tabs?: HomeTab[]; value?: 'choose' | 'stars' }[] =
   [
-    { by: 'near', label: 'Within 5 km of the guest' },
-    { by: 'type', label: 'Property category', value: 'choose' },
-    { by: 'amenity', label: 'Amenity', value: 'choose' },
-    { by: 'style', label: 'Restaurant style', value: 'choose', tabs: ['restaurant'] },
-    { by: 'event', label: 'Event type', value: 'choose', tabs: ['hall'] },
-    { by: 'stars', label: 'Hotel stars, at least', value: 'stars', tabs: ['stay'] },
-    { by: 'rating', label: 'Rated 4.5 or more' },
-    { by: 'free-cancel', label: 'Free cancellation' },
-    { by: 'couple', label: 'Couple friendly', tabs: ['stay', 'restaurant'] },
-    { by: 'pets', label: 'Pets welcome', tabs: ['stay', 'restaurant'] },
-    { by: 'offers', label: 'With an offer today' },
+    { by: 'near', label: $localize`Within 5 km of the guest` },
+    { by: 'type', label: $localize`Property category`, value: 'choose' },
+    { by: 'amenity', label: $localize`Amenity`, value: 'choose' },
+    { by: 'style', label: $localize`Restaurant style`, value: 'choose', tabs: ['restaurant'] },
+    { by: 'event', label: $localize`Event type`, value: 'choose', tabs: ['hall'] },
+    { by: 'stars', label: $localize`Hotel stars, at least`, value: 'stars', tabs: ['stay'] },
+    { by: 'rating', label: $localize`Rated 4.5 or more` },
+    { by: 'free-cancel', label: $localize`Free cancellation` },
+    { by: 'couple', label: $localize`Couple friendly`, tabs: ['stay', 'restaurant'] },
+    { by: 'pets', label: $localize`Pets welcome`, tabs: ['stay', 'restaurant'] },
+    { by: 'offers', label: $localize`With an offer today` },
   ];
 
 export const ruleInfo = (by: RuleBy) => RULES.find((r) => r.by === by)!;
@@ -30,7 +31,11 @@ export const ruleInfo = (by: RuleBy) => RULES.find((r) => r.by === by)!;
 /** For example "Restaurant style: Buffet". */
 export const ruleText = (r: SearchRule): string => {
   const { label, value } = ruleInfo(r.by);
-  return value === 'stars' ? `${r.value} stars or more` : value ? `${label}: ${r.value}` : label;
+  return value === 'stars'
+    ? $localize`${r.value}:r: stars or more`
+    : value
+      ? `${label}: ${term(r.value)}`
+      : label;
 };
 
 /** What can be chosen for a rule. The names of categories and amenities come from the settings. */

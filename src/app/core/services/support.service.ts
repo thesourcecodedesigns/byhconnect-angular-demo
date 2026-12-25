@@ -8,9 +8,9 @@ import { NotificationsService } from './notifications.service';
 import { SessionService } from './session.service';
 
 export const TICKET_LABELS: Record<TicketStatus, { label: string; tone: string }> = {
-  open: { label: 'Open', tone: 'tag--wait' },
-  'in-progress': { label: 'In progress', tone: 'tag--info' },
-  resolved: { label: 'Resolved', tone: 'tag--good' },
+  open: { label: $localize`Open`, tone: 'tag--wait' },
+  'in-progress': { label: $localize`In progress`, tone: 'tag--info' },
+  resolved: { label: $localize`Resolved`, tone: 'tag--good' },
 };
 
 export type NewTicket = Pick<SupportTicket, 'guestId' | 'bookingId' | 'topic' | 'title'> & {
@@ -53,7 +53,7 @@ export class SupportService {
     return (
       this.store
         .select('guests')()
-        .find((g) => g.id === t.guestId)?.name ?? 'Unknown guest'
+        .find((g) => g.id === t.guestId)?.name ?? $localize`Unknown guest`
     );
   }
 
@@ -84,7 +84,10 @@ export class SupportService {
     };
     ticket.messages.push({ at, from: 'guest', by: this.guestName(ticket), text: n.text.trim() });
     this.store.update('tickets', (list) => [...list, ticket]);
-    this.activity.log('support', `Opened ticket ${ticket.code}: ${ticket.title}`);
+    this.activity.log(
+      'support',
+      $localize`Opened ticket ${ticket.code}:code:: ${ticket.title}:title:`,
+    );
     return ticket.id;
   }
 
@@ -111,7 +114,7 @@ export class SupportService {
       ],
     }));
     this.notices.send('ticket-answered', ticket.guestId, { code: ticket.code });
-    this.activity.log('support', `Answered ticket ${ticket.code}`);
+    this.activity.log('support', $localize`Answered ticket ${ticket.code}:code:`);
   }
 
   note(id: string, text: string): void {
@@ -127,12 +130,12 @@ export class SupportService {
       status: 'resolved',
       owner: t.owner ?? this.session.account()!.email,
     }));
-    this.activity.log('support', `Resolved ticket ${this.byId(id)?.code}`);
+    this.activity.log('support', $localize`Resolved ticket ${this.byId(id)?.code}:code:`);
   }
 
   reopen(id: string): void {
     this.change(id, (t) => ({ ...t, status: 'in-progress' }));
-    this.activity.log('support', `Opened ticket ${this.byId(id)?.code} again`);
+    this.activity.log('support', $localize`Opened ticket ${this.byId(id)?.code}:code: again`);
   }
 
   /** Demo only: the guest writes in the app. A resolved ticket opens again. */
@@ -148,7 +151,7 @@ export class SupportService {
   }
 
   private me(): string {
-    return this.session.account()?.name ?? 'Unknown';
+    return this.session.account()?.name ?? $localize`Unknown`;
   }
 
   private change(id: string, fn: (t: SupportTicket) => SupportTicket): void {

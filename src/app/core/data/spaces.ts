@@ -17,7 +17,11 @@ export const DURATION_IDS: SpaceDuration[] = ['4-hours', 'half-day', 'full-day']
 
 /** The shortest booking is named after its hours, which the super admin can change. */
 export const durationLabel = (duration: SpaceDuration, hours: number): string =>
-  ({ '4-hours': `${hours} hours`, 'half-day': 'Half day', 'full-day': 'Full day' })[duration];
+  ({
+    '4-hours': $localize`${hours}:hours: hours`,
+    'half-day': $localize`Half day`,
+    'full-day': $localize`Full day`,
+  })[duration];
 
 const DAY_MINUTES = 24 * 60;
 

@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { term } from '../../../core/data/terms';
 import { REFUND_DAYS, REFUND_TEXT, isLate, needsHelp } from '../../../core/data/refund-steps';
 import { today } from '../../../core/dates';
 import type { RefundTrack } from '../../../core/models';
@@ -12,23 +13,28 @@ import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmService } from '../../../ui/confirm.service';
 import { InrPipe } from '../../../ui/inr.pipe';
 import { REFUND_TONES } from '../../../ui/refund-track.component';
+import { TermPipe } from '../../../ui/term.pipe';
 
 type Tab = 'check' | 'moving' | 'reached';
 
-const REFUSALS = ['Account closed', 'Card expired', 'UPI ID no longer works'];
+const REFUSALS = [
+  $localize`Account closed`,
+  $localize`Card expired`,
+  $localize`UPI ID no longer works`,
+];
 
 /** Every refund, until the guest has the money. */
 @Component({
   selector: 'app-refund-tracks',
-  imports: [DatePipe, InrPipe, RouterLink],
+  imports: [TermPipe, DatePipe, InrPipe, RouterLink],
   template: `
     <section class="panel panel--flush">
       <div class="panel-head">
-        <p class="small muted">
+        <p class="small muted" i18n>
           Banks take 5 to {{ days }} working days. A refund needs attention when the bank refuses it
           or has had it for longer.
         </p>
-        <div class="row" role="group" aria-label="Show">
+        <div class="row" role="group" aria-label="Show" i18n-aria-label>
           @for (t of tabs(); track t.id) {
             <button
               type="button"
@@ -44,12 +50,12 @@ const REFUSALS = ['Account closed', 'Card expired', 'UPI ID no longer works'];
       <table class="table table--cards">
         <thead>
           <tr>
-            <th scope="col">Booking</th>
-            <th scope="col">Started</th>
-            <th scope="col">Where it is</th>
-            <th scope="col" class="end">Amount</th>
+            <th scope="col" i18n>Booking</th>
+            <th scope="col" i18n>Started</th>
+            <th scope="col" i18n>Where it is</th>
+            <th scope="col" class="end" i18n>Amount</th>
             @if (canChange()) {
-              <th scope="col"><span class="sr-only">Actions</span></th>
+              <th scope="col"><span class="sr-only" i18n>Actions</span></th>
             }
           </tr>
         </thead>
@@ -72,10 +78,10 @@ const REFUSALS = ['Account closed', 'Card expired', 'UPI ID no longer works'];
               </td>
               <td>
                 <span class="tag" [class]="late(x.r) ? 'tag--wait' : tones[x.r.stage]">{{
-                  late(x.r) ? 'Late at the bank' : text[x.r.stage]
+                  late(x.r) ? texts.lateAtTheBank : text[x.r.stage]
                 }}</span>
                 <div class="small muted">
-                  {{ x.r.steps.at(-1)?.text }}, {{ x.r.steps.at(-1)?.at | date: 'd MMM' }}
+                  {{ x.r.steps.at(-1)?.text | term }}, {{ x.r.steps.at(-1)?.at | date: 'd MMM' }}
                 </div>
               </td>
               <td class="end num strong">{{ x.r.amount | inr }}</td>
@@ -83,20 +89,20 @@ const REFUSALS = ['Account closed', 'Card expired', 'UPI ID no longer works'];
                 <td class="end">
                   @switch (x.r.stage) {
                     @case ('failed') {
-                      <button type="button" class="btn btn--sm" (click)="retry(x.r)">
+                      <button type="button" class="btn btn--sm" (click)="retry(x.r)" i18n>
                         Send again<span class="sr-only">, booking {{ x.booking.code }}</span>
                       </button>
                     }
                     @case ('started') {
-                      <button type="button" class="link small" (click)="send(x.r)">
+                      <button type="button" class="link small" (click)="send(x.r)" i18n>
                         Demo: send to the bank
                       </button>
                     }
                     @case ('sent') {
-                      <button type="button" class="link small" (click)="arrive(x.r)">
+                      <button type="button" class="link small" (click)="arrive(x.r)" i18n>
                         Demo: the guest has it
                       </button>
-                      <button type="button" class="link small" (click)="refuse(x.r)">
+                      <button type="button" class="link small" (click)="refuse(x.r)" i18n>
                         Demo: the bank refuses
                       </button>
                     }
@@ -109,12 +115,12 @@ const REFUSALS = ['Account closed', 'Card expired', 'UPI ID no longer works'];
       </table>
       @if (!rows().length) {
         <p class="empty">
-          {{ tab() === 'check' ? 'No refund needs attention.' : 'Nothing here.' }}
+          {{ tab() === 'check' ? texts.noRefundNeedsAttention : texts.nothingHere }}
         </p>
       }
       @if (list().length > rows().length) {
         <div class="row" style="padding: 1rem 1.25rem">
-          <button type="button" class="btn btn--outline" (click)="limit.set(limit() + 25)">
+          <button type="button" class="btn btn--outline" (click)="limit.set(limit() + 25)" i18n>
             Show more ({{ list().length - rows().length }} left)
           </button>
         </div>
@@ -133,6 +139,13 @@ const REFUSALS = ['Account closed', 'Card expired', 'UPI ID no longer works'];
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RefundTracksComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    lateAtTheBank: $localize`Late at the bank`,
+    noRefundNeedsAttention: $localize`No refund needs attention.`,
+    nothingHere: $localize`Nothing here.`,
+  };
+
   protected readonly session = inject(SessionService);
   private readonly service = inject(RefundTracksService);
   private readonly bookings = inject(AdminBookingsService);
@@ -155,9 +168,9 @@ export class RefundTracksComponent {
   protected readonly tabs = computed(() =>
     (
       [
-        ['check', 'Needs attention'],
-        ['moving', 'On the way'],
-        ['reached', 'Reached the guest'],
+        ['check', $localize`Needs attention`],
+        ['moving', $localize`On the way`],
+        ['reached', $localize`Reached the guest`],
       ] as [Tab, string][]
     ).map(([id, label]) => ({ id, label, count: this.lists()[id].length })),
   );
@@ -178,31 +191,31 @@ export class RefundTracksComponent {
 
   protected send(r: RefundTrack): void {
     this.service.send(r.id);
-    this.toast.show('Sent to the bank');
+    this.toast.show($localize`Sent to the bank`);
   }
 
   protected arrive(r: RefundTrack): void {
     this.service.arrive(r.id);
-    this.toast.show('The guest has the money');
+    this.toast.show($localize`The guest has the money`);
   }
 
   protected refuse(r: RefundTrack): void {
     this.service.refuse(r.id, REFUSALS[r.amount % REFUSALS.length].toLowerCase());
-    this.toast.show('Refused. See it under “Needs attention”.');
+    this.toast.show($localize`Refused. See it under “Needs attention”.`);
   }
 
   protected async retry(r: RefundTrack): Promise<void> {
-    const same = `${r.method}, the same way`;
+    const same = $localize`${term(r.method)}:method:, the same way`;
     const reasons = r.method === 'Bank transfer' ? ['Bank transfer'] : ['Bank transfer', same];
     const way = await this.confirm.ask({
-      title: 'Send this refund again?',
-      body: 'For a bank transfer, ask the guest for their account details first. The demo does not move money.',
-      action: 'Send again',
-      reasonLabel: 'How to send it',
+      title: $localize`Send this refund again?`,
+      body: $localize`For a bank transfer, ask the guest for their account details first. The demo does not move money.`,
+      action: $localize`Send again`,
+      reasonLabel: $localize`How to send it`,
       reasons,
     });
     if (!way) return;
     this.service.retry(r.id, way === same ? r.method : 'Bank transfer');
-    this.toast.show('Sent again');
+    this.toast.show($localize`Sent again`);
   }
 }

@@ -10,19 +10,20 @@ import { ToastService } from '../../../core/services/toast.service';
 import { InrPipe } from '../../../ui/inr.pipe';
 import { StatusTagComponent } from '../../../ui/status-tag.component';
 import { ATTEMPT_LABELS } from '../admin-labels';
+import { TermPipe } from '../../../ui/term.pipe';
 
 /** Payments that failed or that the bank has not answered yet. */
 @Component({
   selector: 'app-payment-attempts',
-  imports: [DatePipe, InrPipe, RouterLink, StatusTagComponent],
+  imports: [TermPipe, DatePipe, InrPipe, RouterLink, StatusTagComponent],
   template: `
     <section class="panel panel--flush">
       <div class="panel-head">
-        <p class="small muted">
+        <p class="small muted" i18n>
           Payments that did not go through, and those the bank has not answered. If money arrives
           after the booking has ended, it goes back to the guest.
         </p>
-        <div class="row" role="group" aria-label="Show">
+        <div class="row" role="group" aria-label="Show" i18n-aria-label>
           @for (t of tabs(); track t.id) {
             <button
               type="button"
@@ -38,13 +39,13 @@ import { ATTEMPT_LABELS } from '../admin-labels';
       <table class="table table--cards">
         <thead>
           <tr>
-            <th scope="col">Booking</th>
-            <th scope="col">Tried</th>
-            <th scope="col">Payment</th>
-            <th scope="col">Booking now</th>
-            <th scope="col" class="end">Amount</th>
+            <th scope="col" i18n>Booking</th>
+            <th scope="col" i18n>Tried</th>
+            <th scope="col" i18n>Payment</th>
+            <th scope="col" i18n>Booking now</th>
+            <th scope="col" class="end" i18n>Amount</th>
             @if (canChange()) {
-              <th scope="col"><span class="sr-only">Actions</span></th>
+              <th scope="col"><span class="sr-only" i18n>Actions</span></th>
             }
           </tr>
         </thead>
@@ -67,7 +68,7 @@ import { ATTEMPT_LABELS } from '../admin-labels';
                   labels[r.a.status].label
                 }}</span>
                 <div class="small muted">
-                  {{ r.a.method }}{{ r.a.reason ? '. ' + r.a.reason : '' }}
+                  {{ r.a.method | term }}{{ r.a.reason ? '. ' + r.a.reason : '' }}
                 </div>
               </td>
               <td>
@@ -81,10 +82,10 @@ import { ATTEMPT_LABELS } from '../admin-labels';
               @if (canChange()) {
                 <td class="end">
                   @if (r.a.status === 'pending') {
-                    <button type="button" class="link small" (click)="answer(r.a, true)">
+                    <button type="button" class="link small" (click)="answer(r.a, true)" i18n>
                       Demo: the bank says paid
                     </button>
-                    <button type="button" class="link small" (click)="answer(r.a, false)">
+                    <button type="button" class="link small" (click)="answer(r.a, false)" i18n>
                       Demo: the bank refuses
                     </button>
                   }
@@ -95,7 +96,7 @@ import { ATTEMPT_LABELS } from '../admin-labels';
         </tbody>
       </table>
       @if (!rows().length) {
-        <p class="empty">Nothing here.</p>
+        <p class="empty" i18n>Nothing here.</p>
       }
     </section>
   `,
@@ -143,10 +144,10 @@ export class PaymentAttemptsComponent {
     const now = this.service.all().find((x) => x.id === a.id)!.status;
     this.toast.show(
       {
-        paid: 'Paid. The booking is confirmed.',
-        'sent-back': 'The booking had already ended, so a refund has started.',
-        failed: 'The payment failed. The guest can try again while there is time.',
-        pending: 'Nothing changed.',
+        paid: $localize`Paid. The booking is confirmed.`,
+        'sent-back': $localize`The booking had already ended, so a refund has started.`,
+        failed: $localize`The payment failed. The guest can try again while there is time.`,
+        pending: $localize`Nothing changed.`,
       }[now],
     );
   }

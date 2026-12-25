@@ -1,7 +1,9 @@
 import { renderSVG } from 'uqr';
 
+import { countOf, language } from '../../core/language';
 import { billOf } from '../../core/data/bill';
 import { qrText } from '../../core/data/gate';
+import { term } from '../../core/data/terms';
 import { tokensOff } from '../../core/data/price';
 import type { Booking, Property } from '../../core/models';
 import { KIND_TEXT, bookingWhen } from '../../ui/booking-text';
@@ -19,19 +21,19 @@ const priceRows = (b: Booking): [string, string][] => {
   const { price } = b;
   const bill = billOf(b);
   const rows: [string, string | 0 | null | undefined][] = [
-    [b.kind === 'table' ? 'Table hold' : 'Price', inr(price.base)],
+    [b.kind === 'table' ? $localize`Table hold` : $localize`Price`, inr(price.base)],
     [price.promotion?.name ?? '', price.promotion?.off && `−${inr(price.promotion.off)}`],
-    [`Tax (${price.taxRate}%)`, price.tax && inr(price.tax)],
+    [$localize`Tax (${price.taxRate}:taxRate:%)`, price.tax && inr(price.tax)],
     ...b.drinks.map((d): [string, string] => [
       `${d.name} × ${d.quantity}`,
       inr(d.price * d.quantity),
     ]),
-    ['Pay-now discount', price.payNow?.off && `−${inr(price.payNow.off)}`],
-    [`Coupon ${price.coupon?.code}`, price.coupon && `−${inr(price.coupon.off)}`],
-    ['Tokens', price.tokens && `−${inr(tokensOff(price))}`],
-    ['Total', b.kind === 'table' ? null : inr(b.amount)],
-    ['Paid', inr(bill.inApp + bill.atVenue)],
-    ['Still to pay', bill.pending === null ? 'The food bill' : inr(bill.pending)],
+    [$localize`Pay-now discount`, price.payNow?.off && `−${inr(price.payNow.off)}`],
+    [$localize`Coupon ${price.coupon?.code}:code:`, price.coupon && `−${inr(price.coupon.off)}`],
+    [$localize`Tokens`, price.tokens && `−${inr(tokensOff(price))}`],
+    [$localize`Total`, b.kind === 'table' ? null : inr(b.amount)],
+    [$localize`Paid`, inr(bill.inApp + bill.atVenue)],
+    [$localize`Still to pay`, bill.pending === null ? $localize`The food bill` : inr(bill.pending)],
   ];
   return rows.filter((r): r is [string, string] => !!r[1]);
 };
@@ -39,32 +41,32 @@ const priceRows = (b: Booking): [string, string][] => {
 /** Builds a printable voucher. Every value is escaped because guest and property names are free text. */
 export const voucherHtml = (b: Booking, unit: string, p: Property): string => {
   const rows: [string, string][] = [
-    ['Booking code', b.code],
-    ['Guest', `${b.guestName}, ${b.guests} ${b.guests === 1 ? 'guest' : 'guests'}`],
+    [$localize`Booking code`, b.code],
+    [$localize`Guest`, `${b.guestName}, ${countOf(b.guests, $localize`guest`)}`],
     ...(b.kind === 'stay'
       ? ([
-          ['Check-in', `${b.start} from ${p.policies.checkIn}`],
-          ['Check-out', `${b.end} by ${p.policies.checkOut}`],
-          ['Room', unit],
+          [$localize`Check-in`, $localize`${b.start}:start: from ${p.policies.checkIn}:checkIn:`],
+          [$localize`Check-out`, $localize`${b.end}:end: by ${p.policies.checkOut}:checkOut:`],
+          [$localize`Room`, unit],
         ] as [string, string][])
       : ([
-          ['Date and time', bookingWhen(b)],
+          [$localize`Date and time`, bookingWhen(b)],
           [KIND_TEXT[b.kind].unit, unit],
         ] as [string, string][])),
-    ...(b.eventType ? ([['Event type', b.eventType]] as [string, string][]) : []),
+    ...(b.eventType ? ([[$localize`Event type`, term(b.eventType)]] as [string, string][]) : []),
     ...priceRows(b),
     [
-      'Address',
+      $localize`Address`,
       `${p.location.address}, ${p.location.locality}, ${p.location.city} ${p.location.pincode}`,
     ],
-    ['Contact', p.basic.mobile],
+    [$localize`Contact`, p.basic.mobile],
   ];
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><title>Voucher ${escape(b.code)}</title>
+  return `<!doctype html><html lang="${language() || 'en'}"><meta charset="utf-8"><title>${$localize`Voucher ${escape(b.code)}:code:`}</title>
 <style>body{font:16px/1.5 sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem;color:#162311}
 th{text-align:left;font-weight:400;color:#4b5563;padding:.5rem 2rem .5rem 0;vertical-align:top}td{font-weight:600}
 svg{display:block;width:11rem;margin:1.5rem 0 .5rem}</style>
-<h1>${escape(p.name)}</h1><p>Booking voucher from Book Your Hour (sample data)</p>
-${renderSVG(qrText(b))}<p>${b.kind === 'ticket' ? 'Scan at the gate to check in, and again on your way out.' : 'Show this code when you arrive.'}</p>
+<h1>${escape(p.name)}</h1><p>${$localize`Booking voucher from Book Your Hour (sample data)`}</p>
+${renderSVG(qrText(b))}<p>${b.kind === 'ticket' ? $localize`Scan at the gate to check in, and again on your way out.` : $localize`Show this code when you arrive.`}</p>
 <table>${rows.map(([k, v]) => `<tr><th scope="row">${escape(k)}</th><td>${escape(v)}</td></tr>`).join('')}</table></html>`;
 };
 

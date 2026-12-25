@@ -19,15 +19,15 @@ import { type TextRow, TranslationsService } from '../../core/services/translati
 import { IconComponent } from '../../ui/icon.component';
 
 const STATES: Record<TextState, { label: string; tone: string }> = {
-  waiting: { label: 'To approve', tone: 'tag--wait' },
-  old: { label: 'English has changed', tone: 'tag--bad' },
-  missing: { label: 'Not translated', tone: 'tag--info' },
-  approved: { label: 'Approved', tone: 'tag--good' },
+  waiting: { label: $localize`To approve`, tone: 'tag--wait' },
+  old: { label: $localize`English has changed`, tone: 'tag--bad' },
+  missing: { label: $localize`Not translated`, tone: 'tag--info' },
+  approved: { label: $localize`Approved`, tone: 'tag--good' },
 };
 const GROUPS: { id: TextGroup; label: string }[] = [
-  { id: 'listings', label: 'Listings' },
-  { id: 'events', label: 'Movies and events' },
-  { id: 'help', label: 'Help answers' },
+  { id: 'listings', label: $localize`Listings` },
+  { id: 'events', label: $localize`Movies and events` },
+  { id: 'help', label: $localize`Help answers` },
 ];
 
 /** Where Book Your Hour writes and approves the Hindi and Malayalam texts of the guest app. */
@@ -38,8 +38,8 @@ const GROUPS: { id: TextGroup; label: string }[] = [
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Translations</h1>
-          <p>
+          <h1 i18n>Translations</h1>
+          <p i18n>
             Guests who choose Hindi or Malayalam read the approved texts. Everything else stays in
             English.
           </p>
@@ -47,12 +47,14 @@ const GROUPS: { id: TextGroup; label: string }[] = [
       </div>
       @if (!canChange()) {
         <p class="notice">
-          <app-icon name="lock" /><span>You can read the translations but not change them.</span>
+          <app-icon name="lock" /><span i18n
+            >You can read the translations but not change them.</span
+          >
         </p>
       }
       <div class="filters">
         <mat-form-field>
-          <mat-label>Language</mat-label>
+          <mat-label i18n>Language</mat-label>
           <mat-select [(value)]="language">
             @for (l of languages; track l.id) {
               <mat-option [value]="l.id">{{ l.name }} ({{ l.own }})</mat-option>
@@ -60,16 +62,16 @@ const GROUPS: { id: TextGroup; label: string }[] = [
           </mat-select>
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Texts of</mat-label>
+          <mat-label i18n>Texts of</mat-label>
           <mat-select [(value)]="group">
-            <mat-option value="">Everything</mat-option>
+            <mat-option value="" i18n>Everything</mat-option>
             @for (g of groups; track g.id) {
               <mat-option [value]="g.id">{{ g.label }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Search by name or words</mat-label>
+          <mat-label i18n>Search by name or words</mat-label>
           <input
             matInput
             type="search"
@@ -78,8 +80,14 @@ const GROUPS: { id: TextGroup; label: string }[] = [
           />
         </mat-form-field>
       </div>
-      <div class="row" role="group" aria-label="State">
-        <button type="button" class="chip" [attr.aria-pressed]="!state()" (click)="state.set('')">
+      <div class="row" role="group" aria-label="State" i18n-aria-label>
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-pressed]="!state()"
+          (click)="state.set('')"
+          i18n
+        >
           All <span class="num">{{ inGroup().length }}</span>
         </button>
         @for (s of counts(); track s.id) {
@@ -123,11 +131,12 @@ const GROUPS: { id: TextGroup; label: string }[] = [
                       ></textarea>
                     </mat-form-field>
                     <div class="row">
-                      <button type="submit" class="btn btn--sm">Save and approve</button>
+                      <button type="submit" class="btn btn--sm" i18n>Save and approve</button>
                       <button
                         type="button"
                         class="btn btn--outline btn--sm"
                         (click)="save(r, words2.value, false)"
+                        i18n
                       >
                         Save, approve later
                       </button>
@@ -135,6 +144,7 @@ const GROUPS: { id: TextGroup; label: string }[] = [
                         type="button"
                         class="btn btn--text btn--sm"
                         (click)="editing.set(null)"
+                        i18n
                       >
                         Cancel
                       </button>
@@ -144,7 +154,7 @@ const GROUPS: { id: TextGroup; label: string }[] = [
                   <p class="said" [lang]="language()">{{ t.text }}</p>
                   <p class="small muted">{{ t.by }}, {{ t.at | date: 'd MMM y' }}</p>
                   @if (r.state === 'old') {
-                    <p class="small">
+                    <p class="small" i18n>
                       Guests read the English until somebody checks this text against it.
                     </p>
                   }
@@ -157,9 +167,10 @@ const GROUPS: { id: TextGroup; label: string }[] = [
                       type="button"
                       class="btn btn--sm"
                       (click)="save(r, r.translation!.text, true)"
+                      i18n
                     >
-                      Approve<span class="sr-only">
-                        {{ r.source.part }} of {{ r.source.owner }}</span
+                      Approve<span class="sr-only"
+                        >, {{ r.source.part }}, {{ r.source.owner }}</span
                       >
                     </button>
                   }
@@ -168,14 +179,14 @@ const GROUPS: { id: TextGroup; label: string }[] = [
                     class="btn btn--outline btn--sm"
                     (click)="editing.set(r.source.key)"
                   >
-                    {{ r.translation ? 'Edit' : 'Translate'
-                    }}<span class="sr-only"> {{ r.source.part }} of {{ r.source.owner }}</span>
+                    {{ r.translation ? texts.edit : texts.translate
+                    }}<span class="sr-only">, {{ r.source.part }}, {{ r.source.owner }}</span>
                   </button>
                 </div>
               }
             </li>
           } @empty {
-            <li class="empty">No texts match.</li>
+            <li class="empty" i18n>No texts match.</li>
           }
         </ul>
       </section>
@@ -207,6 +218,12 @@ const GROUPS: { id: TextGroup; label: string }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TranslationsPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    edit: $localize`Edit`,
+    translate: $localize`Translate`,
+  };
+
   private readonly service = inject(TranslationsService);
   private readonly session = inject(SessionService);
   private readonly toast = inject(ToastService);
@@ -252,17 +269,17 @@ export class TranslationsPage {
 
   protected save(row: TextRow, text: string, approved: boolean): void {
     if (!text.trim() && !row.translation) {
-      this.toast.show('Write the text first');
+      this.toast.show($localize`Write the text first`);
       return;
     }
     this.service.save(row.source, this.language(), text, approved);
     this.editing.set(null);
     this.toast.show(
       !text.trim()
-        ? 'Removed. Guests read the English.'
+        ? $localize`Removed. Guests read the English.`
         : approved
-          ? `Guests now read it in ${this.languageName()}`
-          : 'Saved. Guests see it once it is approved.',
+          ? $localize`Guests now read it in ${this.languageName()}:languageName:`
+          : $localize`Saved. Guests see it once it is approved.`,
     );
   }
 }

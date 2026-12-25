@@ -20,11 +20,13 @@ import { IconComponent } from '../../ui/icon.component';
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Partner websites</h1>
-          <p>Vendors can import a listing by pasting its link from any site switched on here.</p>
+          <h1 i18n>Partner websites</h1>
+          <p i18n>
+            Vendors can import a listing by pasting its link from any site switched on here.
+          </p>
         </div>
         @if (!adding() && canChange()) {
-          <button type="button" class="btn btn--accent" (click)="open()">
+          <button type="button" class="btn btn--accent" (click)="open()" i18n>
             <app-icon name="plus" />Add a website
           </button>
         }
@@ -32,10 +34,10 @@ import { IconComponent } from '../../ui/icon.component';
 
       @if (adding()) {
         <form class="panel" (submit)="$event.preventDefault(); add()">
-          <h2>Add a website</h2>
+          <h2 i18n>Add a website</h2>
           <div class="form-grid">
             <mat-form-field>
-              <mat-label>Name</mat-label>
+              <mat-label i18n>Name</mat-label>
               <input
                 matInput
                 maxlength="40"
@@ -45,16 +47,17 @@ import { IconComponent } from '../../ui/icon.component';
               />
             </mat-form-field>
             <mat-form-field>
-              <mat-label>Web addresses</mat-label>
+              <mat-label i18n>Web addresses</mat-label>
               <input
                 matInput
                 autocomplete="off"
                 spellcheck="false"
                 placeholder="agoda.com"
+                i18n-placeholder
                 [value]="domains()"
                 (input)="domains.set($any($event.target).value); problem.set('')"
               />
-              <mat-hint>Separate more than one with commas</mat-hint>
+              <mat-hint i18n>Separate more than one with commas</mat-hint>
             </mat-form-field>
           </div>
           <div aria-live="polite">
@@ -63,10 +66,12 @@ import { IconComponent } from '../../ui/icon.component';
             }
           </div>
           <div class="row">
-            <button type="submit" class="btn" [disabled]="!name().trim() || !domains().trim()">
+            <button type="submit" class="btn" [disabled]="!name().trim() || !domains().trim()" i18n>
               Add website
             </button>
-            <button type="button" class="btn btn--text" (click)="adding.set(false)">Close</button>
+            <button type="button" class="btn btn--text" (click)="adding.set(false)" i18n>
+              Close
+            </button>
           </div>
         </form>
       }
@@ -78,31 +83,32 @@ import { IconComponent } from '../../ui/icon.component';
               <div class="grow">
                 <strong>{{ r.site.name }}</strong>
                 <p class="small muted">{{ r.site.domains.join(', ') }}</p>
-                <p class="small muted">
-                  {{ r.count }} {{ r.count === 1 ? 'listing' : 'listings' }} imported. Added
+                <p class="small muted" i18n>
+                  {{ r.count }} {{ r.count === 1 ? texts.listing : texts.listings }} imported. Added
                   {{ r.site.addedAt | date: 'd MMM y' }} by {{ r.site.addedBy }}.
                 </p>
               </div>
               <mat-slide-toggle
                 [checked]="r.site.active"
                 [disabled]="!canChange()"
-                [aria-label]="'Import from ' + r.site.name"
+                [aria-label]="texts.importFrom(r.site.name)"
                 (change)="setActive(r.site, $event.checked)"
-                >{{ r.site.active ? 'On' : 'Off' }}</mat-slide-toggle
+                >{{ r.site.active ? texts.onText : texts.off }}</mat-slide-toggle
               >
               @if (canChange()) {
                 <button
                   type="button"
                   class="btn btn--danger btn--sm"
-                  [attr.aria-label]="'Remove ' + r.site.name"
+                  [attr.aria-label]="texts.remove(r.site.name)"
                   (click)="remove(r.site, r.count)"
+                  i18n
                 >
                   Remove
                 </button>
               }
             </li>
           } @empty {
-            <li class="empty">
+            <li class="empty" i18n>
               No websites yet. Vendors add every listing by hand until you add one.
             </li>
           }
@@ -113,6 +119,16 @@ import { IconComponent } from '../../ui/icon.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PartnerSitesPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    listing: $localize`listing`,
+    listings: $localize`listings`,
+    importFrom: (name: unknown) => $localize`Import from ${name}:name:`,
+    onText: $localize`On`,
+    off: $localize`Off`,
+    remove: (name: unknown) => $localize`Remove ${name}:name:`,
+  };
+
   private readonly service = inject(PartnerSitesService);
   private readonly session = inject(SessionService);
   protected readonly canChange = computed(() => this.session.can('websites'));
@@ -149,23 +165,25 @@ export class PartnerSitesPage {
     }
     this.service.add(this.name(), domains);
     this.adding.set(false);
-    this.toast.show(`Vendors can now import from ${this.name().trim()}`);
+    this.toast.show($localize`Vendors can now import from ${this.name().trim()}:name:`);
   }
 
   protected setActive(site: PartnerSite, active: boolean): void {
     this.service.setActive(site.id, active);
-    this.toast.show(`Importing from ${site.name} is ${active ? 'on' : 'off'}`);
+    this.toast.show(
+      $localize`Importing from ${site.name}:name: is ${active ? $localize`on` : $localize`off`}:word:`,
+    );
   }
 
   protected async remove(site: PartnerSite, count: number): Promise<void> {
     const ok = await this.confirm.ask({
-      title: `Remove ${site.name}?`,
-      body: `Vendors can no longer import from it.${count ? ' Listings already imported stay as they are.' : ''}`,
-      action: 'Remove website',
+      title: $localize`Remove ${site.name}:name:?`,
+      body: $localize`Vendors can no longer import from it.${count ? $localize` Listings already imported stay as they are.` : ''}:word:`,
+      action: $localize`Remove website`,
       danger: true,
     });
     if (!ok) return;
     this.service.remove(site.id);
-    this.toast.show(`${site.name} is removed`);
+    this.toast.show($localize`${site.name}:name: is removed`);
   }
 }

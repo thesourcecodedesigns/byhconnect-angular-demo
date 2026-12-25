@@ -1,5 +1,6 @@
 import { Injectable, computed, inject } from '@angular/core';
 
+import { term } from '../data/terms';
 import { inr } from '../../ui/inr.pipe';
 import { MockStore } from '../data/mock-store';
 import { needsHelp } from '../data/refund-steps';
@@ -39,7 +40,7 @@ export class RefundTracksService {
         stage: 'started',
         startedAt: at,
         sentAt: null,
-        steps: [{ at, text: 'Refund started' }],
+        steps: [{ at, text: $localize`Refund started` }],
       },
     ]);
   }
@@ -48,7 +49,9 @@ export class RefundTracksService {
   send(id: string): void {
     const r = this.find(id, 'started');
     if (!r) return;
-    this.move(r, 'sent', `Sent to the bank, by ${r.method}`, { sentAt: new Date().toISOString() });
+    this.move(r, 'sent', $localize`Sent to the bank, by ${term(r.method)}:method:`, {
+      sentAt: new Date().toISOString(),
+    });
     this.tell('refund-sent', r);
   }
 
@@ -56,27 +59,30 @@ export class RefundTracksService {
   arrive(id: string): void {
     const r = this.find(id, 'sent');
     if (!r) return;
-    this.move(r, 'reached', 'The bank confirmed that the guest has it');
+    this.move(r, 'reached', $localize`The bank confirmed that the guest has it`);
     this.tell('refund-reached', r);
   }
 
   /** Demo only. */
   refuse(id: string, reason: string): void {
     const r = this.find(id, 'sent');
-    if (r) this.move(r, 'failed', `The bank refused it: ${reason}`);
+    if (r) this.move(r, 'failed', $localize`The bank refused it: ${reason}:reason:`);
   }
 
   /** Sends a refused refund again, the same way or by bank transfer. */
   retry(id: string, method: RefundTrack['method']): void {
     const r = this.find(id, 'failed');
     if (!r) return;
-    this.move(r, 'sent', `Sent again, by ${method}`, { method, sentAt: new Date().toISOString() });
+    this.move(r, 'sent', $localize`Sent again, by ${method}:method:`, {
+      method,
+      sentAt: new Date().toISOString(),
+    });
     const b = this.booking(r);
     if (b)
       this.activity.logFor(
         b.propertyId,
         'payments',
-        `Sent the refund of ${inr(r.amount)} on booking ${b.code} at {name} again, by ${method}`,
+        $localize`Sent the refund of ${inr(r.amount)}:amount: on booking ${b.code}:code: at {name} again, by ${method}:method:`,
       );
   }
 

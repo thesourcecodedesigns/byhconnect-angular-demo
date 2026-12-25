@@ -1,29 +1,30 @@
 <div class="page">
   <div class="page-head">
     <div>
-      <h1>Booking view</h1>
+      <h1 i18n>Booking view</h1>
       <p>
         @if (!session.canManage()) {
-          Close a {{ word() }}, a section or the whole place for some dates or hours, or take what
-          is broken out of service. Owners and managers change the plan itself.
+          <ng-container i18n
+            >Close a {{ word() }}, a section or the whole place for some dates or hours, or take
+            what is broken out of service. Owners and managers change the plan itself.</ng-container
+          >
         } @else if (!view()) {
-          {{
-            isHall()
-              ? 'Draw your spaces. Guests book each one on its own.'
-              : 'Draw your floors and tables. Guests pick a table from this plan.'
-          }}
+          {{ isHall() ? texts.drawYourSpacesGuests : texts.drawYourFloorsAnd }}
         } @else if (!isLive()) {
-          This plan goes live when our team approves {{ property()!.name || 'your property' }}.
+          <ng-container i18n
+            >This plan goes live when our team approves
+            {{ property()!.name || texts.yourProperty }}.</ng-container
+          >
         } @else if (hasChanges()) {
-          Your draft has changes guests cannot see yet.
+          <ng-container i18n>Your draft has changes guests cannot see yet.</ng-container>
         } @else {
-          Guests see version {{ view()!.versions[0].number }}.
+          <ng-container i18n>Guests see version {{ view()!.versions[0].number }}.</ng-container>
         }
       </p>
     </div>
     @if (view() && session.canManage()) {
       <div class="row">
-        <button type="button" class="btn btn--outline" (click)="preview()">
+        <button type="button" class="btn btn--outline" (click)="preview()" i18n>
           <app-icon name="eye" />Preview
         </button>
         @if (isLive()) {
@@ -33,7 +34,7 @@
             [disabled]="!hasChanges() || !!problemCount()"
             (click)="publish()"
           >
-            {{ problemCount() ? 'Fix ' + problemCount() + ' to publish' : 'Publish' }}
+            {{ problemCount() ? texts.fixToPublish(problemCount()) : texts.publish }}
           </button>
         }
       </div>
@@ -41,7 +42,7 @@
   </div>
 
   @if (view()) {
-    <div class="row" role="group" aria-label="Booking view settings">
+    <div class="row" role="group" aria-label="Booking view settings" i18n-aria-label>
       @for (t of tabs(); track t.id) {
         <button
           type="button"
@@ -69,10 +70,10 @@
           style="max-width: 44rem"
           (submit)="$event.preventDefault(); saveOptions()"
         >
-          <h2>When guests can book</h2>
+          <h2 i18n>When guests can book</h2>
           <div class="form-grid">
             <mat-form-field>
-              <mat-label>First slot</mat-label>
+              <mat-label i18n>First slot</mat-label>
               <input
                 matInput
                 type="time"
@@ -82,7 +83,7 @@
               />
             </mat-form-field>
             <mat-form-field>
-              <mat-label>Last slot</mat-label>
+              <mat-label i18n>Last slot</mat-label>
               <input
                 matInput
                 type="time"
@@ -92,20 +93,20 @@
               />
             </mat-form-field>
             <mat-form-field>
-              <mat-label>Visit length</mat-label>
+              <mat-label i18n>Visit length</mat-label>
               <mat-select
                 [value]="o.visitMinutes"
                 (valueChange)="setOption({ visitMinutes: $event })"
               >
-                <mat-option [value]="60">1 hour</mat-option>
-                <mat-option [value]="90">1 hour 30 minutes</mat-option>
-                <mat-option [value]="120">2 hours</mat-option>
-                <mat-option [value]="150">2 hours 30 minutes</mat-option>
-                <mat-option [value]="180">3 hours</mat-option>
+                <mat-option [value]="60" i18n>1 hour</mat-option>
+                <mat-option [value]="90" i18n>1 hour 30 minutes</mat-option>
+                <mat-option [value]="120" i18n>2 hours</mat-option>
+                <mat-option [value]="150" i18n>2 hours 30 minutes</mat-option>
+                <mat-option [value]="180" i18n>3 hours</mat-option>
               </mat-select>
             </mat-form-field>
             <mat-form-field>
-              <mat-label>Smallest party</mat-label>
+              <mat-label i18n>Smallest party</mat-label>
               <input
                 matInput
                 type="number"
@@ -116,7 +117,7 @@
               />
             </mat-form-field>
             <mat-form-field>
-              <mat-label>Largest party</mat-label>
+              <mat-label i18n>Largest party</mat-label>
               <input
                 matInput
                 type="number"
@@ -128,7 +129,7 @@
             </mat-form-field>
           </div>
           <fieldset>
-            <legend class="strong">What guests can narrow the plan by</legend>
+            <legend class="strong" i18n>What guests can narrow the plan by</legend>
             @for (f of filterChoices; track f.id) {
               <div>
                 <mat-checkbox
@@ -138,18 +139,20 @@
                 >
               </div>
             }
-            <p class="muted small">Guests can always switch between floors.</p>
+            <p class="muted small" i18n>Guests can always switch between floors.</p>
           </fieldset>
           @if (optionsProblem(); as why) {
             <p class="notice notice--bad" role="alert">
               <app-icon name="circle-alert" /><span>{{ why }}</span>
             </p>
           }
-          <p class="muted small">
+          <p class="muted small" i18n>
             Every table booking takes a {{ hold() | inr }} hold. New options apply to new bookings.
           </p>
           <div>
-            <button type="submit" class="btn" [disabled]="!!optionsProblem()">Save options</button>
+            <button type="submit" class="btn" [disabled]="!!optionsProblem()" i18n>
+              Save options
+            </button>
           </div>
         </form>
       }
@@ -157,7 +160,7 @@
     @case ('closures') {
       <div class="cols-main">
         <section class="panel panel--flush">
-          <h2>Closed now or soon</h2>
+          <h2 i18n>Closed now or soon</h2>
           <ul class="list">
             @for (c of closures(); track c.id) {
               <li>
@@ -165,9 +168,9 @@
                   <strong>{{ c.label }}</strong>
                   <p class="small muted">
                     {{ c.from | date: 'd MMM'
-                    }}{{ c.to !== c.from ? ' to ' + (c.to | date: 'd MMM') : '' }},
+                    }}{{ c.to !== c.from ? texts.to(c.to | date: 'd MMM') : '' }},
                     {{
-                      c.hours ? (c.hours.from | clock) + ' to ' + (c.hours.to | clock) : 'all day'
+                      c.hours ? texts.to2(c.hours.from | clock, c.hours.to | clock) : texts.allDay
                     }}. {{ c.reason }}
                   </p>
                 </div>
@@ -175,24 +178,25 @@
                   type="button"
                   class="btn btn--outline btn--sm"
                   (click)="reopen(c.id, c.label)"
+                  i18n
                 >
                   Reopen
                 </button>
               </li>
             } @empty {
-              <li class="muted">Every {{ word() }} is open.</li>
+              <li class="muted" i18n>Every {{ word() }} is open.</li>
             }
           </ul>
         </section>
         @if (view()) {
           <form class="panel" (submit)="$event.preventDefault(); close()">
-            <h2>Close for some time</h2>
+            <h2 i18n>Close for some time</h2>
             <mat-form-field>
-              <mat-label>What to close</mat-label>
+              <mat-label i18n>What to close</mat-label>
               <mat-select [value]="closing().target" (valueChange)="setClosing({ target: $event })">
                 <mat-option value="all:">{{ wholePlace() }}</mat-option>
                 @for (f of closable(); track f.label) {
-                  <mat-optgroup [label]="isHall() ? f.label : 'Floor ' + f.label">
+                  <mat-optgroup [label]="isHall() ? f.label : texts.floor(f.label)">
                     @for (s of f.sections; track s.value) {
                       <mat-option [value]="s.value">{{ s.label }}</mat-option>
                     }
@@ -204,7 +208,7 @@
               </mat-select>
             </mat-form-field>
             <mat-form-field>
-              <mat-label>From</mat-label>
+              <mat-label i18n>From</mat-label>
               <input
                 matInput
                 type="date"
@@ -214,7 +218,7 @@
               />
             </mat-form-field>
             <mat-form-field>
-              <mat-label>To</mat-label>
+              <mat-label i18n>To</mat-label>
               <input
                 matInput
                 type="date"
@@ -226,12 +230,13 @@
             <mat-slide-toggle
               [checked]="closing().allDay"
               (change)="setClosing({ allDay: $event.checked })"
+              i18n
               >All day</mat-slide-toggle
             >
             @if (!closing().allDay) {
               <div class="form-grid">
                 <mat-form-field>
-                  <mat-label>Closed from</mat-label>
+                  <mat-label i18n>Closed from</mat-label>
                   <input
                     matInput
                     type="time"
@@ -241,7 +246,7 @@
                   />
                 </mat-form-field>
                 <mat-form-field>
-                  <mat-label>Open again at</mat-label>
+                  <mat-label i18n>Open again at</mat-label>
                   <input
                     matInput
                     type="time"
@@ -253,7 +258,7 @@
               </div>
             }
             <mat-form-field>
-              <mat-label>Reason</mat-label>
+              <mat-label i18n>Reason</mat-label>
               <input
                 matInput
                 maxlength="80"
@@ -264,10 +269,9 @@
             @if (booked(); as n) {
               <p class="notice notice--wait">
                 <app-icon name="triangle-alert" />
-                <span
-                  >{{ n }} {{ n === 1 ? 'booking is' : 'bookings are' }} already made for this time.
-                  Closing does not cancel {{ n === 1 ? 'it' : 'them' }}, so tell
-                  {{ n === 1 ? 'the guest' : 'the guests' }} yourself.</span
+                <span i18n
+                  >Bookings already made for this time: {{ n }}. Closing does not cancel them, so
+                  tell the guests yourself.</span
                 >
               </p>
             }
@@ -275,7 +279,7 @@
               <p class="small muted">{{ why }}</p>
             }
             <div>
-              <button type="submit" class="btn" [disabled]="!!closingProblem()">Close</button>
+              <button type="submit" class="btn" [disabled]="!!closingProblem()" i18n>Close</button>
             </div>
           </form>
         }
@@ -292,27 +296,27 @@
     }
     @case ('versions') {
       <section class="panel panel--flush">
-        <h2>Published versions</h2>
+        <h2 i18n>Published versions</h2>
         <ul class="list">
           @for (v of view()!.versions; track v.number; let first = $first) {
             <li>
               <div class="grow">
-                <strong>Version {{ v.number }}</strong>
-                <p class="small muted">
+                <strong i18n>Version {{ v.number }}</strong>
+                <p class="small muted" i18n>
                   {{ v.publishedAt | date: 'd MMM y, h:mm a' }} by {{ v.publishedBy }}.
-                  {{ unitCount(v) }} {{ word() }}s on {{ v.layout.floors.length }}
-                  {{ v.layout.floors.length === 1 ? 'floor' : 'floors' }}.
+                  {{ count(unitCount(v), word()) }} on {{ v.layout.floors.length }}
+                  {{ v.layout.floors.length === 1 ? texts.floor2 : texts.floors }}.
                 </p>
               </div>
               @if (first) {
-                <span class="tag tag--good">Live</span>
+                <span class="tag tag--good" i18n>Live</span>
               }
-              <button type="button" class="btn btn--outline btn--sm" (click)="restore(v)">
+              <button type="button" class="btn btn--outline btn--sm" (click)="restore(v)" i18n>
                 Copy to draft
               </button>
             </li>
           } @empty {
-            <li class="muted">Nothing published yet.</li>
+            <li class="muted" i18n>Nothing published yet.</li>
           }
         </ul>
       </section>

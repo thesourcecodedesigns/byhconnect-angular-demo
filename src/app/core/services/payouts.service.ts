@@ -136,9 +136,9 @@ export class PayoutsService {
   problem(line: Balance): string | null {
     if (line.toPay <= 0)
       return line.takeBack
-        ? 'Refunds are larger than what is owed. The rest comes off a later payout.'
-        : 'Nothing is owed.';
-    return line.property.documents.accountNumber ? null : 'No bank account on file.';
+        ? $localize`Refunds are larger than what is owed. The rest comes off a later payout.`
+        : $localize`Nothing is owed.`;
+    return line.property.documents.accountNumber ? null : $localize`No bank account on file.`;
   }
 
   /** Records a transfer already made at the bank. It covers everything owed right now. */
@@ -159,7 +159,7 @@ export class PayoutsService {
       bookings: line.owedBookings,
       reference,
       paidAt: new Date().toISOString(),
-      paidBy: this.session.account()?.name ?? 'Unknown',
+      paidBy: this.session.account()?.name ?? $localize`Unknown`,
     };
     this.store.update('bookings', (list) =>
       list.map((b) =>
@@ -177,7 +177,7 @@ export class PayoutsService {
     this.activity.logFor(
       propertyId,
       'payments',
-      `Recorded a payout to {name}, reference ${reference}`,
+      $localize`Recorded a payout to {name}, reference ${reference}:reference:`,
     );
     return payout;
   }

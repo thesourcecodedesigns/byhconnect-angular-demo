@@ -10,7 +10,7 @@ import type { Schedule } from '../../../core/models';
   imports: [MatFormFieldModule, MatInputModule],
   template: `
     <mat-form-field>
-      <mat-label>First day</mat-label>
+      <mat-label i18n>First day</mat-label>
       <input
         matInput
         type="date"
@@ -19,7 +19,7 @@ import type { Schedule } from '../../../core/models';
       />
     </mat-form-field>
     <mat-form-field>
-      <mat-label>Last day (optional)</mat-label>
+      <mat-label i18n>Last day (optional)</mat-label>
       <input
         matInput
         type="date"

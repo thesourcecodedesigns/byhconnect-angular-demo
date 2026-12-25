@@ -21,13 +21,13 @@ import { BookingViewService } from '../../core/services/booking-view.service';
       (outOfServiceChange)="service.setOutOfService(property().id, $event)"
     >
       @if (view(); as v) {
-        <span editorStatus class="small muted"
+        <span editorStatus class="small muted" i18n
           >Draft saved {{ v.draftSavedAt | date: 'd MMM, h:mm a' }}</span
         >
       }
       @if (service.outBookings(property().id).length; as n) {
-        <p class="small">
-          {{ n }} upcoming {{ n === 1 ? 'booking is' : 'bookings are' }} on something out of
+        <p class="small" i18n>
+          {{ n }} upcoming {{ n === 1 ? texts.bookingIs : texts.bookingsAre }} on something out of
           service. The “Out of service” tab lists them.
         </p>
       }
@@ -36,6 +36,12 @@ import { BookingViewService } from '../../core/services/booking-view.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlanEditorComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    bookingIs: $localize`booking is`,
+    bookingsAre: $localize`bookings are`,
+  };
+
   readonly property = input.required<Property>();
 
   protected readonly service = inject(BookingViewService);

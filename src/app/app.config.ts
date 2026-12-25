@@ -28,6 +28,7 @@ import {
 } from '@byh/layout/categories';
 
 import { routes } from './app.routes';
+import { locale } from './core/language';
 
 registerLocaleData(localeEnIn);
 
@@ -50,7 +51,7 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
     ),
     provideLayouts(restaurant, hallSpaces, hallEvents, cinema, seminar, stadium),
-    { provide: LOCALE_ID, useValue: 'en-IN' },
+    { provide: LOCALE_ID, useFactory: locale },
     { provide: TitleStrategy, useClass: AppTitleStrategy },
     {
       provide: MAT_FORM_FIELD_DEFAULT_OPTIONS,

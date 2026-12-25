@@ -7,81 +7,84 @@
     >
       <app-icon name="triangle-alert" /><span
         >{{ documentNames[d.type] }} {{ expiryText(d) }}.
-        {{ d.expires ? 'Add the renewed one and its new end date.' : 'Add the date.' }}</span
+        {{ d.expires ? texts.addTheRenewedOne : texts.addTheDate }}</span
       >
     </p>
   }
 }
 @if (!isOwner()) {
   <p class="notice">
-    <app-icon name="lock" /><span
+    <app-icon name="lock" /><span i18n
       >Only the owner can see and change documents and the payout account.</span
     >
   </p>
 } @else if (!open()) {
   <div class="panel">
     <dl class="facts">
-      <dt>PAN</dt>
+      <dt i18n>PAN</dt>
       <dd class="num">{{ mask(property().documents.pan) }}</dd>
-      <dt>GSTIN</dt>
+      <dt i18n>GSTIN</dt>
       <dd class="num">
         {{
-          property().documents.gstRegistered ? mask(property().documents.gstin) : 'Not registered'
+          property().documents.gstRegistered
+            ? mask(property().documents.gstin)
+            : texts.notRegistered
         }}
       </dd>
       @if (property().kind === 'restaurant') {
-        <dt>FSSAI licence</dt>
+        <dt i18n>FSSAI licence</dt>
         <dd class="num">{{ mask(property().documents.fssai) }}</dd>
-        <dt>Licence valid until</dt>
-        <dd>{{ (property().documents.fssaiExpires | date: 'd MMM y') || 'Not added' }}</dd>
+        <dt i18n>Licence valid until</dt>
+        <dd>{{ (property().documents.fssaiExpires | date: 'd MMM y') || texts.notAdded }}</dd>
       }
-      <dt>Proof of ownership</dt>
-      <dd>{{ property().documents.ownershipProof || 'Not added' }}</dd>
+      <dt i18n>Proof of ownership</dt>
+      <dd>{{ property().documents.ownershipProof || texts.notAdded }}</dd>
       @if (property().documents.leased) {
-        <dt>Lease ends</dt>
-        <dd>{{ (property().documents.leaseExpires | date: 'd MMM y') || 'Not added' }}</dd>
+        <dt i18n>Lease ends</dt>
+        <dd>{{ (property().documents.leaseExpires | date: 'd MMM y') || texts.notAdded }}</dd>
       }
-      <dt>Bank account</dt>
+      <dt i18n>Bank account</dt>
       <dd class="num">{{ mask(property().documents.accountNumber) }}</dd>
     </dl>
     <div class="row">
-      <button type="button" class="btn btn--outline" (click)="reveal()">
+      <button type="button" class="btn btn--outline" (click)="reveal()" i18n>
         <app-icon name="eye" />Show and edit
       </button>
-      <span class="small muted">Each view is recorded.</span>
+      <span class="small muted" i18n>Each view is recorded.</span>
     </div>
   </div>
 } @else {
   <p class="notice notice--wait">
-    <app-icon name="triangle-alert" /><span
+    <app-icon name="triangle-alert" /><span i18n
       >This is a demo. Use made-up numbers, not real documents or bank details.</span
     >
   </p>
   <div class="stack" style="gap: 1.25rem; margin-top: 1rem" [formGroup]="form">
     <div class="panel">
-      <h3>Tax and licences</h3>
+      <h3 i18n>Tax and licences</h3>
       <mat-form-field>
-        <mat-label>PAN</mat-label>
+        <mat-label i18n>PAN</mat-label>
         <input
           matInput
           formControlName="pan"
           maxlength="10"
           autocomplete="off"
           placeholder="ABCDE1234F"
+          i18n-placeholder
         />
-        <mat-error>A PAN has 5 letters, 4 digits and a letter</mat-error>
+        <mat-error i18n>A PAN has 5 letters, 4 digits and a letter</mat-error>
       </mat-form-field>
-      <mat-checkbox formControlName="gstRegistered">Registered for GST</mat-checkbox>
+      <mat-checkbox formControlName="gstRegistered" i18n>Registered for GST</mat-checkbox>
       @if (form.controls.gstRegistered.value) {
         <mat-form-field>
-          <mat-label>GSTIN</mat-label>
+          <mat-label i18n>GSTIN</mat-label>
           <input matInput formControlName="gstin" maxlength="15" autocomplete="off" />
-          <mat-error>A GSTIN has 15 characters and includes your PAN</mat-error>
+          <mat-error i18n>A GSTIN has 15 characters and includes your PAN</mat-error>
         </mat-form-field>
       }
       @if (property().kind === 'restaurant') {
         <mat-form-field>
-          <mat-label>FSSAI licence number</mat-label>
+          <mat-label i18n>FSSAI licence number</mat-label>
           <input
             matInput
             formControlName="fssai"
@@ -89,44 +92,44 @@
             inputmode="numeric"
             autocomplete="off"
           />
-          <mat-hint>14 digits</mat-hint>
-          <mat-error>An FSSAI licence number has 14 digits</mat-error>
+          <mat-hint i18n>14 digits</mat-hint>
+          <mat-error i18n>An FSSAI licence number has 14 digits</mat-error>
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Licence valid until</mat-label>
+          <mat-label i18n>Licence valid until</mat-label>
           <input matInput type="date" formControlName="fssaiExpires" />
-          <mat-hint>We remind you before it ends</mat-hint>
+          <mat-hint i18n>We remind you before it ends</mat-hint>
         </mat-form-field>
       }
       <div class="row">
         <label class="btn btn--outline">
           <app-icon name="upload" />{{
-            form.controls.ownershipProof.value ? 'Replace proof' : 'Add proof of ownership or lease'
+            form.controls.ownershipProof.value ? texts.replaceProof : texts.addProofOfOwnership
           }}
           <input class="sr-only" type="file" accept="image/*,.pdf" (change)="chooseFile($event)" />
         </label>
         <span class="small muted">{{
-          form.controls.ownershipProof.value || 'The demo keeps the file name only'
+          form.controls.ownershipProof.value || texts.theDemoKeepsThe
         }}</span>
       </div>
-      <mat-checkbox formControlName="leased">I rent this property</mat-checkbox>
+      <mat-checkbox formControlName="leased" i18n>I rent this property</mat-checkbox>
       @if (form.controls.leased.value) {
         <mat-form-field>
-          <mat-label>Lease ends on</mat-label>
+          <mat-label i18n>Lease ends on</mat-label>
           <input matInput type="date" formControlName="leaseExpires" />
-          <mat-hint>We remind you before it ends</mat-hint>
+          <mat-hint i18n>We remind you before it ends</mat-hint>
         </mat-form-field>
       }
     </div>
     <div class="panel">
-      <h3>Payout account</h3>
+      <h3 i18n>Payout account</h3>
       <mat-form-field>
-        <mat-label>Account holder</mat-label>
+        <mat-label i18n>Account holder</mat-label>
         <input matInput formControlName="accountName" autocomplete="off" />
       </mat-form-field>
       <div class="form-grid">
         <mat-form-field>
-          <mat-label>Account number</mat-label>
+          <mat-label i18n>Account number</mat-label>
           <input
             matInput
             formControlName="accountNumber"
@@ -134,12 +137,12 @@
             maxlength="18"
             autocomplete="off"
           />
-          <mat-error>Enter 9 to 18 digits</mat-error>
+          <mat-error i18n>Enter 9 to 18 digits</mat-error>
         </mat-form-field>
         <mat-form-field>
-          <mat-label>IFSC</mat-label>
+          <mat-label i18n>IFSC</mat-label>
           <input matInput formControlName="ifsc" maxlength="11" autocomplete="off" />
-          <mat-error>An IFSC has 11 characters, such as DEMO0001234</mat-error>
+          <mat-error i18n>An IFSC has 11 characters, such as DEMO0001234</mat-error>
         </mat-form-field>
       </div>
     </div>
@@ -147,7 +150,7 @@
 }
 @if (isOwner() && property().documentViews.length) {
   <details class="small" style="margin-top: 1rem">
-    <summary>Who opened these documents</summary>
+    <summary i18n>Who opened these documents</summary>
     <ul>
       @for (v of property().documentViews; track $index) {
         <li>{{ v.by }}, {{ v.at | date: 'd MMM y, h:mm a' }}</li>

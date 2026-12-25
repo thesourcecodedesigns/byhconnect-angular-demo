@@ -1,5 +1,6 @@
 import { Injectable, computed, inject } from '@angular/core';
 
+import { locale } from '../language';
 import { DOCUMENT_NAMES, type ExpiringDocument, expiringDocuments } from '../data/documents';
 import { parseIsoDate } from '../dates';
 import type { Property } from '../models';
@@ -7,7 +8,7 @@ import { AnnouncementsService } from './announcements.service';
 import { PropertiesService } from './properties.service';
 import { SettingsService } from './settings.service';
 
-const dateText = new Intl.DateTimeFormat('en-IN', {
+const dateText = new Intl.DateTimeFormat(locale(), {
   day: 'numeric',
   month: 'long',
   year: 'numeric',
@@ -47,12 +48,12 @@ export class DocumentsService {
     const place = d.property.name;
     const date = d.expires && dateText.format(parseIsoDate(d.expires));
     const title = !date
-      ? `Add the end date of the ${d.type === 'fssai' ? name : 'lease'} for ${place}`
-      : `${name} for ${place} ${d.state === 'expired' ? 'ended' : 'ends'} on ${date}`;
+      ? $localize`Add the end date of the ${d.type === 'fssai' ? name : $localize`lease`}:word: for ${place}:place:`
+      : $localize`${name}:name: for ${place}:place: ${d.state === 'expired' ? $localize`ended` : $localize`ends`}:word: on ${date}:date:`;
     return !!this.announcements.send(
       {
         title,
-        text: `Open Properties, choose ${place}, and go to the Documents step. Add the ${date ? 'renewed document and its new end date' : 'end date'} there.`,
+        text: $localize`Open Properties, choose ${place}:place:, and go to the Documents step. Add the ${date ? $localize`renewed document and its new end date` : $localize`end date`}:word: there.`,
         important: true,
         documentKey: d.key,
       },

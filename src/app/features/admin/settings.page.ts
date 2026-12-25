@@ -29,11 +29,11 @@ type Tab = 'limits' | 'prices' | 'policies' | 'amenities' | 'types' | 'cities';
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>App settings</h1>
-          <p>Rules and lists that apply to every vendor.</p>
+          <h1 i18n>App settings</h1>
+          <p i18n>Rules and lists that apply to every vendor.</p>
         </div>
       </div>
-      <div class="row" role="group" aria-label="Settings">
+      <div class="row" role="group" aria-label="Settings" i18n-aria-label>
         @for (t of tabs; track t.id) {
           <button
             type="button"
@@ -47,7 +47,7 @@ type Tab = 'limits' | 'prices' | 'policies' | 'amenities' | 'types' | 'cities';
       </div>
       @if (!session.can('settings')) {
         <p class="notice">
-          <app-icon name="lock" /><span>You can see these settings but not change them.</span>
+          <app-icon name="lock" /><span i18n>You can see these settings but not change them.</span>
         </p>
       }
       @switch (tab()) {
@@ -79,11 +79,11 @@ export class SettingsPage {
   protected readonly session = inject(SessionService);
   protected readonly tab = signal<Tab>('limits');
   protected readonly tabs: { id: Tab; label: string }[] = [
-    { id: 'limits', label: 'Amounts and time limits' },
-    { id: 'prices', label: 'Prices and taxes' },
-    { id: 'policies', label: 'Cancellation and tickets' },
-    { id: 'amenities', label: 'Amenities' },
-    { id: 'types', label: 'Property categories' },
-    { id: 'cities', label: 'Cities' },
+    { id: 'limits', label: $localize`Amounts and time limits` },
+    { id: 'prices', label: $localize`Prices and taxes` },
+    { id: 'policies', label: $localize`Cancellation and tickets` },
+    { id: 'amenities', label: $localize`Amenities` },
+    { id: 'types', label: $localize`Property categories` },
+    { id: 'cities', label: $localize`Cities` },
   ];
 }

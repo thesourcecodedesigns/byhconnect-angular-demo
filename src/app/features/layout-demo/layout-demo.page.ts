@@ -1,4 +1,3 @@
-import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -21,18 +20,15 @@ import { ItemForm, LayoutEditor, NumberField } from '@byh/layout/editor';
 import { OutOfServiceEditor } from '@byh/layout/out-of-service';
 import { LayoutViewer } from '@byh/layout/viewer';
 
-import { saveLanguage, savedLanguage } from '../../core/data/layout-language';
-import { LANGUAGES } from '../../core/data/translations';
-import type { Language } from '../../core/models';
-import { ToastService } from '../../core/services/toast.service';
+import { LanguageMenuComponent } from '../../shell/language-menu.component';
 
 const NAMES: Record<string, string> = {
-  restaurant: 'Restaurant',
-  'hall-spaces': 'Hall spaces',
-  'hall-events': 'Hall events',
-  cinema: 'Cinema',
-  seminar: 'Seminar',
-  stadium: 'Stadium',
+  restaurant: $localize`Restaurant`,
+  'hall-spaces': $localize`Hall spaces`,
+  'hall-events': $localize`Hall events`,
+  cinema: $localize`Cinema`,
+  seminar: $localize`Seminar`,
+  stadium: $localize`Stadium`,
 };
 /** Every seventh table or seat is taken in the guest view. */
 const TAKEN = 7;
@@ -44,6 +40,7 @@ const TAKEN = 7;
     ItemForm,
     LayoutEditor,
     LayoutViewer,
+    LanguageMenuComponent,
     MatSlideToggleModule,
     NumberField,
     OutOfServiceEditor,
@@ -52,30 +49,20 @@ const TAKEN = 7;
     <main class="page">
       <div class="page-head">
         <div>
-          <h1>Layout library</h1>
-          <p>
+          <h1 i18n>Layout library</h1>
+          <p i18n>
             Choose a category. The library loads its design and tools, and the guest view follows
             every change you draw.
           </p>
         </div>
         <div class="row">
-          <label>
-            Language of the tools
-            <select (change)="setLanguage($any($event.target).value)">
-              <option value="">English</option>
-              @for (l of languages; track l.id) {
-                <option [value]="l.id" [lang]="l.id" [selected]="l.id === language">
-                  {{ l.own }}
-                </option>
-              }
-            </select>
-          </label>
-          <button type="button" class="btn btn--outline" (click)="layout.set(null)">
+          <app-language-menu />
+          <button type="button" class="btn btn--outline" (click)="layout.set(null)" i18n>
             Start again
           </button>
         </div>
       </div>
-      <div class="row" role="group" aria-label="Category">
+      <div class="row" role="group" aria-label="Category" i18n-aria-label>
         @for (c of categories; track c.id) {
           <button
             type="button"
@@ -87,15 +74,16 @@ const TAKEN = 7;
           </button>
         }
       </div>
-      <div class="both" [attr.lang]="language || null">
-        <section class="stack" aria-label="Partner editor">
-          <h2>Partner editor</h2>
-          <div class="row" role="group" aria-label="Partner view">
+      <div class="both">
+        <section class="stack" aria-label="Partner editor" i18n-aria-label>
+          <h2 i18n>Partner editor</h2>
+          <div class="row" role="group" aria-label="Partner view" i18n-aria-label>
             <button
               type="button"
               class="chip"
               [attr.aria-pressed]="!servicing()"
               (click)="servicing.set(false)"
+              i18n
             >
               Draw
             </button>
@@ -104,11 +92,12 @@ const TAKEN = 7;
               class="chip"
               [attr.aria-pressed]="servicing()"
               (click)="servicing.set(true)"
+              i18n
             >
               Out of service
             </button>
             @if (category().id === 'restaurant' && !servicing()) {
-              <mat-slide-toggle [checked]="ownForm()" (change)="ownForm.set($event.checked)"
+              <mat-slide-toggle [checked]="ownForm()" (change)="ownForm.set($event.checked)" i18n
                 >Use this page's own table form</mat-slide-toggle
               >
             }
@@ -125,12 +114,14 @@ const TAKEN = 7;
                 <ng-template byhItemForm="table" let-table let-edit="edit">
                   <byh-number-field
                     label="Guests"
+                    i18n-label
                     [max]="12"
                     [value]="table.seats"
                     (changed)="edit({ seats: $event })"
                   />
                   <byh-number-field
                     label="Minimum spend in rupees"
+                    i18n-label
                     [min]="0"
                     [max]="100000"
                     [value]="spend()[table.unitId] ?? 0"
@@ -141,20 +132,20 @@ const TAKEN = 7;
             </byh-layout-editor>
           }
         </section>
-        <section class="stack guest" aria-label="Guest view">
-          <h2>Guest view</h2>
+        <section class="stack guest" aria-label="Guest view" i18n-aria-label>
+          <h2 i18n>Guest view</h2>
           @if (layout(); as l) {
             <div class="panel">
               <div class="row row--between">
-                <mat-slide-toggle [checked]="sales()" (change)="sales.set($event.checked)"
+                <mat-slide-toggle [checked]="sales()" (change)="sales.set($event.checked)" i18n
                   >Some are taken</mat-slide-toggle
                 >
                 @if (l.floors.length > 1) {
                   <label class="small">
-                    Show
+                    <ng-container i18n>Show</ng-container>
                     <select (change)="floorId.set($any($event.target).value)">
                       @if (isStadium()) {
-                        <option value="" [selected]="!floorId()">All stands</option>
+                        <option value="" [selected]="!floorId()" i18n>All stands</option>
                       }
                       @for (f of l.floors; track f.id) {
                         <option [value]="f.id" [selected]="f.id === floorId()">
@@ -176,7 +167,7 @@ const TAKEN = 7;
               <p class="small" aria-live="polite">{{ summary() }}</p>
             </div>
           } @else {
-            <p class="panel muted">Start a drawing to see what guests get.</p>
+            <p class="panel muted" i18n>Start a drawing to see what guests get.</p>
           }
         </section>
       </div>
@@ -219,12 +210,8 @@ const TAKEN = 7;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LayoutDemoPage {
-  private readonly document = inject(DOCUMENT);
-  private readonly toast = inject(ToastService);
   protected readonly categories = inject(LayoutCategories).all;
   protected readonly names = NAMES;
-  protected readonly languages = LANGUAGES;
-  protected readonly language = savedLanguage();
   protected readonly category = signal(this.categories[0]);
   /** Opens the first template of the category that has something on it. */
   protected readonly layout = linkedSignal<Layout | null>(
@@ -274,14 +261,9 @@ export class LayoutDemoPage {
       .filter((u) => this.picked().has(u.unitId))
       .map((u) => u.label);
     return names.length
-      ? `${names.length} ${names.length === 1 ? one : many} chosen: ${names.join(', ')}`
-      : `Choose a ${one}.`;
+      ? $localize`${names.length}:count: ${names.length === 1 ? one : many}:count2: chosen: ${names.join(', ')}:names:`
+      : $localize`Choose a ${one}:one:.`;
   });
-
-  protected setLanguage(language: Language | ''): void {
-    if (saveLanguage(language)) this.document.location.reload();
-    else this.toast.show('This browser does not save the language.');
-  }
 
   protected setSpend(unitId: string, rupees: number): void {
     this.spend.update((old) => ({ ...old, [unitId]: rupees }));

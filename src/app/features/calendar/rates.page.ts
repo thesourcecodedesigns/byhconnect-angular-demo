@@ -41,12 +41,33 @@ const nextMonth = (iso: string, by: number): string => {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RatesPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    nightsIn: (date: unknown) => $localize`Nights in ${date}:date:`,
+    free: (free: unknown) => $localize`${free}:free: free`,
+    onText: (outside: unknown) => $localize`On ${outside}:outside:`,
+    blocked: $localize`Blocked`,
+    full: $localize`Full`,
+    room: $localize`room`,
+    rooms: $localize`rooms`,
+    night: $localize`night`,
+    nights: $localize`nights`,
+  };
+
   protected readonly session = inject(SessionService);
   private readonly rates = inject(RatesService);
   private readonly toast = inject(ToastService);
 
   protected readonly day = today();
-  protected readonly weekdayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  protected readonly weekdayNames = [
+    $localize`Mon`,
+    $localize`Tue`,
+    $localize`Wed`,
+    $localize`Thu`,
+    $localize`Fri`,
+    $localize`Sat`,
+    $localize`Sun`,
+  ];
   protected readonly month = signal(firstOfMonth(this.day));
 
   protected readonly rooms = computed(() => this.session.property()?.roomTypes ?? []);
@@ -93,15 +114,16 @@ export class RatesPage {
 
   protected readonly problem = computed(() => {
     if (!this.nights())
-      return this.from() ? 'These dates have none of the weekdays you chose.' : null;
-    if (this.price() && !(Number(this.price()) >= 100)) return 'The price must be at least ₹100.';
+      return this.from() ? $localize`These dates have none of the weekdays you chose.` : null;
+    if (this.price() && !(Number(this.price()) >= 100))
+      return $localize`The price must be at least ₹100.`;
     if (this.minStay() && !(Number(this.minStay()) >= 1 && Number(this.minStay()) <= 30))
-      return 'Minimum stay is 1 to 30 nights.';
+      return $localize`Minimum stay is 1 to 30 nights.`;
     if (
       this.blocked() &&
       !(Number(this.blocked()) >= 0 && Number(this.blocked()) <= this.room()!.units)
     ) {
-      return `This room type has ${this.room()!.units} ${this.room()!.units === 1 ? 'room' : 'rooms'}.`;
+      return $localize`This room type has ${this.room()!.units}:units: ${this.room()!.units === 1 ? $localize`room` : $localize`rooms`}:word:.`;
     }
     return null;
   });
@@ -168,8 +190,10 @@ export class RatesPage {
       closedToArrival: this.closedToArrival() ?? undefined,
     });
     this.toast.show(
-      `${nights} ${nights === 1 ? 'night' : 'nights'} updated` +
-        (capped ? `. On ${capped}, fewer rooms were blocked because the others are sold.` : ''),
+      $localize`${nights}:nights: ${nights === 1 ? $localize`night` : $localize`nights`}:word: updated` +
+        (capped
+          ? $localize`. On ${capped}:dates:, fewer rooms were blocked because the others are sold.`
+          : ''),
     );
     this.clearEdit();
   }

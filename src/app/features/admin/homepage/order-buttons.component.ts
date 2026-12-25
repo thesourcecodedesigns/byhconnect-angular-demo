@@ -10,7 +10,7 @@ import { IconComponent } from '../../../ui/icon.component';
     <button
       type="button"
       class="btn btn--text btn--sm btn--icon"
-      [attr.aria-label]="'Move ' + name() + ' up'"
+      [attr.aria-label]="texts.moveUp(name())"
       [disabled]="first()"
       (click)="moved.emit(-1)"
     >
@@ -19,7 +19,7 @@ import { IconComponent } from '../../../ui/icon.component';
     <button
       type="button"
       class="btn btn--text btn--sm btn--icon"
-      [attr.aria-label]="'Move ' + name() + ' down'"
+      [attr.aria-label]="texts.moveDown(name())"
       [disabled]="last()"
       (click)="moved.emit(1)"
     >
@@ -41,6 +41,12 @@ import { IconComponent } from '../../../ui/icon.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrderButtonsComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    moveUp: (name: unknown) => $localize`Move ${name}:name: up`,
+    moveDown: (name: unknown) => $localize`Move ${name}:name: down`,
+  };
+
   readonly name = input.required<string>();
   readonly first = input(false);
   readonly last = input(false);

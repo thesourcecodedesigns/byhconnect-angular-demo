@@ -4,6 +4,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 
+import { locale } from '../../core/language';
 import { parseIsoDate } from '../../core/dates';
 import type { PropertyKind } from '../../core/models';
 import { type ReportRow, ReportsService } from '../../core/services/reports.service';
@@ -15,8 +16,9 @@ import { InrPipe, inr } from '../../ui/inr.pipe';
 import { saveFile, toCsv } from '../../ui/save-file';
 import { KIND_NAMES } from './admin-labels';
 import { SearchStepsComponent } from './search-steps.component';
+import { TermPipe } from '../../ui/term.pipe';
 
-const shortInr = new Intl.NumberFormat('en-IN', {
+const shortInr = new Intl.NumberFormat(locale(), {
   style: 'currency',
   currency: 'INR',
   notation: 'compact',
@@ -50,6 +52,7 @@ const total = (rows: ReportRow[]): Totals =>
 @Component({
   selector: 'app-reports-page',
   imports: [
+    TermPipe,
     BarChartComponent,
     IconComponent,
     InrPipe,
@@ -62,42 +65,43 @@ const total = (rows: ReportRow[]): Totals =>
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Reports</h1>
-          <p>App payments, bookings and your commission, by month, city and vendor.</p>
+          <h1 i18n>Reports</h1>
+          <p i18n>App payments, bookings and your commission, by month, city and vendor.</p>
         </div>
         <button
           type="button"
           class="btn btn--accent"
           [disabled]="!rows().length"
           (click)="download()"
+          i18n
         >
           <app-icon name="download" />Download for Excel
         </button>
       </div>
       <div class="filters">
         <mat-form-field>
-          <mat-label>Period</mat-label>
+          <mat-label i18n>Period</mat-label>
           <mat-select [value]="period()" (valueChange)="period.set($event)">
-            <mat-option value="six">Last six months</mat-option>
-            <mat-option [value]="service.thisMonth">This month so far</mat-option>
+            <mat-option value="six" i18n>Last six months</mat-option>
+            <mat-option [value]="service.thisMonth" i18n>This month so far</mat-option>
             @for (m of pastMonths(); track m) {
               <mat-option [value]="m">{{ monthName(m) }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
         <mat-form-field>
-          <mat-label>City</mat-label>
+          <mat-label i18n>City</mat-label>
           <mat-select [value]="city()" (valueChange)="city.set($event)">
-            <mat-option value="">All cities</mat-option>
+            <mat-option value="" i18n>All cities</mat-option>
             @for (c of cities(); track c) {
-              <mat-option [value]="c">{{ c }}</mat-option>
+              <mat-option [value]="c">{{ c | term }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Kind of property</mat-label>
+          <mat-label i18n>Kind of property</mat-label>
           <mat-select [value]="kind()" (valueChange)="kind.set($event)">
-            <mat-option value="">All kinds</mat-option>
+            <mat-option value="" i18n>All kinds</mat-option>
             @for (k of kinds; track k) {
               <mat-option [value]="k">{{ kindNames[k] }}</mat-option>
             }
@@ -106,32 +110,32 @@ const total = (rows: ReportRow[]): Totals =>
       </div>
       <dl class="stats">
         <div>
-          <dt>Paid in the app</dt>
+          <dt i18n>Paid in the app</dt>
           <dd class="num">{{ totals().paid | inr }}</dd>
-          <p>by guests, after refunds</p>
+          <p i18n>by guests, after refunds</p>
         </div>
         <div>
-          <dt>Your commission</dt>
+          <dt i18n>Your commission</dt>
           <dd class="num">{{ totals().commission | inr }}</dd>
-          <p>before GST</p>
+          <p i18n>before GST</p>
         </div>
         <div>
-          <dt>Bookings</dt>
+          <dt i18n>Bookings</dt>
           <dd class="num">{{ number(totals().bookings) }}</dd>
-          <p>including those paid at the property</p>
+          <p i18n>including those paid at the property</p>
         </div>
         <div>
-          <dt>Vendors with bookings</dt>
+          <dt i18n>Vendors with bookings</dt>
           <dd class="num">{{ vendors().length }}</dd>
-          <p>in {{ byCity().length }} {{ byCity().length === 1 ? 'city' : 'cities' }}</p>
+          <p i18n>
+            in {{ byCity().length }} {{ byCity().length === 1 ? texts.city : texts.cities }}
+          </p>
         </div>
       </dl>
       <p class="notice">
         <app-icon name="info" />
         <span>{{
-          period() === service.thisMonth
-            ? 'This month is counted from the bookings in the demo, which go back 14 days at most.'
-            : 'Past months are sample figures, so refunds and rates you change today do not alter them.'
+          period() === service.thisMonth ? texts.thisMonthIsCounted : texts.pastMonthsAreSample
         }}</span>
       </p>
 
@@ -140,7 +144,9 @@ const total = (rows: ReportRow[]): Totals =>
           <section class="panel">
             <app-bar-chart
               name="Paid in the app"
+              i18n-name
               hint="Last six complete months"
+              i18n-hint
               [points]="paidByMonth()"
               [format]="money"
             />
@@ -148,21 +154,23 @@ const total = (rows: ReportRow[]): Totals =>
           <section class="panel">
             <app-bar-chart
               name="Your commission"
+              i18n-name
               hint="Last six complete months, before GST"
+              i18n-hint
               [points]="commissionByMonth()"
               [format]="money"
             />
           </section>
         </div>
         <section class="panel panel--flush">
-          <h2>Top vendors</h2>
+          <h2 i18n>Top vendors</h2>
           <table class="table table--cards">
             <thead>
               <tr>
-                <th scope="col">Vendor</th>
-                <th scope="col" class="end">Bookings</th>
-                <th scope="col" class="end">Paid in the app</th>
-                <th scope="col" class="end">Your commission</th>
+                <th scope="col" i18n>Vendor</th>
+                <th scope="col" class="end" i18n>Bookings</th>
+                <th scope="col" class="end" i18n>Paid in the app</th>
+                <th scope="col" class="end" i18n>Your commission</th>
               </tr>
             </thead>
             <tbody>
@@ -178,11 +186,13 @@ const total = (rows: ReportRow[]): Totals =>
                     <div class="small muted">{{ v.hint }}</div>
                   </td>
                   <td class="end num">
-                    {{ number(v.bookings) }}<span class="cell-label"> bookings</span>
+                    {{ number(v.bookings) }}<span class="cell-label" i18n> bookings</span>
                   </td>
-                  <td class="end num"><span class="cell-label">Paid </span>{{ v.paid | inr }}</td>
+                  <td class="end num">
+                    <span class="cell-label" i18n>Paid </span>{{ v.paid | inr }}
+                  </td>
                   <td class="end num strong">
-                    <span class="cell-label">Commission </span>{{ v.commission | inr }}
+                    <span class="cell-label" i18n>Commission </span>{{ v.commission | inr }}
                   </td>
                 </tr>
               }
@@ -190,14 +200,14 @@ const total = (rows: ReportRow[]): Totals =>
           </table>
         </section>
         <section class="panel panel--flush">
-          <h2>By city</h2>
+          <h2 i18n>By city</h2>
           <table class="table table--cards">
             <thead>
               <tr>
-                <th scope="col">City</th>
-                <th scope="col" class="end">Bookings</th>
-                <th scope="col" class="end">Paid in the app</th>
-                <th scope="col" class="end">Your commission</th>
+                <th scope="col" i18n>City</th>
+                <th scope="col" class="end" i18n>Bookings</th>
+                <th scope="col" class="end" i18n>Paid in the app</th>
+                <th scope="col" class="end" i18n>Your commission</th>
               </tr>
             </thead>
             <tbody>
@@ -208,11 +218,13 @@ const total = (rows: ReportRow[]): Totals =>
                     <div class="small muted">{{ c.hint }}</div>
                   </td>
                   <td class="end num">
-                    {{ number(c.bookings) }}<span class="cell-label"> bookings</span>
+                    {{ number(c.bookings) }}<span class="cell-label" i18n> bookings</span>
                   </td>
-                  <td class="end num"><span class="cell-label">Paid </span>{{ c.paid | inr }}</td>
+                  <td class="end num">
+                    <span class="cell-label" i18n>Paid </span>{{ c.paid | inr }}
+                  </td>
                   <td class="end num strong">
-                    <span class="cell-label">Commission </span>{{ c.commission | inr }}
+                    <span class="cell-label" i18n>Commission </span>{{ c.commission | inr }}
                   </td>
                 </tr>
               }
@@ -220,7 +232,9 @@ const total = (rows: ReportRow[]): Totals =>
           </table>
         </section>
       } @else {
-        <section class="panel"><p class="empty">Nothing was booked with these filters.</p></section>
+        <section class="panel">
+          <p class="empty" i18n>Nothing was booked with these filters.</p>
+        </section>
       }
       <app-search-steps [kind]="kind()" />
     </div>
@@ -246,6 +260,14 @@ const total = (rows: ReportRow[]): Totals =>
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReportsPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    city: $localize`city`,
+    cities: $localize`cities`,
+    thisMonthIsCounted: $localize`This month is counted from the bookings in the demo, which go back 14 days at most.`,
+    pastMonthsAreSample: $localize`Past months are sample figures, so refunds and rates you change today do not alter them.`,
+  };
+
   protected readonly service = inject(ReportsService);
   private readonly session = inject(SessionService);
   private readonly toast = inject(ToastService);
@@ -301,7 +323,7 @@ export class ReportsPage {
       (r) => r[0].city,
       (r) => {
         const n = new Set(r.map((x) => x.property.id)).size;
-        return `${n} ${n === 1 ? 'property' : 'properties'}`;
+        return n === 1 ? $localize`1 property` : $localize`${n}:n: properties`;
       },
     ),
   );
@@ -310,22 +332,22 @@ export class ReportsPage {
   protected readonly commissionByMonth = computed(() => this.series((t) => t.commission));
 
   protected monthName(month: string): string {
-    return formatDate(parseIsoDate(month), 'MMMM y', 'en-IN');
+    return formatDate(parseIsoDate(month), 'MMMM y', locale());
   }
 
   /** One line for each property and month, so that Excel can sort and add up any way. */
   protected download(): void {
     const rows = [...this.rows()].sort((a, b) => a.month.localeCompare(b.month) || b.paid - a.paid);
     const head = [
-      'Month',
-      'City',
-      'Vendor',
-      'Property',
-      'Kind',
-      'Bookings',
-      'Paid in the app (INR)',
-      'Commission (INR)',
-      'GST on commission (INR)',
+      $localize`Month`,
+      $localize`City`,
+      $localize`Vendor`,
+      $localize`Property`,
+      $localize`Kind`,
+      $localize`Bookings`,
+      $localize`Paid in the app (INR)`,
+      $localize`Commission (INR)`,
+      $localize`GST on commission (INR)`,
     ];
     const lines = rows.map((r) => [
       this.monthName(r.month),
@@ -340,7 +362,9 @@ export class ReportsPage {
     ]);
     const name = this.period() === 'six' ? 'last-six-months' : this.period().slice(0, 7);
     saveFile(`book-your-hour-report-${name}.csv`, toCsv([head, ...lines]), 'text/csv');
-    this.toast.show(`${inr(this.totals().paid)} across ${lines.length} lines downloaded`);
+    this.toast.show(
+      $localize`${inr(this.totals().paid)}:amount: across ${lines.length}:count: lines downloaded`,
+    );
   }
 
   private group(
@@ -357,7 +381,7 @@ export class ReportsPage {
 
   private series(pick: (t: Totals) => number) {
     return [...this.pastMonths()].reverse().map((month) => ({
-      label: formatDate(parseIsoDate(month), 'MMM', 'en-IN'),
+      label: formatDate(parseIsoDate(month), 'MMM', locale()),
       value: pick(total(this.inPlace().filter((r) => r.month === month))),
     }));
   }

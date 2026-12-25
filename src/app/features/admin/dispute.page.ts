@@ -24,10 +24,12 @@ import { IconComponent } from '../../ui/icon.component';
 import { InrPipe, inr } from '../../ui/inr.pipe';
 import { StatusTagComponent } from '../../ui/status-tag.component';
 import { RefundFieldComponent } from './refund-field.component';
+import { TermPipe } from '../../ui/term.pipe';
 
 @Component({
   selector: 'app-dispute-page',
   imports: [
+    TermPipe,
     BookingWhenPipe,
     DatePipe,
     IconComponent,
@@ -43,35 +45,35 @@ import { RefundFieldComponent } from './refund-field.component';
       <div class="page">
         <div class="page-head">
           <div>
-            <h1>{{ d.topic }}</h1>
-            <p>Case {{ d.code }}, opened {{ d.openedAt | date: 'd MMM y, h:mm a' }}</p>
+            <h1>{{ d.topic | term }}</h1>
+            <p i18n>Case {{ d.code }}, opened {{ d.openedAt | date: 'd MMM y, h:mm a' }}</p>
           </div>
           <span class="tag" [class]="d.outcome ? 'tag--good' : 'tag--wait'">{{
-            d.outcome ? 'Settled' : 'Needs a decision'
+            d.outcome ? texts.settled : texts.needsADecision
           }}</span>
         </div>
         <div class="cols-main">
           <div class="stack" style="gap: 1.5rem">
             <section class="panel">
-              <h2>{{ d.from === 'guest' ? 'What the guest says' : 'What the property says' }}</h2>
+              <h2>{{ d.from === 'guest' ? texts.whatTheGuestSays : texts.whatThePropertySays }}</h2>
               <p class="said">{{ d.text }}</p>
               @if (d.asked) {
-                <p class="strong">Asks for a refund of {{ d.asked | inr }}</p>
+                <p class="strong" i18n>Asks for a refund of {{ d.asked | inr }}</p>
               }
             </section>
 
             @if (d.outcome; as o) {
               <section class="panel">
-                <h2>Decision</h2>
+                <h2 i18n>Decision</h2>
                 <p class="strong">
-                  {{ o.refund ? (o.refund | inr) + ' refunded to the guest' : 'No refund' }}
+                  {{ o.refund ? texts.refundedToTheGuest(o.refund | inr) : texts.noRefund }}
                 </p>
                 <p class="said">{{ o.text }}</p>
                 <p class="small muted">{{ o.by }}, {{ o.at | date: 'd MMM y, h:mm a' }}</p>
               </section>
             } @else if (canChange()) {
               <form class="panel" (submit)="$event.preventDefault(); settle()">
-                <h2>Settle this case</h2>
+                <h2 i18n>Settle this case</h2>
                 @if (most()) {
                   <app-refund-field
                     [most]="most()"
@@ -81,7 +83,7 @@ import { RefundFieldComponent } from './refund-field.component';
                   />
                   @if (row()?.booking?.payoutId) {
                     <p class="notice">
-                      <app-icon name="info" /><span
+                      <app-icon name="info" /><span i18n
                         >The property has already been paid for this visit. A refund comes off its
                         next payout.</span
                       >
@@ -89,14 +91,14 @@ import { RefundFieldComponent } from './refund-field.component';
                   }
                 } @else {
                   <p class="notice">
-                    <app-icon name="info" /><span
+                    <app-icon name="info" /><span i18n
                       >Nothing from this booking is left in the app, so it can only be settled
                       without a refund.</span
                     >
                   </p>
                 }
                 <mat-form-field>
-                  <mat-label>Decision, shared with both sides</mat-label>
+                  <mat-label i18n>Decision, shared with both sides</mat-label>
                   <textarea
                     matInput
                     rows="3"
@@ -106,7 +108,7 @@ import { RefundFieldComponent } from './refund-field.component';
                   ></textarea>
                 </mat-form-field>
                 @if (stillOpen()) {
-                  <p class="small muted">
+                  <p class="small muted" i18n>
                     This does not cancel the booking. To cancel it, open the booking first.
                   </p>
                 }
@@ -114,8 +116,8 @@ import { RefundFieldComponent } from './refund-field.component';
                   <button type="submit" class="btn" [disabled]="!text().trim() || !!problem()">
                     {{
                       amount() && !problem()
-                        ? 'Refund ' + money(amount()) + ' and settle'
-                        : 'Settle without a refund'
+                        ? texts.refundAndSettle(money(amount()))
+                        : texts.settleWithoutARefund
                     }}
                   </button>
                 </div>
@@ -123,8 +125,8 @@ import { RefundFieldComponent } from './refund-field.component';
             }
 
             <section class="panel">
-              <h2>Notes</h2>
-              <p class="small muted">Only Book Your Hour sees these.</p>
+              <h2 i18n>Notes</h2>
+              <p class="small muted" i18n>Only Book Your Hour sees these.</p>
               @if (d.notes.length) {
                 <ol class="stack">
                   @for (n of d.notes; track $index) {
@@ -138,7 +140,7 @@ import { RefundFieldComponent } from './refund-field.component';
               @if (canChange()) {
                 <form class="stack" (submit)="$event.preventDefault(); addNote()">
                   <mat-form-field>
-                    <mat-label>Add a note</mat-label>
+                    <mat-label i18n>Add a note</mat-label>
                     <textarea
                       matInput
                       rows="2"
@@ -148,7 +150,7 @@ import { RefundFieldComponent } from './refund-field.component';
                     ></textarea>
                   </mat-form-field>
                   <div>
-                    <button type="submit" class="btn btn--outline" [disabled]="!note().trim()">
+                    <button type="submit" class="btn btn--outline" [disabled]="!note().trim()" i18n>
                       Save note
                     </button>
                   </div>
@@ -159,23 +161,23 @@ import { RefundFieldComponent } from './refund-field.component';
 
           @if (row(); as r) {
             <section class="panel">
-              <h2>Booking</h2>
+              <h2 i18n>Booking</h2>
               <dl class="facts">
-                <dt>Guest</dt>
+                <dt i18n>Guest</dt>
                 <dd>
                   {{ r.booking.guestName }}
                   <div class="small muted num">{{ r.booking.guestPhone }}</div>
                 </dd>
-                <dt>Property</dt>
+                <dt i18n>Property</dt>
                 <dd>
                   {{ r.property.name }}
                   <div class="small muted num">{{ r.property.basic.mobile }}</div>
                 </dd>
-                <dt>Visit</dt>
+                <dt i18n>Visit</dt>
                 <dd>{{ r.booking | bookingWhen }}</dd>
-                <dt>Booked</dt>
+                <dt i18n>Booked</dt>
                 <dd>{{ bookings.unitName(r.booking) }}</dd>
-                <dt>Status</dt>
+                <dt i18n>Status</dt>
                 <dd>
                   <app-status-tag
                     [status]="r.booking.status"
@@ -183,15 +185,15 @@ import { RefundFieldComponent } from './refund-field.component';
                     viewer="platform"
                   />
                 </dd>
-                <dt>Total</dt>
+                <dt i18n>Total</dt>
                 <dd class="num">{{ r.booking.amount | inr }}</dd>
-                <dt>Left in the app</dt>
+                <dt i18n>Left in the app</dt>
                 <dd class="num">{{ most() | inr }}</dd>
-                <dt>Policy</dt>
+                <dt i18n>Policy</dt>
                 <dd>{{ policy() }}</dd>
               </dl>
               @if (session.can('bookings', 'see')) {
-                <a class="btn btn--outline" [routerLink]="['/admin/bookings', r.booking.id]"
+                <a class="btn btn--outline" [routerLink]="['/admin/bookings', r.booking.id]" i18n
                   >Open the booking</a
                 >
               }
@@ -201,8 +203,8 @@ import { RefundFieldComponent } from './refund-field.component';
       </div>
     } @else {
       <div class="page">
-        <h1>Case not found</h1>
-        <p><a class="link" routerLink="/admin/disputes">All cases</a></p>
+        <h1 i18n>Case not found</h1>
+        <p><a class="link" routerLink="/admin/disputes" i18n>All cases</a></p>
       </div>
     }
   `,
@@ -216,6 +218,18 @@ import { RefundFieldComponent } from './refund-field.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DisputePage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    settled: $localize`Settled`,
+    needsADecision: $localize`Needs a decision`,
+    whatTheGuestSays: $localize`What the guest says`,
+    whatThePropertySays: $localize`What the property says`,
+    refundedToTheGuest: (amount: unknown) => $localize`${amount}:amount: refunded to the guest`,
+    noRefund: $localize`No refund`,
+    refundAndSettle: (amount: unknown) => $localize`Refund ${amount}:amount: and settle`,
+    settleWithoutARefund: $localize`Settle without a refund`,
+  };
+
   readonly id = input.required<string>();
 
   private readonly service = inject(DisputesService);
@@ -255,7 +269,10 @@ export class DisputePage {
     const amount = this.amount();
     const problem = this.service.settle(this.id(), amount, this.text().trim());
     this.toast.show(
-      problem ?? (amount ? `${inr(amount)} refunded and the case is settled` : 'Case settled'),
+      problem ??
+        (amount
+          ? $localize`${inr(amount)}:amount: refunded and the case is settled`
+          : $localize`Case settled`),
     );
   }
 

@@ -22,6 +22,7 @@ import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
 import { IconComponent } from '../../ui/icon.component';
 import { shrinkPhoto } from '../onboarding/steps/shrink-photo';
+import { TermPipe } from '../../ui/term.pipe';
 
 const text = (max: number) =>
   new FormControl('', {
@@ -31,32 +32,32 @@ const text = (max: number) =>
 
 const WORDS = {
   hall: {
-    one: 'event',
-    add: 'New event',
-    create: 'Create event',
-    performer: 'Performer or host',
-    performerError: 'Enter who is performing',
+    one: $localize`event`,
+    add: $localize`New event`,
+    create: $localize`Create event`,
+    performer: $localize`Performer or host`,
+    performerError: $localize`Enter who is performing`,
   },
   cinema: {
-    one: 'movie',
-    add: 'Add a movie',
-    create: 'Add movie',
-    performer: 'Cast',
-    performerError: 'Enter the main cast',
+    one: $localize`movie`,
+    add: $localize`Add a movie`,
+    create: $localize`Add movie`,
+    performer: $localize`Cast`,
+    performerError: $localize`Enter the main cast`,
   },
   seminar: {
-    one: 'seminar',
-    add: 'New seminar',
-    create: 'Create seminar',
-    performer: 'Speaker or host',
-    performerError: 'Enter who is speaking',
+    one: $localize`seminar`,
+    add: $localize`New seminar`,
+    create: $localize`Create seminar`,
+    performer: $localize`Speaker or host`,
+    performerError: $localize`Enter who is speaking`,
   },
   stadium: {
-    one: 'match',
-    add: 'New match',
-    create: 'Create match',
-    performer: 'Tournament or series',
-    performerError: 'Enter the tournament or series',
+    one: $localize`match`,
+    add: $localize`New match`,
+    create: $localize`Create match`,
+    performer: $localize`Tournament or series`,
+    performerError: $localize`Enter the tournament or series`,
   },
 };
 
@@ -64,6 +65,7 @@ const WORDS = {
 @Component({
   selector: 'app-event-form-page',
   imports: [
+    TermPipe,
     IconComponent,
     MatFormFieldModule,
     MatInputModule,
@@ -106,6 +108,35 @@ const WORDS = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventFormPage implements OnInit {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    edit: (one: unknown) => $localize`Edit ${one}:one:`,
+    ticketsAreSoldFor: (one: unknown) =>
+      $localize`Tickets are sold for the seats of a ${one}:one:. Draw one first.`,
+    ticketsAreSoldFrom: $localize`Tickets are sold from a seat map. Draw one first.`,
+    title: $localize`Title`,
+    name: $localize`Name`,
+    eventName: $localize`Event name`,
+    sport: $localize`Sport`,
+    type: $localize`Type`,
+    languages: $localize`Languages`,
+    language: $localize`Language`,
+    malayalamEnglish: $localize`Malayalam, English`,
+    andOver: (a: unknown) => $localize`${a}:a: and over`,
+    allAges: $localize`All ages`,
+    underLightsFinal: $localize`Under lights, Final`,
+    malayalamIndieFolk: $localize`Malayalam, Indie, Folk`,
+    ground: $localize`Ground`,
+    room: $localize`Room`,
+    seatMap: $localize`Seat map`,
+    poster: $localize`Poster`,
+    photo: $localize`Photo`,
+    photo2: (i: unknown) => $localize`Photo ${i}:i:`,
+    uploadAPoster: $localize`Upload a poster`,
+    uploadAPhoto: $localize`Upload a photo`,
+    save: (one: unknown) => $localize`Save ${one}:one:`,
+  };
+
   readonly id = input<string>();
 
   protected readonly service = inject(EventsService);
@@ -129,11 +160,11 @@ export class EventFormPage implements OnInit {
         : ['Concert', 'Comedy', 'Theatre', 'Festival'],
   );
   protected readonly certificates: { id: Certificate; text: string }[] = [
-    { id: 'U', text: 'for everyone' },
-    { id: 'UA 7+', text: 'with a parent under 7' },
-    { id: 'UA 13+', text: 'with a parent under 13' },
-    { id: 'UA 16+', text: 'with a parent under 16' },
-    { id: 'A', text: 'adults only' },
+    { id: 'U', text: $localize`for everyone` },
+    { id: 'UA 7+', text: $localize`with a parent under 7` },
+    { id: 'UA 13+', text: $localize`with a parent under 13` },
+    { id: 'UA 16+', text: $localize`with a parent under 16` },
+    { id: 'A', text: $localize`adults only` },
   ];
   protected readonly tagsProblem = tagsProblem;
   protected readonly maxTags = MAX_TAGS;
@@ -240,7 +271,9 @@ export class EventFormPage implements OnInit {
       this.uploaded.set(src);
       this.image.set(src);
     } catch {
-      this.toast.show(`${file.name} could not be read. Use a JPG, PNG or WebP photo.`);
+      this.toast.show(
+        $localize`${file.name}:name: could not be read. Use a JPG, PNG or WebP photo.`,
+      );
     }
   }
 
@@ -253,7 +286,7 @@ export class EventFormPage implements OnInit {
       this.form.getRawValue();
     const match = { home: home.trim(), away: away.trim(), format };
     if (this.stadium() && match.home.toLowerCase() === match.away.toLowerCase()) {
-      this.toast.show('Enter two different teams');
+      this.toast.show($localize`Enter two different teams`);
       return;
     }
     const details: Omit<VenueEvent, 'id' | 'propertyId' | 'seatMapId'> = {
@@ -276,13 +309,13 @@ export class EventFormPage implements OnInit {
         return;
       }
       this.service.saveEvent(id, details);
-      this.toast.show(`${details.title} saved`);
+      this.toast.show($localize`${details.title}:title: saved`);
     } else {
       id = this.service.createEvent({ ...details, seatMapId });
       this.toast.show(
         this.cinema()
-          ? `${details.title} added. Now add its showtimes.`
-          : `${details.title} created. Now add its ${this.stadium() ? 'date' : 'first show'}.`,
+          ? $localize`${details.title}:title: added. Now add its showtimes.`
+          : $localize`${details.title}:title: created. Now add its ${this.stadium() ? $localize`date` : $localize`first show`}:word:.`,
       );
     }
     void this.router.navigate(['/events', id]);

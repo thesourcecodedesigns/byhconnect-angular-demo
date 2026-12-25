@@ -22,10 +22,10 @@ import { PriceBreakdownComponent } from '../../../ui/price-breakdown.component';
 type RateKey = 'stayTax' | 'spaceTax' | 'ticketTax' | 'payNowOff';
 
 const RATES: { key: RateKey; label: string }[] = [
-  { key: 'stayTax', label: 'Tax on rooms' },
-  { key: 'spaceTax', label: 'Tax on hall rentals' },
-  { key: 'ticketTax', label: 'GST on tickets' },
-  { key: 'payNowOff', label: 'Pay-now discount on rooms' },
+  { key: 'stayTax', label: $localize`Tax on rooms` },
+  { key: 'spaceTax', label: $localize`Tax on hall rentals` },
+  { key: 'ticketTax', label: $localize`GST on tickets` },
+  { key: 'payNowOff', label: $localize`Pay-now discount on rooms` },
 ];
 
 const toNumber = (text: string): number => (text.trim() ? Number(text) : NaN);
@@ -46,9 +46,9 @@ const EXAMPLE_HALL = 85_000;
   template: `
     <div class="cols-main">
       <form class="panel" (submit)="$event.preventDefault(); save()">
-        <h2>Prices and taxes</h2>
+        <h2 i18n>Prices and taxes</h2>
         <p class="notice notice--wait">
-          <app-icon name="info" /><span
+          <app-icon name="info" /><span i18n
             >These are starting rates. Ask your accountant to confirm them before real
             bookings.</span
           >
@@ -70,7 +70,7 @@ const EXAMPLE_HALL = 85_000;
             </mat-form-field>
           }
         </div>
-        <h3>Hall bookings</h3>
+        <h3 i18n>Hall bookings</h3>
         @for (d of durations; track d) {
           <div class="form-grid" role="group" [attr.aria-label]="names[d]">
             <mat-form-field>
@@ -84,10 +84,10 @@ const EXAMPLE_HALL = 85_000;
                 [value]="start.durations[d].hours"
                 (input)="editDuration(d, { hours: number($any($event.target).value) })"
               />
-              <span matTextSuffix>&nbsp;hours</span>
+              <span matTextSuffix i18n>&nbsp;hours</span>
             </mat-form-field>
             <mat-form-field>
-              <mat-label>Share of the day rate</mat-label>
+              <mat-label i18n>Share of the day rate</mat-label>
               <input
                 matInput
                 inputmode="numeric"
@@ -103,7 +103,7 @@ const EXAMPLE_HALL = 85_000;
         }
         <div class="form-grid">
           <mat-form-field>
-            <mat-label>Advance paid in the app</mat-label>
+            <mat-label i18n>Advance paid in the app</mat-label>
             <mat-select
               [disabled]="!canChange()"
               [value]="draft().advancePart"
@@ -115,7 +115,7 @@ const EXAMPLE_HALL = 85_000;
             </mat-select>
           </mat-form-field>
           <mat-form-field>
-            <mat-label>Round the advance up to the next</mat-label>
+            <mat-label i18n>Round the advance up to the next</mat-label>
             <span matTextPrefix>₹&nbsp;</span>
             <input
               matInput
@@ -135,27 +135,27 @@ const EXAMPLE_HALL = 85_000;
         }
         @if (canChange()) {
           <div>
-            <button type="submit" class="btn" [disabled]="!changed() || !!problem()">
+            <button type="submit" class="btn" [disabled]="!changed() || !!problem()" i18n>
               Save price rules
             </button>
           </div>
         }
-        <p class="small muted">
+        <p class="small muted" i18n>
           New rules apply to bookings made from now on. A booking already made keeps its price.
         </p>
       </form>
 
       @if (example(); as e) {
         <section class="panel">
-          <h2>What guests pay</h2>
-          <h3>A room at {{ room | inr }}, paid in the app</h3>
+          <h2 i18n>What guests pay</h2>
+          <h3 i18n>A room at {{ room | inr }}, paid in the app</h3>
           <app-price-breakdown kind="stay" [parts]="e.room" viewer="platform" />
-          <h3>A hall for a full day at {{ hall | inr }}</h3>
+          <h3 i18n>A hall for a full day at {{ hall | inr }}</h3>
           <app-price-breakdown kind="space" [parts]="e.hall" viewer="platform" />
-          <p class="small">
+          <p class="small" i18n>
             Pays {{ e.advance | inr }} in the app and {{ e.balance | inr }} at the venue.
           </p>
-          <p class="small muted">
+          <p class="small muted" i18n>
             Book Your Hour pays for the pay-now discount and for coupons. Vendors pay for their own
             promotions. Tax is charged after a promotion and before the other discounts.
           </p>
@@ -173,7 +173,7 @@ export class PriceSettingsComponent {
   protected readonly rates = RATES;
   protected readonly durations = DURATION_IDS;
   protected readonly names: Record<SpaceDuration, string> = {
-    '4-hours': 'Shortest booking',
+    '4-hours': $localize`Shortest booking`,
     'half-day': durationLabel('half-day', 0),
     'full-day': durationLabel('full-day', 0),
   };
@@ -232,6 +232,6 @@ export class PriceSettingsComponent {
 
   protected save(): void {
     if (!this.changed() || this.service.savePrices(this.draft())) return;
-    this.toast.show('Saved. The new rules apply to bookings made from now on.');
+    this.toast.show($localize`Saved. The new rules apply to bookings made from now on.`);
   }
 }

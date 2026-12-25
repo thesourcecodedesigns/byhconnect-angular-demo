@@ -14,19 +14,21 @@ import { VendorActions } from './vendor-actions';
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>New registrations</h1>
-          <p>Businesses that asked to join. They can sign in and add listings once you approve.</p>
+          <h1 i18n>New registrations</h1>
+          <p i18n>
+            Businesses that asked to join. They can sign in and add listings once you approve.
+          </p>
         </div>
       </div>
       <section class="panel panel--flush">
-        <h2>Waiting for approval</h2>
+        <h2 i18n>Waiting for approval</h2>
         <ul class="list">
           @for (v of pending(); track v.id) {
             <li>
               <div class="grow">
                 <a class="link" [routerLink]="['/admin/vendors', v.id]">{{ v.businessName }}</a>
                 <p class="small">{{ v.ownerName }}, {{ v.ownerEmail }}, {{ v.mobile }}</p>
-                <p class="small muted">
+                <p class="small muted" i18n>
                   {{ kindText(v) }} in {{ v.city }}. Registered
                   {{ v.registeredAt | date: 'd MMM, h:mm a' }}.
                 </p>
@@ -36,13 +38,14 @@ import { VendorActions } from './vendor-actions';
               </div>
               @if (actions.allowed()) {
                 <div class="row">
-                  <button type="button" class="btn btn--sm" (click)="actions.approve(v)">
+                  <button type="button" class="btn btn--sm" (click)="actions.approve(v)" i18n>
                     Approve<span class="sr-only"> {{ v.businessName }}</span>
                   </button>
                   <button
                     type="button"
                     class="btn btn--danger btn--sm"
                     (click)="actions.decline(v)"
+                    i18n
                   >
                     Decline<span class="sr-only"> {{ v.businessName }}</span>
                   </button>
@@ -50,13 +53,13 @@ import { VendorActions } from './vendor-actions';
               }
             </li>
           } @empty {
-            <li class="empty">No registrations are waiting.</li>
+            <li class="empty" i18n>No registrations are waiting.</li>
           }
         </ul>
       </section>
       @if (declined().length) {
         <section class="panel panel--flush">
-          <h2>Declined</h2>
+          <h2 i18n>Declined</h2>
           <ul class="list">
             @for (v of declined(); track v.id) {
               <li>
@@ -69,6 +72,7 @@ import { VendorActions } from './vendor-actions';
                     type="button"
                     class="btn btn--outline btn--sm"
                     (click)="actions.approve(v)"
+                    i18n
                   >
                     Approve after all
                   </button>

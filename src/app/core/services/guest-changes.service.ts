@@ -1,6 +1,7 @@
 import { formatDate } from '@angular/common';
 import { Injectable, computed, inject } from '@angular/core';
 
+import { locale } from '../language';
 import { bookingWhen } from '../../ui/booking-text';
 import { inr } from '../../ui/inr.pipe';
 import { clock } from '../../ui/time.pipe';
@@ -59,12 +60,12 @@ export class GuestChangesService {
   }
 
   editProblem(b: Booking, e: GuestEdit): string | null {
-    if (!this.canEdit(b)) return 'Only a confirmed room, table or hall can be changed.';
+    if (!this.canEdit(b)) return $localize`Only a confirmed room, table or hall can be changed.`;
     if (e.start === b.start && e.end === b.end && e.time === b.time && e.guests === b.guests)
-      return 'Choose another date, time or number of guests.';
-    if (!Number.isInteger(e.guests) || e.guests < 1) return 'Enter the number of guests.';
+      return $localize`Choose another date, time or number of guests.`;
+    if (!Number.isInteger(e.guests) || e.guests < 1) return $localize`Enter the number of guests.`;
     const most = this.bookings.capacity(b);
-    if (most !== null && e.guests > most) return `This holds up to ${most} guests.`;
+    if (most !== null && e.guests > most) return $localize`This holds up to ${most}:most: guests.`;
     return this.bookings.changeProblem({ ...b, guests: e.guests }, e.start, e.end, e.time);
   }
 
@@ -94,7 +95,7 @@ export class GuestChangesService {
    */
   edit(id: string, e: GuestEdit): { bookingId: string } | { problem: string } {
     const old = this.bookings.byId(id);
-    if (!old) return { problem: 'This booking no longer exists.' };
+    if (!old) return { problem: $localize`This booking no longer exists.` };
     const problem =
       guestProblem(this.store.select('guests')(), old.guestId) ?? this.editProblem(old, e);
     if (problem) return { problem };
@@ -121,10 +122,15 @@ export class GuestChangesService {
       events: [
         {
           at: fresh.createdAt,
-          text: `Takes the place of booking ${old.code}, changed by the guest`,
+          text: $localize`Takes the place of booking ${old.code}:code:, changed by the guest`,
         },
         ...(difference > 0
-          ? [{ at: fresh.createdAt, text: `The guest paid ${inr(difference)} more in the app` }]
+          ? [
+              {
+                at: fresh.createdAt,
+                text: $localize`The guest paid ${inr(difference)}:amount: more in the app`,
+              },
+            ]
           : []),
       ],
     };
@@ -132,17 +138,21 @@ export class GuestChangesService {
       ...old,
       status: 'cancelled',
       paymentStatus: 'none',
-      cancelled: { by: 'the guest', reason: `Changed to ${next.code}` },
+      cancelled: { by: $localize`the guest`, reason: $localize`Changed to ${next.code}:code:` },
       change: null,
       extend: null,
       replacedBy: next.id,
       events: [
         ...old.events,
-        { at: fresh.createdAt, text: `The guest changed this to booking ${next.code}` },
+        {
+          at: fresh.createdAt,
+          text: $localize`The guest changed this to booking ${next.code}:code:`,
+        },
       ],
     };
     this.pricing.save(next, gone);
-    if (difference < 0) this.refunds.start(next, -difference, 'The new booking costs less');
+    if (difference < 0)
+      this.refunds.start(next, -difference, $localize`The new booking costs less`);
     return { bookingId: next.id };
   }
 
@@ -156,9 +166,9 @@ export class GuestChangesService {
 
   /** Why the property cannot let the guest stay longer, or null when it can. */
   extendProblem(b: Booking, to: Pick<ExtendRequest, 'end' | 'hours'>): string | null {
-    if (!this.canExtend(b)) return 'This booking can no longer be extended.';
+    if (!this.canExtend(b)) return $localize`This booking can no longer be extended.`;
     if (b.kind === 'space') {
-      if (!to.hours || to.hours <= b.hours!) return 'Choose more hours than now.';
+      if (!to.hours || to.hours <= b.hours!) return $localize`Choose more hours than now.`;
       return (
         this.spaces.problem(
           {
@@ -174,9 +184,9 @@ export class GuestChangesService {
         )?.text ?? null
       );
     }
-    if (!to.end || to.end <= b.end) return 'Choose a later check-out date.';
+    if (!to.end || to.end <= b.end) return $localize`Choose a later check-out date.`;
     const room = this.room(b);
-    if (!room) return 'This room type no longer exists.';
+    if (!room) return $localize`This room type no longer exists.`;
     const full = eachDate(b.end, to.end).some(
       (d) =>
         nightState(
@@ -187,7 +197,7 @@ export class GuestChangesService {
           this.store.select('calendarLinks')(),
         ).free < b.units,
     );
-    return full ? `${room.name} is sold out for the extra nights.` : null;
+    return full ? $localize`${room.name}:name: is sold out for the extra nights.` : null;
   }
 
   /** What the longer booking costs. Extra hours cost the same as the hours booked. */
@@ -205,21 +215,21 @@ export class GuestChangesService {
   /** When the visit ends, for example "29 Dec" or "6:00 pm". */
   endText(b: Pick<Booking, 'kind' | 'end' | 'time' | 'hours'>): string {
     return b.kind === 'stay'
-      ? formatDate(b.end, 'd MMM', 'en-IN')
+      ? formatDate(b.end, 'd MMM', locale())
       : clock(toTime(toMinutes(b.time!) + b.hours! * 60));
   }
 
   /** Demo only: the guest asks in the app. Nothing changes until the property answers. */
   askLonger(id: string, to: Pick<ExtendRequest, 'end' | 'hours'>): string | null {
     const b = this.bookings.byId(id);
-    if (!b) return 'This booking no longer exists.';
+    if (!b) return $localize`This booking no longer exists.`;
     const problem = this.extendProblem(b, to);
     if (problem) return problem;
     const at = now();
     this.change(id, (x) => ({
       ...x,
       extend: { ...to, ...this.extendPrice(b, to), at },
-      events: [...x.events, { at, text: 'The guest asked to stay longer' }],
+      events: [...x.events, { at, text: $localize`The guest asked to stay longer` }],
     }));
     return null;
   }
@@ -227,7 +237,7 @@ export class GuestChangesService {
   /** Makes the booking longer, at the price the guest saw when asking. */
   acceptLonger(id: string): string | null {
     const b = this.bookings.byId(id);
-    if (!b?.extend) return 'There is no request to answer.';
+    if (!b?.extend) return $localize`There is no request to answer.`;
     const problem = this.extendProblem(b, b.extend);
     if (problem) return problem;
     const { end, hours, price, extra } = b.extend;
@@ -235,13 +245,16 @@ export class GuestChangesService {
     this.change(id, (x) => {
       const next = { ...x, end, hours, price, amount: totalOf(price), extend: null };
       const paid = inApp
-        ? `The guest paid ${inr(extra)} more in the app.`
-        : `${inr(extra)} more to pay at the property.`;
+        ? $localize`The guest paid ${inr(extra)}:amount: more in the app.`
+        : $localize`${inr(extra)}:amount: more to pay at the property.`;
       return {
         ...next,
         events: [
           ...x.events,
-          { at: now(), text: `Extended to ${bookingWhen(next)} by ${this.me()}. ${paid}` },
+          {
+            at: now(),
+            text: $localize`Extended to ${bookingWhen(next)}:next: by ${this.me()}:me:. ${paid}:paid:`,
+          },
         ],
       };
     });
@@ -257,7 +270,10 @@ export class GuestChangesService {
       extend: null,
       events: [
         ...x.events,
-        { at: now(), text: `${this.me()} said no to a longer visit: ${reason}` },
+        {
+          at: now(),
+          text: $localize`${this.me()}:me: said no to a longer visit: ${reason}:reason:`,
+        },
       ],
     }));
     this.answered(b, 'declined');
@@ -267,8 +283,8 @@ export class GuestChangesService {
   extendPays(b: Booking): string {
     const { extra } = b.extend!;
     return b.payment === 'prepaid'
-      ? `The guest pays ${inr(extra)} more in the app when you accept.`
-      : `${inr(extra)} more to collect at the property.`;
+      ? $localize`The guest pays ${inr(extra)}:amount: more in the app when you accept.`
+      : $localize`${inr(extra)}:amount: more to collect at the property.`;
   }
 
   private answered(b: Booking, answer: 'accepted' | 'declined'): void {
@@ -276,7 +292,7 @@ export class GuestChangesService {
     this.activity.logFor(
       b.propertyId,
       'bookings',
-      `${answer === 'accepted' ? 'Extended' : 'Did not extend'}: booking ${b.code} at {name}`,
+      $localize`${answer === 'accepted' ? $localize`Extended` : $localize`Did not extend`}:word:: booking ${b.code}:code: at {name}`,
     );
   }
 
@@ -307,7 +323,7 @@ export class GuestChangesService {
   }
 
   private me(): string {
-    return this.session.account()?.name ?? 'Unknown';
+    return this.session.account()?.name ?? $localize`Unknown`;
   }
 
   private change(id: string, fn: (b: Booking) => Booking): void {

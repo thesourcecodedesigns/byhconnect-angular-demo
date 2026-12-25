@@ -1,13 +1,14 @@
 <div class="page">
   <div class="page-head">
     <div>
-      <h1>Bookings</h1>
+      <h1 i18n>Bookings</h1>
       <p>{{ session.property()?.name }}</p>
     </div>
     @if (session.canManage() && isStay()) {
       <mat-slide-toggle
         [checked]="session.property()!.acceptFirst"
         (change)="setAcceptFirst($event.checked)"
+        i18n
       >
         Accept bookings first
       </mat-slide-toggle>
@@ -16,7 +17,7 @@
 
   @if (session.property()?.acceptFirst) {
     <p class="notice">
-      <span>
+      <span i18n>
         New bookings hold the room for {{ acceptTime() }} while you decide. The guest is charged
         only after you accept. Bookings already confirmed do not change.
       </span>
@@ -24,7 +25,7 @@
   }
 
   @if (session.property()?.kind === 'hall') {
-    <div class="row" role="group" aria-label="What was booked">
+    <div class="row" role="group" aria-label="What was booked" i18n-aria-label>
       @for (k of hallKinds; track k.label) {
         <button
           type="button"
@@ -52,7 +53,7 @@
           </button>
         }
       </div>
-      <div class="row" role="group" aria-label="Bills">
+      <div class="row" role="group" aria-label="Bills" i18n-aria-label>
         @for (f of billFilters; track f.label) {
           <button
             type="button"
@@ -65,7 +66,7 @@
         }
       </div>
       <mat-form-field style="max-width: 20rem">
-        <mat-label>Name, code or phone</mat-label>
+        <mat-label i18n>Name, code or phone</mat-label>
         <input
           matInput
           type="search"
@@ -78,11 +79,11 @@
     <table class="table table--cards">
       <thead>
         <tr>
-          <th scope="col">Guest</th>
-          <th scope="col">{{ isStay() ? 'Dates' : 'Date and time' }}</th>
+          <th scope="col" i18n>Guest</th>
+          <th scope="col">{{ isStay() ? texts.dates : texts.dateAndTime }}</th>
           <th scope="col">{{ words().unit }}</th>
           <th scope="col" class="end">{{ words().amount }}</th>
-          <th scope="col">Status</th>
+          <th scope="col" i18n>Status</th>
         </tr>
       </thead>
       <tbody>
@@ -98,7 +99,7 @@
             <td>
               {{ unit(b) }}
               <div class="small muted">
-                {{ b.guests }} {{ b.guests === 1 ? 'guest' : 'guests' }}
+                {{ b.guests }} {{ b.guests === 1 ? texts.guest : texts.guests }}
               </div>
             </td>
             <td class="end num">
@@ -108,9 +109,9 @@
             <td>
               <app-status-tag [status]="b.status" [kind]="b.kind" />
               @if (b.extend) {
-                <span class="tag tag--wait extra">Wants to stay longer</span>
+                <span class="tag tag--wait extra" i18n>Wants to stay longer</span>
               } @else if (b.replaces) {
-                <span class="tag extra">Changed by the guest</span>
+                <span class="tag extra" i18n>Changed by the guest</span>
               }
             </td>
           </tr>
@@ -119,12 +120,12 @@
     </table>
     @if (!rows().length) {
       <p class="empty">
-        {{ search() ? 'No booking matches “' + search() + '”.' : 'No bookings here.' }}
+        {{ search() ? texts.noBookingMatches(search()) : texts.noBookingsHere }}
       </p>
     }
     @if (hidden() > 0) {
       <div class="row" style="padding: 1rem 1.25rem">
-        <button type="button" class="btn btn--outline" (click)="showMore()">
+        <button type="button" class="btn btn--outline" (click)="showMore()" i18n>
           Show more ({{ hidden() }} left)
         </button>
       </div>

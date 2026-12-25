@@ -36,18 +36,19 @@ type Tab = 'rules' | 'sent';
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Guest notifications</h1>
-          <p>
+          <h1 i18n>Guest notifications</h1>
+          <p i18n>
             What guests are told, and how. The demo lists each message under Sent and sends nothing.
           </p>
         </div>
       </div>
-      <div class="row" role="group" aria-label="View">
+      <div class="row" role="group" aria-label="View" i18n-aria-label>
         <button
           type="button"
           class="chip"
           [attr.aria-pressed]="tab() === 'rules'"
           (click)="tab.set('rules')"
+          i18n
         >
           Messages
         </button>
@@ -56,13 +57,14 @@ type Tab = 'rules' | 'sent';
           class="chip"
           [attr.aria-pressed]="tab() === 'sent'"
           (click)="tab.set('sent')"
+          i18n
         >
           Sent <span class="num">{{ service.sent().length }}</span>
         </button>
       </div>
       @if (!session.can('notifications')) {
         <p class="notice">
-          <app-icon name="lock" /><span>You can see these messages but not change them.</span>
+          <app-icon name="lock" /><span i18n>You can see these messages but not change them.</span>
         </p>
       }
       @if (tab() === 'rules') {
@@ -80,12 +82,10 @@ type Tab = 'rules' | 'sent';
                       }
                     }
                     @if (isOff(r)) {
-                      <span class="tag">Off</span>
+                      <span class="tag" i18n>Off</span>
                     }
                   </p>
-                  <p class="small muted">
-                    {{ e.when }}{{ e.timed ? '. The server sends it, so the demo never does' : '' }}
-                  </p>
+                  <p class="small muted">{{ e.when }}{{ e.timed ? texts.theServerSendsIt : '' }}</p>
                   @if (draft()?.id === r.id) {
                     <form class="stack edit" (submit)="$event.preventDefault(); save()">
                       <div class="row">
@@ -98,7 +98,7 @@ type Tab = 'rules' | 'sent';
                         }
                       </div>
                       <mat-form-field>
-                        <mat-label>Title</mat-label>
+                        <mat-label i18n>Title</mat-label>
                         <input
                           matInput
                           maxlength="80"
@@ -108,7 +108,7 @@ type Tab = 'rules' | 'sent';
                         />
                       </mat-form-field>
                       <mat-form-field>
-                        <mat-label>Message</mat-label>
+                        <mat-label i18n>Message</mat-label>
                         <textarea
                           matInput
                           rows="3"
@@ -118,10 +118,12 @@ type Tab = 'rules' | 'sent';
                         ></textarea>
                       </mat-form-field>
                       <p class="small muted">
-                        Filled in when it is sent: {{ words(r) }}.
+                        <ng-container i18n>Filled in when it is sent: {{ words(r) }}.</ng-container>
                         @if (draft()!.channels.sms) {
-                          SMS wording must also be registered with the telecom operators (DLT)
-                          before it can be sent in India.
+                          <ng-container i18n
+                            >SMS wording must also be registered with the telecom operators (DLT)
+                            before it can be sent in India.</ng-container
+                          >
                         }
                       </p>
                       @if (problem(); as why) {
@@ -134,10 +136,10 @@ type Tab = 'rules' | 'sent';
                         <p>{{ preview(draft()!.text, r.id) }}</p>
                       </div>
                       <div class="row">
-                        <button type="submit" class="btn" [disabled]="!!problem()">
+                        <button type="submit" class="btn" [disabled]="!!problem()" i18n>
                           Save message
                         </button>
-                        <button type="button" class="btn btn--text" (click)="draft.set(null)">
+                        <button type="button" class="btn btn--text" (click)="draft.set(null)" i18n>
                           Cancel
                         </button>
                       </div>
@@ -150,7 +152,7 @@ type Tab = 'rules' | 'sent';
                   }
                 </div>
                 @if (session.can('notifications') && draft()?.id !== r.id) {
-                  <button type="button" class="btn btn--text btn--sm" (click)="draft.set(r)">
+                  <button type="button" class="btn btn--text btn--sm" (click)="draft.set(r)" i18n>
                     Edit<span class="sr-only"> {{ e.name }}</span>
                   </button>
                 }
@@ -172,19 +174,21 @@ type Tab = 'rules' | 'sent';
                     } @else {
                       <span>{{ name(n) }}</span>
                     }
-                    <span class="num"> {{ n.at | date: 'd MMM, h:mm a' }}, by {{ ways(n) }}</span>
+                    <span class="num" i18n>
+                      {{ n.at | date: 'd MMM, h:mm a' }}, by {{ ways(n) }}</span
+                    >
                   </p>
                 </div>
               </li>
             } @empty {
-              <li class="empty">
+              <li class="empty" i18n>
                 Nothing sent yet. Confirm or cancel a booking, and the message shows here.
               </li>
             }
           </ul>
           @if (service.sent().length > sent().length) {
             <div class="row" style="padding: 1rem 1.25rem">
-              <button type="button" class="btn btn--outline" (click)="limit.set(limit() + 25)">
+              <button type="button" class="btn btn--outline" (click)="limit.set(limit() + 25)" i18n>
                 Show more ({{ service.sent().length - sent().length }} left)
               </button>
             </div>
@@ -211,6 +215,11 @@ type Tab = 'rules' | 'sent';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NotificationsPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    theServerSendsIt: $localize`. The server sends it, so the demo never does`,
+  };
+
   protected readonly service = inject(NotificationsService);
   protected readonly session = inject(SessionService);
   private readonly toast = inject(ToastService);
@@ -261,6 +270,6 @@ export class NotificationsPage {
   protected save(): void {
     const problem = this.service.save(this.draft()!);
     if (!problem) this.draft.set(null);
-    this.toast.show(problem ?? 'Saved. New messages use these words.');
+    this.toast.show(problem ?? $localize`Saved. New messages use these words.`);
   }
 }

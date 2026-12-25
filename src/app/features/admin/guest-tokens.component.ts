@@ -14,19 +14,23 @@ import { TokensService } from '../../core/services/tokens.service';
   template: `
     @let w = wallet();
     <section class="panel">
-      <h2>Tokens</h2>
+      <h2 i18n>Tokens</h2>
       <p>
-        <strong class="num">{{ w.balance }}</strong> {{ w.balance === 1 ? 'token' : 'tokens' }}
+        <strong class="num">{{ w.balance }}</strong>
+        {{ w.balance === 1 ? texts.token : texts.tokens }}
         @if (w.next; as n) {
-          <span class="small muted"
+          <span class="small muted" i18n
             >, {{ n.tokens }} of them until {{ n.lastDay | date: 'd MMM y' }}</span
           >
         }
       </p>
       @if (w.toScratch) {
         <p class="small">
-          {{ w.toScratch }} {{ w.toScratch === 1 ? 'card' : 'cards' }} to scratch.
-          <button type="button" class="link" (click)="scratch()">Demo: scratch one</button>
+          <ng-container i18n
+            >{{ w.toScratch }} {{ w.toScratch === 1 ? texts.card : texts.cards }} to
+            scratch.</ng-container
+          >
+          <button type="button" class="link" (click)="scratch()" i18n>Demo: scratch one</button>
         </p>
       }
       @if (lines().length) {
@@ -41,7 +45,7 @@ import { TokensService } from '../../core/services/tokens.service';
           }
         </ul>
         @if (history().length > lines().length) {
-          <button type="button" class="link small" (click)="all.set(true)">
+          <button type="button" class="link small" (click)="all.set(true)" i18n>
             Show all {{ history().length }}
           </button>
         }
@@ -49,7 +53,7 @@ import { TokensService } from '../../core/services/tokens.service';
       @if (session.can('tokens')) {
         <form class="stack" (submit)="$event.preventDefault()">
           <mat-form-field>
-            <mat-label>Tokens</mat-label>
+            <mat-label i18n>Tokens</mat-label>
             <input
               matInput
               #count
@@ -61,7 +65,7 @@ import { TokensService } from '../../core/services/tokens.service';
             />
           </mat-form-field>
           <mat-form-field>
-            <mat-label>Reason</mat-label>
+            <mat-label i18n>Reason</mat-label>
             <input
               matInput
               #why
@@ -77,6 +81,7 @@ import { TokensService } from '../../core/services/tokens.service';
               class="btn btn--outline btn--sm"
               [disabled]="!ready()"
               (click)="adjust(1)"
+              i18n
             >
               Add tokens
             </button>
@@ -85,6 +90,7 @@ import { TokensService } from '../../core/services/tokens.service';
               class="btn btn--text btn--sm"
               [disabled]="!ready()"
               (click)="adjust(-1)"
+              i18n
             >
               Remove tokens
             </button>
@@ -110,6 +116,14 @@ import { TokensService } from '../../core/services/tokens.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GuestTokensComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    token: $localize`token`,
+    tokens: $localize`tokens`,
+    card: $localize`card`,
+    cards: $localize`cards`,
+  };
+
   readonly guestId = input.required<string>();
   protected readonly session = inject(SessionService);
   private readonly service = inject(TokensService);
@@ -126,7 +140,7 @@ export class GuestTokensComponent {
 
   protected scratch(): void {
     const [card] = this.service.cards(this.guestId());
-    if (card) this.toast.show(`${this.service.scratch(card.id)} tokens won`);
+    if (card) this.toast.show($localize`${this.service.scratch(card.id)}:id: tokens won`);
   }
 
   protected adjust(sign: 1 | -1): void {
@@ -136,6 +150,6 @@ export class GuestTokensComponent {
       this.tokens.set('');
       this.reason.set('');
     }
-    this.toast.show(problem ?? (sign > 0 ? 'Tokens added' : 'Tokens removed'));
+    this.toast.show(problem ?? (sign > 0 ? $localize`Tokens added` : $localize`Tokens removed`));
   }
 }

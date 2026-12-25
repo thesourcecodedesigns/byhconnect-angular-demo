@@ -18,16 +18,16 @@ const MAX_RATE = 5_000_000;
   imports: [InrPipe, MatFormFieldModule, MatInputModule],
   template: `
     <section class="panel panel--flush">
-      <h2>Rate for each space</h2>
+      <h2 i18n>Rate for each space</h2>
       <ul class="list">
         @for (s of spaces(); track s.unitId) {
           <li>
             <div class="grow">
               <strong>{{ s.label }}</strong>
-              <p class="small muted">Up to {{ s.seats }} guests</p>
+              <p class="small muted" i18n>Up to {{ s.seats }} guests</p>
             </div>
             <mat-form-field class="rate" subscriptSizing="dynamic">
-              <mat-label>Full day, {{ s.label }}</mat-label>
+              <mat-label i18n>Full day, {{ s.label }}</mat-label>
               <span matTextPrefix>₹&nbsp;</span>
               <input
                 matInput
@@ -42,21 +42,21 @@ const MAX_RATE = 5_000_000;
               @for (d of s.prices; track d.label) {
                 <div>
                   <dt>{{ d.label }}</dt>
-                  <dd class="num">{{ s.rate ? (d.price | inr) : 'Not set' }}</dd>
+                  <dd class="num">{{ s.rate ? (d.price | inr) : texts.notSet }}</dd>
                 </div>
               }
               <div>
-                <dt>Full-day advance</dt>
-                <dd class="num">{{ s.rate ? (s.advance | inr) : 'Not set' }}</dd>
+                <dt i18n>Full-day advance</dt>
+                <dd class="num">{{ s.rate ? (s.advance | inr) : texts.notSet }}</dd>
               </div>
             </dl>
           </li>
         } @empty {
-          <li class="muted">Draw your spaces first. Each one gets its own rate.</li>
+          <li class="muted" i18n>Draw your spaces first. Each one gets its own rate.</li>
         }
       </ul>
     </section>
-    <p class="muted small">
+    <p class="muted small" i18n>
       Rates are before tax. Guests pay {{ rules().spaceTax }}% tax on top, then
       {{ advancePart() }} of the total in the app to hold the date, and the rest at the venue. New
       rates apply to new bookings.
@@ -87,6 +87,11 @@ const MAX_RATE = 5_000_000;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SpaceRatesComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    notSet: $localize`Not set`,
+  };
+
   readonly propertyId = input.required<string>();
   private readonly service = inject(BookingViewService);
   private readonly toast = inject(ToastService);
@@ -110,7 +115,7 @@ export class SpaceRatesComponent {
           label:
             d === '4-hours'
               ? durationLabel(d, rules.durations[d].hours)
-              : `${durationLabel(d, 0)} (${rules.durations[d].hours} hours)`,
+              : $localize`${durationLabel(d, 0)}:d: (${rules.durations[d].hours}:hours: hours)`,
           price: spacePrice(rate, d, rules),
         })),
       };
@@ -120,11 +125,11 @@ export class SpaceRatesComponent {
   protected save(id: string, label: string, field: HTMLInputElement): void {
     const rate = Number(field.value);
     if (!Number.isInteger(rate) || rate < 1 || rate > MAX_RATE) {
-      this.toast.show(`Enter ${label}’s rate in whole rupees, up to ₹50,00,000`);
+      this.toast.show($localize`Enter ${label}:label:’s rate in whole rupees, up to ₹50,00,000`);
       field.value = String(this.spaces().find((s) => s.unitId === id)?.rate || '');
       return;
     }
     this.service.setDayRate(this.propertyId(), id, rate);
-    this.toast.show(`${label} rate saved`);
+    this.toast.show($localize`${label}:label: rate saved`);
   }
 }

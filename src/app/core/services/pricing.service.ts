@@ -67,12 +67,12 @@ export class PricingService {
     const early = !code
       ? null
       : o.kind === 'ticket'
-        ? 'Codes do not work on tickets.'
+        ? $localize`Codes do not work on tickets.`
         : o.kind === 'stay' && !o.payNow
-          ? 'Codes work only when the guest pays now.'
+          ? $localize`Codes work only when the guest pays now.`
           : coupon
             ? null
-            : 'There is no such code.';
+            : $localize`There is no such code.`;
     const { parts, couponProblem } = priceOf({
       base: o.base,
       taxRate: { stay: rules.stayTax, space: rules.spaceTax, ticket: rules.ticketTax }[o.kind],
