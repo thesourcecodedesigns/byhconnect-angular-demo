@@ -1,0 +1,130 @@
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { RouterLink } from '@angular/router';
+
+import { STEPS, stepTitle } from '../../core/data/listing-quality';
+import { CANCELLATION_POLICIES } from '../../core/data/reference.data';
+import type { StepId } from '../../core/models';
+import { BookingViewService } from '../../core/services/booking-view.service';
+import { PropertiesService } from '../../core/services/properties.service';
+import { ToastService } from '../../core/services/toast.service';
+import { LayoutViewComponent } from '../../layout-view/layout-view.component';
+import { ConfirmService } from '../../ui/confirm.service';
+import { IconComponent } from '../../ui/icon.component';
+import { InrPipe } from '../../ui/inr.pipe';
+import { mask } from '../../ui/mask';
+import { StatusTagComponent } from '../../ui/status-tag.component';
+import { ClockPipe } from '../../ui/time.pipe';
+
+@Component({
+  selector: 'app-review-detail-page',
+  imports: [
+    ClockPipe,
+    DatePipe,
+    IconComponent,
+    InrPipe,
+    LayoutViewComponent,
+    MatFormFieldModule,
+    MatInputModule,
+    RouterLink,
+    StatusTagComponent,
+  ],
+  templateUrl: './review-detail.page.html',
+  styleUrl: './review-detail.page.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ReviewDetailPage {
+  readonly id = input.required<string>();
+
+  private readonly service = inject(PropertiesService);
+  private readonly views = inject(BookingViewService);
+  private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
+
+  protected readonly steps = STEPS;
+  protected readonly stepTitle = stepTitle;
+  protected readonly mask = mask;
+  protected readonly property = computed(() => this.service.byId(this.id()));
+  protected readonly view = computed(() => this.views.forProperty(this.id()));
+  protected readonly problems = computed(() => {
+    const v = this.view();
+    return v ? this.views.problems(v, v.draft) : [];
+  });
+  protected readonly policy = computed(() => {
+    const p = this.property()!;
+    const policy = CANCELLATION_POLICIES.find((c) => c.id === p.policies.cancellation)!;
+    return `${policy.name}. ${p.kind === 'stay' ? policy.stay : policy.restaurant}`;
+  });
+  protected readonly reviewing = computed(() => this.property()?.status === 'in-review');
+  /** External links open only when they are plain https addresses. */
+  protected readonly safeLink = computed(() =>
+    /^https:\/\//.test(this.property()?.externalLink ?? '') ? this.property()!.externalLink : null,
+  );
+
+  protected readonly showDocuments = signal(false);
+  protected readonly comments = signal<Partial<Record<StepId, string>>>({});
+  protected readonly commentList = computed(() =>
+    STEPS.map((s) => ({ step: s.id, text: this.comments()[s.id]?.trim() ?? '' })).filter(
+      (c) => c.text,
+    ),
+  );
+
+  protected setComment(step: StepId, text: string): void {
+    this.comments.update((c) => ({ ...c, [step]: text }));
+  }
+
+  protected reveal(): void {
+    this.service.logDocumentView(this.id());
+    this.showDocuments.set(true);
+  }
+
+  protected async approve(): Promise<void> {
+    const p = this.property()!;
+    const notes = this.commentList().length;
+    const ok = await this.confirm.ask({
+      title: `Approve ${p.name}?`,
+      body: `Guests can find and book it at once.${notes ? ' Your comments are not sent.' : ''}`,
+      action: 'Approve and go live',
+    });
+    if (!ok) return;
+    if (this.view() && !this.view()!.versions.length) this.views.publish(p.id);
+    this.service.approve(p.id);
+    this.comments.set({});
+    this.toast.show(`${p.name} is live`);
+  }
+
+  protected requestChanges(): void {
+    const p = this.property()!;
+    this.service.requestChanges(p.id, this.commentList());
+    this.comments.set({});
+    this.toast.show(`Comments sent. ${p.name} is back with the partner.`);
+  }
+
+  protected async suspend(): Promise<void> {
+    const p = this.property()!;
+    const reason = await this.confirm.ask({
+      title: `Suspend ${p.name}?`,
+      body: 'Guests can no longer find it. Existing bookings still stand.',
+      action: 'Suspend listing',
+      danger: true,
+      reasonLabel: 'Reason, shown in the history',
+    });
+    if (!reason) return;
+    this.service.suspend(p.id, reason);
+    this.toast.show(`${p.name} is suspended`);
+  }
+
+  protected reinstate(): void {
+    this.service.reinstate(this.id());
+    this.toast.show('The listing is live again');
+  }
+
+  protected decideEdit(approved: boolean): void {
+    this.service.decideEdit(this.id(), approved);
+    this.toast.show(
+      approved ? 'Edit approved. Guests see it now.' : 'Edit turned down. The old details stay.',
+    );
+  }
+}

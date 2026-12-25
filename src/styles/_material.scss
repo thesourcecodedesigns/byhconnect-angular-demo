@@ -1,0 +1,59 @@
+@use '@angular/material' as mat;
+
+// Angular Material, mapped onto the Book Your Hour tokens.
+html {
+  color-scheme: light;
+
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$green-palette,
+        tertiary: mat.$red-palette,
+      ),
+      typography: 'Plus Jakarta Sans',
+      density: -1,
+    )
+  );
+
+  --mat-sys-primary: var(--byh-bg-dark);
+  --mat-sys-on-primary: var(--byh-text-inverse);
+  --mat-sys-primary-container: var(--byh-bg-app-warm);
+  --mat-sys-on-primary-container: var(--byh-bg-dark);
+  --mat-sys-secondary-container: var(--byh-bg-app-warm);
+  --mat-sys-on-secondary-container: var(--byh-bg-dark);
+  --mat-sys-error: var(--byh-bg-brand);
+  --mat-sys-surface: var(--byh-bg-surface);
+  --mat-sys-surface-container: var(--byh-bg-surface);
+  --mat-sys-surface-container-high: var(--byh-bg-surface);
+  --mat-sys-on-surface: var(--byh-text-primary);
+  --mat-sys-on-surface-variant: var(--byh-text-secondary);
+  --mat-sys-outline: var(--byh-border-control);
+  --mat-sys-outline-variant: var(--byh-border-subtle);
+  --mat-sys-corner-extra-small: var(--byh-radius-sm);
+  --mat-sys-corner-extra-large: var(--byh-radius-lg);
+
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: var(--byh-radius-md),
+      container-text-size: var(--byh-text-base),
+    )
+  );
+  @include mat.button-overrides(
+    (
+      filled-container-shape: var(--byh-radius-md),
+      outlined-container-shape: var(--byh-radius-md),
+      text-container-shape: var(--byh-radius-md),
+    )
+  );
+}
+
+.mat-mdc-form-field {
+  width: 100%;
+}
+
+// Keeps short messages above the phone tab bar.
+@media (max-width: 63.99rem) {
+  .cdk-global-overlay-wrapper .mat-mdc-snack-bar-container {
+    margin-bottom: 4.25rem;
+  }
+}

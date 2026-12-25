@@ -1,0 +1,67 @@
+.phone {
+  width: min(100%, 25rem);
+  border: 1px solid var(--byh-border-cream);
+  border-radius: 1.75rem;
+  overflow: hidden;
+  background: var(--byh-bg-surface);
+}
+
+.photos {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+
+  img,
+  .none {
+    flex: 0 0 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    scroll-snap-align: start;
+  }
+
+  .none {
+    display: grid;
+    place-items: center;
+    background: var(--byh-bg-app-warm);
+  }
+}
+
+.body {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.25rem;
+
+  h2 {
+    font-family: var(--byh-font-serif);
+    font-size: 1.625rem;
+    line-height: 1.15;
+  }
+
+  h3 {
+    margin-top: 0.5rem;
+  }
+}
+
+.room {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--byh-border-subtle);
+
+  .end {
+    white-space: nowrap;
+  }
+}
+
+.sold {
+  color: var(--byh-text-brand);
+  font-weight: 600;
+}
+
+.dish {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.625rem;
+  align-items: center;
+}

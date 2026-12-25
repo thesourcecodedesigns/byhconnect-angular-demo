@@ -1,0 +1,155 @@
+:host {
+  display: block;
+}
+
+.plan {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  font-family: var(--byh-font-sans);
+}
+
+text {
+  font-size: 1.05px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--byh-text-primary);
+  pointer-events: none;
+}
+
+.section {
+  font-size: 0.85px;
+  font-weight: 600;
+  text-anchor: start;
+  fill: var(--byh-text-secondary);
+}
+
+.grid {
+  fill: none;
+  stroke: var(--byh-border-cream);
+  stroke-width: 0.03;
+}
+
+.hit {
+  fill: transparent;
+}
+
+.landmark {
+  text {
+    font-size: 0.85px;
+    font-weight: 600;
+    fill: var(--byh-text-secondary);
+  }
+
+  .body {
+    fill: var(--byh-bg-app-warm);
+    stroke: transparent;
+    stroke-width: 0.12;
+  }
+}
+
+.landmark--pool .body {
+  fill: #cfe5f3;
+}
+
+.landmark--entrance .body {
+  fill: var(--byh-bg-dark);
+}
+
+.landmark--entrance text {
+  fill: var(--byh-text-inverse-cream);
+  font-size: 0.7px;
+}
+
+.unit {
+  cursor: pointer;
+
+  .body {
+    fill: var(--byh-bg-surface);
+    stroke: #7c8a75;
+    stroke-width: 0.1;
+  }
+
+  .seat {
+    fill: #b9c5b2;
+  }
+}
+
+.unit:hover .body {
+  fill: var(--byh-bg-olive-subtle);
+}
+
+.unit--selected .body {
+  fill: var(--byh-bg-success-subtle);
+  stroke: #1b5e20;
+  stroke-width: 0.22;
+}
+
+.unit--selected .seat {
+  fill: #1b5e20;
+}
+
+.unit--booked,
+.unit--closed {
+  cursor: not-allowed;
+
+  .body,
+  &:hover .body {
+    fill: #d3d7d0;
+    stroke: #d3d7d0;
+  }
+
+  .seat {
+    fill: #dfe2dd;
+  }
+
+  text {
+    fill: var(--byh-text-secondary);
+    transform: translateY(-0.3px);
+  }
+
+  .state {
+    font-size: 0.62px;
+    font-weight: 500;
+    transform: none;
+  }
+}
+
+.unit--closed .body {
+  stroke: #7c8a75;
+  stroke-dasharray: 0.3 0.25;
+}
+
+.unit:focus-visible,
+.landmark:focus-visible {
+  outline: none;
+
+  .body {
+    stroke: var(--byh-text-info);
+    stroke-width: 0.25;
+  }
+}
+
+.editable {
+  background: var(--byh-bg-surface);
+  // Lets a finger scroll the page unless it starts on a table.
+  touch-action: pan-y;
+
+  .unit,
+  .landmark {
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .problem .body {
+    stroke: var(--byh-bg-brand);
+    stroke-width: 0.2;
+  }
+
+  .selected .body {
+    stroke: var(--byh-bg-dark);
+    stroke-width: 0.25;
+  }
+}

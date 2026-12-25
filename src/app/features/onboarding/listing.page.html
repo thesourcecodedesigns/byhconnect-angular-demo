@@ -1,0 +1,170 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <a class="link small" routerLink="/properties">All properties</a>
+      <h1>{{ property().name || 'New ' + property().type.toLowerCase() }}</h1>
+    </div>
+    <app-status-tag [status]="saved().status" />
+  </div>
+
+  <nav aria-label="Listing steps">
+    <ol class="steps" #stepBar>
+      @for (s of steps; track s.id; let i = $index) {
+        <li>
+          <button
+            type="button"
+            [class.done]="isDone(s.id)"
+            [attr.aria-current]="s.id === current() ? 'step' : null"
+            (click)="saveAndGo(s.id)"
+          >
+            <span class="mark">
+              @if (hasComment(s.id)) {
+                <app-icon name="message-square" [size]="14" />
+              } @else if (isDone(s.id)) {
+                <app-icon name="check" [size]="14" />
+              } @else {
+                {{ i + 1 }}
+              }
+            </span>
+            <span class="name">{{ stepTitle(s.id, saved().kind) }}</span>
+            @if (hasComment(s.id)) {
+              <span class="sr-only">, changes requested</span>
+            } @else if (isDone(s.id)) {
+              <span class="sr-only">, done</span>
+            }
+          </button>
+        </li>
+      }
+    </ol>
+  </nav>
+
+  @if (locked()) {
+    <div class="notice">
+      <app-icon name="lock" />
+      <div>
+        <strong>In review since {{ saved().submittedAt | date: 'd MMM, h:mm a' }}</strong>
+        <p>You can look, but not edit, while our team checks the listing.</p>
+      </div>
+      <button type="button" class="btn btn--outline btn--sm" (click)="withdraw()">
+        Take back and edit
+      </button>
+    </div>
+  } @else if (saved().pendingEdit) {
+    <p class="notice notice--wait">
+      <app-icon name="clock" />
+      <span>{{ pendingText() }} waiting for approval. Guests still see the old details.</span>
+    </p>
+  } @else if (saved().status === 'live') {
+    <p class="notice">
+      <app-icon name="info" />
+      <span
+        >This listing is live. A new name, address or photos need approval. Everything else changes
+        at once.</span
+      >
+    </p>
+  }
+
+  @for (c of comments(); track $index) {
+    <div class="notice notice--wait">
+      <app-icon name="message-square" />
+      <div>
+        <strong>Our team asked for a change</strong>
+        <p>{{ c.text }}</p>
+      </div>
+    </div>
+  }
+
+  <div [class]="current() === 'units' && saved().kind === 'restaurant' ? 'stack' : 'cols-main'">
+    <section [attr.inert]="locked() ? '' : null" class="stack">
+      <h2>{{ title() }}</h2>
+      @switch (current()) {
+        @case ('basic') {
+          <app-basic-step [property]="property()" />
+        }
+        @case ('location') {
+          <app-location-step [property]="property()" />
+        }
+        @case ('units') {
+          @if (saved().kind === 'stay') {
+            <app-rooms-step [property]="property()" />
+          } @else {
+            <app-tables-step [property]="property()" />
+          }
+        }
+        @case ('amenities') {
+          <app-amenities-step [property]="property()" />
+        }
+        @case ('photos') {
+          <app-photos-step [property]="property()" />
+        }
+        @case ('policies') {
+          <app-policies-step [property]="property()" />
+        }
+        @case ('pricing') {
+          @if (saved().kind === 'stay') {
+            <app-pricing-step [property]="property()" />
+          } @else {
+            <app-menu-step [property]="property()" />
+          }
+        }
+        @case ('documents') {
+          <app-documents-step [property]="property()" />
+        }
+      }
+      @if (!locked()) {
+        <div class="row">
+          @if (next(); as n) {
+            <button type="button" class="btn" (click)="saveAndGo(n)">Save and continue</button>
+          }
+          <button
+            type="button"
+            [class]="next() ? 'btn btn--outline' : 'btn'"
+            (click)="saveAndGo(null)"
+          >
+            {{ isDraft() ? 'Save draft' : 'Save' }}
+          </button>
+        </div>
+      }
+    </section>
+
+    <aside class="panel" aria-label="Listing quality">
+      <h2>Listing quality</h2>
+      <p>
+        <span class="score num">{{ quality().score }}</span> out of 100
+      </p>
+      <progress max="100" [value]="quality().score" aria-label="Listing quality"></progress>
+      @if (quality().missing.length) {
+        <ul class="stack">
+          @for (m of quality().missing; track m.text) {
+            <li>
+              <button type="button" class="link small missing" (click)="saveAndGo(m.step)">
+                {{ m.text }}
+              </button>
+              <span class="small muted">{{
+                m.required ? 'Required' : 'Adds ' + m.points + ' points'
+              }}</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="row small"><app-icon name="circle-check" /><span>Nothing is missing.</span></p>
+      }
+      @if (isDraft()) {
+        <button
+          type="button"
+          class="btn btn--accent"
+          [disabled]="!quality().canSubmit"
+          (click)="submit()"
+        >
+          Send for review
+        </button>
+        @if (!quality().canSubmit) {
+          <p class="small muted">Finish the required items to send it.</p>
+        }
+      }
+      <a class="btn btn--outline" [routerLink]="['/properties', id(), 'preview']"
+        ><app-icon name="eye" />Guest preview</a
+      >
+    </aside>
+  </div>
+</div>

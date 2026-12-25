@@ -1,0 +1,112 @@
+@if (property(); as p) {
+  <div class="page">
+    <div class="page-head">
+      <div>
+        <h1>Guest preview</h1>
+        <p>
+          {{
+            p.status === 'live'
+              ? 'What guests see now in the Book Your Hour app.'
+              : 'What guests will see once the listing is approved.'
+          }}
+        </p>
+      </div>
+      <a class="btn btn--outline" [routerLink]="['/properties', p.id, 'listing', 'basic']"
+        >Edit listing</a
+      >
+    </div>
+
+    @if (p.kind === 'stay') {
+      <mat-form-field style="max-width: 14rem">
+        <mat-label>Show prices for</mat-label>
+        <input
+          matInput
+          type="date"
+          [min]="day"
+          [value]="date()"
+          (change)="date.set($any($event.target).value || day)"
+        />
+      </mat-form-field>
+    }
+
+    <article class="phone">
+      <div class="photos" tabindex="0" role="group" aria-label="Photos">
+        @for (photo of p.photos; track photo.id) {
+          <img [src]="photo.src" [alt]="photo.category" />
+        } @empty {
+          <div class="none">No photos yet</div>
+        }
+      </div>
+      <div class="body">
+        <h2>{{ p.name || 'Your property' }}</h2>
+        <p class="row small muted">
+          <app-icon name="map-pin" [size]="16" />{{ p.location.locality || 'Area' }},
+          {{ p.location.city || 'City' }}
+        </p>
+        @if (p.rating) {
+          <p class="row small strong">
+            <app-icon name="star" [size]="16" />{{ p.rating
+            }}<span class="muted">({{ p.reviewCount | number }} reviews)</span>
+          </p>
+        }
+        <p>{{ p.basic.description || 'Your description appears here.' }}</p>
+        @if (p.amenities.length) {
+          <div class="row">
+            @for (a of p.amenities; track a) {
+              <span class="tag">{{ a }}</span>
+            }
+          </div>
+        }
+
+        @if (p.kind === 'stay') {
+          <h3>Rooms on {{ date() | date: 'EEE, d MMM' }}</h3>
+          @for (r of rooms(); track r.id) {
+            <div class="room">
+              <div>
+                <strong>{{ r.name }}</strong>
+                <p class="small muted">
+                  {{ r.beds }}{{ r.beds ? ', ' : '' }}sleeps {{ r.maxGuests
+                  }}{{ r.breakfastIncluded ? ', breakfast included' : '' }}
+                </p>
+                @if (!r.night.free) {
+                  <p class="small sold">Sold out</p>
+                } @else if (r.night.minStay > 1) {
+                  <p class="small muted">Stay at least {{ r.night.minStay }} nights</p>
+                }
+              </div>
+              <p class="end">
+                <strong class="num">{{ r.night.price | inr }}</strong
+                ><span class="small muted"> a night</span>
+              </p>
+            </div>
+          }
+          <p class="small muted">
+            Check-in from {{ p.policies.checkIn | clock }}, check-out by
+            {{ p.policies.checkOut | clock }}.
+          </p>
+        } @else {
+          <p class="small muted">
+            {{ p.policies.cuisines }}. Open {{ p.policies.opens | clock }} to
+            {{ p.policies.closes | clock }}.
+          </p>
+          <p>
+            <strong class="num">{{ p.dining.pricePerPerson | inr }}</strong>
+            <span class="small muted">a person, about</span>
+          </p>
+          @for (s of menu(); track s.name) {
+            <h3>{{ s.name }}</h3>
+            @for (m of s.items; track m.id) {
+              <div class="dish">
+                <span class="veg-mark" [class.non-veg]="!m.veg"></span
+                ><span class="sr-only">{{ m.veg ? 'Vegetarian' : 'Non-vegetarian' }}</span>
+                <span>{{ m.name }}</span>
+                <span class="num">{{ m.price | inr }}</span>
+              </div>
+            }
+          }
+        }
+        <p class="small muted">{{ policy() }}.</p>
+      </div>
+    </article>
+  </div>
+}

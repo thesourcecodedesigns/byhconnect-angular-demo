@@ -1,0 +1,74 @@
+<p class="muted">Add at least 3 photos. The first one is the cover guests see in search.</p>
+@if (photos().length) {
+  <ul class="photos">
+    @for (p of photos(); track p.id; let i = $index, first = $first, last = $last) {
+      <li>
+        <div class="frame">
+          <img [src]="p.src" [alt]="p.category + ' photo ' + (i + 1)" />
+          @if (first) {
+            <span class="tag cover">Cover</span>
+          }
+        </div>
+        <select
+          [attr.aria-label]="'Category of photo ' + (i + 1)"
+          (change)="setCategory(p.id, $any($event.target).value)"
+        >
+          @for (c of categories; track c) {
+            <option [value]="c" [selected]="c === p.category">{{ c }}</option>
+          }
+        </select>
+        <div class="tools">
+          <button
+            type="button"
+            [attr.aria-label]="'Move photo ' + (i + 1) + ' earlier'"
+            [disabled]="first"
+            (click)="move(i, i - 1)"
+          >
+            <app-icon name="arrow-left" [size]="18" />
+          </button>
+          <button
+            type="button"
+            [attr.aria-label]="'Move photo ' + (i + 1) + ' later'"
+            [disabled]="last"
+            (click)="move(i, i + 1)"
+          >
+            <app-icon name="arrow-right" [size]="18" />
+          </button>
+          <button type="button" [disabled]="first" (click)="move(i, 0)">Make cover</button>
+          <button
+            type="button"
+            [attr.aria-label]="'Remove photo ' + (i + 1)"
+            (click)="remove(p.id)"
+          >
+            <app-icon name="trash-2" [size]="18" />
+          </button>
+        </div>
+      </li>
+    }
+  </ul>
+}
+<div class="row">
+  <label class="btn file">
+    <app-icon name="upload" />Upload photos
+    <input class="sr-only" type="file" accept="image/*" multiple (change)="upload($event)" />
+  </label>
+  <button
+    type="button"
+    class="btn btn--outline"
+    [attr.aria-expanded]="choosing()"
+    (click)="choosing.set(!choosing())"
+  >
+    <app-icon name="image" />Use sample photos
+  </button>
+</div>
+@if (choosing()) {
+  <div class="library">
+    @for (src of library(); track src; let i = $index) {
+      <button type="button" [attr.aria-label]="'Add sample photo ' + (i + 1)" (click)="add(src)">
+        <img [src]="src" alt="" loading="lazy" />
+      </button>
+    } @empty {
+      <p class="muted">You have added every sample photo.</p>
+    }
+  </div>
+}

@@ -1,0 +1,201 @@
+<div class="page">
+  @if (booking(); as b) {
+    <div class="page-head">
+      <div>
+        <a class="link small" routerLink="/bookings">All bookings</a>
+        <h1>{{ b.guestName }}</h1>
+        <p class="num">{{ b.code }}</p>
+      </div>
+      <app-status-tag [status]="b.status" [table]="b.kind === 'table'" />
+    </div>
+
+    @if (b.status === 'awaiting') {
+      <div class="notice notice--wait">
+        <app-icon name="clock" />
+        <div>
+          <strong>Reply by {{ b.expiresAt | date: 'h:mm a' }}</strong>
+          <p>
+            After that the request expires and the room goes back on sale. The guest has not been
+            charged.
+          </p>
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn btn--accent" (click)="accept(b)">Accept booking</button>
+        <button type="button" class="btn btn--outline" (click)="decline(b)">Decline</button>
+      </div>
+    }
+
+    @if (b.status === 'awaiting-payment') {
+      <div class="notice notice--wait">
+        <app-icon name="clock" />
+        <div>
+          <strong>Accepted, waiting for payment until {{ b.expiresAt | date: 'h:mm a' }}</strong>
+          <p>If the guest does not pay in time, the room goes back on sale.</p>
+          <button type="button" class="link" (click)="markPaid(b)">Demo: pay as the guest</button>
+        </div>
+      </div>
+    }
+
+    @if (b.change; as c) {
+      <div class="notice">
+        <app-icon name="calendar-check" />
+        <div>
+          <strong>Change waiting for the guest</strong>
+          <p>
+            @if (b.kind === 'stay') {
+              {{ c.start | date: 'd MMM' }} to {{ c.end | date: 'd MMM' }}
+            } @else {
+              {{ c.start | date: 'EEE, d MMM' }}, {{ c.time | clock }}
+            }
+          </p>
+          <div class="row">
+            <button type="button" class="link" (click)="agree(b)">Demo: agree as the guest</button>
+            <button type="button" class="link" (click)="withdraw(b)">Withdraw change</button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <div class="cols-main">
+      <section class="panel">
+        <h2>Booking</h2>
+        <dl class="facts">
+          @if (b.kind === 'stay') {
+            <dt>Dates</dt>
+            <dd>
+              {{ b.start | date: 'EEE, d MMM' }} to {{ b.end | date: 'EEE, d MMM' }} ({{ nights() }}
+              {{ nights() === 1 ? 'night' : 'nights' }})
+            </dd>
+            <dt>Room</dt>
+          } @else {
+            <dt>Date and time</dt>
+            <dd>{{ b.start | date: 'EEE, d MMM' }}, {{ b.time | clock }}</dd>
+            <dt>Table</dt>
+          }
+          <dd>{{ unit() }}</dd>
+          <dt>Guests</dt>
+          <dd>{{ b.guests }}, {{ b.group.toLowerCase() }}</dd>
+          <dt>{{ b.kind === 'stay' ? 'Total' : 'Hold' }}</dt>
+          <dd class="num">{{ b.amount | inr }}</dd>
+          <dt>Payment</dt>
+          <dd>{{ payment() }}</dd>
+          <dt>Cancellation</dt>
+          <dd>{{ policy() }}</dd>
+          @if (b.note) {
+            <dt>Guest’s note</dt>
+            <dd>{{ b.note }}</dd>
+          }
+        </dl>
+
+        @if (draft(); as d) {
+          <form class="stack change" (submit)="$event.preventDefault(); propose(b)">
+            <h3>Propose a change</h3>
+            <div class="form-grid">
+              <mat-form-field>
+                <mat-label>{{ b.kind === 'stay' ? 'Check-in' : 'Date' }}</mat-label>
+                <input
+                  matInput
+                  type="date"
+                  [min]="day"
+                  [value]="d.start"
+                  (change)="editDraft({ start: $any($event.target).value })"
+                />
+              </mat-form-field>
+              @if (b.kind === 'stay') {
+                <mat-form-field>
+                  <mat-label>Check-out</mat-label>
+                  <input
+                    matInput
+                    type="date"
+                    [min]="d.start"
+                    [value]="d.end"
+                    (change)="editDraft({ end: $any($event.target).value })"
+                  />
+                </mat-form-field>
+              } @else {
+                <mat-form-field>
+                  <mat-label>Time</mat-label>
+                  <input
+                    matInput
+                    type="time"
+                    step="1800"
+                    [value]="d.time"
+                    (change)="editDraft({ time: $any($event.target).value })"
+                  />
+                </mat-form-field>
+              }
+            </div>
+            <p class="small muted" role="status">
+              {{ draftProblem() ?? 'These dates are free. The price stays the same.' }}
+            </p>
+            <div class="row">
+              <button type="submit" class="btn" [disabled]="!!draftProblem()">Send to guest</button>
+              <button type="button" class="btn btn--text" (click)="draft.set(null)">
+                Keep as it is
+              </button>
+            </div>
+          </form>
+        } @else {
+          <div class="row">
+            <button type="button" class="btn btn--outline" (click)="message(b)">
+              <app-icon name="message-square" />Message
+            </button>
+            @if (canChange()) {
+              <button type="button" class="btn btn--outline" (click)="startChange(b)">
+                Propose a change
+              </button>
+            }
+            @if (
+              b.status === 'confirmed' || b.status === 'checked-in' || b.status === 'completed'
+            ) {
+              <button type="button" class="btn btn--outline" (click)="voucher(b)">
+                <app-icon name="download" />Voucher
+              </button>
+            }
+            @if (canCancel()) {
+              <button type="button" class="btn btn--danger" (click)="cancel(b)">
+                Cancel booking
+              </button>
+            }
+          </div>
+        }
+      </section>
+
+      <div class="stack" style="gap: 1.5rem">
+        <section class="panel">
+          <h2>Contact</h2>
+          <p class="row">
+            <app-icon name="phone" /><a class="link num" [href]="'tel:' + b.guestPhone">{{
+              b.guestPhone
+            }}</a>
+          </p>
+          @if (b.status === 'confirmed' && b.start <= day) {
+            <a class="btn" routerLink="/check-in" [queryParams]="{ code: b.code }"
+              >Go to check-in</a
+            >
+          }
+        </section>
+        <section class="panel">
+          <h2>History</h2>
+          <ol class="stack">
+            @for (e of b.events; track $index) {
+              <li>
+                <p>{{ e.text }}</p>
+                <p class="small muted">{{ e.at | date: 'd MMM, h:mm a' }}</p>
+              </li>
+            }
+          </ol>
+        </section>
+      </div>
+    </div>
+  } @else {
+    <div class="page-head">
+      <div>
+        <h1>Booking not found</h1>
+        <p>It may belong to another of your properties. Switch property and look again.</p>
+      </div>
+      <a class="btn" routerLink="/bookings">All bookings</a>
+    </div>
+  }
+</div>

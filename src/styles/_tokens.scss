@@ -1,0 +1,45 @@
+// Design tokens copied from the guest app (byh-ionic-demo/src/theme/byh/tokens).
+// Keep the names the same, so both apps can move to a shared package later.
+:root {
+  --byh-bg-app: #fdfff4;
+  --byh-bg-app-warm: #e8ecd1;
+  --byh-bg-surface: #ffffff;
+  --byh-bg-surface-subtle: #f9fafb;
+  --byh-bg-surface-muted: #f3f4f6;
+  --byh-bg-cream-subtle: #f8f9f1;
+  --byh-bg-olive-subtle: #eef0dc;
+  --byh-bg-dark: #162311;
+  --byh-bg-dark-raised: #263b1e;
+  --byh-bg-brand: #ba0001;
+  --byh-bg-brand-subtle: #fdeaea;
+  --byh-bg-success-subtle: #e8f5e9;
+  --byh-bg-warning-subtle: #fef3c7;
+  --byh-bg-info-subtle: #eff6ff;
+  --byh-text-primary: #111827;
+  --byh-text-secondary: #4b5563;
+  --byh-text-muted: #6b7280;
+  --byh-text-inverse: #ffffff;
+  --byh-text-inverse-cream: #e8ecd1;
+  --byh-text-brand: #ba0001;
+  --byh-text-success: #1b5e20;
+  --byh-text-warning: #92400e;
+  --byh-text-info: #0065ad;
+  --byh-border-subtle: #e5e7eb;
+  --byh-border-cream: #d6ddb8;
+  --byh-border-control: #8b9389;
+  --byh-rating-star: #f59e0b;
+  --byh-font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --byh-font-serif: 'Playfair Display', Georgia, serif;
+  --byh-text-xs: 0.75rem;
+  --byh-text-sm: 0.8125rem;
+  --byh-text-md: 0.875rem;
+  --byh-text-base: 0.9375rem;
+  --byh-text-xl: 1.125rem;
+  --byh-text-3xl: 1.5rem;
+  --byh-radius-sm: 0.5rem;
+  --byh-radius-md: 0.75rem;
+  --byh-radius-lg: 1rem;
+  --byh-radius-pill: 9999px;
+  --byh-shadow-md: 0 4px 8px rgb(0 0 0 / 0.1);
+  --byh-shadow-lg: 0 8px 21px rgb(0 0 0 / 0.12);
+}

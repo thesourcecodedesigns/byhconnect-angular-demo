@@ -1,0 +1,183 @@
+export type PropertyKind = 'stay' | 'restaurant';
+
+/** The ten stay types from onboarding, plus hotels, restaurants, cafés and bars. */
+export type PropertyType =
+  | 'Hotel'
+  | 'Homestay'
+  | 'Villa'
+  | 'Apartment'
+  | 'Resort'
+  | 'Guest house'
+  | 'Bed and breakfast'
+  | 'Farm stay'
+  | 'Cottage'
+  | 'Houseboat'
+  | 'Heritage home'
+  | 'Restaurant'
+  | 'Café'
+  | 'Bar';
+
+/** How a stay is sold. Hotels always use grouped categories. */
+export type ListingChoice = 'entire' | 'individual' | 'grouped';
+
+export type PropertyStatus = 'draft' | 'in-review' | 'changes-requested' | 'live' | 'suspended';
+
+export type StepId =
+  'basic' | 'location' | 'units' | 'amenities' | 'photos' | 'policies' | 'pricing' | 'documents';
+
+export interface BasicInfo {
+  yearBuilt: number | null;
+  bookingsSince: number | null;
+  hostType: 'individual' | 'business';
+  hostLivesHere: boolean;
+  email: string;
+  emailVerified: boolean;
+  mobile: string;
+  mobileVerified: boolean;
+  whatsapp: string;
+  landline: string;
+  description: string;
+}
+
+export interface PropertyLocation {
+  address: string;
+  locality: string;
+  city: string;
+  pincode: string;
+  lat: number;
+  lng: number;
+  directions: string;
+}
+
+export interface RoomType {
+  id: string;
+  name: string;
+  units: number;
+  beds: string;
+  sizeSqft: number;
+  maxGuests: number;
+  basePrice: number;
+  extraGuestCharge: number;
+  breakfastIncluded: boolean;
+}
+
+export type PhotoCategory = 'Exterior' | 'Rooms' | 'Bathroom' | 'Dining' | 'Food' | 'Common areas';
+
+export interface Photo {
+  id: string;
+  src: string;
+  category: PhotoCategory;
+}
+
+export interface Policies {
+  checkIn: string;
+  checkOut: string;
+  houseRules: string;
+  idRules: string;
+  petsAllowed: boolean;
+  cancellation: CancellationPolicyId;
+  opens: string;
+  closes: string;
+  cuisines: string;
+  dressCode: string;
+}
+
+export type CancellationPolicyId = 'flexible' | 'moderate' | 'strict';
+
+export interface MenuItem {
+  id: string;
+  section: string;
+  name: string;
+  price: number;
+  veg: boolean;
+}
+
+export interface DiningOptions {
+  pricePerPerson: number;
+  minimumSpend: number;
+}
+
+/** Sensitive fields. Only owners and authorised staff may open them, and each view is logged. */
+export interface Documents {
+  pan: string;
+  gstRegistered: boolean;
+  gstin: string;
+  fssai: string;
+  ownershipProof: string;
+  accountName: string;
+  accountNumber: string;
+  ifsc: string;
+}
+
+export interface DocumentView {
+  at: string;
+  by: string;
+}
+
+export interface ReviewComment {
+  step: StepId;
+  text: string;
+}
+
+export interface StatusEvent {
+  at: string;
+  text: string;
+}
+
+/** Changes to a live listing that guests do not see until staff approve them. */
+export interface PendingEdit {
+  submittedAt: string;
+  name?: string;
+  location?: PropertyLocation;
+  photos?: Photo[];
+}
+
+export interface Property {
+  id: string;
+  name: string;
+  kind: PropertyKind;
+  type: PropertyType;
+  listingChoice: ListingChoice | null;
+  /** The listing's existing Airbnb or Booking.com page, kept for staff to check. */
+  externalLink: string;
+  status: PropertyStatus;
+  rating: number | null;
+  reviewCount: number;
+  basic: BasicInfo;
+  location: PropertyLocation;
+  roomTypes: RoomType[];
+  amenities: string[];
+  photos: Photo[];
+  policies: Policies;
+  menu: MenuItem[];
+  dining: DiningOptions;
+  opensOn: string;
+  documents: Documents;
+  documentViews: DocumentView[];
+  savedSteps: StepId[];
+  comments: ReviewComment[];
+  events: StatusEvent[];
+  submittedAt: string | null;
+  pendingEdit: PendingEdit | null;
+  /** When on, a booking waits for the partner before it is confirmed. */
+  acceptFirst: boolean;
+  welcomeNote: string;
+}
+
+export type Role = 'owner' | 'manager' | 'front-desk';
+
+export interface Member {
+  id: string;
+  propertyId: string;
+  name: string;
+  email: string;
+  role: Role;
+  status: 'active' | 'invited';
+}
+
+export interface Account {
+  email: string;
+  name: string;
+  kind: 'partner' | 'staff';
+  summary: string;
+}

@@ -1,59 +1,50 @@
-# ByhPartner
+# BYHConnect partner demo
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.1.5.
+A static Angular 22 app for Book Your Hour partners: hotels, homestays, restaurants, cafés and bars.
+All data is made up and saved in the browser. There is no backend.
 
-## Development server
+## Run it
 
-To start a local development server, run:
-
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+Needs Node.js 22.22.3 or later in the 22 line, or 24.15 or later.
 
 ```bash
-ng generate component component-name
+npm ci
+npm start          # http://localhost:4200
+npm test           # unit tests
+npm run build      # static files in dist/byh-partner/browser
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+To host the build, serve `dist/byh-partner/browser` and send unknown paths to `index.html`.
 
-```bash
-ng generate --help
-```
+## Demo accounts
 
-## Building
+Choose one on the sign-in screen. There are no passwords.
 
-To build the project run:
+| Account      | Role                                         | Try                                              |
+| ------------ | -------------------------------------------- | ------------------------------------------------ |
+| Anjali Nair  | Owner of a hotel, a homestay and restaurants | Switch property at the top of the menu           |
+| Rahul Das    | Front desk at the hotel and one restaurant   | Check in a guest. Prices and payments are hidden |
+| Meera Thomas | Book Your Hour staff                         | Approve a listing or ask for changes             |
 
-```bash
-ng build
-```
+To see the whole path, sign in as Anjali, finish the Vembanad Lake Villa draft and send it for review.
+Then approve it as Meera. **Reset demo data** in the menu brings the samples back.
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+Codes are simulated: email and mobile verification always uses `2468`. Actions marked "Demo" stand in for the guest.
 
-## Running unit tests
+## Structure
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+| Folder                  | What is in it                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------- |
+| `src/app/core/models`   | Data types                                                                      |
+| `src/app/core/data`     | Sample data, the browser store, and rules for availability, tables and listings |
+| `src/app/core/services` | What the screens call. Replace `MockStore` behind these with the real API       |
+| `src/app/layout-view`   | The table plan drawing, with no app dependencies so the guest app can reuse it  |
+| `src/app/features`      | One folder for each screen area                                                 |
+| `src/styles`            | Colours, fonts and shared classes, taken from the guest app                     |
 
-```bash
-ng test
-```
+Sample dates move forward each day, so there are always arrivals today.
 
-## Running end-to-end tests
+## Not in the demo
 
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Real sign-in, payments, file storage, maps, QR scanning, email, SMS and WhatsApp. iCal links are samples and do not sync.
+Commission is not decided, so amounts are shown before commission and tax. Role checks run in the browser only and are not security.

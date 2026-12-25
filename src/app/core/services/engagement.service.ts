@@ -1,0 +1,113 @@
+import { Injectable, computed, inject } from '@angular/core';
+
+import { MockStore } from '../data/mock-store';
+import { newId } from '../ids';
+import type { Promotion } from '../models';
+import { SessionService } from './session.service';
+
+/** Messages, promotions and reviews of the property that is open now. */
+@Injectable({ providedIn: 'root' })
+export class EngagementService {
+  private readonly store = inject(MockStore);
+  private readonly session = inject(SessionService);
+  private readonly allConversations = this.store.select('conversations');
+  private readonly allPromotions = this.store.select('promotions');
+  private readonly allReviews = this.store.select('reviews');
+
+  readonly conversations = computed(() => {
+    const id = this.session.property()?.id;
+    const last = (c: { messages: { at: string }[] }) => c.messages.at(-1)?.at ?? '';
+    return this.allConversations()
+      .filter((c) => c.propertyId === id)
+      .sort((a, b) => last(b).localeCompare(last(a)));
+  });
+  readonly unread = computed(() => this.conversations().reduce((sum, c) => sum + c.unread, 0));
+
+  readonly promotions = computed(() => {
+    const id = this.session.property()?.id;
+    return this.allPromotions().filter((p) => p.propertyId === id);
+  });
+
+  readonly reviews = computed(() => {
+    const id = this.session.property()?.id;
+    return this.allReviews()
+      .filter((r) => r.propertyId === id)
+      .sort((a, b) => b.date.localeCompare(a.date));
+  });
+
+  markRead(conversationId: string): void {
+    this.store.update('conversations', (list) =>
+      list.map((c) => (c.id === conversationId ? { ...c, unread: 0 } : c)),
+    );
+  }
+
+  reply(conversationId: string, text: string): void {
+    this.store.update('conversations', (list) =>
+      list.map((c) =>
+        c.id === conversationId
+          ? {
+              ...c,
+              messages: [
+                ...c.messages,
+                { id: newId('msg'), from: 'partner', text, at: new Date().toISOString() },
+              ],
+            }
+          : c,
+      ),
+    );
+  }
+
+  /** Opens the chat for a booking, starting one with the welcome note when there is none. */
+  conversationFor(bookingId: string, guestName: string): string {
+    const existing = this.conversations().find((c) => c.bookingId === bookingId);
+    if (existing) return existing.id;
+    const property = this.session.property()!;
+    const id = newId('c');
+    this.store.update('conversations', (list) => [
+      ...list,
+      {
+        id,
+        propertyId: property.id,
+        bookingId,
+        guestName,
+        unread: 0,
+        messages: [
+          {
+            id: newId('msg'),
+            from: 'partner',
+            text: property.welcomeNote,
+            at: new Date().toISOString(),
+          },
+        ],
+      },
+    ]);
+    return id;
+  }
+
+  addPromotion(p: Omit<Promotion, 'id' | 'propertyId' | 'paused' | 'bookings'>): void {
+    const propertyId = this.session.property()!.id;
+    this.store.update('promotions', (list) => [
+      { ...p, id: newId('pr'), propertyId, paused: false, bookings: 0 },
+      ...list,
+    ]);
+  }
+
+  togglePromotion(id: string): void {
+    this.store.update('promotions', (list) =>
+      list.map((p) => (p.id === id ? { ...p, paused: !p.paused } : p)),
+    );
+  }
+
+  removePromotion(id: string): void {
+    this.store.update('promotions', (list) => list.filter((p) => p.id !== id));
+  }
+
+  /** A review takes one reply, which cannot be changed afterwards. */
+  replyToReview(id: string, text: string): void {
+    this.store.update('reviews', (list) =>
+      list.map((r) =>
+        r.id === id && !r.reply ? { ...r, reply: { text, at: new Date().toISOString() } } : r,
+      ),
+    );
+  }
+}

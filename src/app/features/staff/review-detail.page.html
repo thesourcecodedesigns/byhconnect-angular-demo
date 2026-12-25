@@ -1,0 +1,347 @@
+@if (property(); as p) {
+  <div class="page">
+    <div class="page-head">
+      <div>
+        <a class="link small" routerLink="/staff">All reviews</a>
+        <h1>{{ p.name || 'Untitled ' + p.type.toLowerCase() }}</h1>
+        <p>{{ p.type }}{{ p.location.city ? ' in ' + p.location.city : '' }}</p>
+      </div>
+      <app-status-tag [status]="p.status" />
+    </div>
+
+    @if (p.pendingEdit; as edit) {
+      <section class="panel">
+        <h2>Edit waiting for approval</h2>
+        <dl class="facts">
+          @if (edit.name) {
+            <dt>Name</dt>
+            <dd>
+              <s class="muted">{{ p.name }}</s> {{ edit.name }}
+            </dd>
+          }
+          @if (edit.location; as l) {
+            <dt>Address</dt>
+            <dd>
+              <s class="muted"
+                >{{ p.location.address }}, {{ p.location.locality }}, {{ p.location.city }}
+                {{ p.location.pincode }}</s
+              >
+              {{ l.address }}, {{ l.locality }}, {{ l.city }} {{ l.pincode }}. Map position
+              {{ l.lat }}, {{ l.lng }}
+            </dd>
+          }
+        </dl>
+        @if (edit.photos) {
+          <div class="photos">
+            @for (photo of edit.photos; track photo.id) {
+              <img [src]="photo.src" [alt]="photo.category" />
+            }
+          </div>
+        }
+        <div class="row">
+          <button type="button" class="btn" (click)="decideEdit(true)">Approve edit</button>
+          <button type="button" class="btn btn--outline" (click)="decideEdit(false)">
+            Turn down
+          </button>
+        </div>
+      </section>
+    }
+
+    <div class="cols-main">
+      <div class="stack" style="gap: 1.25rem">
+        @for (s of steps; track s.id) {
+          <section class="panel">
+            <h2>{{ stepTitle(s.id, p.kind) }}</h2>
+            @switch (s.id) {
+              @case ('basic') {
+                <p>{{ p.basic.description || 'No description.' }}</p>
+                <dl class="facts">
+                  <dt>Built</dt>
+                  <dd>{{ p.basic.yearBuilt ?? 'Not given' }}</dd>
+                  <dt>Bookings since</dt>
+                  <dd>{{ p.basic.bookingsSince ?? 'New' }}</dd>
+                  <dt>Run by</dt>
+                  <dd>
+                    {{ p.basic.hostType === 'business' ? 'A business' : 'An individual'
+                    }}{{ p.basic.hostLivesHere ? ' who lives there' : '' }}
+                  </dd>
+                  <dt>Email</dt>
+                  <dd>
+                    {{ p.basic.email || 'Not given'
+                    }}{{ p.basic.emailVerified ? ' (verified)' : '' }}
+                  </dd>
+                  <dt>Mobile</dt>
+                  <dd>
+                    {{ p.basic.mobile || 'Not given'
+                    }}{{ p.basic.mobileVerified ? ' (verified)' : '' }}
+                  </dd>
+                  @if (p.externalLink) {
+                    <dt>Existing listing</dt>
+                    <dd>
+                      @if (safeLink(); as href) {
+                        <a class="link" [href]="href" target="_blank" rel="noopener noreferrer">{{
+                          p.externalLink
+                        }}</a>
+                      } @else {
+                        {{ p.externalLink }}
+                      }
+                    </dd>
+                  }
+                </dl>
+              }
+              @case ('location') {
+                <p>
+                  {{ p.location.address }}, {{ p.location.locality }}, {{ p.location.city }}
+                  {{ p.location.pincode }}
+                </p>
+                <p class="small muted num">
+                  Map position {{ p.location.lat }}, {{ p.location.lng }}
+                </p>
+                @if (p.location.directions) {
+                  <p>{{ p.location.directions }}</p>
+                }
+              }
+              @case ('units') {
+                @if (p.kind === 'stay') {
+                  <ul class="stack">
+                    @for (r of p.roomTypes; track r.id) {
+                      <li>
+                        <strong>{{ r.name }}</strong>
+                        <p class="small muted">
+                          {{ r.units }} {{ r.units === 1 ? 'unit' : 'units' }},
+                          {{ r.beds || 'beds not given' }}, {{ r.sizeSqft }} sq ft, up to
+                          {{ r.maxGuests }} guests
+                        </p>
+                      </li>
+                    } @empty {
+                      <li class="muted">No rooms yet.</li>
+                    }
+                  </ul>
+                } @else if (view()) {
+                  @if (problems().length) {
+                    <p class="notice notice--wait">
+                      <app-icon name="triangle-alert" /><span
+                        >The plan has {{ problems().length }} unfixed
+                        {{ problems().length === 1 ? 'problem' : 'problems' }}. First:
+                        {{ problems()[0].message }}</span
+                      >
+                    </p>
+                  }
+                  <div class="floors">
+                    @for (f of view()!.draft.floors; track f.id) {
+                      <figure>
+                        <figcaption class="small strong">
+                          Floor {{ f.label }}, {{ f.units.length }} tables
+                        </figcaption>
+                        <app-layout-view [floor]="f" />
+                      </figure>
+                    }
+                  </div>
+                } @else {
+                  <p class="muted">No table plan yet.</p>
+                }
+              }
+              @case ('amenities') {
+                <div class="row">
+                  @for (a of p.amenities; track a) {
+                    <span class="tag">{{ a }}</span>
+                  } @empty {
+                    <span class="muted">None chosen.</span>
+                  }
+                </div>
+              }
+              @case ('photos') {
+                <div class="photos">
+                  @for (photo of p.photos; track photo.id) {
+                    <img [src]="photo.src" [alt]="photo.category" />
+                  } @empty {
+                    <p class="muted">No photos yet.</p>
+                  }
+                </div>
+              }
+              @case ('policies') {
+                <dl class="facts">
+                  @if (p.kind === 'stay') {
+                    <dt>Check-in and out</dt>
+                    <dd>{{ p.policies.checkIn | clock }}, {{ p.policies.checkOut | clock }}</dd>
+                    <dt>House rules</dt>
+                    <dd>{{ p.policies.houseRules || 'None' }}</dd>
+                    <dt>Pets</dt>
+                    <dd>{{ p.policies.petsAllowed ? 'Allowed' : 'Not allowed' }}</dd>
+                  } @else {
+                    <dt>Open</dt>
+                    <dd>{{ p.policies.opens | clock }} to {{ p.policies.closes | clock }}</dd>
+                    <dt>Cuisines</dt>
+                    <dd>{{ p.policies.cuisines || 'Not given' }}</dd>
+                  }
+                  <dt>Cancellation</dt>
+                  <dd>{{ policy() }}</dd>
+                </dl>
+              }
+              @case ('pricing') {
+                @if (p.kind === 'stay') {
+                  <dl class="facts">
+                    @for (r of p.roomTypes; track r.id) {
+                      <dt>{{ r.name }}</dt>
+                      <dd class="num">
+                        {{ r.basePrice | inr }} a night{{
+                          r.breakfastIncluded ? ', with breakfast' : ''
+                        }}
+                      </dd>
+                    }
+                  </dl>
+                } @else {
+                  <p>
+                    {{ p.dining.pricePerPerson | inr }} a person, minimum spend
+                    {{ p.dining.minimumSpend | inr }}
+                  </p>
+                  <ul class="stack">
+                    @for (m of p.menu; track m.id) {
+                      <li class="row">
+                        <span class="veg-mark" [class.non-veg]="!m.veg"></span
+                        ><span class="sr-only">{{ m.veg ? 'Vegetarian' : 'Non-vegetarian' }}</span
+                        >{{ m.name }}
+                        <span class="num muted">{{ m.price | inr }}</span>
+                      </li>
+                    }
+                  </ul>
+                }
+              }
+              @case ('documents') {
+                <dl class="facts num">
+                  <dt>PAN</dt>
+                  <dd>
+                    {{ showDocuments() ? p.documents.pan || 'Not added' : mask(p.documents.pan) }}
+                  </dd>
+                  <dt>GSTIN</dt>
+                  <dd>
+                    {{
+                      !p.documents.gstRegistered
+                        ? 'Not registered'
+                        : showDocuments()
+                          ? p.documents.gstin || 'Not added'
+                          : mask(p.documents.gstin)
+                    }}
+                  </dd>
+                  @if (p.kind === 'restaurant') {
+                    <dt>FSSAI licence</dt>
+                    <dd>
+                      {{
+                        showDocuments() ? p.documents.fssai || 'Not added' : mask(p.documents.fssai)
+                      }}
+                    </dd>
+                  }
+                  <dt>Proof of ownership</dt>
+                  <dd>{{ p.documents.ownershipProof || 'Not added' }}</dd>
+                  <dt>Bank account</dt>
+                  <dd>
+                    {{
+                      showDocuments()
+                        ? (p.documents.accountNumber || 'Not added') + ' ' + p.documents.ifsc
+                        : mask(p.documents.accountNumber)
+                    }}
+                  </dd>
+                </dl>
+                @if (!showDocuments()) {
+                  <div class="row">
+                    <button type="button" class="btn btn--outline btn--sm" (click)="reveal()">
+                      <app-icon name="eye" [size]="16" />Show full numbers
+                    </button>
+                    <span class="small muted">Your name and the time are recorded.</span>
+                  </div>
+                }
+              }
+            }
+            @if (reviewing()) {
+              <mat-form-field>
+                <mat-label>Ask for a change here</mat-label>
+                <textarea
+                  matInput
+                  rows="1"
+                  maxlength="300"
+                  [value]="comments()[s.id] ?? ''"
+                  (input)="setComment(s.id, $any($event.target).value)"
+                ></textarea>
+              </mat-form-field>
+            }
+          </section>
+        }
+      </div>
+
+      <div class="stack decision" style="gap: 1.25rem">
+        <section class="panel">
+          <h2>Decision</h2>
+          @switch (p.status) {
+            @case ('in-review') {
+              <button type="button" class="btn" [disabled]="problems().length" (click)="approve()">
+                Approve
+              </button>
+              <button
+                type="button"
+                class="btn btn--outline"
+                [disabled]="!commentList().length"
+                (click)="requestChanges()"
+              >
+                Send {{ commentList().length || '' }}
+                {{ commentList().length === 1 ? 'comment' : 'comments' }}
+              </button>
+              <p class="small muted">
+                To send it back, write a comment under the section that needs work.
+              </p>
+            }
+            @case ('live') {
+              <button type="button" class="btn btn--danger" (click)="suspend()">
+                Suspend listing
+              </button>
+            }
+            @case ('suspended') {
+              <button type="button" class="btn" (click)="reinstate()">Put back live</button>
+            }
+            @default {
+              <p class="muted">The partner is still working on this listing.</p>
+            }
+          }
+        </section>
+        @if (p.comments.length) {
+          <section class="panel">
+            <h2>Comments sent</h2>
+            @for (c of p.comments; track $index) {
+              <div>
+                <h3>{{ stepTitle(c.step, p.kind) }}</h3>
+                <p class="small">{{ c.text }}</p>
+              </div>
+            }
+          </section>
+        }
+        <section class="panel">
+          <h2>History</h2>
+          <ol class="stack">
+            @for (e of p.events; track $index) {
+              <li>
+                <p>{{ e.text }}</p>
+                <p class="small muted">{{ e.at | date: 'd MMM y, h:mm a' }}</p>
+              </li>
+            } @empty {
+              <li class="muted">Not sent for review yet.</li>
+            }
+          </ol>
+        </section>
+        @if (p.documentViews.length) {
+          <section class="panel">
+            <h2>Document views</h2>
+            <ul class="stack small">
+              @for (v of p.documentViews; track $index) {
+                <li>{{ v.by }}, {{ v.at | date: 'd MMM y, h:mm a' }}</li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+    </div>
+  </div>
+} @else {
+  <div class="page">
+    <h1>Property not found</h1>
+    <p><a class="link" routerLink="/staff">All reviews</a></p>
+  </div>
+}
