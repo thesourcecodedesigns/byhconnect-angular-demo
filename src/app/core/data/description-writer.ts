@@ -1,0 +1,132 @@
+import type { DescriptionStyle, Property } from '../models';
+
+export const DESCRIPTION_LIMIT = 600;
+
+export const DESCRIPTION_STYLES: { id: DescriptionStyle; name: string }[] = [
+  { id: 'friendly', name: 'Friendly' },
+  { id: 'polished', name: 'Polished' },
+  { id: 'short', name: 'Short' },
+];
+
+/** How an amenity reads inside a sentence. Anything not listed is used in lower case. */
+const AMENITY_WORDS: Record<string, string> = {
+  AC: 'air conditioning',
+  'Free WiFi': 'free WiFi',
+  Pool: 'a pool',
+  Gym: 'a gym',
+  Spa: 'a spa',
+  TV: 'a TV',
+  'Mini bar': 'a mini bar',
+  'Work desk': 'a work desk',
+  Balcony: 'a balcony',
+  Geyser: 'hot water',
+  Lift: 'a lift',
+  Garden: 'a garden',
+  Kitchen: 'a kitchen',
+  'Breakfast included': 'breakfast',
+  'Window View': 'window views',
+  Rooftop: 'a rooftop',
+};
+
+const list = (items: string[], last = 'and'): string =>
+  items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ${last} ${items.at(-1)}`;
+
+const withArticle = (words: string): string => `${/^[aeiou]/i.test(words) ? 'an' : 'a'} ${words}`;
+
+const count = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+const place = (p: Property): string =>
+  [p.location.locality, p.location.city]
+    .map((x) => x.trim())
+    .filter((x, i, all) => x && all.indexOf(x) === i)
+    .join(', ');
+
+const whatItIs = (p: Property): string => {
+  const type = p.type.toLowerCase();
+  const cuisine = p.policies.cuisines.split(',')[0].trim();
+  const useCuisine = p.kind === 'restaurant' && cuisine && cuisine.toLowerCase() !== type;
+  return useCuisine ? `${cuisine} ${type}` : type;
+};
+
+/** One sentence on what guests book: rooms for a stay, dishes for a restaurant. */
+const offer = (p: Property): string => {
+  if (p.kind === 'restaurant') {
+    const firstOfEach = p.menu.filter(
+      (m, i, all) => all.findIndex((x) => x.section === m.section) === i,
+    );
+    const dishes = firstOfEach.slice(0, 3).map((m) => m.name);
+    return dishes.length ? `The menu includes ${list(dishes)}.` : '';
+  }
+  const rooms = p.roomTypes;
+  if (!rooms.length) return '';
+  if (p.listingChoice === 'entire') {
+    const beds = rooms[0].beds.trim();
+    const sleeps = count(rooms[0].maxGuests, 'guest');
+    return `You have the whole place to yourselves, with room for ${sleeps}${beds ? ` (${beds})` : ''}.`;
+  }
+  const units = count(
+    rooms.reduce((sum, r) => sum + r.units, 0),
+    'room',
+  );
+  return rooms.length > 3
+    ? `Choose from ${units} across ${rooms.length} room types.`
+    : `Choose from ${units}: ${list(rooms.map((r) => r.name))}.`;
+};
+
+const comforts = (p: Property, max: number): string => {
+  const items = p.amenities
+    .filter((a) => a !== 'Pet friendly')
+    .slice(0, max)
+    .map((a) => AMENITY_WORDS[a] ?? a.toLowerCase());
+  return items.length ? `Guests have ${list(items)}.` : '';
+};
+
+/**
+ * Stands in for the AI service. It builds sample text only from what the partner has
+ * entered, so a draft never claims something the listing does not say.
+ * A new `variant` gives a different wording.
+ */
+export const writeDescription = (p: Property, style: DescriptionStyle, variant: number): string => {
+  const name = p.name.trim();
+  const what = whatItIs(p);
+  const where = place(p) ? ` in ${place(p)}` : '';
+  const odd = variant % 2 === 1;
+  const stay = p.kind === 'stay';
+
+  // "The Marina Hotel" already says it is a hotel.
+  const nameSaysIt = !!where && name.toLowerCase().includes(what.toLowerCase());
+  const about = nameSaysIt ? where.trim() : `${withArticle(what)}${where}`;
+  const plain = `${name || 'This'} is ${about}.`;
+  const greeting = name ? `${name}${nameSaysIt ? where : `, ${about}`}` : `our ${what}${where}`;
+  const built = p.basic.yearBuilt ? `It was built in ${p.basic.yearBuilt}.` : '';
+  const host = stay && p.basic.hostLivesHere ? 'Your host lives here and can help.' : '';
+  const pets = p.amenities.includes('Pet friendly') ? 'Pets are welcome.' : '';
+  const dress = !stay && p.policies.dressCode ? `Dress code: ${p.policies.dressCode}.` : '';
+
+  let sentences: string[];
+  if (style === 'short') {
+    sentences = odd ? [plain, comforts(p, 3)] : [plain, offer(p)];
+  } else if (style === 'polished') {
+    const middle = [offer(p), comforts(p, 5)];
+    sentences = [plain, built, ...(odd ? middle.reverse() : middle), host, pets, dress];
+  } else {
+    const hello = odd ? `${stay ? 'Come and stay' : 'Come and eat'} at` : 'Welcome to';
+    const bye = stay ? 'We look forward to hosting you.' : 'We look forward to serving you.';
+    sentences = [`${hello} ${greeting}.`, host, offer(p), comforts(p, 4), pets, bye];
+  }
+
+  // Leaves out whole sentences from the end rather than cutting one in half.
+  const kept = sentences.filter(Boolean);
+  while (kept.length > 1 && kept.join(' ').length > DESCRIPTION_LIMIT) kept.pop();
+  return kept.join(' ').slice(0, DESCRIPTION_LIMIT);
+};
+
+/** Details that would make a fuller draft, in words that follow "Add". */
+export const missingForDescription = (p: Property): string[] =>
+  [
+    !p.name.trim() && 'the name',
+    !place(p) && 'the address',
+    p.kind === 'stay' && !p.roomTypes.length && 'your rooms',
+    p.kind === 'restaurant' && !p.menu.length && 'your menu',
+    !p.amenities.length && 'amenities',
+  ].filter((x) => x !== false);

@@ -9,6 +9,20 @@
       <textarea matInput formControlName="description" rows="4" maxlength="600"></textarea>
       <mat-hint align="end">{{ form.controls.description.value.length }} of 600</mat-hint>
     </mat-form-field>
+    @if (canUndoDescription()) {
+      <div class="notice" role="status">
+        <app-icon name="info" />
+        <span>{{
+          property().status === 'live'
+            ? 'The draft is in your description. Guests see it once you save.'
+            : 'The draft is in your description. Save to keep it.'
+        }}</span>
+        <button type="button" class="btn btn--outline btn--sm" (click)="undoDescription()">
+          Undo
+        </button>
+      </div>
+    }
+    <app-description-draft [property]="typed()" (use)="useDescription($event)" />
     <div class="form-grid">
       <mat-form-field>
         <mat-label>Year built</mat-label>

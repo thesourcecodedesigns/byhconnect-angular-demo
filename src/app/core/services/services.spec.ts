@@ -96,6 +96,20 @@ describe('partner services', () => {
     expect(properties.byId('marina')!.pendingEdit).toBeNull();
   });
 
+  it('keeps a suggested description away from guests until it is saved', () => {
+    const before = properties.byId('marina')!.basic;
+    properties.setDescriptionDraft('marina', {
+      text: 'Suggested',
+      style: 'short',
+      variant: 0,
+      edited: false,
+    });
+    expect(properties.byId('marina')!.basic).toEqual(before);
+    properties.saveStep('marina', 'basic', { basic: before });
+    expect(properties.byId('marina')!.basic.description).toBe(before.description);
+    expect(properties.byId('marina')!.descriptionDraft?.text).toBe('Suggested');
+  });
+
   it('publishes a table plan as a new version', () => {
     const views = TestBed.inject(BookingViewService);
     const before = views.forProperty('amber')!.versions[0].number;

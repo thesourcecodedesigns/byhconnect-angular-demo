@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, type OnInit, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  type OnInit,
+  computed,
+  input,
+  signal,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -8,6 +16,7 @@ import { MatInputModule } from '@angular/material/input';
 import type { Property } from '../../../core/models';
 import { IconComponent } from '../../../ui/icon.component';
 import { ListingStep } from '../listing-step';
+import { DescriptionDraftComponent } from './description-draft.component';
 
 const PHONE = /^\+?[\d\s-]{10,16}$/;
 const DEMO_CODE = '2468';
@@ -16,6 +25,7 @@ const THIS_YEAR = new Date().getFullYear();
 @Component({
   selector: 'app-basic-step',
   imports: [
+    DescriptionDraftComponent,
     IconComponent,
     MatButtonToggleModule,
     MatCheckboxModule,
@@ -35,6 +45,8 @@ export class BasicStepComponent extends ListingStep implements OnInit {
   protected readonly verifying = signal<'email' | 'mobile' | null>(null);
   protected readonly codeWrong = signal(false);
   protected readonly verified = signal({ email: '', mobile: '' });
+
+  private readonly replacedDescription = signal<string | null>(null);
 
   protected readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: Validators.maxLength(80) }),
@@ -58,6 +70,20 @@ export class BasicStepComponent extends ListingStep implements OnInit {
     }),
   });
 
+  private readonly formValue = toSignal(this.form.valueChanges);
+  /** The property with what is typed on this step, so a draft can use it before it is saved. */
+  protected readonly typed = computed<Property>(() => {
+    const { name = '', ...basic } = this.formValue() ?? {};
+    const p = this.property();
+    return { ...p, name, basic: { ...p.basic, ...basic } };
+  });
+  /** Until the listing is saved, the partner can go back to the text they had. */
+  protected readonly canUndoDescription = computed(
+    () =>
+      this.replacedDescription() !== null &&
+      this.typed().basic.description !== this.property().basic.description,
+  );
+
   ngOnInit(): void {
     const { name, basic } = this.property();
     this.form.patchValue({ name, ...basic });
@@ -65,6 +91,16 @@ export class BasicStepComponent extends ListingStep implements OnInit {
       email: basic.emailVerified ? basic.email : '',
       mobile: basic.mobileVerified ? basic.mobile : '',
     });
+  }
+
+  protected useDescription(text: string): void {
+    this.replacedDescription.set(this.form.controls.description.value);
+    this.form.controls.description.setValue(text);
+  }
+
+  protected undoDescription(): void {
+    this.form.controls.description.setValue(this.replacedDescription() ?? '');
+    this.replacedDescription.set(null);
   }
 
   protected isVerified(field: 'email' | 'mobile'): boolean {

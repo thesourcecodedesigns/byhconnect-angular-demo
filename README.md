@@ -31,6 +31,9 @@ Then approve it as Meera. **Reset demo data** in the menu brings the samples bac
 
 Codes are simulated: email and mobile verification always uses `2468`. Actions marked "Demo" stand in for the guest.
 
+To see a suggested description, open a listing's **Basic info** step and choose **Draft with AI**.
+The partner edits the draft, then uses or discards it. Guests see nothing until the listing is saved.
+
 ## Structure
 
 | Folder                  | What is in it                                                                   |
@@ -46,5 +49,5 @@ Sample dates move forward each day, so there are always arrivals today.
 
 ## Not in the demo
 
-Real sign-in, payments, file storage, maps, QR scanning, email, SMS and WhatsApp. iCal links are samples and do not sync.
+Real sign-in, AI, payments, file storage, maps, QR scanning, email, SMS and WhatsApp. AI drafts are sample text built from the listing's own details in `description-writer.ts`. iCal links are samples and do not sync.
 Commission is not decided, so amounts are shown before commission and tax. Role checks run in the browser only and are not security.
