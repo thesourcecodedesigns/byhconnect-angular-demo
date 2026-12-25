@@ -16,13 +16,22 @@ import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
+import { ReviewDetailsComponent } from '../../ui/review-details.component';
+import { reviewerName } from '../../core/data/ratings';
 
 type Tab = 'reported' | 'all' | 'hidden';
 
 /** Where Book Your Hour checks reported reviews and hides those that break the rules. */
 @Component({
   selector: 'app-admin-reviews-page',
-  imports: [DatePipe, IconComponent, MatFormFieldModule, MatInputModule, RouterLink],
+  imports: [
+    DatePipe,
+    IconComponent,
+    MatFormFieldModule,
+    MatInputModule,
+    ReviewDetailsComponent,
+    RouterLink,
+  ],
   template: `
     <div class="page">
       <div class="page-head">
@@ -74,6 +83,7 @@ type Tab = 'reported' | 'all' | 'hidden';
                   }
                 </p>
                 <p class="said">{{ r.text }}</p>
+                <app-review-details [review]="r" />
                 <p class="small muted">
                   @if (session.can('guests', 'see')) {
                     <a class="who" [routerLink]="['/admin/guests', r.guestId]">{{ r.guestName }}</a>
@@ -81,6 +91,9 @@ type Tab = 'reported' | 'all' | 'hidden';
                     {{ r.guestName }}
                   }
                   on {{ r.date | date: 'd MMM y' }}
+                  @if (r.hideName) {
+                    (others see “{{ name(r) }}”)
+                  }
                 </p>
                 @if (r.hidden) {
                   <p class="small">
@@ -159,6 +172,7 @@ export class AdminReviewsPage {
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
 
+  protected readonly name = reviewerName;
   protected readonly canChange = computed(() => this.session.can('reviews'));
   protected readonly words = linkedSignal(() => this.search() ?? '');
   /** Starts with the reports. A link to one guest starts with everything they wrote. */

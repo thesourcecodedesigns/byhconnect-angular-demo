@@ -56,7 +56,7 @@ export const AREAS: Area[] = [
   {
     id: 'homepage',
     name: 'Homepage and coupons',
-    change: 'Change banners and featured listings, and create coupons',
+    change: 'Change the search tiles, banners and featured listings, and create coupons',
   },
   {
     id: 'tokens',
@@ -74,6 +74,11 @@ export const AREAS: Area[] = [
     change: 'Write help answers, the support contact and the legal pages',
   },
   {
+    id: 'translations',
+    name: 'Translations',
+    change: 'Write and approve the Hindi and Malayalam texts',
+  },
+  {
     id: 'payments',
     name: 'Payments',
     change: 'Record payouts to vendors, check failed payments and follow refunds',
@@ -88,7 +93,7 @@ export const AREAS: Area[] = [
   {
     id: 'settings',
     name: 'App settings',
-    change: 'Change policies, limits, amenities, property types and the app colours',
+    change: 'Change policies, limits, amenities, cities, property categories and the app colours',
   },
   { id: 'activity', name: 'Activity log', change: '', seeOnly: true },
 ];
@@ -136,6 +141,7 @@ export const PRESETS: Preset[] = [
       tokens: 'change',
       notifications: 'change',
       help: 'change',
+      translations: 'change',
       reports: 'see',
     },
   },

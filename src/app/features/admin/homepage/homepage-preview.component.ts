@@ -4,7 +4,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 
 import { conditionText, discountText } from '../../../core/data/homepage';
+import { HOME_TABS } from '../../../core/data/search-rules';
 import { today } from '../../../core/dates';
+import type { HomeTab } from '../../../core/models';
 import { HomepageService } from '../../../core/services/homepage.service';
 import { IconComponent } from '../../../ui/icon.component';
 import { InrPipe } from '../../../ui/inr.pipe';
@@ -26,6 +28,26 @@ import { InrPipe } from '../../../ui/inr.pipe';
     </mat-form-field>
     <article class="phone">
       <p class="brand">Book Your Hour</p>
+      <div class="row tabs" role="group" aria-label="Tab in the app">
+        @for (t of tabs; track t.id) {
+          <button
+            type="button"
+            class="chip"
+            [attr.aria-pressed]="tab() === t.id"
+            (click)="tab.set(t.id)"
+          >
+            {{ t.label }}
+          </button>
+        }
+      </div>
+      <p class="search small muted"><app-icon name="search" [size]="16" />Search a city or area</p>
+      @if (tiles().length) {
+        <ul class="tiles">
+          @for (t of tiles(); track t.id) {
+            <li><app-icon [name]="t.icon" />{{ t.label }}</li>
+          }
+        </ul>
+      }
       @if (shown().banners.length) {
         <div class="strip" tabindex="0" role="group" aria-label="Banners">
           @for (b of shown().banners; track b.id) {
@@ -80,6 +102,14 @@ import { InrPipe } from '../../../ui/inr.pipe';
           }
         </ul>
       }
+      @if (shown().areas.length) {
+        <h3>Popular areas</h3>
+        <p class="row areas">
+          @for (a of shown().areas; track a.id) {
+            <span class="tag">{{ a.area }}, {{ a.city }}</span>
+          }
+        </p>
+      }
       @if (!shown().banners.length && !shown().coupons.length && !shown().listings.length) {
         <p class="empty">Nothing is set to show on this day.</p>
       }
@@ -103,6 +133,9 @@ import { InrPipe } from '../../../ui/inr.pipe';
       overflow: hidden;
     }
     .brand,
+    .tabs,
+    .tiles,
+    .areas,
     h3,
     .offers,
     .places {
@@ -115,6 +148,28 @@ import { InrPipe } from '../../../ui/inr.pipe';
     }
     h3 {
       margin-top: 0.25rem;
+    }
+    .search {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      margin-inline: 1rem;
+      padding: 0.625rem 0.875rem;
+      border: 1px solid var(--byh-border-control);
+      border-radius: var(--byh-radius-md);
+    }
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.75rem 0.5rem;
+      font-size: var(--byh-text-xs);
+      text-align: center;
+    }
+    .tiles li {
+      display: grid;
+      justify-items: center;
+      align-content: start;
+      gap: 0.25rem;
     }
     .strip {
       display: flex;
@@ -184,5 +239,8 @@ export class HomepagePreviewComponent {
   protected readonly date = signal(this.day);
   protected readonly discount = discountText;
   protected readonly condition = conditionText;
+  protected readonly tabs = HOME_TABS;
+  protected readonly tab = signal<HomeTab>('stay');
+  protected readonly tiles = computed(() => this.shown().tiles.filter((t) => t.tab === this.tab()));
   protected readonly shown = computed(() => this.service.shownOn(this.date()));
 }

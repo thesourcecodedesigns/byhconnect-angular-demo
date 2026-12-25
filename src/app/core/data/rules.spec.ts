@@ -16,7 +16,13 @@ describe('sample data', () => {
     for (const p of seed.properties) {
       for (const room of p.roomTypes) {
         for (let i = -60; i < 60; i++) {
-          const night = nightState(room, addDays(DAY, i), seed.rates, seed.bookings);
+          const night = nightState(
+            room,
+            addDays(DAY, i),
+            seed.rates,
+            seed.bookings,
+            seed.calendarLinks,
+          );
           expect(night.sold, `${room.name} on ${night.date}`).toBeLessThanOrEqual(room.units);
         }
       }
@@ -64,13 +70,19 @@ describe('night availability', () => {
 
   it('counts bookings and blocked rooms together, and frees the check-out night', () => {
     const rates = { [rateKey('r', DAY)]: { blocked: 1 } };
-    expect(nightState(room, DAY, rates, [stay({ units: 2 })]).free).toBe(1);
-    expect(nightState(room, addDays(DAY, 2), rates, [stay({ units: 2 })]).free).toBe(4);
+    expect(nightState(room, DAY, rates, [stay({ units: 2 })], []).free).toBe(1);
+    expect(nightState(room, addDays(DAY, 2), rates, [stay({ units: 2 })], []).free).toBe(4);
   });
 
   it('ignores cancelled bookings and never blocks a sold room', () => {
     const rates = { [rateKey('r', DAY)]: { blocked: 4 } };
-    const night = nightState(room, DAY, rates, [stay({ units: 3 }), stay({ status: 'cancelled' })]);
+    const night = nightState(
+      room,
+      DAY,
+      rates,
+      [stay({ units: 3 }), stay({ status: 'cancelled' })],
+      [],
+    );
     expect(night).toMatchObject({ sold: 3, blocked: 1, free: 0 });
   });
 });

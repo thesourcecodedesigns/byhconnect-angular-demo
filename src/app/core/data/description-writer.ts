@@ -51,7 +51,8 @@ const whatItIs = (p: Property): string => {
 /** One sentence on what guests book: rooms, dishes, spaces or seats. */
 const offer = (p: Property): string => {
   if (p.kind === 'restaurant') {
-    const firstOfEach = p.menu.filter(
+    const menu = p.menu.filter((m) => m.on);
+    const firstOfEach = menu.filter(
       (m, i, all) => all.findIndex((x) => x.section === m.section) === i,
     );
     const dishes = firstOfEach.slice(0, 3).map((m) => m.name);

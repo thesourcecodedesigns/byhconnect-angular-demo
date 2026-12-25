@@ -14,6 +14,7 @@ import { IconComponent } from '../../ui/icon.component';
 import { InrPipe, inr } from '../../ui/inr.pipe';
 import { saveFile, toCsv } from '../../ui/save-file';
 import { KIND_NAMES } from './admin-labels';
+import { SearchStepsComponent } from './search-steps.component';
 
 const shortInr = new Intl.NumberFormat('en-IN', {
   style: 'currency',
@@ -55,6 +56,7 @@ const total = (rows: ReportRow[]): Totals =>
     MatFormFieldModule,
     MatSelectModule,
     RouterLink,
+    SearchStepsComponent,
   ],
   template: `
     <div class="page">
@@ -220,6 +222,7 @@ const total = (rows: ReportRow[]): Totals =>
       } @else {
         <section class="panel"><p class="empty">Nothing was booked with these filters.</p></section>
       }
+      <app-search-steps [kind]="kind()" />
     </div>
   `,
   styles: `

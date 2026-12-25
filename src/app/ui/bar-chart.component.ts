@@ -1,7 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 
 export interface ChartPoint {
+  /** Under the bar, so keep it short. */
   label: string;
+  /** The full name, for the table and on hover. */
+  name?: string;
   value: number;
 }
 
@@ -14,7 +17,7 @@ export interface ChartPoint {
         <h2>{{ name() }}</h2>
         <p class="small muted" aria-hidden="true">
           @if (active(); as p) {
-            {{ p.label }}: <strong class="num">{{ format()(p.value) }}</strong>
+            {{ p.name ?? p.label }}: <strong class="num">{{ format()(p.value) }}</strong>
           } @else {
             {{ hint() }}
           }
@@ -30,7 +33,7 @@ export interface ChartPoint {
           @for (t of ticks(); track t) {
             <i [style.bottom.%]="(t / top()) * 100"></i>
           }
-          @for (p of points(); track p.label; let i = $index) {
+          @for (p of points(); track $index; let i = $index) {
             <div
               class="column"
               [class.dim]="activeIndex() !== null && activeIndex() !== i"
@@ -48,14 +51,14 @@ export interface ChartPoint {
         <table class="table">
           <thead>
             <tr>
-              <th scope="col">Month</th>
+              <th scope="col">{{ unit() }}</th>
               <th scope="col" class="end">{{ name() }}</th>
             </tr>
           </thead>
           <tbody>
-            @for (p of points(); track p.label) {
+            @for (p of points(); track $index) {
               <tr>
-                <td>{{ p.label }}</td>
+                <td>{{ p.name ?? p.label }}</td>
                 <td class="end num">{{ format()(p.value) }}</td>
               </tr>
             }
@@ -134,6 +137,8 @@ export interface ChartPoint {
 export class BarChartComponent {
   readonly name = input.required<string>();
   readonly hint = input('');
+  /** What one bar stands for. */
+  readonly unit = input('Month');
   readonly points = input.required<ChartPoint[]>();
   readonly format = input.required<(value: number) => string>();
   /** Fixes the top of the scale, for example 100 for a percentage. */

@@ -10,6 +10,7 @@ import type {
 } from '../models';
 import { ticketRules } from './event-rules';
 import { defaultPrices } from './price';
+import { buildCities } from './cities';
 import { AMENITIES, TYPE_OPTIONS, isSeated } from './reference.data';
 
 /** The refund steps and order limits of the guest app, until the super admin changes them. */
@@ -91,6 +92,7 @@ export const buildSettings = (from: string): AppSettings => ({
   ],
   amenities: structuredClone(AMENITIES),
   types: TYPE_OPTIONS.map((t) => ({ ...t, on: true })),
+  cities: buildCities(),
 });
 
 export const STAY_CHARGES: Record<StayCharge, string> = {

@@ -33,10 +33,18 @@
             </dd>
           }
         </dl>
+        @if (edit.location; as l) {
+          <app-map-pin label="Map with the new address" [lat]="l.lat" [lng]="l.lng" readonly />
+        }
         @if (edit.photos) {
           <div class="photos">
             @for (photo of edit.photos; track photo.id) {
-              <img [src]="photo.src" [alt]="photo.category" />
+              <figure>
+                <img [src]="photo.src" [alt]="photo.category" />
+                <figcaption class="small muted">
+                  {{ photo.category }}{{ roomName(photo) }}
+                </figcaption>
+              </figure>
             }
           </div>
         }
@@ -106,12 +114,23 @@
                 <p class="small muted num">
                   Map position {{ p.location.lat }}, {{ p.location.lng }}
                 </p>
+                <app-map-pin
+                  label="Map with the address"
+                  [lat]="p.location.lat"
+                  [lng]="p.location.lng"
+                  readonly
+                />
                 @if (p.location.directions) {
                   <p>{{ p.location.directions }}</p>
                 }
               }
               @case ('units') {
                 @if (p.kind === 'stay') {
+                  <p>
+                    {{
+                      p.stars ? p.stars + (p.stars === 1 ? ' star' : ' stars') : 'No star rating'
+                    }}
+                  </p>
                   <ul class="stack">
                     @for (r of p.roomTypes; track r.id) {
                       <li>
@@ -121,6 +140,11 @@
                           {{ r.beds || 'beds not given' }}, {{ r.sizeSqft }} sq ft, up to
                           {{ r.maxGuests }} guests
                         </p>
+                        @if (r.bedroom.concat(r.bathroom, r.amenities); as features) {
+                          @if (features.length) {
+                            <p class="small">{{ features.join(', ') }}</p>
+                          }
+                        }
                       </li>
                     } @empty {
                       <li class="muted">No rooms yet.</li>
@@ -173,6 +197,25 @@
                 }
               }
               @case ('amenities') {
+                @if (p.kind === 'restaurant') {
+                  <dl class="facts">
+                    <dt>Style</dt>
+                    <dd>{{ p.styles.join(', ') || 'Not given' }}</dd>
+                    <dt>Dining spaces</dt>
+                    <dd>
+                      @for (s of p.diningSpaces; track s.id) {
+                        <p>{{ s.name }}, {{ s.seats }} seats</p>
+                      } @empty {
+                        Not given
+                      }
+                    </dd>
+                  </dl>
+                } @else if (p.kind === 'hall') {
+                  <dl class="facts">
+                    <dt>Events accepted</dt>
+                    <dd>{{ p.eventTypes.join(', ') || 'None chosen' }}</dd>
+                  </dl>
+                }
                 <div class="row">
                   @for (a of p.amenities; track a) {
                     <span class="tag">{{ a }}</span>
@@ -184,7 +227,12 @@
               @case ('photos') {
                 <div class="photos">
                   @for (photo of p.photos; track photo.id) {
-                    <img [src]="photo.src" [alt]="photo.category" />
+                    <figure>
+                      <img [src]="photo.src" [alt]="photo.category" />
+                      <figcaption class="small muted">
+                        {{ photo.category }}{{ roomName(photo) }}
+                      </figcaption>
+                    </figure>
                   } @empty {
                     <p class="muted">No photos yet.</p>
                   }
@@ -248,6 +296,21 @@
                       <dd class="num">{{ s.rate ? (s.rate | inr) + ' a day' : 'No rate yet' }}</dd>
                     }
                   </dl>
+                  @if (p.catering.length) {
+                    <h3>Catering menus</h3>
+                    <ul class="stack">
+                      @for (m of p.catering; track m.id) {
+                        <li>
+                          <strong>{{ m.name }}</strong>
+                          <span class="num muted"> {{ m.pricePerPlate | inr }} a guest</span>
+                          @if (!m.on) {
+                            <span class="tag">Off</span>
+                          }
+                          <p class="small muted">{{ m.description }}</p>
+                        </li>
+                      }
+                    </ul>
+                  }
                 } @else {
                   <p>
                     {{ p.dining.pricePerPerson | inr }} a person, minimum spend
@@ -260,6 +323,12 @@
                         ><span class="sr-only">{{ m.veg ? 'Vegetarian' : 'Non-vegetarian' }}</span
                         >{{ m.name }}
                         <span class="num muted">{{ m.price | inr }}</span>
+                        @if (!m.on) {
+                          <span class="tag">Off</span>
+                        }
+                        @if (m.description) {
+                          <span class="small muted">{{ m.description }}</span>
+                        }
                       </li>
                     }
                   </ul>

@@ -8,7 +8,19 @@ import { shownRating } from '../data/ratings';
 import { isSeated } from '../data/reference.data';
 import { addDays, today } from '../dates';
 import { newId } from '../ids';
-import type { Banner, Coupon, FeaturedListing, Property, Schedule } from '../models';
+import { TILES_PER_TAB, matchesRule, ruleInfo } from '../data/search-rules';
+import type {
+  Banner,
+  CategoryTile,
+  Coupon,
+  FeaturedListing,
+  PopularArea,
+  Property,
+  PropertyKind,
+  QuickTag,
+  Schedule,
+  SearchRule,
+} from '../models';
 import { ActivityService } from './activity.service';
 
 const move = <T extends { id: string }>(list: T[], id: string, by: 1 | -1): T[] => {
@@ -26,6 +38,10 @@ const datesProblem = (s: Schedule): string | null =>
     : s.to && s.to < s.from
       ? 'The last day must be on or after the first day.'
       : null;
+
+const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+export type SearchList = 'tiles' | 'tags' | 'areas';
 
 const whole = (n: number, least: number): boolean => Number.isInteger(n) && n >= least;
 
@@ -58,6 +74,8 @@ export class HomepageService {
   /** Everything a guest sees on the homepage on one day, in order. */
   shownOn(day: string) {
     return {
+      tiles: this.tiles().filter((t) => t.on),
+      areas: this.areas().filter((a) => a.on && this.inArea(a)),
       banners: this.banners().filter(
         (b) => showState(b, day) === 'running' && !this.targetProblem(b, day),
       ),
@@ -72,6 +90,116 @@ export class HomepageService {
           price: this.priceFrom(p!),
         })),
     };
+  }
+
+  // Tiles, quick tags and popular areas -------------------------------
+
+  readonly tiles = computed(() => this.homepage().tiles);
+  readonly tags = computed(() => this.homepage().tags);
+  readonly areas = computed(() => this.homepage().areas);
+
+  /** How many live listings a guest finds. A tag works in every tab, so it has no kind. */
+  found(rule: SearchRule, kind: PropertyKind | null): number {
+    return this.liveListings().filter(
+      (p) =>
+        (!kind || p.kind === kind) &&
+        matchesRule(rule, p, {
+          rating: shownRating(p, this.reviews()).rating,
+          offer: !!promotionOn(this.promotions(), p.id, today()),
+        }),
+    ).length;
+  }
+
+  inArea(a: Pick<PopularArea, 'area' | 'city'>): number {
+    return this.liveListings().filter(
+      (p) => same(p.location.locality, a.area) && p.location.city === a.city,
+    ).length;
+  }
+
+  private ruleProblem(rule: SearchRule): string | null {
+    return ruleInfo(rule.by).value && !rule.value ? 'Choose what it should find.' : null;
+  }
+
+  tileProblem(t: CategoryTile): string | null {
+    if (!t.label.trim()) return 'Give the tile a name.';
+    const others = this.tiles().filter((x) => x.tab === t.tab && x.id !== t.id);
+    if (others.some((x) => same(x.label, t.label))) return 'This tab already has that name.';
+    if (t.on && others.filter((x) => x.on).length >= TILES_PER_TAB)
+      return `Guests see ${TILES_PER_TAB} tiles under each tab. Switch another one off first.`;
+    return this.ruleProblem(t.rule);
+  }
+
+  /** Adds the tile at the end when it has no id. */
+  saveTile(t: CategoryTile): string | null {
+    const problem = this.tileProblem(t);
+    if (problem) return problem;
+    this.changeList('tiles', { ...t, label: t.label.trim() }, 'tile');
+    this.log(`${t.id ? 'Changed' : 'Added'} the search tile “${t.label.trim()}”`);
+    return null;
+  }
+
+  tagProblem(t: QuickTag): string | null {
+    if (!t.label.trim()) return 'Give the tag a name.';
+    if (this.tags().some((x) => x.id !== t.id && same(x.label, t.label)))
+      return 'Another tag has that name.';
+    return this.ruleProblem(t.rule);
+  }
+
+  saveTag(t: QuickTag): string | null {
+    const problem = this.tagProblem(t);
+    if (problem) return problem;
+    this.changeList('tags', { ...t, label: t.label.trim() }, 'tag');
+    this.log(`${t.id ? 'Changed' : 'Added'} the quick tag “${t.label.trim()}”`);
+    return null;
+  }
+
+  areaProblem(a: PopularArea): string | null {
+    if (!a.area.trim() || !a.city) return 'Enter the area and choose its city.';
+    return this.areas().some((x) => x.id !== a.id && x.city === a.city && same(x.area, a.area))
+      ? 'This area is already on the list.'
+      : null;
+  }
+
+  saveArea(a: PopularArea): string | null {
+    const problem = this.areaProblem(a);
+    if (problem) return problem;
+    this.changeList('areas', { ...a, area: a.area.trim() }, 'area');
+    this.log(`${a.id ? 'Changed' : 'Added'} the popular area ${a.area.trim()}, ${a.city}`);
+    return null;
+  }
+
+  /** Tiles move only among the tiles of their own tab. */
+  moveIn(list: SearchList, id: string, by: 1 | -1): void {
+    this.store.update('homepage', (h) => {
+      if (list !== 'tiles') return { ...h, [list]: move<{ id: string }>(h[list], id, by) };
+      const tab = h.tiles.find((t) => t.id === id)?.tab;
+      const own = move(
+        h.tiles.filter((t) => t.tab === tab),
+        id,
+        by,
+      );
+      return { ...h, tiles: [...h.tiles.filter((t) => t.tab !== tab), ...own] };
+    });
+  }
+
+  removeFrom(list: SearchList, id: string, name: string): void {
+    this.store.update('homepage', (h) => ({
+      ...h,
+      [list]: (h[list] as { id: string }[]).filter((x) => x.id !== id),
+    }));
+    this.log(`Deleted “${name}” from the app’s search`);
+  }
+
+  private changeList<T extends { id: string }>(list: SearchList, item: T, prefix: string): void {
+    this.store.update('homepage', (h) => {
+      const all = h[list] as unknown as T[];
+      return {
+        ...h,
+        [list]: item.id
+          ? all.map((x) => (x.id === item.id ? item : x))
+          : [...all, { ...item, id: newId(prefix) }],
+      };
+    });
   }
 
   // Banners -----------------------------------------------------------

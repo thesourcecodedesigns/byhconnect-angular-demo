@@ -1,4 +1,12 @@
-import type { Booking, BookingStatus, Property, RateDays, RoomType, UnitClosure } from '../models';
+import type {
+  Booking,
+  BookingStatus,
+  CalendarLink,
+  Property,
+  RateDays,
+  RoomType,
+  UnitClosure,
+} from '../models';
 import { parseIsoDate, toMinutes } from '../dates';
 
 /** Bookings in these states hold a room or a table. */
@@ -25,6 +33,8 @@ export interface NightState {
   price: number;
   sold: number;
   blocked: number;
+  /** The other booking site that has taken a room, or null. It is part of `blocked`. */
+  outside: string | null;
   free: number;
   minStay: number;
   closedToArrival: boolean;
@@ -32,23 +42,31 @@ export interface NightState {
   priceChanged: boolean;
 }
 
-/** One night of one room type. Guest bookings and blocked rooms share the same count. */
+/**
+ * One night of one room type. Guest bookings, blocked rooms and nights taken on other booking
+ * sites share the same count.
+ */
 export const nightState = (
   room: RoomType,
   date: string,
   rates: RateDays,
   bookings: Booking[],
+  links: CalendarLink[],
 ): NightState => {
   const day = rates[rateKey(room.id, date)] ?? {};
   const sold = bookings
     .filter((b) => b.roomTypeId === room.id && holdsStock(b) && b.start <= date && date < b.end)
     .reduce((sum, b) => sum + b.units, 0);
-  const blocked = Math.min(day.blocked ?? 0, Math.max(0, room.units - sold));
+  const outside =
+    links.find((l) => l.roomTypeId === room.id && l.busy.some((s) => s.from <= date && date < s.to))
+      ?.name ?? null;
+  const blocked = Math.min((day.blocked ?? 0) + (outside ? 1 : 0), Math.max(0, room.units - sold));
   return {
     date,
     price: day.price ?? room.basePrice,
     sold,
     blocked,
+    outside,
     free: Math.max(0, room.units - sold - blocked),
     minStay: day.minStay ?? 1,
     closedToArrival: day.closedToArrival ?? false,
@@ -76,15 +94,39 @@ export const isTableTaken = (
       visitsOverlap(b.time, time, visitMinutes),
   );
 
+/** A stretch of a day in minutes from midnight. */
+export interface DaySlot {
+  from: number;
+  to: number;
+}
+
+export const closureCovers = (
+  c: Pick<UnitClosure, 'target' | 'targetId'>,
+  unitId: string,
+  sectionKey: string,
+): boolean => c.target === 'all' || c.targetId === (c.target === 'unit' ? unitId : sectionKey);
+
+/** Whether a closure touches this time. Without a time, only whole days count. */
+export const closedThen = (
+  c: Pick<UnitClosure, 'from' | 'to' | 'hours'>,
+  date: string,
+  slot?: DaySlot,
+): boolean =>
+  c.from <= date &&
+  date <= c.to &&
+  (!c.hours || (!!slot && toMinutes(c.hours.from) < slot.to && slot.from < toMinutes(c.hours.to)));
+
 export const isClosed = (
   unitId: string,
   sectionKey: string,
   date: string,
   closures: UnitClosure[],
+  slot?: DaySlot,
 ): boolean =>
-  closures.some(
-    (c) =>
-      c.from <= date &&
-      date <= c.to &&
-      (c.target === 'unit' ? c.targetId === unitId : c.targetId === sectionKey),
-  );
+  closures.some((c) => closureCovers(c, unitId, sectionKey) && closedThen(c, date, slot));
+
+/** The time a visit takes a table for. */
+export const visitSlot = (time: string, visitMinutes: number): DaySlot => ({
+  from: toMinutes(time),
+  to: toMinutes(time) + visitMinutes,
+});

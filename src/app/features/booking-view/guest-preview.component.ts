@@ -9,15 +9,25 @@ import {
 } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 
-import { isClosed, isTableTaken } from '../../core/data/availability';
+import { isClosed, isTableTaken, openingProblem, visitSlot } from '../../core/data/availability';
 import { sectionKey } from '../../core/data/layout-checks';
 import { MockStore } from '../../core/data/mock-store';
 import { addDays, toMinutes, toTime, today } from '../../core/dates';
-import type { BookingView, UnitStatus } from '../../core/models';
+import type { BookingView, LayoutUnit, TableFilter, UnitStatus } from '../../core/models';
+import { PropertiesService } from '../../core/services/properties.service';
 import { SettingsService } from '../../core/services/settings.service';
+import { TablesService, hasPassed } from '../../core/services/tables.service';
+import { ToastService } from '../../core/services/toast.service';
 import { LayoutViewComponent } from '../../layout-view/layout-view.component';
 import { InrPipe } from '../../ui/inr.pipe';
 import { ClockPipe } from '../../ui/time.pipe';
+
+/** Table sizes to choose from, as the fewest and the most seats. */
+const SIZES: { label: string; min: number; max: number }[] = [
+  { label: '1 or 2 seats', min: 1, max: 2 },
+  { label: '3 or 4 seats', min: 3, max: 4 },
+  { label: '5 or more seats', min: 5, max: Infinity },
+];
 
 /** The guest's table picker at phone size, drawn with the same component as the editor. */
 @Component({
@@ -51,6 +61,40 @@ import { ClockPipe } from '../../ui/time.pipe';
             }
           </select>
         </label>
+        @if (has('section')) {
+          <label
+            >Section
+            <select (change)="section.set($any($event.target).value)">
+              <option value="">Any</option>
+              @for (s of floor().sections; track s.id) {
+                <option [value]="s.id" [selected]="s.id === section()">{{ s.label }}</option>
+              }
+            </select>
+          </label>
+        }
+        @if (has('size')) {
+          <label
+            >Table size
+            <select (change)="size.set($any($event.target).value)">
+              <option value="">Any</option>
+              @for (s of sizes; track s.label; let i = $index) {
+                <option [value]="i">{{ s.label }}</option>
+              }
+            </select>
+          </label>
+        }
+        @if (has('number')) {
+          <label
+            >Table no.
+            <input
+              type="text"
+              maxlength="6"
+              autocomplete="off"
+              [value]="number()"
+              (input)="number.set($any($event.target).value)"
+            />
+          </label>
+        }
       </header>
       <div class="row floors">
         @for (f of data.view.draft.floors; track f.id) {
@@ -73,15 +117,25 @@ import { ClockPipe } from '../../ui/time.pipe';
             ><strong>Table {{ u.label }}</strong> seats {{ u.seats }}. {{ hold | inr }} hold.</span
           >
         } @else {
-          <span>Choose a free table</span>
+          <span>{{
+            anyFree() ? 'Choose a free table' : 'No table fits. Try another time or filter.'
+          }}</span>
         }
       </footer>
     </div>
-    <mat-dialog-actions align="end">
+    <mat-dialog-actions align="end" class="actions">
+      @if (canBook) {
+        <button type="button" class="btn" [disabled]="!picked()" (click)="book()">
+          Demo: book as a guest
+        </button>
+      }
       <button type="button" class="btn btn--outline" mat-dialog-close>Close preview</button>
     </mat-dialog-actions>
   `,
   styles: `
+    .actions {
+      gap: 0.5rem;
+    }
     .phone {
       display: grid;
       grid-template-rows: auto auto minmax(0, 1fr) auto;
@@ -105,7 +159,8 @@ import { ClockPipe } from '../../ui/time.pipe';
       font-size: var(--byh-text-xs);
       font-weight: 600;
     }
-    select {
+    select,
+    input {
       display: block;
       width: 100%;
       min-height: 2.5rem;
@@ -135,6 +190,19 @@ import { ClockPipe } from '../../ui/time.pipe';
 export class GuestPreviewComponent {
   protected readonly data = inject<{ name: string; view: BookingView }>(MAT_DIALOG_DATA);
   private readonly bookings = inject(MockStore).select('bookings');
+  private readonly tables = inject(TablesService);
+  private readonly toast = inject(ToastService);
+  private readonly property = inject(PropertiesService).byId(this.data.view.propertyId)!;
+  protected readonly canBook = this.property.status === 'live' && !!this.data.view.versions.length;
+
+  protected readonly sizes = SIZES;
+  protected readonly size = signal('');
+  protected readonly number = signal('');
+  /** Each floor has sections of its own, so another floor starts without a choice. */
+  protected readonly section = linkedSignal<string, string>({
+    source: () => this.floorId(),
+    computation: () => '',
+  });
 
   protected readonly hold = inject(SettingsService).all().tableHold;
   protected readonly dates = Array.from({ length: 7 }, (_, i) => addDays(today(), i));
@@ -153,23 +221,39 @@ export class GuestPreviewComponent {
       this.data.view.draft.floors[0],
   );
   private readonly pickedId = linkedSignal<unknown, string | null>({
-    source: () => [this.date(), this.time(), this.party(), this.floorId()],
+    source: () => [
+      this.date(),
+      this.time(),
+      this.party(),
+      this.floorId(),
+      this.section(),
+      this.size(),
+      this.number(),
+    ],
     computation: () => null,
   });
   protected readonly picked = computed(() =>
     this.floor().units.find((u) => u.unitId === this.pickedId()),
   );
 
-  /** Tables too small for the party are shown as taken, as in the guest app. */
+  protected readonly anyFree = computed(() =>
+    Object.values(this.statuses()).some((s) => s === 'available' || s === 'selected'),
+  );
+
+  /** Tables that do not suit the guest look closed, as in the guest app. */
   protected readonly statuses = computed<Record<string, UnitStatus>>(() => {
     const { options, closures } = this.data.view;
+    const slot = visitSlot(this.time(), options.visitMinutes);
+    const over =
+      hasPassed(this.date(), this.time()) || !!openingProblem(this.property, this.date());
     return Object.fromEntries(
       this.floor().units.map((u): [string, UnitStatus] => {
-        if (isClosed(u.unitId, sectionKey(this.floor().id, u.sectionId), this.date(), closures))
+        const section = sectionKey(this.floor().id, u.sectionId);
+        if (over || isClosed(u.unitId, section, this.date(), closures, slot))
           return [u.unitId, 'closed'];
         if (isTableTaken(u.unitId, this.date(), this.time(), options.visitMinutes, this.bookings()))
           return [u.unitId, 'booked'];
-        if (u.seats < this.party()) return [u.unitId, 'closed'];
+        if (u.seats < this.party() || !this.suits(u)) return [u.unitId, 'closed'];
         return [u.unitId, u.unitId === this.pickedId() ? 'selected' : 'available'];
       }),
     );
@@ -177,6 +261,38 @@ export class GuestPreviewComponent {
 
   protected toggle(id: string | null): void {
     this.pickedId.update((now) => (now === id ? null : id));
+  }
+
+  protected has(filter: TableFilter): boolean {
+    return this.data.view.options.filters.includes(filter);
+  }
+
+  protected book(): void {
+    const table = this.picked()!;
+    const result = this.tables.book({
+      propertyId: this.data.view.propertyId,
+      unitId: table.unitId,
+      date: this.date(),
+      time: this.time(),
+      guests: this.party(),
+      payMethod: 'UPI',
+    });
+    this.toast.show(
+      'problem' in result
+        ? result.problem
+        : `Table ${table.label} is booked. See it under Bookings.`,
+    );
+  }
+
+  /** Whether a table matches what the guest filters by. */
+  private suits(u: LayoutUnit): boolean {
+    const size = this.size() ? SIZES[+this.size()] : null;
+    const number = this.number().trim().toLowerCase();
+    return (
+      (!this.section() || u.sectionId === this.section()) &&
+      (!size || (u.seats >= size.min && u.seats <= size.max)) &&
+      (!number || u.label.toLowerCase() === number)
+    );
   }
 
   private slots(): string[] {

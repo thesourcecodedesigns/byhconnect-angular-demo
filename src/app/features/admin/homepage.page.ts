@@ -5,9 +5,11 @@ import { IconComponent } from '../../ui/icon.component';
 import { BannerSettingsComponent } from './homepage/banner-settings.component';
 import { CouponSettingsComponent } from './homepage/coupon-settings.component';
 import { FeaturedSettingsComponent } from './homepage/featured-settings.component';
+import { TagSettingsComponent } from './homepage/tag-settings.component';
+import { TileSettingsComponent } from './homepage/tile-settings.component';
 import { HomepagePreviewComponent } from './homepage/homepage-preview.component';
 
-type Tab = 'banners' | 'featured' | 'coupons';
+type Tab = 'banners' | 'featured' | 'coupons' | 'tiles' | 'search';
 
 /** What guests see first in the app, next to a preview of it. */
 @Component({
@@ -18,6 +20,8 @@ type Tab = 'banners' | 'featured' | 'coupons';
     FeaturedSettingsComponent,
     HomepagePreviewComponent,
     IconComponent,
+    TagSettingsComponent,
+    TileSettingsComponent,
   ],
   template: `
     <div class="page">
@@ -55,6 +59,12 @@ type Tab = 'banners' | 'featured' | 'coupons';
           @case ('coupons') {
             <app-coupon-settings />
           }
+          @case ('tiles') {
+            <app-tile-settings />
+          }
+          @case ('search') {
+            <app-tag-settings />
+          }
         }
         <app-homepage-preview />
       </div>
@@ -69,5 +79,7 @@ export class HomepagePage {
     { id: 'banners', label: 'Banners' },
     { id: 'featured', label: 'Featured listings' },
     { id: 'coupons', label: 'Coupons' },
+    { id: 'tiles', label: 'Category tiles' },
+    { id: 'search', label: 'Search tags and areas' },
   ];
 }

@@ -13,6 +13,47 @@
     >
   </p>
 
+  @if (clashes().length) {
+    <section class="panel panel--flush">
+      <h2>Sold twice</h2>
+      <ul class="list">
+        @for (c of clashes(); track c.id) {
+          <li>
+            <app-icon name="triangle-alert" />
+            <div class="grow">
+              <strong
+                >{{ c.room }}, {{ c.from | date: 'd MMM' }}
+                @if (c.nights > 1) {
+                  to {{ c.to | date: 'd MMM' }}
+                }
+              </strong>
+              <p class="small muted">
+                {{ c.nights }} {{ c.nights === 1 ? 'night' : 'nights' }} taken on {{ c.link.name }}
+                and
+                {{
+                  c.other
+                    ? 'on ' + c.other.link.name
+                    : c.booking!.status === 'awaiting'
+                      ? 'asked for in our app by ' + c.booking!.guestName
+                      : 'booked in our app by ' + c.booking!.guestName
+                }}.
+              </p>
+            </div>
+            @if (c.booking; as b) {
+              <a class="btn btn--outline btn--sm" [routerLink]="['/bookings', b.id]"
+                >Open booking</a
+              >
+            }
+          </li>
+        }
+      </ul>
+      <p class="small muted hint">
+        Move or cancel one of the two guests. If you cancel on the other site, choose “Read now”
+        afterwards.
+      </p>
+    </section>
+  }
+
   @if (!anySingle()) {
     <section class="panel">
       <h2>Not available for grouped rooms</h2>
@@ -52,7 +93,7 @@
                     l.lastSyncedAt
                       ? 'Last read ' + (l.lastSyncedAt | date: 'd MMM, h:mm a')
                       : 'Not read yet'
-                  }}
+                  }}{{ l.busy.length ? '. ' + l.nights : '' }}
                 </p>
               </div>
               <div class="row">

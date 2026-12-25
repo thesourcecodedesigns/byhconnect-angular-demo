@@ -8,14 +8,16 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 
 import { sectionKey } from '../../core/data/layout-checks';
 import { today } from '../../core/dates';
-import type { ViewOptions, ViewVersion } from '../../core/models';
+import type { TableFilter, UnitClosure, ViewOptions, ViewVersion } from '../../core/models';
 import { BookingViewService } from '../../core/services/booking-view.service';
 import { SessionService } from '../../core/services/session.service';
 import { SettingsService } from '../../core/services/settings.service';
@@ -23,26 +25,57 @@ import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
 import { InrPipe } from '../../ui/inr.pipe';
+import { ClockPipe } from '../../ui/time.pipe';
 import { GuestPreviewComponent } from './guest-preview.component';
 import { SpacePreviewComponent } from '../spaces/space-preview.component';
 import { SpaceRatesComponent } from '../spaces/space-rates.component';
 import { LayoutEditorComponent } from './layout-editor.component';
+
+const FILTERS: { id: TableFilter; label: string }[] = [
+  { id: 'section', label: 'Section, such as the terrace' },
+  { id: 'size', label: 'Table size' },
+  { id: 'number', label: 'Table number' },
+];
+
+const NO_CLOSING = () => ({
+  target: '',
+  from: today(),
+  to: today(),
+  allDay: true,
+  start: '15:00',
+  end: '18:00',
+  reason: '',
+});
 
 type Tab = 'plan' | 'rates' | 'options' | 'closures' | 'versions';
 
 @Component({
   selector: 'app-booking-view-page',
   imports: [
+    ClockPipe,
     DatePipe,
     IconComponent,
     InrPipe,
     LayoutEditorComponent,
+    MatCheckboxModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    MatSlideToggleModule,
     SpaceRatesComponent,
   ],
   templateUrl: './booking-view.page.html',
+  styles: `
+    fieldset {
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    legend {
+      padding: 0 0 0.25rem;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BookingViewPage {
@@ -77,7 +110,7 @@ export class BookingViewPage {
     this.isHall()
       ? { id: 'rates', label: 'Space rates' }
       : { id: 'options', label: 'Booking options' },
-    { id: 'closures', label: `Closed ${this.word()}s` },
+    { id: 'closures', label: 'Closures' },
     { id: 'versions', label: 'Versions' },
   ]);
 
@@ -119,10 +152,28 @@ export class BookingViewPage {
       })),
     }));
   });
-  protected readonly closing = signal({ target: '', from: today(), to: today(), reason: '' });
-  protected readonly closingReady = computed(() => {
-    const c = this.closing();
-    return !!c.target && !!c.from && c.to >= c.from && !!c.reason.trim();
+  protected readonly filterChoices = FILTERS;
+  protected readonly wholePlace = computed(() => `All of ${this.property()?.name}`);
+  protected readonly closing = signal(NO_CLOSING());
+  private readonly closure = computed<Omit<UnitClosure, 'id'>>(() => {
+    const { target, from, to, allDay, start, end, reason } = this.closing();
+    const cut = target.indexOf(':');
+    const units = this.closable().flatMap((f) => [...f.sections, ...f.units]);
+    return {
+      target: (target.slice(0, cut) || 'unit') as UnitClosure['target'],
+      targetId: target.slice(cut + 1),
+      label: units.find((o) => o.value === target)?.label ?? this.wholePlace(),
+      from,
+      to,
+      hours: allDay ? null : { from: start, to: end },
+      reason: reason.trim(),
+    };
+  });
+  protected readonly closingProblem = computed(() => this.service.closureProblem(this.closure()));
+  /** Bookings that are already made for the time being closed. */
+  protected readonly booked = computed(() => {
+    const id = this.property()?.id;
+    return id && this.closing().target ? this.service.bookedDuring(id, this.closure()).length : 0;
   });
   protected readonly closures = computed(() =>
     (this.view()?.closures ?? []).filter((c) => c.to >= this.day),
@@ -151,6 +202,19 @@ export class BookingViewPage {
     this.options.update((o) => (o ? { ...o, ...patch } : o));
   }
 
+  protected setFilter(id: TableFilter, on: boolean): void {
+    this.options.update((o) =>
+      o
+        ? {
+            ...o,
+            filters: FILTERS.map((f) => f.id).filter((f) =>
+              f === id ? on : o.filters.includes(f),
+            ),
+          }
+        : o,
+    );
+  }
+
   protected saveOptions(): void {
     this.service.saveOptions(this.property()!.id, this.options()!);
     this.toast.show('Booking options saved');
@@ -161,24 +225,11 @@ export class BookingViewPage {
   }
 
   protected close(): void {
-    const { target, from, to, reason } = this.closing();
-    const [kind, targetId] = [
-      target.slice(0, target.indexOf(':')),
-      target.slice(target.indexOf(':') + 1),
-    ];
-    const label = this.closable()
-      .flatMap((f) => [...f.sections, ...f.units])
-      .find((o) => o.value === target)!.label;
-    this.service.close(this.property()!.id, {
-      target: kind as 'unit' | 'section',
-      targetId,
-      label,
-      from,
-      to,
-      reason: reason.trim(),
-    });
-    this.closing.set({ target: '', from: this.day, to: this.day, reason: '' });
-    this.toast.show(`${label} closed. Existing bookings are not changed.`);
+    if (this.closingProblem()) return;
+    const closure = this.closure();
+    this.service.close(this.property()!.id, closure);
+    this.closing.set(NO_CLOSING());
+    this.toast.show(`${closure.label} closed. Existing bookings are not changed.`);
   }
 
   protected reopen(id: string, label: string): void {

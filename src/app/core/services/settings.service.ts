@@ -11,6 +11,8 @@ import type {
   AppSettings,
   Booking,
   CancellationPolicy,
+  City,
+  SearchRule,
   PriceRules,
   Property,
   PropertyKind,
@@ -66,6 +68,8 @@ export class SettingsService {
   readonly tickets = computed(() => this.all().policyVersions.at(-1)!.tickets);
   /** What a vendor can choose for a new property. */
   readonly types = computed(() => this.all().types.filter((t) => t.on));
+  /** Cities a vendor can choose for a listing. */
+  readonly cities = computed(() => this.all().cities.filter((c) => c.on));
 
   // Limits ------------------------------------------------------------
 
@@ -263,11 +267,11 @@ export class SettingsService {
     return this.properties().filter((p) => p.kind === kind && p.amenities.includes(name)).length;
   }
 
-  // Property types ----------------------------------------------------
+  // Property categories ----------------------------------------------------
 
-  typeProblem(name: string): string | null {
+  typeProblem(name: string, except?: string): string | null {
     if (!name.trim()) return 'Enter a name.';
-    const taken = this.all().types.find((t) => same(t.type, name));
+    const taken = this.all().types.find((t) => t.type !== except && same(t.type, name));
     return taken ? `${taken.type} is already on the list.` : null;
   }
 
@@ -278,19 +282,49 @@ export class SettingsService {
     this.change({
       types: [
         ...this.all().types,
-        { type, kind, icon: KIND_ICONS[kind], hint: hint.trim(), on: true, custom: true },
+        { type, kind, icon: KIND_ICONS[kind], hint: hint.trim(), on: true },
       ],
     });
-    this.log(`Added the property type ${type}`);
+    this.log(`Added the property category ${type}`);
+    return null;
+  }
+
+  /** A new name reaches every listing and every search tile and tag of the category at once. */
+  editType(old: string, name: string, hint: string): string | null {
+    const problem = this.typeProblem(name, old);
+    if (problem) return problem;
+    const type = name.trim();
+    this.change({
+      types: this.all().types.map((t) => (t.type === old ? { ...t, type, hint: hint.trim() } : t)),
+    });
+    if (type !== old) {
+      const follow = <T extends { rule: SearchRule }>(t: T): T =>
+        t.rule.by === 'type' && t.rule.value === old
+          ? { ...t, rule: { ...t.rule, value: type } }
+          : t;
+      this.store.update('properties', (list) =>
+        list.map((p) => (p.type === old ? { ...p, type } : p)),
+      );
+      this.store.update('homepage', (h) => ({
+        ...h,
+        tiles: h.tiles.map(follow),
+        tags: h.tags.map(follow),
+      }));
+    }
+    this.log(
+      type === old
+        ? `Changed the property category ${type}`
+        : `Renamed the property category ${old} to ${type}`,
+    );
     return null;
   }
 
   /** Returns the reason when no type would be left. */
   setTypeOn(type: string, on: boolean): string | null {
     if (!on && !this.types().some((t) => t.type !== type))
-      return 'Vendors need at least one type to choose from.';
+      return 'Vendors need at least one category to choose from.';
     this.change({ types: this.all().types.map((t) => (t.type === type ? { ...t, on } : t)) });
-    this.log(`Switched the property type ${type} ${on ? 'on' : 'off'}`);
+    this.log(`Switched the property category ${type} ${on ? 'on' : 'off'}`);
     return null;
   }
 
@@ -298,16 +332,107 @@ export class SettingsService {
     return this.properties().filter((p) => p.type === type).length;
   }
 
-  /** Only a type added here that no listing uses. */
-  canRemoveType(t: TypeSetting): boolean {
-    return !!t.custom && !this.listingsOfType(t.type) && this.types().some((x) => x !== t);
+  /** Why a category has to stay, or null when it can be deleted. */
+  typeInUse(type: string): string | null {
+    const used = this.listingsOfType(type);
+    if (used) return `${countOf(used, 'listing')} ${used === 1 ? 'uses' : 'use'} it.`;
+    return this.types().some((t) => t.type !== type)
+      ? null
+      : 'Vendors need at least one category to choose from.';
   }
 
-  removeType(type: string): void {
-    const t = this.all().types.find((x) => x.type === type);
-    if (!t || !this.canRemoveType(t)) return;
-    this.change({ types: this.all().types.filter((x) => x !== t) });
-    this.log(`Removed the property type ${type}`);
+  removeType(type: string): string | null {
+    const problem = this.typeInUse(type);
+    if (problem) return problem;
+    this.change({ types: this.all().types.filter((t) => t.type !== type) });
+    this.log(`Deleted the property category ${type}`);
+    return null;
+  }
+
+  // Cities ------------------------------------------------------------
+
+  newCity(): City {
+    return { id: '', name: '', state: 'Kerala', lat: 0, lng: 0, on: true };
+  }
+
+  cityProblem(c: City): string | null {
+    if (!c.name.trim()) return 'Enter the name of the city.';
+    if (!c.state.trim()) return 'Enter the state.';
+    const taken = this.all().cities.find((x) => x.id !== c.id && same(x.name, c.name));
+    if (taken) return `${taken.name} is already on the list.`;
+    if (!Number.isFinite(c.lat) || !Number.isFinite(c.lng) || (!c.lat && !c.lng))
+      return 'Put the pin on the city.';
+    return Math.abs(c.lat) > 90 || Math.abs(c.lng) > 180
+      ? 'Latitude goes from -90 to 90, and longitude from -180 to 180.'
+      : null;
+  }
+
+  /** Adds the city when it has no id. A new name reaches the address of every listing there. */
+  saveCity(c: City): string | null {
+    const problem = this.cityProblem(c);
+    if (problem) return problem;
+    const old = this.all().cities.find((x) => x.id === c.id);
+    const city = { ...c, name: c.name.trim(), state: c.state.trim() };
+    this.change({
+      cities: old
+        ? this.all().cities.map((x) => (x.id === c.id ? city : x))
+        : [...this.all().cities, { ...city, id: newId('city') }],
+    });
+    if (old && old.name !== city.name) {
+      const rename = <T extends { city: string }>(x: T): T =>
+        x.city === old.name ? { ...x, city: city.name } : x;
+      this.store.update('properties', (list) =>
+        list.map((p) => ({
+          ...p,
+          location: rename(p.location),
+          pendingEdit: p.pendingEdit?.location
+            ? { ...p.pendingEdit, location: rename(p.pendingEdit.location) }
+            : p.pendingEdit,
+        })),
+      );
+      this.store.update('homepage', (h) => ({ ...h, areas: h.areas.map(rename) }));
+    }
+    this.log(`${old ? 'Changed' : 'Added'} the city ${city.name}`);
+    return null;
+  }
+
+  /** Returns the reason when no city would be left. */
+  setCityOn(id: string, on: boolean): string | null {
+    if (!on && !this.all().cities.some((c) => c.on && c.id !== id))
+      return 'Vendors need at least one city to choose from.';
+    this.change({ cities: this.all().cities.map((c) => (c.id === id ? { ...c, on } : c)) });
+    const name = this.all().cities.find((c) => c.id === id)!.name;
+    this.log(`Switched the city ${name} ${on ? 'on' : 'off'}`);
+    return null;
+  }
+
+  /** Counts drafts too, and addresses that wait for approval. */
+  listingsInCity(name: string): number {
+    return this.properties().filter(
+      (p) => p.location.city === name || p.pendingEdit?.location?.city === name,
+    ).length;
+  }
+
+  /** Why a city has to stay, or null when it can be deleted. */
+  cityInUse(c: City): string | null {
+    const used = this.listingsInCity(c.name);
+    if (used) return `${countOf(used, 'listing')} ${used === 1 ? 'is' : 'are'} there.`;
+    return this.all().cities.some((x) => x.on && x.id !== c.id)
+      ? null
+      : 'Vendors need at least one city to choose from.';
+  }
+
+  /** Its popular areas on the homepage go with it, because they would find nothing. */
+  removeCity(c: City): string | null {
+    const problem = this.cityInUse(c);
+    if (problem) return problem;
+    this.change({ cities: this.all().cities.filter((x) => x.id !== c.id) });
+    this.store.update('homepage', (h) => ({
+      ...h,
+      areas: h.areas.filter((a) => a.city !== c.name),
+    }));
+    this.log(`Deleted the city ${c.name}`);
+    return null;
   }
 
   newPolicy(): CancellationPolicy {
