@@ -2,7 +2,7 @@ import { Injectable, computed, inject } from '@angular/core';
 
 import { guestProblem } from '../data/guests';
 import { MockStore } from '../data/mock-store';
-import { DEMO_GUEST } from '../data/oversight-seed';
+import { DEMO_GUEST, DEMO_ID } from '../data/oversight-seed';
 import { emptyBooking } from '../data/seed.data';
 import { openingProblem } from '../data/availability';
 import { spacePrice } from '../data/price';
@@ -24,6 +24,8 @@ export interface SpaceRequest {
   guests: number;
   eventType?: EventType;
   code?: string;
+  /** The guest shares the ID saved in their app. */
+  shareId?: boolean;
 }
 
 /** When each space of a hall is free, and what it costs. */
@@ -131,6 +133,7 @@ export class SpacesService {
       duration: r.duration,
       hours: this.hours(r),
       eventType: r.eventType ?? null,
+      sharedId: r.shareId ? { ...DEMO_ID } : null,
       amount: quote.total,
       price: quote.parts,
       advance: quote.now,

@@ -13,7 +13,9 @@ import { countOf } from '../data/app-settings';
 import { eachDate, today } from '../dates';
 import type { Booking, ChangeProposal, LayoutUnit, RoomType, VenuePayMethod } from '../models';
 import { billOf, toCollect } from '../data/bill';
+import { drinksLeft, handOverProblem } from '../data/drinks';
 import { mapIdOf, seatsLabel, showLayout } from '../data/event-rules';
+import { type GateScan, gateScan } from '../data/gate';
 import { inr } from '../../ui/inr.pipe';
 import { ActivityService } from './activity.service';
 import { SessionService } from './session.service';
@@ -24,6 +26,14 @@ import { SpacesService } from './spaces.service';
 export interface Collection {
   method: VenuePayMethod;
   bill?: number;
+}
+
+/** Another table a booking could move to. */
+export interface FreeTable {
+  unitId: string;
+  label: string;
+  seats: number;
+  floor: string;
 }
 
 const now = (): string => new Date().toISOString();
@@ -177,7 +187,53 @@ export class BookingsService {
 
   checkIn(id: string): void {
     this.log(id, 'Checked in');
-    this.move(id, 'checked-in', `Checked in by ${this.me()}`);
+    this.move(id, 'checked-in', `Checked in by ${this.me()}`, { arrivedAt: now() });
+  }
+
+  /**
+   * A ticket scanned at the gate: in on the first scan, out on the second, then refused.
+   * `ask` changes nothing, because the code was read twice within a moment.
+   */
+  scanTicket(id: string): GateScan {
+    const b = this.byId(id);
+    if (!b) return { problem: 'This ticket is not for this property.' };
+    const scan = gateScan(b, today(), new Date());
+    if (scan === 'enter') this.checkIn(id);
+    if (scan === 'leave') this.complete(id);
+    return scan;
+  }
+
+  /** Hands drinks over at the counter, or takes some back when the number is below zero. */
+  handOver(id: string, drinkId: string, count: number): string | null {
+    const b = this.byId(id);
+    const line = b?.drinks.find((d) => d.drinkId === drinkId);
+    if (!b || !line) return 'This drink is not on the order.';
+    const problem = handOverProblem(b);
+    if (problem) return problem;
+    const collected = Math.min(line.quantity, Math.max(0, line.collected + count));
+    const moved = collected - line.collected;
+    if (!moved) return null;
+    const text =
+      moved > 0
+        ? `${moved} × ${line.name} collected, given by ${this.me()}`
+        : `${-moved} × ${line.name} put back by ${this.me()}`;
+    this.change(id, (x) => ({
+      ...x,
+      drinks: x.drinks.map((d) => (d.drinkId === drinkId ? { ...d, collected } : d)),
+      events: [...x.events, { at: now(), text }],
+    }));
+    return null;
+  }
+
+  /** Gives the group everything that is still waiting. */
+  handOverAll(id: string): string | null {
+    const b = this.byId(id);
+    if (!b || !drinksLeft(b.drinks)) return null;
+    for (const d of b.drinks) {
+      const problem = this.handOver(id, d.drinkId, d.quantity - d.collected);
+      if (problem) return problem;
+    }
+    return null;
   }
 
   noShow(id: string): void {
@@ -188,7 +244,9 @@ export class BookingsService {
   /** Ends a visit. Without a payment, anything still to collect stays on the list of bills. */
   complete(id: string, paid?: Collection): void {
     this.log(id, 'Finished');
-    this.move(id, 'completed', this.byId(id)?.kind === 'stay' ? 'Checked out' : 'Visit finished');
+    const kind = this.byId(id)?.kind;
+    const text = kind === 'stay' || kind === 'ticket' ? 'Checked out' : 'Visit finished';
+    this.move(id, 'completed', `${text}, recorded by ${this.me()}`, { leftAt: now() });
     if (paid) this.collect(id, paid);
   }
 
@@ -273,6 +331,52 @@ export class BookingsService {
     return isTableTaken(b.unitId, start, time, view.options.visitMinutes, others)
       ? 'This table is already booked then.'
       : null;
+  }
+
+  /** Tables that are open, free at this time and big enough for the party. */
+  freeTables(b: Booking): FreeTable[] {
+    const view = this.views().find((v) => v.propertyId === b.propertyId);
+    if (b.kind !== 'table' || !b.time || !view?.versions.length) return [];
+    const others = this.bookings().filter((o) => o.id !== b.id);
+    return view.versions[0].layout.floors.flatMap((f) =>
+      f.units
+        .filter(
+          (u) =>
+            u.unitId !== b.unitId &&
+            u.seats >= b.guests &&
+            !isClosed(u.unitId, sectionKey(f.id, u.sectionId), b.start, view.closures) &&
+            !isTableTaken(u.unitId, b.start, b.time!, view.options.visitMinutes, others),
+        )
+        .map((u) => ({ unitId: u.unitId, label: u.label, seats: u.seats, floor: f.label })),
+    );
+  }
+
+  /** Why this booking cannot change tables, or null when it can. */
+  moveProblem(b: Booking): string | null {
+    if (b.kind !== 'table') return 'Only table bookings can move.';
+    if (!['confirmed', 'checked-in'].includes(b.status)) return 'This booking is not open.';
+    return this.freeTables(b).length ? null : 'No other table is free then for this many guests.';
+  }
+
+  /** The time and the price stay the same, so the guest does not have to agree. */
+  moveTable(id: string, unitId: string): string | null {
+    const b = this.byId(id);
+    if (!b) return 'This booking no longer exists.';
+    const problem = this.moveProblem(b);
+    if (problem) return problem;
+    const to = this.freeTables(b).find((t) => t.unitId === unitId);
+    if (!to) return 'This table has just been taken. Choose another one.';
+    const from = this.unitName(b);
+    this.change(id, (x) => ({
+      ...x,
+      unitId,
+      events: [
+        ...x.events,
+        { at: now(), text: `Moved from ${from} to Table ${to.label} by ${this.me()}` },
+      ],
+    }));
+    this.log(id, 'Moved to another table');
+    return null;
   }
 
   proposeChange(id: string, change: Omit<ChangeProposal, 'status'>): void {
@@ -370,8 +474,18 @@ export class BookingsService {
     return this.session.account()?.name ?? 'Unknown';
   }
 
-  private move(id: string, status: Booking['status'], text: string): void {
-    this.change(id, (b) => ({ ...b, status, events: [...b.events, { at: now(), text }] }));
+  private move(
+    id: string,
+    status: Booking['status'],
+    text: string,
+    more: Partial<Booking> = {},
+  ): void {
+    this.change(id, (b) => ({
+      ...b,
+      ...more,
+      status,
+      events: [...b.events, { at: now(), text }],
+    }));
   }
 
   private change(id: string, fn: (b: Booking) => Booking): void {

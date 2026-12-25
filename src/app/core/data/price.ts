@@ -25,14 +25,14 @@ export const defaultPrices = (): PriceRules => ({
 
 const share = (amount: number, percent: number): number => Math.round((amount * percent) / 100);
 
-/** What the vendor charges before tax, after its own offer. */
+/** What the vendor charges before tax, after its own offer. Drinks are counted apart. */
 export const vendorPrice = (p: PriceParts): number => p.base - (p.promotion?.off ?? 0);
 
 /** Discounts that Book Your Hour pays for. */
 export const paidByUs = (p: PriceParts): number =>
   (p.payNow?.off ?? 0) + (p.coupon?.off ?? 0) + p.tokens;
 
-export const totalOf = (p: PriceParts): number => vendorPrice(p) + p.tax - paidByUs(p);
+export const totalOf = (p: PriceParts): number => vendorPrice(p) + p.tax + p.drinks - paidByUs(p);
 
 /** A price with nothing taken off and no tax, such as the hold for a table. */
 export const plainPrice = (base: number): PriceParts => ({
@@ -43,6 +43,7 @@ export const plainPrice = (base: number): PriceParts => ({
   tokens: 0,
   taxRate: 0,
   tax: 0,
+  drinks: 0,
 });
 
 /** The best offer running on a day. Offers do not add up. */
@@ -72,6 +73,8 @@ export interface PriceOrder {
   /** A code the guest typed. */
   coupon?: { coupon: Coupon; kind: PropertyKind; day: string; usedByGuest: number };
   tokens?: number;
+  /** Drinks ordered with tickets, taxes included. No offer comes off them. */
+  drinks?: number;
 }
 
 /**
@@ -108,6 +111,7 @@ export const priceOf = (o: PriceOrder): { parts: PriceParts; couponProblem: stri
     tokens: 0,
     taxRate: o.taxRate,
     tax,
+    drinks: o.drinks ?? 0,
   };
   // Tokens come off the final total, after tax and every other discount.
   parts.tokens = Math.min(o.tokens ?? 0, totalOf(parts));

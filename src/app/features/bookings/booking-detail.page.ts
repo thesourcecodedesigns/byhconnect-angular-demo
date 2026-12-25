@@ -16,13 +16,17 @@ import { SettingsService } from '../../core/services/settings.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
-import { BookingWhenPipe, KIND_TEXT } from '../../ui/booking-text';
+import { QrCodeComponent } from '../../ui/qr-code.component';
+import { BookingWhenPipe, KIND_TEXT, sharedIdText } from '../../ui/booking-text';
 import { inr } from '../../ui/inr.pipe';
 import { StatusTagComponent } from '../../ui/status-tag.component';
 import { ClockPipe } from '../../ui/time.pipe';
 import { keptInApp, refundable } from '../../core/data/money-state';
 import { BookingMoneyComponent } from '../../ui/booking-money.component';
 import { CancelStepsComponent } from '../../ui/cancel-steps.component';
+import { qrText } from '../../core/data/gate';
+import { DrinksOrderComponent } from './drinks-order.component';
+import { MoveTableService } from './move-table.service';
 import { CollectService } from './collect.service';
 import { downloadVoucher } from './voucher';
 
@@ -34,9 +38,11 @@ import { downloadVoucher } from './voucher';
     CancelStepsComponent,
     ClockPipe,
     DatePipe,
+    DrinksOrderComponent,
     IconComponent,
     MatFormFieldModule,
     MatInputModule,
+    QrCodeComponent,
     RouterLink,
     StatusTagComponent,
   ],
@@ -67,6 +73,9 @@ export class BookingDetailPage {
   );
   protected readonly day = today();
   protected readonly text = KIND_TEXT;
+  protected readonly idText = sharedIdText;
+  protected readonly qrText = qrText;
+  protected readonly tables = inject(MoveTableService);
 
   protected readonly policy = computed(
     () => this.settings.policyOf(this.session.property()!, this.booking()).text,

@@ -173,6 +173,12 @@ export const routes: Routes = [
           import('./features/events/event-form.page').then((m) => m.EventFormPage),
       },
       {
+        path: 'drinks',
+        title: 'Drinks menu',
+        canActivate: [featureGuard('events'), managerGuard],
+        loadComponent: () => import('./features/events/drinks.page').then((m) => m.DrinksPage),
+      },
+      {
         path: 'promotions',
         title: 'Promotions',
         canActivate: [featureGuard('promotions'), managerGuard],

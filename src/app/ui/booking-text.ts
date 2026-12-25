@@ -2,7 +2,7 @@ import { formatDate } from '@angular/common';
 import { Pipe, type PipeTransform } from '@angular/core';
 
 import { durationLabel } from '../core/data/spaces';
-import type { Booking, BookingKind } from '../core/models';
+import type { Booking, BookingKind, SharedId } from '../core/models';
 import { clock } from './time.pipe';
 
 /** The words that change with what was booked. */
@@ -39,8 +39,8 @@ export const KIND_TEXT: Record<
     amount: 'Total',
     arrive: 'Admit',
     arrived: 'admitted',
-    finish: 'Finish',
-    left: 'has left',
+    finish: 'Check out',
+    left: 'checked out. The ticket cannot be used again',
   },
 };
 
@@ -53,6 +53,10 @@ export const bookingWhen = (
   const length = b.duration ? `, ${durationLabel(b.duration, b.hours ?? 0).toLowerCase()}` : '';
   return `${day(b.start, 'EEE, d MMM')}, ${clock(b.time)}${length}`;
 };
+
+/** For example "Aadhaar card, XXXX 8904, Anjali Nair". */
+export const sharedIdText = (id: SharedId | null): string =>
+  id ? `${id.type}, XXXX ${id.last4}, ${id.name}` : 'No ID shared';
 
 @Pipe({ name: 'bookingWhen' })
 export class BookingWhenPipe implements PipeTransform {

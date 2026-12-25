@@ -3,20 +3,23 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 
 import { pickTogether } from '../../core/data/event-rules';
+import { MAX_DRINKS, pickDrinks } from '../../core/data/drinks';
 import type { UnitStatus, VenueEvent } from '../../core/models';
 import { EventsService } from '../../core/services/events.service';
 import { ToastService } from '../../core/services/toast.service';
+import { IconComponent } from '../../ui/icon.component';
 import { PriceBreakdownComponent } from '../../ui/price-breakdown.component';
 import { LayoutViewComponent } from '../../layout-view/layout-view.component';
 import { InrPipe } from '../../ui/inr.pipe';
 import { ClockPipe } from '../../ui/time.pipe';
 
-/** The guest's seat picker at phone size. */
+/** The guest's seat picker at phone size, and then the drinks to order with the tickets. */
 @Component({
   selector: 'app-ticket-preview',
   imports: [
     ClockPipe,
     DatePipe,
+    IconComponent,
     InrPipe,
     LayoutViewComponent,
     MatDialogModule,
@@ -33,53 +36,108 @@ import { ClockPipe } from '../../ui/time.pipe';
             in {{ screen() }}. {{ s.language }}, {{ s.format }}
           }
         </p>
-      </header>
-      @if (together) {
-        <div class="row" role="group" aria-label="How many seats?">
-          <span class="small">How many seats?</span>
-          @for (n of counts; track n) {
-            <button
-              type="button"
-              class="count num"
-              [attr.aria-pressed]="n === count()"
-              [attr.aria-label]="n + (n === 1 ? ' seat' : ' seats')"
-              (click)="setCount(n)"
-            >
-              {{ n }}
-            </button>
+        <p class="wide small">
+          {{ data.event.performer }}
+          @if (data.event.tags.length) {
+            <span class="muted">{{ data.event.tags.join(', ') }}</span>
           }
-        </div>
-      }
-      @if (layout().floors.length > 1) {
-        <div class="row">
-          @for (f of layout().floors; track f.id) {
-            <button
-              type="button"
-              class="chip"
-              [attr.aria-pressed]="f.id === floor().id"
-              (click)="levelId.set(f.id)"
-            >
-              {{ f.label }}
-            </button>
-          }
-        </div>
-      }
-      <div class="row small">
-        @for (t of sales().tiers; track t.id) {
-          <span class="row key">
-            <span class="dot" [attr.data-tier]="tierIndex(t.id)"></span>{{ t.label }}
-            {{ t.price ? (t.price | inr) : 'not set' }}
-          </span>
+        </p>
+        @if (data.event.organiserPhone) {
+          <a class="wide small link" [href]="'tel:' + data.event.organiserPhone"
+            >Call the organiser, {{ data.event.organiserPhone }}</a
+          >
         }
-      </div>
-      <div class="plan">
-        <app-layout-view
-          class="seats"
-          [floor]="floor()"
-          [statuses]="statuses()"
-          (pick)="toggle($event)"
-        />
-      </div>
+      </header>
+      @if (step() === 'seats') {
+        @if (together) {
+          <div class="row" role="group" aria-label="How many seats?">
+            <span class="small">How many seats?</span>
+            @for (n of counts; track n) {
+              <button
+                type="button"
+                class="count num"
+                [attr.aria-pressed]="n === count()"
+                [attr.aria-label]="n + (n === 1 ? ' seat' : ' seats')"
+                (click)="setCount(n)"
+              >
+                {{ n }}
+              </button>
+            }
+          </div>
+        }
+        @if (layout().floors.length > 1) {
+          <div class="row">
+            @for (f of layout().floors; track f.id) {
+              <button
+                type="button"
+                class="chip"
+                [attr.aria-pressed]="f.id === floor().id"
+                (click)="levelId.set(f.id)"
+              >
+                {{ f.label }}
+              </button>
+            }
+          </div>
+        }
+        <div class="row small">
+          @for (t of sales().tiers; track t.id) {
+            <span class="row key">
+              <span class="dot" [attr.data-tier]="tierIndex(t.id)"></span>{{ t.label }}
+              {{ t.price ? (t.price | inr) : 'not set' }}
+            </span>
+          }
+        </div>
+        <div class="plan">
+          <app-layout-view
+            class="seats"
+            [floor]="floor()"
+            [statuses]="statuses()"
+            (pick)="toggle($event)"
+          />
+        </div>
+      } @else {
+        <div class="plan stack">
+          <h3>Add drinks</h3>
+          <p class="small">
+            Skip the bar queue. Show your ticket’s QR code at the drinks counter and collect your
+            order any time during the show.
+          </p>
+          <ul class="drinks">
+            @for (d of menu(); track d.id) {
+              <li>
+                <div>
+                  <strong>{{ d.name }}</strong>
+                  @if (d.alcoholic) {
+                    <span class="tag tag--wait">Alcoholic</span>
+                  }
+                  <p class="small muted">{{ d.description }}</p>
+                  <p class="small num">{{ d.price | inr }}</p>
+                </div>
+                <button
+                  type="button"
+                  class="count"
+                  [attr.aria-label]="'One less ' + d.name"
+                  [disabled]="!order()[d.id]"
+                  (click)="add(d.id, -1)"
+                >
+                  <app-icon name="minus" [size]="14" />
+                </button>
+                <span class="num" aria-live="polite">{{ order()[d.id] ?? 0 }}</span>
+                <button
+                  type="button"
+                  class="count"
+                  [attr.aria-label]="'One more ' + d.name"
+                  [disabled]="(order()[d.id] ?? 0) >= maxDrinks"
+                  (click)="add(d.id, 1)"
+                >
+                  <app-icon name="plus" [size]="14" />
+                </button>
+              </li>
+            }
+          </ul>
+          <p class="small muted">Prices include taxes.</p>
+        </div>
+      }
       <footer aria-live="polite">
         @if (picked().length) {
           <p class="small">{{ seatsText() }}</p>
@@ -87,6 +145,7 @@ import { ClockPipe } from '../../ui/time.pipe';
             class="small"
             kind="ticket"
             [parts]="quote().parts"
+            [drinks]="quoteDrinks()"
             [detail]="picked().length + (picked().length === 1 ? ' seat' : ' seats')"
           />
         } @else {
@@ -101,7 +160,21 @@ import { ClockPipe } from '../../ui/time.pipe';
       </footer>
     </div>
     <mat-dialog-actions align="end">
-      @if (s.status === 'on-sale') {
+      @if (step() === 'drinks') {
+        <button type="button" class="btn btn--text" (click)="step.set('seats')">
+          Change seats
+        </button>
+      }
+      @if (step() === 'seats' && menu().length) {
+        <button
+          type="button"
+          class="btn"
+          [disabled]="!picked().length || (together && picked().length < count())"
+          (click)="step.set('drinks')"
+        >
+          Continue
+        </button>
+      } @else if (s.status === 'on-sale') {
         <button
           type="button"
           class="btn"
@@ -135,6 +208,28 @@ import { ClockPipe } from '../../ui/time.pipe';
       border-color: var(--byh-bg-dark);
       background: var(--byh-bg-dark);
       color: var(--byh-text-inverse);
+    }
+    .count:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    .drinks li {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.625rem 0;
+      border-top: 1px solid var(--byh-border-subtle);
+    }
+    .drinks .tag {
+      margin-left: 0.375rem;
+    }
+    .drinks div {
+      flex: 1;
+      min-width: 0;
+    }
+    .drinks .count {
+      display: grid;
+      place-items: center;
     }
     .plan {
       overflow-x: auto;
@@ -177,11 +272,26 @@ export class TicketPreviewComponent {
     ...this.taken(),
     ...Object.fromEntries(this.picked().map((id) => [id, 'selected' as const])),
   }));
-  protected readonly quote = computed(() => this.service.quote(this.show(), this.picked()));
+  protected readonly step = signal<'seats' | 'drinks'>('seats');
+  protected readonly menu = this.service.menu;
+  protected readonly maxDrinks = MAX_DRINKS;
+  /** How many of each drink, by ID. */
+  protected readonly order = signal<Record<string, number>>({});
+  protected readonly quote = computed(() =>
+    this.service.quote(this.show(), this.picked(), this.order()),
+  );
+  protected readonly quoteDrinks = computed(() => {
+    const order = pickDrinks(this.menu(), this.order());
+    return 'drinks' in order ? order.drinks : [];
+  });
   protected readonly seatsText = computed(() => this.service.seatsText(this.show(), this.picked()));
 
   protected tierIndex(id: string): number {
     return this.layout().floors[0].sections.findIndex((s) => s.id === id);
+  }
+
+  protected add(id: string, n: number): void {
+    this.order.update((o) => ({ ...o, [id]: (o[id] ?? 0) + n }));
   }
 
   protected setCount(n: number): void {
@@ -204,7 +314,13 @@ export class TicketPreviewComponent {
 
   protected buy(): void {
     const seats = this.seatsText();
-    const result = this.service.buy(this.data.showId, this.picked());
-    this.toast.show('problem' in result ? result.problem : `${seats} sold. See it under Bookings.`);
+    const result = this.service.buy(this.data.showId, this.picked(), undefined, this.order());
+    if ('problem' in result) {
+      this.toast.show(result.problem);
+      return;
+    }
+    this.order.set({});
+    this.step.set('seats');
+    this.toast.show(`${seats} sold. See it under Bookings.`);
   }
 }

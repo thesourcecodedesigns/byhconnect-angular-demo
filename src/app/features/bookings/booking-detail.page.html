@@ -79,6 +79,18 @@
             <dt>Event type</dt>
             <dd>{{ b.eventType }}</dd>
           }
+          @if (b.kind === 'stay' || b.kind === 'space') {
+            <dt>Guest’s ID</dt>
+            <dd>{{ idText(b.sharedId) }}</dd>
+          }
+          @if (b.arrivedAt) {
+            <dt>Arrived</dt>
+            <dd>{{ b.arrivedAt | date: 'd MMM, h:mm a' }}</dd>
+          }
+          @if (b.leftAt) {
+            <dt>Left</dt>
+            <dd>{{ b.leftAt | date: 'd MMM, h:mm a' }}</dd>
+          }
           <dt>Booked</dt>
           <dd>{{ b.createdAt | date: 'd MMM y, h:mm a' }}</dd>
           @if (b.cancelled; as c) {
@@ -160,6 +172,11 @@
                 Propose a change
               </button>
             }
+            @if (b.kind === 'table' && (b.status === 'confirmed' || b.status === 'checked-in')) {
+              <button type="button" class="btn btn--outline" (click)="tables.open(b)">
+                Move to another table
+              </button>
+            }
             @if (
               b.status === 'confirmed' || b.status === 'checked-in' || b.status === 'completed'
             ) {
@@ -186,6 +203,12 @@
       </section>
 
       <div class="stack" style="gap: 1.5rem">
+        @if (b.drinks.length) {
+          <section class="panel">
+            <h2>Drinks</h2>
+            <app-drinks-order [booking]="b" />
+          </section>
+        }
         <section class="panel">
           <h2>Price and payment</h2>
           <app-booking-money [booking]="b" viewer="vendor" />
@@ -212,6 +235,21 @@
             >
           }
         </section>
+        @if (b.status === 'confirmed' || b.status === 'checked-in') {
+          <section class="panel">
+            <h2>QR code</h2>
+            <p class="small muted">
+              The guest shows this in the Book Your Hour app.
+              @if (b.kind === 'ticket') {
+                One code lets the whole group in, and out again.
+              }
+            </p>
+            <app-qr-code [text]="qrText(b)" [label]="'QR code of booking ' + b.code" />
+            <a class="link" routerLink="/check-in" [queryParams]="{ code: b.code, scan: 1 }"
+              >Demo: scan this code</a
+            >
+          </section>
+        }
         <section class="panel">
           <h2>History</h2>
           <ol class="stack">

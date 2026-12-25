@@ -53,6 +53,13 @@
         (input)="code.set($any($event.target).value)"
       />
     </label>
+    <label class="wide"
+      >ID for faster check-in
+      <select (change)="shareId.set($any($event.target).value === 'share')">
+        <option value="share">{{ savedId }}</option>
+        <option value="later">Show my ID at check-in</option>
+      </select>
+    </label>
   </header>
   @if (data.view.draft.floors.length > 1) {
     <div class="row">

@@ -14,6 +14,19 @@
               {{ e.durationMinutes }} minutes, {{ e.minAge ? e.minAge + ' and over' : 'all ages' }}.
             }
           </p>
+          @if (e.tags.length) {
+            <ul class="row tags" aria-label="Tags">
+              @for (tag of e.tags; track tag) {
+                <li class="tag">{{ tag }}</li>
+              }
+            </ul>
+          }
+          @if (e.organiserPhone) {
+            <p class="small">
+              Organiser:
+              <a class="link num" [href]="'tel:' + e.organiserPhone">{{ e.organiserPhone }}</a>
+            </p>
+          }
         </div>
       </div>
       <div class="row">
@@ -159,11 +172,18 @@
             <dd class="num">{{ t.takings | inr }}</dd>
             <p>before tax and commission</p>
           </div>
+          @if (t.drinkMoney) {
+            <div>
+              <dt>Drinks money</dt>
+              <dd class="num">{{ t.drinkMoney | inr }}</dd>
+              <p>taxes included</p>
+            </div>
+          }
         }
         <div>
           <dt>Admitted</dt>
           <dd class="num">{{ t.admitted }}</dd>
-          <p>guests</p>
+          <p>{{ t.left ? t.left + ' have left' : 'guests' }}</p>
         </div>
         <div>
           <dt>Held back</dt>
@@ -258,6 +278,17 @@
               Prices are before tax. {{ refunds() }}. Guests buy up to {{ max() }} seats at once.
             </p>
           </section>
+          @if (t.drinks.length) {
+            <section class="panel">
+              <h2>Drinks ordered</h2>
+              <dl class="facts">
+                @for (d of t.drinks; track d.name) {
+                  <dt>{{ d.name }}</dt>
+                  <dd class="num">{{ d.ordered }} ordered, {{ d.collected }} collected</dd>
+                }
+              </dl>
+            </section>
+          }
           <section class="panel">
             <h2>This {{ word() }}</h2>
             <dl class="facts">

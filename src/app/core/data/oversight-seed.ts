@@ -1,5 +1,5 @@
 import { addDays } from '../dates';
-import type { Announcement, Guest, GuestGroup, Review } from '../models';
+import type { Announcement, Guest, GuestGroup, Review, SharedId } from '../models';
 
 /** The guest behind every "Demo: book as a guest" button. */
 export const DEMO_GUEST = {
@@ -7,6 +7,9 @@ export const DEMO_GUEST = {
   name: 'Demo guest',
   phone: '+91 90000 00000',
 };
+
+/** The ID the demo guest has saved in the app, as a property sees it. */
+export const DEMO_ID: SharedId = { type: 'Aadhaar card', last4: '8904', name: DEMO_GUEST.name };
 
 const FIRST = [
   'Aditi Menon',

@@ -94,6 +94,27 @@
             </mat-form-field>
           }
         </div>
+        @if (!cinema()) {
+          <div class="form-grid">
+            <mat-form-field>
+              <mat-label>Organiser’s phone</mat-label>
+              <input matInput type="tel" formControlName="organiserPhone" maxlength="16" />
+              <mat-hint>Guests can call this number</mat-hint>
+              <mat-error>Enter a phone number of 10 digits or more</mat-error>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Tags</mat-label>
+              <input
+                matInput
+                formControlName="tags"
+                maxlength="120"
+                placeholder="Malayalam, Indie, Folk"
+              />
+              <mat-hint>Up to {{ maxTags }}, with commas between them</mat-hint>
+              <mat-error>{{ tagsProblem(form.controls.tags.value) }}</mat-error>
+            </mat-form-field>
+          </div>
+        }
         <mat-form-field>
           <mat-label>About the {{ word().one }}</mat-label>
           <textarea matInput rows="4" formControlName="description" maxlength="500"></textarea>
