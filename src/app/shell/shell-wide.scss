@@ -1,0 +1,116 @@
+// The sidebar and the light top bar, on screens with room for them.
+@media (min-width: 64rem) {
+  :host {
+    display: grid;
+    grid-template-columns: 16.5rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    transition: grid-template-columns 180ms ease-out;
+  }
+
+  :host(.slim) {
+    grid-template-columns: 4.75rem minmax(0, 1fr);
+  }
+
+  .phone-context,
+  .bottom,
+  .more {
+    display: none;
+  }
+
+  .top {
+    flex-wrap: nowrap;
+    min-height: 3.75rem;
+    padding: 0.5rem 1.25rem 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--byh-border-cream);
+    background: var(--byh-bg-surface);
+    color: var(--byh-text-primary);
+
+    :focus-visible {
+      outline-color: var(--byh-text-info);
+    }
+  }
+
+  .toggle {
+    display: grid !important;
+  }
+
+  .tool:hover {
+    background: var(--byh-bg-olive-subtle);
+  }
+
+  .avatar {
+    background: var(--byh-bg-app-warm);
+    color: var(--byh-bg-dark);
+  }
+
+  app-breadcrumbs,
+  app-breadcrumbs.deep {
+    display: block;
+    order: 0;
+    flex: 1;
+    padding: 0;
+  }
+
+  .side {
+    position: sticky;
+    top: 0;
+    grid-row: 1 / -1;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: 1.25rem 0.75rem 0.5rem;
+    overflow: hidden;
+
+    nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.125rem;
+      scrollbar-width: thin;
+      scrollbar-color: var(--byh-bg-side-raised) transparent;
+    }
+
+    .label,
+    h2 {
+      white-space: nowrap;
+    }
+  }
+
+  // Icons only. The names stay for screen readers and show as tooltips.
+  .slim {
+    .label,
+    h2 {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .brand {
+      justify-content: center;
+      padding: 0;
+    }
+
+    .group + .group {
+      padding-top: 0.75rem;
+      border-top: 1px solid color-mix(in srgb, var(--byh-text-side) 20%, transparent);
+    }
+
+    .group a {
+      position: relative;
+      justify-content: center;
+      padding: 0.25rem 0;
+    }
+
+    .badge {
+      position: absolute;
+      top: 0;
+      right: 0;
+      min-width: 1.125rem;
+      padding: 0 0.25rem;
+      font-size: 0.6875rem;
+      line-height: 1.125rem;
+    }
+  }
+}

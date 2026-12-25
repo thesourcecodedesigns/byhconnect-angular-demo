@@ -10,6 +10,14 @@ import {
   partnerGuard,
   signedOutGuard,
 } from './core/guards/session.guards';
+import {
+  bookingCrumbs,
+  eventCrumbs,
+  eventEditCrumbs,
+  listingCrumbs,
+  previewCrumbs,
+  seatMapCrumbs,
+} from './shell/crumbs';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', canActivate: [homeGuard], children: [] },
@@ -59,6 +67,7 @@ export const routes: Routes = [
       {
         path: 'bookings/:id',
         title: 'Booking',
+        data: { crumbs: bookingCrumbs },
         loadComponent: () =>
           import('./features/bookings/booking-detail.page').then((m) => m.BookingDetailPage),
       },
@@ -127,12 +136,14 @@ export const routes: Routes = [
       {
         path: 'events/seat-maps/:id',
         title: 'Seat map',
+        data: { crumbs: seatMapCrumbs },
         canActivate: [featureGuard('events'), managerGuard],
         loadComponent: () => import('./features/events/seat-map.page').then((m) => m.SeatMapPage),
       },
       {
         path: 'events/:id',
         title: 'Event',
+        data: { crumbs: eventCrumbs },
         canActivate: [featureGuard('events')],
         loadComponent: () =>
           import('./features/events/event-detail.page').then((m) => m.EventDetailPage),
@@ -140,6 +151,7 @@ export const routes: Routes = [
       {
         path: 'events/:id/edit',
         title: 'Edit event',
+        data: { crumbs: eventEditCrumbs },
         canActivate: [featureGuard('events'), managerGuard],
         loadComponent: () =>
           import('./features/events/event-form.page').then((m) => m.EventFormPage),
@@ -178,6 +190,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/team/team.page').then((m) => m.TeamPage),
       },
       {
+        path: 'plan',
+        title: 'Plan',
+        canActivate: [managerGuard],
+        loadComponent: () => import('./features/plan/plan.page').then((m) => m.PlanPage),
+      },
+      {
         path: 'properties',
         title: 'Properties',
         loadComponent: () =>
@@ -192,6 +210,7 @@ export const routes: Routes = [
       {
         path: 'properties/:id/preview',
         title: 'Guest preview',
+        data: { crumbs: previewCrumbs },
         canActivate: [listingGuard],
         loadComponent: () =>
           import('./features/properties/preview.page').then((m) => m.PreviewPage),
@@ -204,6 +223,7 @@ export const routes: Routes = [
       {
         path: 'properties/:id/listing/:step',
         title: 'Listing',
+        data: { crumbs: listingCrumbs },
         canActivate: [listingGuard],
         loadComponent: () =>
           import('./features/onboarding/listing.page').then((m) => m.ListingPage),

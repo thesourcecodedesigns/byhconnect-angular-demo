@@ -1,41 +1,38 @@
-import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
   inject,
-  signal,
   untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatMenuModule } from '@angular/material/menu';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 
-import { MockStore } from '../core/data/mock-store';
 import type { FeatureId } from '../core/models';
 import { AnnouncementsService } from '../core/services/announcements.service';
 import { BookingsService } from '../core/services/bookings.service';
 import { EngagementService } from '../core/services/engagement.service';
 import { SessionService } from '../core/services/session.service';
-import { ToastService } from '../core/services/toast.service';
-import { ConfirmService } from '../ui/confirm.service';
 import { IconComponent } from '../ui/icon.component';
+import { AppShellComponent } from './app-shell.component';
 import { NAV_GROUPS, canOpen } from './nav-items';
 
 @Component({
   selector: 'app-partner-shell',
   imports: [
+    AppShellComponent,
     IconComponent,
     MatMenuModule,
-    NgTemplateOutlet,
+    MatTooltipModule,
     RouterLink,
-    RouterLinkActive,
     RouterOutlet,
   ],
   templateUrl: './partner-shell.component.html',
-  styleUrl: './shell.scss',
+  styleUrl: './partner-shell.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PartnerShellComponent {
@@ -43,14 +40,9 @@ export class PartnerShellComponent {
   private readonly bookings = inject(BookingsService);
   private readonly engagement = inject(EngagementService);
   private readonly announcements = inject(AnnouncementsService);
-  private readonly store = inject(MockStore);
-  private readonly toast = inject(ToastService);
-  private readonly confirm = inject(ConfirmService);
   private readonly router = inject(Router);
 
   private readonly hasFeature = (id: FeatureId) => this.session.hasFeature(id);
-
-  protected readonly moreOpen = signal(false);
 
   private readonly url = toSignal(
     this.router.events.pipe(
@@ -67,9 +59,6 @@ export class PartnerShellComponent {
         canOpen(i, this.session.property(), this.session.canManage(), this.hasFeature),
       ),
     })).filter((g) => g.items.length),
-  );
-  protected readonly primary = computed(() =>
-    this.groups().flatMap((g) => g.items.filter((i) => i.primary)),
   );
   protected readonly badges = computed<Record<string, number>>(() => ({
     '/messages': this.engagement.unread(),
@@ -91,10 +80,6 @@ export class PartnerShellComponent {
       if (item && !canOpen(item, property, canManage, this.hasFeature))
         untracked(() => void this.router.navigateByUrl('/today'));
     });
-    effect(() => {
-      this.url();
-      this.moreOpen.set(false);
-    });
   }
 
   protected openProperty(id: string): void {
@@ -103,24 +88,5 @@ export class PartnerShellComponent {
     // Detail pages belong to the previous property.
     if (/^\/(bookings|events|properties)\/./.test(this.url()))
       void this.router.navigateByUrl('/today');
-  }
-
-  protected async reset(): Promise<void> {
-    const ok = await this.confirm.ask({
-      title: 'Reset the demo data?',
-      body: 'Everything you added or changed in this browser is replaced with the original sample data.',
-      action: 'Reset data',
-      keep: 'Keep my changes',
-      danger: true,
-    });
-    if (!ok) return;
-    this.store.reset();
-    await this.router.navigateByUrl('/today');
-    this.toast.show('Demo data reset');
-  }
-
-  protected signOut(): void {
-    this.session.signOut();
-    void this.router.navigateByUrl('/sign-in');
   }
 }

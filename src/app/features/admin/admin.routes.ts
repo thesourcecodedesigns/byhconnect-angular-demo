@@ -1,6 +1,13 @@
 import type { Routes } from '@angular/router';
 
 import { areaGuard, superAdminGuard } from '../../core/guards/session.guards';
+import {
+  adminBookingCrumbs,
+  disputeCrumbs,
+  guestCrumbs,
+  userCrumbs,
+  vendorCrumbs,
+} from '../../shell/crumbs';
 import { reviewRoutes } from '../staff/staff.routes';
 import { AdminShellComponent } from './admin-shell.component';
 
@@ -36,6 +43,7 @@ export const adminRoutes: Routes = [
       {
         path: 'vendors/:id',
         title: 'Vendor',
+        data: { crumbs: vendorCrumbs },
         canActivate: [areaGuard('vendors')],
         loadComponent: () => import('./vendor.page').then((m) => m.VendorPage),
       },
@@ -62,6 +70,7 @@ export const adminRoutes: Routes = [
       {
         path: 'bookings/:id',
         title: 'Booking',
+        data: { crumbs: adminBookingCrumbs },
         canActivate: [areaGuard('bookings')],
         loadComponent: () => import('./admin-booking.page').then((m) => m.AdminBookingPage),
       },
@@ -74,6 +83,7 @@ export const adminRoutes: Routes = [
       {
         path: 'disputes/:id',
         title: 'Case',
+        data: { crumbs: disputeCrumbs },
         canActivate: [areaGuard('disputes')],
         loadComponent: () => import('./dispute.page').then((m) => m.DisputePage),
       },
@@ -92,6 +102,7 @@ export const adminRoutes: Routes = [
       {
         path: 'guests/:id',
         title: 'Guest',
+        data: { crumbs: guestCrumbs },
         canActivate: [areaGuard('guests')],
         loadComponent: () => import('./guest.page').then((m) => m.GuestPage),
       },
@@ -112,6 +123,24 @@ export const adminRoutes: Routes = [
         title: 'App settings',
         canActivate: [areaGuard('settings')],
         loadComponent: () => import('./settings.page').then((m) => m.SettingsPage),
+      },
+      {
+        path: 'theme',
+        title: 'Theme',
+        canActivate: [areaGuard('settings')],
+        loadComponent: () => import('./theme.page').then((m) => m.ThemePage),
+      },
+      {
+        path: 'plans',
+        title: 'Vendor plans',
+        canActivate: [areaGuard('plans')],
+        loadComponent: () => import('./plans.page').then((m) => m.PlansPage),
+      },
+      {
+        path: 'homepage',
+        title: 'Homepage and coupons',
+        canActivate: [areaGuard('homepage')],
+        loadComponent: () => import('./homepage.page').then((m) => m.HomepagePage),
       },
       {
         path: 'commission',
@@ -140,6 +169,7 @@ export const adminRoutes: Routes = [
       {
         path: 'users/:email',
         title: 'User',
+        data: { crumbs: userCrumbs },
         canActivate: [areaGuard('users')],
         loadComponent: () => import('./user.page').then((m) => m.UserPage),
       },

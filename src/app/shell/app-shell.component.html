@@ -1,0 +1,156 @@
+<button type="button" class="skip" (click)="main.focus()">Skip to content</button>
+
+<ng-template #navigation let-slim="slim">
+  @for (group of groups(); track group.label) {
+    <div class="group">
+      <h2>{{ group.label }}</h2>
+      <ul>
+        @for (item of group.items; track item.path) {
+          <li>
+            <a
+              [routerLink]="item.path"
+              routerLinkActive="active"
+              [routerLinkActiveOptions]="{ exact: item.path === home().path }"
+              ariaCurrentWhenActive="page"
+              [matTooltip]="item.label"
+              matTooltipPosition="right"
+              [matTooltipDisabled]="!slim"
+            >
+              <app-icon [name]="item.icon" />
+              <span class="label">{{ item.label }}</span>
+              @if (badges()[item.path]; as count) {
+                <span class="badge" [attr.aria-label]="count + ' waiting'">{{ count }}</span>
+              }
+            </a>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+</ng-template>
+
+<aside class="side" [class.slim]="display.slim()">
+  <a class="brand" [routerLink]="home().path"
+    ><img src="/logo/logo-mark-cream.svg" alt="" width="26" height="26" /><span class="label"
+      >BYHConnect</span
+    ></a
+  >
+  <ng-container
+    [ngTemplateOutlet]="context()"
+    [ngTemplateOutletContext]="{ slim: display.slim() }"
+  />
+  <nav id="side-menu" aria-label="Main">
+    <ng-container
+      [ngTemplateOutlet]="navigation"
+      [ngTemplateOutletContext]="{ slim: display.slim() }"
+    />
+  </nav>
+</aside>
+
+<header class="top">
+  <button
+    type="button"
+    class="tool toggle"
+    aria-controls="side-menu"
+    [attr.aria-expanded]="!display.slim()"
+    [attr.aria-label]="display.slim() ? 'Expand the menu' : 'Collapse the menu'"
+    [matTooltip]="display.slim() ? 'Expand the menu' : 'Collapse the menu'"
+    (click)="display.toggleSlim()"
+  >
+    <app-icon [name]="display.slim() ? 'panel-left-open' : 'panel-left-close'" />
+  </button>
+  <div class="phone-context">
+    <img src="/logo/logo-mark-cream.svg" alt="BYHConnect" width="24" height="24" />
+    <ng-container [ngTemplateOutlet]="context()" [ngTemplateOutletContext]="{ slim: false }" />
+  </div>
+  <app-breadcrumbs [trail]="trail()" [class.deep]="trail().length > 2" />
+  <div class="tools">
+    <button
+      type="button"
+      class="tool"
+      [matMenuTriggerFor]="modeMenu"
+      aria-label="Light or dark mode"
+      matTooltip="Light or dark mode"
+    >
+      <app-icon [name]="modeIcon()" />
+    </button>
+    <button type="button" class="tool" [matMenuTriggerFor]="accountMenu" aria-label="Your account">
+      <span class="avatar">{{ initials() }}</span>
+    </button>
+  </div>
+</header>
+
+<mat-menu #modeMenu="matMenu" xPosition="before">
+  @for (m of modes; track m.id) {
+    <button
+      mat-menu-item
+      role="menuitemradio"
+      [attr.aria-checked]="display.mode() === m.id"
+      (click)="display.setMode(m.id)"
+    >
+      <span class="menu-row">
+        <app-icon [name]="m.icon" />{{ m.label }}
+        @if (display.mode() === m.id) {
+          <app-icon class="tick" name="check" [size]="18" />
+        }
+      </span>
+    </button>
+  }
+</mat-menu>
+
+<mat-menu #accountMenu="matMenu" xPosition="before">
+  <div class="who">
+    <strong>{{ session.account()?.name }}</strong>
+    <span>{{ session.account()?.email }}</span>
+  </div>
+  @if (session.isPlatform()) {
+    <a mat-menu-item routerLink="/admin/account"
+      ><span class="menu-row"><app-icon name="key-round" />My account</span></a
+    >
+  }
+  <button mat-menu-item (click)="reset()">
+    <span class="menu-row"><app-icon name="rotate-ccw" />Reset demo data</span>
+  </button>
+  <button mat-menu-item (click)="signOut()">
+    <span class="menu-row"><app-icon name="log-out" />Sign out</span>
+  </button>
+</mat-menu>
+
+<main #main tabindex="-1"><ng-content /></main>
+
+@if (moreOpen()) {
+  <div class="more">
+    <nav aria-label="More pages">
+      <ng-container [ngTemplateOutlet]="navigation" [ngTemplateOutletContext]="{ slim: false }" />
+    </nav>
+  </div>
+}
+
+<nav class="bottom" aria-label="Quick access">
+  @for (item of primary(); track item.path) {
+    <a
+      [routerLink]="item.path"
+      [routerLinkActive]="moreOpen() ? '' : 'active'"
+      [routerLinkActiveOptions]="{ exact: item.path === home().path }"
+      ariaCurrentWhenActive="page"
+    >
+      <app-icon [name]="item.icon" [size]="22" />
+      {{ item.label }}
+      @if (badges()[item.path]) {
+        <span class="dot"><span class="sr-only">Something is waiting</span></span>
+      }
+    </a>
+  }
+  <button
+    type="button"
+    [class.active]="moreOpen()"
+    [attr.aria-expanded]="moreOpen()"
+    (click)="moreOpen.set(!moreOpen())"
+  >
+    <app-icon [name]="moreOpen() ? 'x' : 'menu'" [size]="22" />
+    More
+    @if (moreWaiting()) {
+      <span class="dot"><span class="sr-only">Something is waiting</span></span>
+    }
+  </button>
+</nav>

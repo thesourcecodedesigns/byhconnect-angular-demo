@@ -82,7 +82,10 @@ export const buildVendors = (day: string): Vendor[] => {
     status: 'active',
     registeredAt: at(day, daysAgo, '05:40'),
     reason: '',
-    featuresOff: [],
+    planId: 'growth',
+    planSince: at(day, daysAgo, '05:40'),
+    featureOverrides: {},
+    planRequest: null,
     ...details,
     ...patch,
   });
@@ -91,15 +94,21 @@ export const buildVendors = (day: string): Vendor[] => {
     ownerEmail: OWNERS[i][2],
     mobile: OWNERS[i][3],
   });
+  const NEW_VENDOR: Partial<Vendor> = { status: 'pending', planId: 'starter' };
   return [
-    make('v-marina', 220, {
-      businessName: 'Marina Hospitality LLP',
-      ownerName: 'Anjali Nair',
-      ownerEmail: 'anjali@marina.example',
-      mobile: '+91 90000 00001',
-      city: 'Kochi',
-      kinds: ['stay', 'restaurant', 'hall'],
-    }),
+    make(
+      'v-marina',
+      220,
+      {
+        businessName: 'Marina Hospitality LLP',
+        ownerName: 'Anjali Nair',
+        ownerEmail: 'anjali@marina.example',
+        mobile: '+91 90000 00001',
+        city: 'Kochi',
+        kinds: ['stay', 'restaurant', 'hall'],
+      },
+      { planId: 'premium' },
+    ),
     make(
       'v-palm',
       306,
@@ -109,14 +118,23 @@ export const buildVendors = (day: string): Vendor[] => {
         city: 'Trivandrum',
         kinds: ['stay'],
       },
-      { featuresOff: ['promotions', 'ai-descriptions'] },
+      {
+        planId: 'starter',
+        planSince: at(day, 20, '09:59'),
+        featureOverrides: { performance: true },
+      },
     ),
-    make('v-highrange', 160, {
-      businessName: 'Highrange Stays',
-      ...owner(4),
-      city: 'Munnar',
-      kinds: ['stay'],
-    }),
+    make(
+      'v-highrange',
+      160,
+      {
+        businessName: 'Highrange Stays',
+        ...owner(4),
+        city: 'Munnar',
+        kinds: ['stay'],
+      },
+      { planRequest: { planId: 'premium', at: at(day, 1, '06:15'), by: OWNERS[4][1] } },
+    ),
     make('v-beypore', 128, {
       businessName: 'Beypore Bay Hotels',
       ...owner(5),
@@ -129,24 +147,34 @@ export const buildVendors = (day: string): Vendor[] => {
       city: 'Alappuzha',
       kinds: ['stay'],
     }),
-    make('v-harbour', 64, {
-      businessName: 'Harbour View',
-      ...owner(3),
-      city: 'Kochi',
-      kinds: ['stay'],
-    }),
+    make(
+      'v-harbour',
+      64,
+      {
+        businessName: 'Harbour View',
+        ...owner(3),
+        city: 'Kochi',
+        kinds: ['stay'],
+      },
+      { planId: 'starter' },
+    ),
     make('v-spice', 6, {
       businessName: 'Spice Route Foods',
       ...owner(1),
       city: 'Kochi',
       kinds: ['restaurant'],
     }),
-    make('v-slate', 4, {
-      businessName: 'Slate Stays Pvt Ltd',
-      ...owner(0),
-      city: 'Kochi',
-      kinds: ['stay'],
-    }),
+    make(
+      'v-slate',
+      4,
+      {
+        businessName: 'Slate Stays Pvt Ltd',
+        ...owner(0),
+        city: 'Kochi',
+        kinds: ['stay'],
+      },
+      { planId: 'starter' },
+    ),
     make(
       'v-backwater',
       2,
@@ -158,7 +186,7 @@ export const buildVendors = (day: string): Vendor[] => {
         city: 'Alappuzha',
         kinds: ['stay'],
       },
-      { status: 'pending', note: 'Three houseboats, each with two bedrooms.' },
+      { ...NEW_VENDOR, note: 'Three houseboats, each with two bedrooms.' },
     ),
     make(
       'v-malabar',
@@ -171,7 +199,7 @@ export const buildVendors = (day: string): Vendor[] => {
         city: 'Kozhikode',
         kinds: ['hall', 'restaurant'],
       },
-      { status: 'pending', note: 'Two halls and a restaurant in the same building.' },
+      { ...NEW_VENDOR, note: 'Two halls and a restaurant in the same building.' },
     ),
     make(
       'v-monsoon',
@@ -184,7 +212,7 @@ export const buildVendors = (day: string): Vendor[] => {
         city: 'Thrissur',
         kinds: ['restaurant'],
       },
-      { status: 'pending' },
+      NEW_VENDOR,
     ),
     make(
       'v-quick',
@@ -197,7 +225,11 @@ export const buildVendors = (day: string): Vendor[] => {
         city: 'Kochi',
         kinds: ['stay'],
       },
-      { status: 'declined', reason: 'The mobile number could not be reached after three calls.' },
+      {
+        ...NEW_VENDOR,
+        status: 'declined',
+        reason: 'The mobile number could not be reached after three calls.',
+      },
     ),
   ];
 };
@@ -289,8 +321,16 @@ export const buildActivity = (day: string): ActivityEntry[] => {
       'Sent “Check your rates for the busy season” to 8 vendors',
     ],
     [30, '06:00', 'admin', 'commission', 'Set the commission of Palm Resorts to 12%', 'v-palm'],
-    [20, '10:00', 'admin', 'features', 'Turned off Promotions for Palm Resorts', 'v-palm'],
-    [20, '09:59', 'admin', 'features', 'Turned off AI descriptions for Palm Resorts', 'v-palm'],
+    [
+      1,
+      '06:15',
+      'mathew',
+      'plans',
+      'Asked to move Highrange Stays to the Premium plan',
+      'v-highrange',
+    ],
+    [20, '10:00', 'admin', 'features', 'Turned on Performance for Palm Resorts', 'v-palm'],
+    [20, '09:59', 'admin', 'plans', 'Moved Palm Resorts to the Starter plan', 'v-palm'],
     [48, '05:30', 'admin', 'users', 'Turned off sign-in for Arun Varma'],
   ];
   const entries = rows.map(([daysAgo, time, who, type, text, vendorId, more], i) => {

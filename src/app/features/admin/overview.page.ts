@@ -9,6 +9,7 @@ import { ActivityService } from '../../core/services/activity.service';
 import { DisputesService } from '../../core/services/disputes.service';
 import { DocumentsService } from '../../core/services/documents.service';
 import { PayoutsService } from '../../core/services/payouts.service';
+import { PlansService } from '../../core/services/plans.service';
 import { PropertiesService } from '../../core/services/properties.service';
 import { ReviewsService } from '../../core/services/reviews.service';
 import { SessionService } from '../../core/services/session.service';
@@ -86,6 +87,7 @@ export class OverviewPage {
   private readonly vendors = inject(VendorsService);
   private readonly properties = inject(PropertiesService);
   private readonly payouts = inject(PayoutsService);
+  private readonly plans = inject(PlansService);
   private readonly activity = inject(ActivityService);
   private readonly bookings = inject(MockStore).select('bookings');
 
@@ -159,6 +161,14 @@ export class OverviewPage {
       '/admin/registrations',
       'new registration to check',
       'new registrations to check',
+    );
+    add(
+      'plans',
+      this.plans.requests().length,
+      'sparkles',
+      '/admin/plans',
+      'plan request to answer',
+      'plan requests to answer',
     );
     add(
       'disputes',

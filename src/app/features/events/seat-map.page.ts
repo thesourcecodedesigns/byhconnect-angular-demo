@@ -8,22 +8,19 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 
 import { allUnits } from '../../core/data/layout-checks';
 import type { SeatMap, ViewVersion } from '../../core/models';
 import { EventsService } from '../../core/services/events.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../ui/confirm.service';
-import { IconComponent } from '../../ui/icon.component';
 import { SeatMapEditorComponent } from './seat-map-editor.component';
 
 @Component({
   selector: 'app-seat-map-page',
-  imports: [DatePipe, IconComponent, RouterLink, SeatMapEditorComponent],
+  imports: [DatePipe, SeatMapEditorComponent],
   template: `
     <div class="page">
-      <a class="btn btn--text back" routerLink="/events"><app-icon name="arrow-left" />Events</a>
       @if (map(); as m) {
         <div class="page-head">
           <div>
@@ -107,9 +104,6 @@ import { SeatMapEditorComponent } from './seat-map-editor.component';
     </div>
   `,
   styles: `
-    .back {
-      justify-self: start;
-    }
     .page-head > div {
       flex: 1 1 18rem;
     }

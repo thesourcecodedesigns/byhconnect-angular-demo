@@ -1,32 +1,51 @@
-// Design tokens copied from the guest app (byh-ionic-demo/src/theme/byh/tokens).
+// Design tokens. The light values are copied from the guest app (byh-ionic-demo/src/theme/byh/tokens).
 // Keep the names the same, so both apps can move to a shared package later.
+//
+// Each colour holds its light and its dark value. ThemeService picks one by setting `color-scheme`,
+// and replaces the themed colours when the super admin chooses other ones (core/data/themes.ts).
+
+// In dark mode `bg-dark` and `bg-brand` turn light and `text-inverse` turns dark, so a button that
+// uses them as a pair stays readable. `bg-side` is for the sidebar, which is dark in both modes.
+@mixin themed {
+  --byh-bg-app: light-dark(#fdfff4, #12170f);
+  --byh-bg-app-warm: light-dark(#e8ecd1, #363f2b);
+  --byh-bg-surface: light-dark(#ffffff, #1b2117);
+  --byh-bg-surface-subtle: light-dark(#f9fafb, #1f261a);
+  --byh-bg-surface-muted: light-dark(#f3f4f6, #293023);
+  --byh-bg-cream-subtle: light-dark(#f8f9f1, #21281c);
+  --byh-bg-olive-subtle: light-dark(#eef0dc, #293121);
+  --byh-bg-dark: light-dark(#162311, #d3dcb9);
+  --byh-bg-dark-raised: light-dark(#263b1e, #e8ecd1);
+  --byh-bg-brand: light-dark(#ba0001, #ff9b8f);
+  --byh-bg-brand-hover: light-dark(#9e0001, #ffb8ae);
+  --byh-text-accent: light-dark(#ba0001, #ff9b8f);
+  --byh-text-inverse: light-dark(#ffffff, #162311);
+  --byh-text-inverse-cream: light-dark(#e8ecd1, #162311);
+  --byh-border-subtle: light-dark(#e5e7eb, #2e3627);
+  --byh-border-cream: light-dark(#d6ddb8, #3d4732);
+  --byh-border-control: light-dark(#8b9389, #767f6c);
+  --byh-bg-side: #162311;
+  --byh-bg-side-raised: #263b1e;
+  --byh-text-side: #e8ecd1;
+}
+
 :root {
-  --byh-bg-app: #fdfff4;
-  --byh-bg-app-warm: #e8ecd1;
-  --byh-bg-surface: #ffffff;
-  --byh-bg-surface-subtle: #f9fafb;
-  --byh-bg-surface-muted: #f3f4f6;
-  --byh-bg-cream-subtle: #f8f9f1;
-  --byh-bg-olive-subtle: #eef0dc;
-  --byh-bg-dark: #162311;
-  --byh-bg-dark-raised: #263b1e;
-  --byh-bg-brand: #ba0001;
-  --byh-bg-brand-subtle: #fdeaea;
-  --byh-bg-success-subtle: #e8f5e9;
-  --byh-bg-warning-subtle: #fef3c7;
-  --byh-bg-info-subtle: #eff6ff;
-  --byh-text-primary: #111827;
-  --byh-text-secondary: #4b5563;
-  --byh-text-muted: #6b7280;
-  --byh-text-inverse: #ffffff;
-  --byh-text-inverse-cream: #e8ecd1;
-  --byh-text-brand: #ba0001;
-  --byh-text-success: #1b5e20;
-  --byh-text-warning: #92400e;
-  --byh-text-info: #0065ad;
-  --byh-border-subtle: #e5e7eb;
-  --byh-border-cream: #d6ddb8;
-  --byh-border-control: #8b9389;
+  @include themed;
+
+  // The same in every theme. `brand` text and its background mean a problem, so they stay red.
+  --byh-bg-brand-subtle: light-dark(#fdeaea, #48211e);
+  --byh-bg-success-subtle: light-dark(#e8f5e9, #1f3a22);
+  --byh-bg-warning-subtle: light-dark(#fef3c7, #40310f);
+  --byh-bg-info-subtle: light-dark(#eff6ff, #17324a);
+  --byh-text-primary: light-dark(#111827, #eef1e6);
+  --byh-text-secondary: light-dark(#4b5563, #b9c0ae);
+  --byh-text-muted: light-dark(#6b7280, #98a08e);
+  --byh-text-brand: light-dark(#ba0001, #ff9b8f);
+  --byh-text-brand-strong: light-dark(#7f0001, #ffc9c2);
+  --byh-text-success: light-dark(#1b5e20, #8fd694);
+  --byh-text-warning: light-dark(#92400e, #f3c56b);
+  --byh-text-info: light-dark(#0065ad, #7cc0f5);
+  --byh-text-side-strong: #ffffff;
   --byh-rating-star: #f59e0b;
   --byh-font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --byh-font-serif: 'Playfair Display', Georgia, serif;
@@ -40,6 +59,11 @@
   --byh-radius-md: 0.75rem;
   --byh-radius-lg: 1rem;
   --byh-radius-pill: 9999px;
-  --byh-shadow-md: 0 4px 8px rgb(0 0 0 / 0.1);
-  --byh-shadow-lg: 0 8px 21px rgb(0 0 0 / 0.12);
+  --byh-shadow-md: 0 4px 8px light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.5));
+  --byh-shadow-lg: 0 8px 21px light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.5));
+}
+
+// The Book Your Hour colours inside a page that uses other ones, for the preview on the Theme page.
+.byh-default-theme {
+  @include themed;
 }

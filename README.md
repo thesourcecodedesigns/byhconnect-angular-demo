@@ -30,7 +30,7 @@ The super admin signs in at `/admin/sign-in` with `admin@bookyourhour.example` a
 Any other account can sign in by typing its email under **Or use another email**.
 
 To see the whole path, sign in as Anjali, finish the Vembanad Lake Villa draft and send it for review.
-Then approve it as Meera. **Reset demo data** in the menu brings the samples back.
+Then approve it as Meera. **Reset demo data**, under your initials in the top bar, brings the samples back.
 
 Codes are simulated: email and mobile verification always uses `2468`. Actions marked "Demo" stand in for the guest.
 
@@ -62,10 +62,13 @@ The super admin owns the app and has pages for:
 - **Refunds and disputes.** Complaints from guests and vendors, private notes, and a decision with or without a refund.
 - **Payments.** What guests paid, what each property is owed after commission and GST, and payouts. A payout only records a transfer made at the bank.
 - **Guests.** Everyone with a guest account. Block one to stop new bookings and reviews. Bookings already made still stand.
+- **Vendor plans.** Paid tiers. A vendor's plan switches its features on, and owners ask for another plan on their **Plan** page.
+- **Homepage and coupons.** Banners, featured listings and codes for the guest app, with dates and a preview for any day.
 - **Guest reviews.** Reviews that vendors reported, and all others. A hidden review leaves the rating too, and can be put back.
 - **Document expiry.** FSSAI licences and leases that have ended or end soon, with a button that reminds the vendor.
 - **Announcements.** Notices to all vendors, to one kind, or to chosen ones, with who has read them.
 - **App settings.** The table hold, the time to accept and to pay, when document alerts start, cancellation policies, amenities and property types.
+- **Theme.** The colours of the whole app, from a ready-made pair or any two of your own.
 - **Commission and tax.** The default commission, the GST on it, and a rate of its own for any vendor.
 - **Reports.** App payments, commission and bookings by month, city and vendor, with a CSV download.
 - **Users.** Everyone who can sign in, their roles, and whether their sign-in is on.
@@ -87,6 +90,18 @@ Staff use the same pages, limited to what a super admin allows. Only super admin
 To try them, sign in as Anjali and open **Reviews** to report one, then hide it as the super admin.
 Block **Demo guest** under **Guests**, and the demo buttons that book as a guest are refused.
 
+### Plans and coupons
+
+- The plans (Starter free, Growth ₹999, Premium ₹2,499 a month) are samples in `core/data/plans.ts`. No fee is collected.
+- A feature is on when the plan includes it. A switch made by hand on a vendor's page wins until the vendor changes plan.
+- Changing what a plan includes reaches every vendor on it at once. A plan in use cannot be removed.
+- A request from an owner changes nothing until it is approved. The vendor gets a notice with the answer.
+- Coupons work at every vendor, and Book Your Hour pays the discount. The demo's bookings do not take codes yet, so uses and amounts are samples.
+  The checks are in `tryCoupon` in `core/data/homepage.ts`, and the real API must repeat them at payment.
+- A banner is hidden while its coupon or listing is not available. A featured listing is left out while it is offline.
+
+To try plans, sign in as the super admin and answer the request from Highrange Stays under **Vendor plans**.
+
 ### How money is worked out
 
 - Commission is taken from what guests pay in the app, less refunds. Money paid at the property carries none.
@@ -95,6 +110,16 @@ Block **Demo guest** under **Guests**, and the demo buttons that book as a guest
 - What is not refunded after a cancellation is owed to the vendor, less commission.
 - A refund on a booking already paid out comes off the vendor's next payout.
 - Past months in Reports are sample totals. "This month so far" is counted from the demo's bookings.
+
+## Theme, menu and top bar
+
+- The super admin picks a main and an accent colour on **Theme**. `core/data/themes.ts` works out every other colour from them,
+  and darkens a pick when text on it would be hard to read. Status colours never change.
+- Each person chooses light, dark or the same as their device in the top bar, and can collapse the sidebar to icons.
+  Both are kept in the browser for each account. Light is the default.
+- Every colour comes from a token in `src/styles/_tokens.scss`, which holds its light and dark value. Use the tokens, not hex values.
+- Both areas share `shell/app-shell.component.ts`. Breadcrumbs come from the menu and the route's `title`.
+  A page about one record sets `data: { crumbs }` on its route, with a function from `shell/crumbs.ts`.
 
 ## Halls and ticketed events
 

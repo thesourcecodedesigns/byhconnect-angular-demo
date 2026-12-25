@@ -1,19 +1,16 @@
-import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { filter } from 'rxjs';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { RouterOutlet } from '@angular/router';
 
-import { MockStore } from '../../core/data/mock-store';
 import type { AreaId } from '../../core/models';
 import { DisputesService } from '../../core/services/disputes.service';
 import { DocumentsService } from '../../core/services/documents.service';
+import { PlansService } from '../../core/services/plans.service';
 import { PropertiesService } from '../../core/services/properties.service';
 import { ReviewsService } from '../../core/services/reviews.service';
 import { SessionService } from '../../core/services/session.service';
-import { ToastService } from '../../core/services/toast.service';
 import { VendorsService } from '../../core/services/vendors.service';
-import { ConfirmService } from '../../ui/confirm.service';
+import { AppShellComponent } from '../../shell/app-shell.component';
 import { IconComponent } from '../../ui/icon.component';
 import type { IconName } from '../../ui/icons';
 
@@ -65,6 +62,7 @@ const GROUPS: { label: string; items: AdminLink[] }[] = [
         area: 'vendors',
         primary: true,
       },
+      { path: '/admin/plans', label: 'Vendor plans', icon: 'sparkles', area: 'plans' },
       { path: '/admin/listings', label: 'Listing reviews', icon: 'shield-check', area: 'listings' },
       {
         path: '/admin/documents',
@@ -79,6 +77,17 @@ const GROUPS: { label: string; items: AdminLink[] }[] = [
         area: 'announcements',
       },
       { path: '/admin/partner-sites', label: 'Partner websites', icon: 'link', area: 'websites' },
+    ],
+  },
+  {
+    label: 'Guest app',
+    items: [
+      {
+        path: '/admin/homepage',
+        label: 'Homepage and coupons',
+        icon: 'house',
+        area: 'homepage',
+      },
     ],
   },
   {
@@ -112,130 +121,65 @@ const GROUPS: { label: string; items: AdminLink[] }[] = [
   },
   {
     label: 'Setup',
-    items: [{ path: '/admin/settings', label: 'App settings', icon: 'settings', area: 'settings' }],
+    items: [
+      { path: '/admin/settings', label: 'App settings', icon: 'settings', area: 'settings' },
+      { path: '/admin/theme', label: 'Theme', icon: 'palette', area: 'settings' },
+    ],
   },
 ];
 
 @Component({
   selector: 'app-admin-shell',
-  imports: [IconComponent, NgTemplateOutlet, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [AppShellComponent, IconComponent, MatTooltipModule, RouterOutlet],
   template: `
-    <button type="button" class="skip" (click)="main.focus()">Skip to content</button>
-
-    <ng-template #navigation>
-      @for (group of groups(); track group.label) {
-        <div class="group">
-          <h2>{{ group.label }}</h2>
-          <ul>
-            @for (item of group.items; track item.path) {
-              <li>
-                <a
-                  [routerLink]="item.path"
-                  routerLinkActive="active"
-                  [routerLinkActiveOptions]="{ exact: item.path === '/admin' }"
-                  ariaCurrentWhenActive="page"
-                >
-                  <app-icon [name]="item.icon" />
-                  <span>{{ item.label }}</span>
-                  @if (badges()[item.path]; as count) {
-                    <span class="badge" [attr.aria-label]="count + ' waiting'">{{ count }}</span>
-                  }
-                </a>
-              </li>
-            }
-          </ul>
-        </div>
-      }
-    </ng-template>
-
-    <ng-template #account>
-      <div class="account">
-        <div>
-          <strong>{{ session.account()?.name }}</strong>
-          <button type="button" (click)="reset()">Reset demo data</button>
-        </div>
-        <button type="button" class="icon" (click)="signOut()" aria-label="Sign out">
-          <app-icon name="log-out" />
-        </button>
-      </div>
-    </ng-template>
-
-    <aside class="side">
-      <a class="brand" routerLink="/admin"
-        ><img src="/logo/logo-mark-cream.svg" alt="" width="26" height="26" />BYHConnect</a
+    <ng-template #role let-slim="slim">
+      <p
+        class="role"
+        [class.slim]="slim"
+        [matTooltip]="roleName()"
+        matTooltipPosition="right"
+        [matTooltipDisabled]="!slim"
       >
-      <p class="role">{{ role() }}</p>
-      <nav aria-label="Main"><ng-container [ngTemplateOutlet]="navigation" /></nav>
-      <ng-container [ngTemplateOutlet]="account" />
-    </aside>
-
-    <header class="top">
-      <a class="brand" routerLink="/admin"
-        ><img src="/logo/logo-mark-cream.svg" alt="" width="24" height="24" />{{ role() }}</a
-      >
-    </header>
-
-    <main #main tabindex="-1"><router-outlet /></main>
-
-    @if (moreOpen()) {
-      <div class="more">
-        <nav aria-label="More pages"><ng-container [ngTemplateOutlet]="navigation" /></nav>
-        <ng-container [ngTemplateOutlet]="account" />
-      </div>
-    }
-
-    <nav class="bottom" aria-label="Quick access">
-      @for (item of primary(); track item.path) {
-        <a
-          [routerLink]="item.path"
-          [routerLinkActive]="moreOpen() ? '' : 'active'"
-          [routerLinkActiveOptions]="{ exact: item.path === '/admin' }"
-          ariaCurrentWhenActive="page"
-        >
-          <app-icon [name]="item.icon" [size]="22" />{{ item.label }}
-        </a>
-      }
-      <button
-        type="button"
-        [class.active]="moreOpen()"
-        [attr.aria-expanded]="moreOpen()"
-        (click)="moreOpen.set(!moreOpen())"
-      >
-        <app-icon [name]="moreOpen() ? 'x' : 'menu'" [size]="22" />More
-        @if (waiting()) {
-          <span class="dot"><span class="sr-only">Something is waiting</span></span>
+        @if (slim) {
+          <app-icon name="shield-check" />
         }
-      </button>
-    </nav>
+        <span [class.sr-only]="slim">{{ roleName() }}</span>
+      </p>
+    </ng-template>
+    <app-shell [groups]="groups()" [badges]="badges()" [context]="role"
+      ><router-outlet
+    /></app-shell>
   `,
-  styleUrl: '../../shell/shell.scss',
   styles: `
+    :host {
+      display: block;
+    }
     .role {
       padding: 0.375rem 0.75rem;
-      border: 1px solid rgb(232 236 209 / 0.28);
+      border: 1px solid color-mix(in srgb, var(--byh-text-side) 28%, transparent);
       border-radius: var(--byh-radius-md);
       font-size: var(--byh-text-sm);
       font-weight: 600;
     }
-    .top {
-      min-height: 3.75rem;
+    .role.slim {
+      display: grid;
+      place-items: center;
+      min-height: 2.75rem;
+      padding: 0;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminShellComponent {
-  protected readonly session = inject(SessionService);
+  private readonly session = inject(SessionService);
   private readonly vendors = inject(VendorsService);
   private readonly properties = inject(PropertiesService);
   private readonly disputes = inject(DisputesService);
   private readonly reviews = inject(ReviewsService);
   private readonly documents = inject(DocumentsService);
-  private readonly store = inject(MockStore);
-  private readonly toast = inject(ToastService);
-  private readonly confirm = inject(ConfirmService);
-  private readonly router = inject(Router);
+  private readonly plans = inject(PlansService);
 
-  protected readonly role = computed(() =>
+  protected readonly roleName = computed(() =>
     this.session.isAdmin() ? 'Super admin' : 'Book Your Hour staff',
   );
   protected readonly groups = computed(() =>
@@ -243,49 +187,14 @@ export class AdminShellComponent {
       (g) => g.items.length,
     ),
   );
-  protected readonly primary = computed(() =>
-    this.groups().flatMap((g) => g.items.filter((i) => i.primary)),
-  );
-  protected readonly moreOpen = signal(false);
   protected readonly badges = computed<Record<string, number>>(() => ({
     '/admin/registrations': this.vendors.all().filter((v) => v.status === 'pending').length,
     '/admin/listings': this.properties.waiting().length,
     '/admin/disputes': this.disputes.open().length,
     '/admin/reviews': this.reviews.reported().length,
     '/admin/documents': this.documents.alerts().length,
+    '/admin/plans': this.plans.requests().length,
   }));
-  protected readonly waiting = computed(() =>
-    this.groups().some((g) => g.items.some((i) => this.badges()[i.path])),
-  );
-
-  constructor() {
-    this.router.events
-      .pipe(
-        filter((e) => e instanceof NavigationEnd),
-        takeUntilDestroyed(),
-      )
-      .subscribe(() => this.moreOpen.set(false));
-  }
-
-  protected async reset(): Promise<void> {
-    const ok = await this.confirm.ask({
-      title: 'Reset the demo data?',
-      body: 'Every vendor, user, payment and setting in this browser goes back to the original sample data.',
-      action: 'Reset data',
-      keep: 'Keep my changes',
-      danger: true,
-    });
-    if (!ok) return;
-    this.store.reset();
-    await this.router.navigateByUrl('/');
-    this.toast.show('Demo data reset');
-  }
-
-  protected signOut(): void {
-    const page = this.session.isAdmin() ? '/admin/sign-in' : '/sign-in';
-    this.session.signOut();
-    void this.router.navigateByUrl(page);
-  }
 
   private shows(item: AdminLink): boolean {
     if (item.superAdminOnly) return this.session.isAdmin();

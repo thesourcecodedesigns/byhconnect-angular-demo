@@ -1,0 +1,73 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+
+import { SessionService } from '../../core/services/session.service';
+import { IconComponent } from '../../ui/icon.component';
+import { BannerSettingsComponent } from './homepage/banner-settings.component';
+import { CouponSettingsComponent } from './homepage/coupon-settings.component';
+import { FeaturedSettingsComponent } from './homepage/featured-settings.component';
+import { HomepagePreviewComponent } from './homepage/homepage-preview.component';
+
+type Tab = 'banners' | 'featured' | 'coupons';
+
+/** What guests see first in the app, next to a preview of it. */
+@Component({
+  selector: 'app-homepage-page',
+  imports: [
+    BannerSettingsComponent,
+    CouponSettingsComponent,
+    FeaturedSettingsComponent,
+    HomepagePreviewComponent,
+    IconComponent,
+  ],
+  template: `
+    <div class="page">
+      <div class="page-head">
+        <div>
+          <h1>Homepage and coupons</h1>
+          <p>What guests see first in the Book Your Hour app, and the codes they can use.</p>
+        </div>
+      </div>
+      <div class="row" role="group" aria-label="Parts of the homepage">
+        @for (t of tabs; track t.id) {
+          <button
+            type="button"
+            class="chip"
+            [attr.aria-pressed]="tab() === t.id"
+            (click)="tab.set(t.id)"
+          >
+            {{ t.label }}
+          </button>
+        }
+      </div>
+      @if (!session.can('homepage')) {
+        <p class="notice">
+          <app-icon name="lock" /><span>You can see the homepage but not change it.</span>
+        </p>
+      }
+      <div class="cols-main">
+        @switch (tab()) {
+          @case ('banners') {
+            <app-banner-settings />
+          }
+          @case ('featured') {
+            <app-featured-settings />
+          }
+          @case ('coupons') {
+            <app-coupon-settings />
+          }
+        }
+        <app-homepage-preview />
+      </div>
+    </div>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class HomepagePage {
+  protected readonly session = inject(SessionService);
+  protected readonly tab = signal<Tab>('banners');
+  protected readonly tabs: { id: Tab; label: string }[] = [
+    { id: 'banners', label: 'Banners' },
+    { id: 'featured', label: 'Featured listings' },
+    { id: 'coupons', label: 'Coupons' },
+  ];
+}

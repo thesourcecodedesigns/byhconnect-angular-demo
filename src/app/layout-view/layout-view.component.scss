@@ -51,7 +51,7 @@ text {
 }
 
 .landmark--pool .body {
-  fill: #cfe5f3;
+  fill: light-dark(#cfe5f3, #1f4560);
 }
 
 .landmark--entrance .body {
@@ -68,12 +68,12 @@ text {
 
   .body {
     fill: var(--byh-bg-surface);
-    stroke: #7c8a75;
+    stroke: light-dark(#7c8a75, #87947e);
     stroke-width: 0.1;
   }
 
   .seat {
-    fill: #b9c5b2;
+    fill: light-dark(#b9c5b2, #55614b);
   }
 }
 
@@ -83,12 +83,12 @@ text {
 
 .unit--selected .body {
   fill: var(--byh-bg-success-subtle);
-  stroke: #1b5e20;
+  stroke: light-dark(#1b5e20, #7ccb82);
   stroke-width: 0.22;
 }
 
 .unit--selected .seat {
-  fill: #1b5e20;
+  fill: light-dark(#1b5e20, #7ccb82);
 }
 
 .unit--booked,
@@ -97,12 +97,12 @@ text {
 
   .body,
   &:hover .body {
-    fill: #d3d7d0;
-    stroke: #d3d7d0;
+    fill: light-dark(#d3d7d0, #3a4233);
+    stroke: light-dark(#d3d7d0, #3a4233);
   }
 
   .seat {
-    fill: #dfe2dd;
+    fill: light-dark(#dfe2dd, #2c3326);
   }
 
   text {
@@ -118,7 +118,7 @@ text {
 }
 
 .unit--closed .body {
-  stroke: #7c8a75;
+  stroke: light-dark(#7c8a75, #87947e);
   stroke-dasharray: 0.3 0.25;
 }
 
@@ -142,7 +142,7 @@ text {
 }
 
 .unit[data-tier] {
-  --tier: #ba0001;
+  --tier: light-dark(#ba0001, #ff8a80);
 
   .body {
     stroke: var(--tier);
@@ -157,23 +157,23 @@ text {
 }
 
 .unit[data-tier='1'] {
-  --tier: #d97706;
+  --tier: light-dark(#d97706, #f5a742);
 }
 
 .unit[data-tier='2'] {
-  --tier: #64748b;
+  --tier: light-dark(#64748b, #9fb0c8);
 }
 
 .unit[data-tier='3'] {
-  --tier: #1b5e20;
+  --tier: light-dark(#1b5e20, #7ccb82);
 }
 
 .unit[data-tier='4'] {
-  --tier: #0065ad;
+  --tier: light-dark(#0065ad, #6db8f2);
 }
 
 .unit[data-tier='5'] {
-  --tier: #7e22ce;
+  --tier: light-dark(#7e22ce, #c99bf5);
 }
 
 .unit--selected[data-tier] {
@@ -190,7 +190,7 @@ text {
 
 .unit--booked[data-tier] .body,
 .unit--booked[data-tier]:hover .body {
-  stroke: #d3d7d0;
+  stroke: light-dark(#d3d7d0, #3a4233);
 }
 
 // Held back by the partner: open for them, not for guests.
@@ -231,7 +231,7 @@ text {
   }
 
   .problem .body {
-    stroke: var(--byh-bg-brand);
+    stroke: var(--byh-text-brand);
     stroke-width: 0.2;
   }
 

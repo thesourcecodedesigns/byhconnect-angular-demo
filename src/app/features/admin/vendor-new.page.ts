@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 
 import type { VendorDetails } from '../../core/models';
 import { ToastService } from '../../core/services/toast.service';
@@ -8,12 +8,11 @@ import { VendorFormComponent } from '../../ui/vendor-form.component';
 
 @Component({
   selector: 'app-vendor-new-page',
-  imports: [RouterLink, VendorFormComponent],
+  imports: [VendorFormComponent],
   template: `
     <div class="page page--narrow">
       <div class="page-head">
         <div>
-          <a class="link small" routerLink="/admin/vendors">All vendors</a>
           <h1>Add a vendor</h1>
           <p>The owner can sign in at once, without waiting for approval.</p>
         </div>

@@ -32,7 +32,9 @@ export type AreaId =
   | 'reviews'
   | 'documents'
   | 'announcements'
-  | 'settings';
+  | 'settings'
+  | 'plans'
+  | 'homepage';
 
 export type AccessLevel = 'see' | 'change';
 export type Access = Partial<Record<AreaId, AccessLevel>>;
@@ -46,6 +48,18 @@ export type FeatureId =
   | 'reviews'
   | 'performance'
   | 'ai-descriptions';
+
+/** A tier that vendors pay for by the month. */
+export interface VendorPlan {
+  id: string;
+  name: string;
+  summary: string;
+  /** Rupees a month, before GST. 0 is free. */
+  price: number;
+  features: FeatureId[];
+  /** New vendors start here. Exactly one plan has this. */
+  isDefault: boolean;
+}
 
 export type VendorStatus = 'pending' | 'active' | 'suspended' | 'declined' | 'removed';
 
@@ -67,8 +81,13 @@ export interface Vendor extends VendorDetails {
   registeredAt: string;
   /** Why the vendor was declined, suspended or removed. */
   reason: string;
-  /** Everything is on unless it is listed here. */
-  featuresOff: FeatureId[];
+  /** The plan decides which features are on. */
+  planId: string;
+  planSince: string;
+  /** Switched by hand for this vendor, whatever the plan says. */
+  featureOverrides: Partial<Record<FeatureId, boolean>>;
+  /** Another plan the owner asked for, until Book Your Hour decides. */
+  planRequest: { planId: string; at: string; by: string } | null;
 }
 
 export type ActivityType =
@@ -86,7 +105,9 @@ export type ActivityType =
   | 'guests'
   | 'reviews'
   | 'announcements'
-  | 'settings';
+  | 'settings'
+  | 'plans'
+  | 'homepage';
 
 export interface ActivityEntry {
   id: string;

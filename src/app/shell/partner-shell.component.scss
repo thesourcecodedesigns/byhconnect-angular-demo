@@ -1,0 +1,70 @@
+:host {
+  display: block;
+}
+
+.vendor-off {
+  margin: 1.25rem 1.25rem 0;
+}
+
+.switcher {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--byh-text-side) 28%, transparent);
+  border-radius: var(--byh-radius-md);
+  background: transparent;
+  color: var(--byh-text-side);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--byh-bg-side-raised);
+  }
+
+  &:focus-visible {
+    outline-color: var(--byh-text-side);
+  }
+
+  &.slim {
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0;
+  }
+
+  > span {
+    min-width: 0;
+  }
+
+  strong,
+  span span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong {
+    color: var(--byh-text-side-strong);
+    font-size: var(--byh-text-md);
+  }
+
+  span span {
+    font-size: var(--byh-text-xs);
+  }
+}
+
+// The top bar on phones has room for the name only.
+@media (max-width: 63.99rem) {
+  .switcher {
+    flex: 1;
+    min-height: 2.75rem;
+    padding-block: 0.375rem;
+  }
+
+  .place {
+    display: none !important;
+  }
+}
