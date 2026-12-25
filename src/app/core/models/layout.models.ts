@@ -55,12 +55,16 @@ export interface LayoutUnit extends Box {
 
 export type UnitStatus = 'available' | 'selected' | 'booked' | 'closed';
 
+export type TableFilter = 'section' | 'size' | 'number';
+
 export interface ViewOptions {
   firstSlot: string;
   lastSlot: string;
   visitMinutes: number;
   minParty: number;
   maxParty: number;
+  /** What guests can narrow the table plan by. */
+  filters: TableFilter[];
 }
 
 export interface ViewVersion {
@@ -72,11 +76,14 @@ export interface ViewVersion {
 
 export interface UnitClosure {
   id: string;
-  target: 'unit' | 'section';
+  /** `all` closes the whole property, and `targetId` is empty. */
+  target: 'unit' | 'section' | 'all';
   targetId: string;
   label: string;
   from: string;
   to: string;
+  /** The hours on each of those days. Null closes the whole day. */
+  hours: { from: string; to: string } | null;
   reason: string;
 }
 

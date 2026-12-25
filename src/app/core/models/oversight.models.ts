@@ -74,8 +74,18 @@ export interface AmenityGroup {
 export interface TypeSetting extends TypeOption {
   /** Vendors can choose it for a new property. */
   on: boolean;
-  /** Added in the app settings, so it can be removed again. */
-  custom?: boolean;
+}
+
+/** A place where vendors can list. A listing keeps the name in its address. */
+export interface City {
+  id: string;
+  name: string;
+  state: string;
+  /** Where the map opens for a new listing. */
+  lat: number;
+  lng: number;
+  /** Vendors can choose it for a listing. */
+  on: boolean;
 }
 
 /** Two colours as hex codes. Every other colour is worked out from them. */
@@ -101,6 +111,7 @@ export interface AppSettings {
   priceVersions: PriceVersion[];
   amenities: Record<PropertyKind, AmenityGroup[]>;
   types: TypeSetting[];
+  cities: City[];
   /** The Book Your Hour colours apply while this is not set. */
   theme?: ThemeColours;
 }

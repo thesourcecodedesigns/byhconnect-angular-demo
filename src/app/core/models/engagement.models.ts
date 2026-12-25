@@ -1,4 +1,5 @@
 import type { GuestGroup } from './booking.models';
+import type { PropertyKind } from './property.models';
 
 export interface ChatMessage {
   id: string;
@@ -35,6 +36,13 @@ export interface Review {
   guestName: string;
   group: GuestGroup;
   rating: number;
+  /** Stars for single points such as cleanliness. Guests may leave any of them out. */
+  aspects: { name: string; stars: number }[];
+  /** Short praise the guest tapped, such as "Friendly staff". */
+  tags: string[];
+  photos: string[];
+  /** Everyone except Book Your Hour sees the first name and an initial. */
+  hideName: boolean;
   text: string;
   date: string;
   reply: { text: string; at: string } | null;
@@ -65,4 +73,44 @@ export interface CalendarLink {
   name: string;
   url: string;
   lastSyncedAt: string | null;
+  /** Nights the other site has taken, as last read from it. */
+  busy: OutsideStay[];
+}
+
+export interface OutsideStay {
+  id: string;
+  from: string;
+  /** The day the guest leaves, so that night is free. */
+  to: string;
+}
+
+/** A guest tapped the heart on a listing. */
+export interface SavedListing {
+  propertyId: string;
+  guestId: string;
+  at: string;
+}
+
+/** A guest tapped "Notify me" on dates that were sold out. */
+export interface DateAsk {
+  id: string;
+  propertyId: string;
+  guestId: string;
+  /** Rooms only. Null for a table or a space. */
+  roomTypeId: string | null;
+  from: string;
+  /** The day after the last night. For a table or a space, the same day as `from`. */
+  to: string;
+  at: string;
+}
+
+/** What guests of the app did on one day before they booked. */
+export interface SearchDay {
+  date: string;
+  kind: PropertyKind;
+  searches: number;
+  /** A listing was opened from the results. */
+  opened: number;
+  /** The guest went on to dates, seats or a table. */
+  started: number;
 }

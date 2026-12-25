@@ -3,7 +3,7 @@ import type { Signal } from '@angular/core';
 
 import { type DbState, buildSeed, rollForward } from './seed.data';
 
-const KEY = 'byhc.demo.v10';
+const KEY = 'byhc.demo.v11';
 const OLD_KEYS = [
   'byhc.demo.v2',
   'byhc.demo.v3',
@@ -13,6 +13,7 @@ const OLD_KEYS = [
   'byhc.demo.v7',
   'byhc.demo.v8',
   'byhc.demo.v9',
+  'byhc.demo.v10',
 ];
 
 const load = (): DbState => {

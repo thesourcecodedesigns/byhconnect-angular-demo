@@ -4,8 +4,9 @@ import { addSplits, commissionAt, gstAt, split } from '../data/fees';
 import { MockStore } from '../data/mock-store';
 import { moneyState } from '../data/money-state';
 import { monthlyFigures } from '../data/seed.data';
-import { today } from '../dates';
-import type { Property, Vendor } from '../models';
+import { addDays, today } from '../dates';
+import { madeOn, reachedConfirmation } from '../data/search-days';
+import type { Property, PropertyKind, Vendor } from '../models';
 import { FeesService } from './fees.service';
 
 /** One property in one month. */
@@ -26,6 +27,35 @@ export interface ReportRow {
 export class ReportsService {
   private readonly store = inject(MockStore);
   private readonly fees = inject(FeesService);
+
+  /** How many guests get from a search to a confirmed booking, over the last days with today. */
+  searchSteps(days: number, kind: PropertyKind | ''): { label: string; count: number }[] {
+    const from = addDays(today(), 1 - days);
+    const kinds = new Map(
+      this.store
+        .select('properties')()
+        .map((p) => [p.id, p.kind]),
+    );
+    const rows = this.store
+      .select('searchDays')()
+      .filter((d) => d.date >= from && (!kind || d.kind === kind));
+    const sum = (pick: (d: (typeof rows)[number]) => number) =>
+      rows.reduce((total, d) => total + pick(d), 0);
+    const confirmed = this.store
+      .select('bookings')()
+      .filter(
+        (b) =>
+          reachedConfirmation(b) &&
+          madeOn(b) >= from &&
+          (!kind || kinds.get(b.propertyId) === kind),
+      ).length;
+    return [
+      { label: 'Searched', count: sum((d) => d.searches) },
+      { label: 'Opened a listing', count: sum((d) => d.opened) },
+      { label: 'Started to book', count: sum((d) => d.started) },
+      { label: 'Got a confirmed booking', count: confirmed },
+    ];
+  }
 
   readonly thisMonth = `${today().slice(0, 7)}-01`;
 

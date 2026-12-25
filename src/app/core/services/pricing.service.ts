@@ -2,6 +2,8 @@ import { Injectable, computed, inject } from '@angular/core';
 
 import { MockStore } from '../data/mock-store';
 import { priceOf, promotionOn, spaceAdvance, totalOf } from '../data/price';
+import { addVisit } from '../data/search-days';
+import { today } from '../dates';
 import type { Booking, PriceParts, Promotion } from '../models';
 import { BookingUpdatesService } from './booking-updates.service';
 import { SettingsService } from './settings.service';
@@ -109,6 +111,9 @@ export class PricingService {
    */
   save(booking: Booking, replaced?: Booking): void {
     const { promotion, coupon } = booking.price;
+    const kind = this.kinds().get(booking.propertyId);
+    // The guest got here through a search, so the report has to count that too.
+    if (!replaced && kind) this.store.update('searchDays', (d) => addVisit(d, today(), kind));
     this.updates.save((list) => [
       ...(replaced ? list.map((b) => (b.id === replaced.id ? replaced : b)) : list),
       booking,

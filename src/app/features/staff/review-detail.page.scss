@@ -3,6 +3,10 @@
   gap: 0.5rem;
   grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
 
+  figure {
+    margin: 0;
+  }
+
   img {
     width: 100%;
     aspect-ratio: 3 / 2;

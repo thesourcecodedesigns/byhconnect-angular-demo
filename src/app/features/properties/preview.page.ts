@@ -3,6 +3,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 
 import { openingProblem } from '../../core/data/availability';
@@ -10,17 +11,22 @@ import { hasStarted } from '../../core/data/event-rules';
 import { MockStore } from '../../core/data/mock-store';
 import { offerName, offerPrice } from '../../core/data/price';
 import { shownRating } from '../../core/data/ratings';
+import { isPlan } from '../../core/data/reference.data';
 import { spacesOf } from '../../core/data/spaces';
-import { today } from '../../core/dates';
-import type { RoomType } from '../../core/models';
+import { LANGUAGES } from '../../core/data/translations';
+import { addDays, today } from '../../core/dates';
+import type { Language, RoomType } from '../../core/models';
 import { BookingViewService } from '../../core/services/booking-view.service';
 import { EventsService } from '../../core/services/events.service';
+import { InterestService } from '../../core/services/interest.service';
 import { PricingService } from '../../core/services/pricing.service';
 import { PropertiesService } from '../../core/services/properties.service';
 import { RatesService } from '../../core/services/rates.service';
 import { SettingsService } from '../../core/services/settings.service';
+import { TranslationsService } from '../../core/services/translations.service';
 import { IconComponent } from '../../ui/icon.component';
 import { InrPipe } from '../../ui/inr.pipe';
+import { MapPinComponent } from '../../ui/map-pin.component';
 import { ClockPipe } from '../../ui/time.pipe';
 import { StayCheckoutComponent } from './stay-checkout.component';
 
@@ -33,8 +39,10 @@ import { StayCheckoutComponent } from './stay-checkout.component';
     DecimalPipe,
     IconComponent,
     InrPipe,
+    MapPinComponent,
     MatFormFieldModule,
     MatInputModule,
+    MatSelectModule,
     RouterLink,
   ],
   templateUrl: './preview.page.html',
@@ -51,6 +59,14 @@ export class PreviewPage {
 
   private readonly pricing = inject(PricingService);
   private readonly dialog = inject(MatDialog);
+  private readonly translations = inject(TranslationsService);
+  protected readonly interest = inject(InterestService);
+
+  protected readonly languages = LANGUAGES;
+  protected readonly language = signal<Language | 'en'>('en');
+  protected readonly languageName = computed(
+    () => LANGUAGES.find((l) => l.id === this.language())?.name,
+  );
 
   protected readonly day = today();
   private readonly chosen = signal('');
@@ -92,10 +108,22 @@ export class PreviewPage {
     ].filter((t): t is string => !!t);
   });
   protected readonly property = computed(() => this.properties.byId(this.id())!);
+  /** Room plans are shown with their room. */
+  protected readonly gallery = computed(() => this.property().photos.filter((x) => !isPlan(x)));
+  protected readonly next = computed(() => addDays(this.date(), 1));
+  protected readonly catering = computed(() => this.property().catering.filter((m) => m.on));
   protected readonly rooms = computed(() =>
     this.property().roomTypes.map((room) => {
       const night = this.rates.night(room, this.date());
-      return { ...room, room, night, now: offerPrice(night.price, this.offer()) };
+      const photos = this.property().photos.filter((x) => x.roomTypeId === room.id);
+      return {
+        ...room,
+        room,
+        night,
+        photos,
+        details: photos.length + room.bedroom.length + room.bathroom.length + room.amenities.length,
+        now: offerPrice(night.price, this.offer()),
+      };
     }),
   );
   private readonly events = inject(EventsService);
@@ -142,10 +170,15 @@ export class PreviewPage {
   protected readonly rating = computed(() => shownRating(this.property(), this.reviews()));
   protected readonly menu = computed(() => {
     const sections = new Map<string, ReturnType<typeof this.property>['menu']>();
-    for (const m of this.property().menu)
+    for (const m of this.property().menu.filter((x) => x.on))
       sections.set(m.section, [...(sections.get(m.section) ?? []), m]);
     return [...sections].map(([name, items]) => ({ name, items }));
   });
+
+  /** A text of the listing in the chosen language. */
+  protected read(part: string, english: string): string {
+    return this.translations.read(`property/${this.id()}/${part}`, this.language(), english);
+  }
 
   protected setDate(value: string): void {
     this.chosen.set(value);

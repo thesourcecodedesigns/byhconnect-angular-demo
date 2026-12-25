@@ -10,6 +10,7 @@ import type {
   CalendarLink,
   Conversation,
   Coupon,
+  DateAsk,
   Dispute,
   Documents,
   Drink,
@@ -42,11 +43,15 @@ import type {
   RoomType,
   SeatMap,
   SentNotice,
+  SavedListing,
+  SearchDay,
   SpaceDuration,
   SupportTicket,
+  TableFilter,
   TokenBatch,
   TokenMove,
   TokenRules,
+  Translation,
   User,
   Vendor,
   VendorPlan,
@@ -75,7 +80,10 @@ import {
 import { defaultNotices } from './guest-notices';
 import { defaultTokenRules } from './tokens';
 import { buildCoupons, buildHomepage } from './homepage-seed';
+import { withDetails } from './listing-seed';
 import { buildPlans } from './plans';
+import { buildAsks, buildSaves, buildSearchDays } from './reach-seed';
+import { buildTranslations } from './translation-seed';
 import { isTableTaken, nightState, rateKey } from './availability';
 import { allUnits } from './layout-checks';
 import { amberHallLayout, amberLayout, layoutFromCounts } from './layout-templates';
@@ -138,6 +146,10 @@ export interface DbState {
   legal: LegalPage[];
   noticeRules: NoticeRule[];
   sentNotices: SentNotice[];
+  saves: SavedListing[];
+  dateAsks: DateAsk[];
+  searchDays: SearchDay[];
+  translations: Translation[];
 }
 
 /** Repeatable pseudo-random numbers, so everyone sees the same demo. */
@@ -228,7 +240,12 @@ export const emptyProperty = (id: string): Property => ({
   amenities: [],
   photos: [],
   policies: defaultPolicies(),
+  stars: null,
   menu: [],
+  catering: [],
+  eventTypes: [],
+  styles: [],
+  diningSpaces: [],
   dining: { pricePerPerson: 0, minimumSpend: 0 },
   opensOn: today(),
   documents: emptyDocuments(),
@@ -265,6 +282,9 @@ const room = (
   sizeSqft,
   breakfastIncluded,
   extraGuestCharge: Math.round(basePrice * 0.15),
+  bedroom: [],
+  bathroom: [],
+  amenities: [],
 });
 
 const HOTEL_PHOTOS: [string, PhotoCategory][] = [
@@ -278,12 +298,12 @@ const HOTEL_PHOTOS: [string, PhotoCategory][] = [
 ];
 
 const AMBER_PHOTOS: [string, PhotoCategory][] = [
-  ['amber-dining-room', 'Dining'],
-  ['amber-terrace', 'Exterior'],
-  ['amber-rooftop-lounge', 'Exterior'],
+  ['amber-dining-room', 'Interiors'],
+  ['amber-terrace', 'Outdoor'],
+  ['amber-rooftop-lounge', 'Outdoor'],
   ['amber-plated-duck', 'Food'],
   ['amber-chef-plating', 'Food'],
-  ['photo-bar-lounge', 'Dining'],
+  ['photo-bar-lounge', 'Interiors'],
 ];
 
 const AMBER_MENU: [string, string, number, boolean][] = [
@@ -329,7 +349,7 @@ const buildProperties = (day: string): Property[] => {
     ],
   });
 
-  return [
+  const list = [
     make('marina', {
       ...live(210),
       name: 'The Marina Hotel',
@@ -467,6 +487,8 @@ const buildProperties = (day: string): Property[] => {
         name,
         price,
         veg,
+        description: '',
+        on: true,
       })),
       dining: { pricePerPerson: 2500, minimumSpend: 1500 },
       documents: filedDocuments('Marina Hospitality LLP', {
@@ -510,11 +532,11 @@ const buildProperties = (day: string): Property[] => {
         'Valet parking',
       ],
       photos: photos('amber-hall', [
-        ['hall-amber-ballroom', 'Common areas'],
-        ['hall-banquet-screen', 'Common areas'],
-        ['hall-rooftop-event', 'Exterior'],
-        ['hall-screening-room', 'Common areas'],
-        ['hall-grand-heritage', 'Common areas'],
+        ['hall-amber-ballroom', 'Halls'],
+        ['hall-banquet-screen', 'Halls'],
+        ['hall-rooftop-event', 'Outdoor'],
+        ['hall-screening-room', 'Halls'],
+        ['hall-grand-heritage', 'Halls'],
         ['photo-plated-dish', 'Food'],
       ]),
       policies: {
@@ -553,9 +575,9 @@ const buildProperties = (day: string): Property[] => {
       },
       amenities: ['AC', 'Parking', '3D', 'Dolby sound', 'Recliner seats', 'Food court', 'M-ticket'],
       photos: photos('marina-cinemas', [
-        ['hall-screening-room', 'Common areas'],
-        ['photo-bar-lounge', 'Common areas'],
-        ['photo-lounge-view', 'Common areas'],
+        ['hall-screening-room', 'Screens'],
+        ['photo-bar-lounge', 'Foyer'],
+        ['photo-lounge-view', 'Foyer'],
       ]),
       policies: {
         ...defaultPolicies(),
@@ -593,9 +615,9 @@ const buildProperties = (day: string): Property[] => {
       },
       amenities: ['AC', 'Free WiFi', 'Projector', 'Stage and mics', 'Writing tablets', 'Lift'],
       photos: photos('kayal-seminars', [
-        ['hall-banquet-screen', 'Common areas'],
-        ['hall-video-boardroom', 'Common areas'],
-        ['hall-boardroom-view', 'Common areas'],
+        ['hall-banquet-screen', 'Seminar rooms'],
+        ['hall-video-boardroom', 'Seminar rooms'],
+        ['hall-boardroom-view', 'Seminar rooms'],
       ]),
       policies: {
         ...defaultPolicies(),
@@ -682,15 +704,39 @@ const buildProperties = (day: string): Property[] => {
       },
       amenities: ['AC', 'Free WiFi', 'Pet friendly', 'Outdoor seating'],
       photos: photos('brew', [
-        ['photo-bar-lounge', 'Dining'],
-        ['strip-dine-3', 'Dining'],
+        ['photo-bar-lounge', 'Interiors'],
+        ['strip-dine-3', 'Interiors'],
         ['photo-plated-dish', 'Food'],
       ]),
       policies: { ...defaultPolicies(), opens: '08:00', closes: '20:00', cuisines: 'Café, Bakery' },
       menu: [
-        { id: 'brew-m1', section: 'Coffee', name: 'Pour over', price: 220, veg: true },
-        { id: 'brew-m2', section: 'Bakes', name: 'Cardamom bun', price: 140, veg: true },
-        { id: 'brew-m3', section: 'Lunch', name: 'Roast chicken sandwich', price: 340, veg: false },
+        {
+          id: 'brew-m1',
+          section: 'Coffee',
+          name: 'Pour over',
+          price: 220,
+          veg: true,
+          description: '',
+          on: true,
+        },
+        {
+          id: 'brew-m2',
+          section: 'Bakes',
+          name: 'Cardamom bun',
+          price: 140,
+          veg: true,
+          description: '',
+          on: true,
+        },
+        {
+          id: 'brew-m3',
+          section: 'Lunch',
+          name: 'Roast chicken sandwich',
+          price: 340,
+          veg: false,
+          description: '',
+          on: true,
+        },
       ],
       dining: { pricePerPerson: 450, minimumSpend: 0 },
       documents: filedDocuments('Brew and Bake', {
@@ -761,8 +807,8 @@ const buildProperties = (day: string): Property[] => {
       },
       amenities: ['AC', 'Free WiFi', 'Outdoor seating', 'High chairs'],
       photos: photos('spice', [
-        ['photo-dining-tables', 'Dining'],
-        ['photo-atrium-dining', 'Dining'],
+        ['photo-dining-tables', 'Interiors'],
+        ['photo-atrium-dining', 'Interiors'],
         ['photo-plated-dish', 'Food'],
         ['strip-dine-2', 'Food'],
       ]),
@@ -774,14 +820,26 @@ const buildProperties = (day: string): Property[] => {
           name: 'Banana flower cutlets',
           price: 260,
           veg: true,
+          description: '',
+          on: true,
         },
-        { id: 'spice-m2', section: 'Mains', name: 'Karimeen pollichathu', price: 620, veg: false },
+        {
+          id: 'spice-m2',
+          section: 'Mains',
+          name: 'Karimeen pollichathu',
+          price: 620,
+          veg: false,
+          description: '',
+          on: true,
+        },
         {
           id: 'spice-m3',
           section: 'Mains',
           name: 'Vegetable stew with appam',
           price: 340,
           veg: true,
+          description: '',
+          on: true,
         },
       ],
       dining: { pricePerPerson: 900, minimumSpend: 600 },
@@ -971,6 +1029,7 @@ const buildProperties = (day: string): Property[] => {
       documents: filedDocuments('Lakeside Cruises', leased(-4)),
     }),
   ];
+  return list.map(withDetails);
 };
 
 const MEMBERS: Member[] = [
@@ -1597,7 +1656,7 @@ const buildBookings = (
   ): Booking | null => {
     const end = addDays(start, nights);
     for (let d = start; d < end; d = addDays(d, 1)) {
-      if (nightState(r, d, {}, out).free < units) return null;
+      if (nightState(r, d, {}, out, []).free < units) return null;
     }
     const b = base(propertyId, 'stay', start, 3 + Math.floor(rnd() * 12));
     b.end = end;
@@ -1900,6 +1959,7 @@ const buildBookings = (
         b.end,
         {},
         out,
+        [],
       ).free >= b.units,
   );
   if (longer) {
@@ -1950,6 +2010,7 @@ const defaultOptions = () => ({
   visitMinutes: 120,
   minParty: 1,
   maxParty: 8,
+  filters: ['section', 'size', 'number'] as TableFilter[],
 });
 
 const buildViews = (day: string): BookingView[] => {
@@ -1984,7 +2045,18 @@ const buildViews = (day: string): BookingView[] => {
           label: 'Table 112',
           from: day,
           to: addDays(day, 3),
+          hours: null,
           reason: 'Chair repair',
+        },
+        {
+          id: 'closure-2',
+          target: 'all',
+          targetId: '',
+          label: 'The whole restaurant',
+          from: addDays(day, 12),
+          to: addDays(day, 12),
+          hours: { from: '12:00', to: '17:00' },
+          reason: 'Private lunch',
         },
       ],
       dayRates: {},
@@ -2010,6 +2082,7 @@ const buildViews = (day: string): BookingView[] => {
           label: 'Terrace',
           from: addDays(day, 50),
           to: addDays(day, 56),
+          hours: null,
           reason: 'New flooring',
         },
       ],
@@ -2213,6 +2286,7 @@ export const buildSeed = (day = today()): DbState => {
   const settings = buildSettings(`${addDays(day, -400)}T05:00:00.000Z`);
   const promotions = buildPromotions(day);
   const coupons = buildCoupons(day);
+  const help = buildHelp(day);
   const bookings = buildBookings(
     day,
     properties,
@@ -2263,6 +2337,11 @@ export const buildSeed = (day = today()): DbState => {
         name: 'Airbnb',
         url: 'https://www.airbnb.co.in/calendar/ical/example.ics',
         lastSyncedAt: hoursFromNow(-2),
+        busy: [
+          // The second of these nights is also asked for in our own app.
+          { id: 'out1', from: addDays(day, 5), to: addDays(day, 7) },
+          { id: 'out2', from: addDays(day, 11), to: addDays(day, 13) },
+        ],
       },
     ],
     partnerSites: buildPartnerSites(day),
@@ -2277,10 +2356,14 @@ export const buildSeed = (day = today()): DbState => {
     attempts: buildAttempts(day, bookings),
     refundTracks: buildRefundTracks(day, bookings, refunds),
     tickets: buildTickets(day, bookings),
-    help: buildHelp(day),
+    help,
     legal: buildLegal(day),
     noticeRules: defaultNotices(),
     sentNotices: [],
+    saves: buildSaves(day, guests),
+    dateAsks: buildAsks(day, guests),
+    searchDays: buildSearchDays(day, properties, bookings),
+    translations: buildTranslations(day, properties, hall.events, help),
   };
 };
 

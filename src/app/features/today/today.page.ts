@@ -12,6 +12,7 @@ import type { Booking } from '../../core/models';
 import { AnnouncementsService } from '../../core/services/announcements.service';
 import { BookingViewService } from '../../core/services/booking-view.service';
 import { BookingsService } from '../../core/services/bookings.service';
+import { CalendarSyncService } from '../../core/services/calendar-sync.service';
 import { DocumentsService } from '../../core/services/documents.service';
 import { EngagementService } from '../../core/services/engagement.service';
 import { EventsService } from '../../core/services/events.service';
@@ -49,6 +50,7 @@ export class TodayPage {
   private readonly spaces = inject(SpacesService);
   private readonly announcements = inject(AnnouncementsService);
   private readonly documents = inject(DocumentsService);
+  private readonly calendars = inject(CalendarSyncService);
   private readonly collect = inject(CollectService);
   private readonly toast = inject(ToastService);
 
@@ -108,7 +110,13 @@ export class TodayPage {
     const p = this.property()!;
     if (p.kind === 'stay') {
       const nights = p.roomTypes.map((r) =>
-        nightState(r, this.day, this.store.select('rates')(), this.bookings.mine()),
+        nightState(
+          r,
+          this.day,
+          this.store.select('rates')(),
+          this.bookings.mine(),
+          this.store.select('calendarLinks')(),
+        ),
       );
       const units = p.roomTypes.reduce((sum, r) => sum + r.units, 0);
       const sold = nights.reduce((sum, n) => sum + n.sold, 0);
@@ -212,6 +220,14 @@ export class TodayPage {
       'guest wants to stay longer',
       'guests want to stay longer',
     );
+    if (this.session.canManage() && this.session.hasFeature('calendar-sync'))
+      add(
+        this.calendars.clashes().length,
+        'triangle-alert',
+        '/calendar-sync',
+        'room sold twice on two calendars',
+        'rooms sold twice on two calendars',
+      );
     if (this.session.hasFeature('messages'))
       add(
         this.engagement.unread(),

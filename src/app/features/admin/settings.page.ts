@@ -3,19 +3,21 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { SessionService } from '../../core/services/session.service';
 import { IconComponent } from '../../ui/icon.component';
 import { AmenitySettingsComponent } from './settings/amenity-settings.component';
+import { CitySettingsComponent } from './settings/city-settings.component';
 import { LimitSettingsComponent } from './settings/limit-settings.component';
 import { PolicySettingsComponent } from './settings/policy-settings.component';
 import { PriceSettingsComponent } from './settings/price-settings.component';
 import { TicketSettingsComponent } from './settings/ticket-settings.component';
 import { TypeSettingsComponent } from './settings/type-settings.component';
 
-type Tab = 'limits' | 'prices' | 'policies' | 'amenities' | 'types';
+type Tab = 'limits' | 'prices' | 'policies' | 'amenities' | 'types' | 'cities';
 
 /** The rules and lists that apply to every vendor. */
 @Component({
   selector: 'app-settings-page',
   imports: [
     AmenitySettingsComponent,
+    CitySettingsComponent,
     IconComponent,
     LimitSettingsComponent,
     PolicySettingsComponent,
@@ -65,6 +67,9 @@ type Tab = 'limits' | 'prices' | 'policies' | 'amenities' | 'types';
         @case ('types') {
           <app-type-settings />
         }
+        @case ('cities') {
+          <app-city-settings />
+        }
       }
     </div>
   `,
@@ -78,6 +83,7 @@ export class SettingsPage {
     { id: 'prices', label: 'Prices and taxes' },
     { id: 'policies', label: 'Cancellation and tickets' },
     { id: 'amenities', label: 'Amenities' },
-    { id: 'types', label: 'Property types' },
+    { id: 'types', label: 'Property categories' },
+    { id: 'cities', label: 'Cities' },
   ];
 }

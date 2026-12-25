@@ -17,6 +17,7 @@ import { RefundTracksService } from '../../core/services/refund-tracks.service';
 import { ReviewsService } from '../../core/services/reviews.service';
 import { SessionService } from '../../core/services/session.service';
 import { SupportService } from '../../core/services/support.service';
+import { TranslationsService } from '../../core/services/translations.service';
 import { VendorsService } from '../../core/services/vendors.service';
 import type { IconName } from '../../ui/icons';
 import { IconComponent } from '../../ui/icon.component';
@@ -91,6 +92,7 @@ export class OverviewPage {
   private readonly reviews = inject(ReviewsService);
   private readonly documents = inject(DocumentsService);
   private readonly vendors = inject(VendorsService);
+  private readonly translations = inject(TranslationsService);
   private readonly properties = inject(PropertiesService);
   private readonly payouts = inject(PayoutsService);
   private readonly plans = inject(PlansService);
@@ -254,6 +256,14 @@ export class OverviewPage {
       '/admin/payments',
       'property to pay out',
       'properties to pay out',
+    );
+    add(
+      'translations',
+      this.translations.waiting().length,
+      'languages',
+      '/admin/translations',
+      'translation to approve',
+      'translations to approve',
     );
     return out;
   });

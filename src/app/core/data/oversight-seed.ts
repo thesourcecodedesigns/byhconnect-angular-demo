@@ -1,5 +1,6 @@
 import { addDays } from '../dates';
 import type { Announcement, Guest, GuestGroup, Review, SharedId } from '../models';
+import { img } from './reference.data';
 
 /** The guest behind every "Demo: book as a guest" button. */
 export const DEMO_GUEST = {
@@ -75,6 +76,70 @@ export const buildGuests = (day: string): Guest[] => {
     },
     make(DEMO_GUEST.id, DEMO_GUEST.name, DEMO_GUEST.phone, 'Kochi', 1),
   ];
+};
+
+/** What some guests added to their review, by property and guest. */
+const REVIEW_DETAILS: Record<string, Partial<Review>> = {
+  'marina|Aisha Khan': {
+    aspects: [
+      { name: 'Cleanliness', stars: 5 },
+      { name: 'Staff and service', stars: 5 },
+      { name: 'Value for money', stars: 4 },
+      { name: 'Accuracy of listing', stars: 5 },
+    ],
+    tags: ['Great location', 'Clean rooms'],
+    photos: [img('gallery-suite-01'), img('photo-lounge-view')],
+  },
+  'marina|Rohan Iyer': {
+    aspects: [
+      { name: 'Cleanliness', stars: 5 },
+      { name: 'Staff and service', stars: 5 },
+      { name: 'Value for money', stars: 3 },
+    ],
+    tags: ['Friendly staff'],
+  },
+  'marina|Arjun Rao': {
+    aspects: [
+      { name: 'Cleanliness', stars: 4 },
+      { name: 'Accuracy of listing', stars: 2 },
+    ],
+    tags: ['Great location'],
+    hideName: false,
+  },
+  'courtyard|Priya Raman': {
+    aspects: [
+      { name: 'Cleanliness', stars: 5 },
+      { name: 'Staff and service', stars: 5 },
+    ],
+    tags: ['Friendly staff', 'Value for money'],
+    photos: [img('photo-courtyard')],
+  },
+  'amber|Sara Thomas': {
+    aspects: [
+      { name: 'Food', stars: 5 },
+      { name: 'Service', stars: 5 },
+      { name: 'Ambience', stars: 5 },
+      { name: 'Value for money', stars: 4 },
+    ],
+    tags: ['Great food', 'Friendly staff'],
+    photos: [img('amber-plated-duck'), img('amber-dining-room')],
+  },
+  'amber|Vikram Shah': {
+    aspects: [
+      { name: 'Food', stars: 5 },
+      { name: 'Service', stars: 3 },
+    ],
+    hideName: false,
+  },
+  'amber-hall|Aisha Khan': {
+    aspects: [
+      { name: 'Cleanliness', stars: 5 },
+      { name: 'Staff and service', stars: 5 },
+      { name: 'Equipment and AV', stars: 4 },
+    ],
+    tags: ['Great location'],
+    photos: [img('hall-banquet-screen')],
+  },
 };
 
 export const buildReviews = (day: string, guests: Guest[]): Review[] => {
@@ -252,11 +317,16 @@ export const buildReviews = (day: string, guests: Guest[]): Review[] => {
     guestName,
     group,
     rating,
+    aspects: [],
+    tags: [],
+    photos: [],
+    hideName: true,
     text,
     date: addDays(day, -ago),
     reply: reply ? { text: reply, at: `${addDays(day, -ago + 1)}T06:00:00.000Z` } : null,
     report: null,
     hidden: null,
+    ...REVIEW_DETAILS[`${propertyId}|${guestName}`],
     ...more,
   }));
 };

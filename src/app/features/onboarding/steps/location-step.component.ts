@@ -1,11 +1,23 @@
-import { ChangeDetectionStrategy, Component, type OnInit, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  type OnInit,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 
+import { START_PIN } from '../../../core/data/cities';
 import type { Property } from '../../../core/models';
+import { SettingsService } from '../../../core/services/settings.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { IconComponent } from '../../../ui/icon.component';
+import { MapPinComponent } from '../../../ui/map-pin.component';
 import { ListingStep } from '../listing-step';
 
 const text = (max: number) =>
@@ -18,7 +30,14 @@ const coordinate = (limit: number) =>
 
 @Component({
   selector: 'app-location-step',
-  imports: [IconComponent, MatFormFieldModule, MatInputModule, ReactiveFormsModule],
+  imports: [
+    IconComponent,
+    MapPinComponent,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    ReactiveFormsModule,
+  ],
   providers: [{ provide: ListingStep, useExisting: LocationStepComponent }],
   template: `
     <div class="stack" style="gap: 1.25rem" [formGroup]="form">
@@ -34,7 +53,12 @@ const coordinate = (limit: number) =>
           </mat-form-field>
           <mat-form-field>
             <mat-label>City</mat-label>
-            <input matInput formControlName="city" />
+            <mat-select formControlName="city" (selectionChange)="moveTo($event.value)">
+              @for (c of cities(); track c) {
+                <mat-option [value]="c">{{ c }}</mat-option>
+              }
+            </mat-select>
+            <mat-hint>Not listed? Ask our team to add it</mat-hint>
           </mat-form-field>
           <mat-form-field>
             <mat-label>PIN code</mat-label>
@@ -50,9 +74,15 @@ const coordinate = (limit: number) =>
       <div class="panel">
         <h3>Map position</h3>
         <p class="muted small">
-          Stand at the entrance and use your location, or type the coordinates. The map itself comes
-          later.
+          Drag the pin to your entrance, or click the map to move it. You can also stand at the
+          entrance and use your location.
         </p>
+        <app-map-pin
+          label="Map with your pin"
+          [lat]="pin().lat"
+          [lng]="pin().lng"
+          (moved)="form.patchValue($event)"
+        />
         <div class="form-grid">
           <mat-form-field>
             <mat-label>Latitude</mat-label>
@@ -78,6 +108,14 @@ const coordinate = (limit: number) =>
 export class LocationStepComponent extends ListingStep implements OnInit {
   readonly property = input.required<Property>();
   private readonly toast = inject(ToastService);
+  private readonly settings = inject(SettingsService);
+
+  /** Cities that are on, and the one this listing already has. */
+  protected readonly cities = computed(() => {
+    const own = this.property().location.city;
+    const on = this.settings.cities().map((c) => c.name);
+    return own && !on.includes(own) ? [own, ...on] : on;
+  });
 
   protected readonly form = new FormGroup({
     address: text(120),
@@ -89,8 +127,23 @@ export class LocationStepComponent extends ListingStep implements OnInit {
     lng: coordinate(180),
   });
 
+  private readonly typed = toSignal(this.form.valueChanges);
+  protected readonly pin = computed(() => {
+    const { lat, lng } = { ...this.property().location, ...this.typed() };
+    return { lat, lng };
+  });
+
   ngOnInit(): void {
     this.form.setValue(this.property().location);
+  }
+
+  /** Brings the pin to the chosen city, unless somebody has already placed it. */
+  protected moveTo(name: string): void {
+    const { lat, lng } = this.form.getRawValue();
+    const all = this.settings.all().cities;
+    const untouched = [START_PIN, ...all].some((c) => c.lat === lat && c.lng === lng);
+    const city = all.find((c) => c.name === name);
+    if (city && untouched) this.form.patchValue({ lat: city.lat, lng: city.lng });
   }
 
   protected locate(): void {

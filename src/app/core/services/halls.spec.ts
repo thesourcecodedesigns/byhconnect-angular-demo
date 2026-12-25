@@ -77,6 +77,7 @@ describe('halls and events', () => {
       label: 'Terrace',
       from: date,
       to: date,
+      hours: null,
       reason: 'Repairs',
     });
     expect(spaces.problem(request('terrace'))?.kind).toBe('closed');

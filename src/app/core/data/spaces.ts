@@ -8,7 +8,7 @@ import type {
   SpaceDuration,
   VenueEvent,
 } from '../models';
-import { holdsStock, isClosed } from './availability';
+import { type DaySlot, holdsStock, isClosed } from './availability';
 import { mapIdOf } from './event-rules';
 import { allUnits, sectionKey } from './layout-checks';
 
@@ -86,13 +86,18 @@ export const spacesOf = (view: BookingView | null | undefined): LayoutUnit[] => 
   return layout ? allUnits(layout) : [];
 };
 
-export const isSpaceClosed = (view: BookingView, spaceId: string, date: string): boolean => {
+export const isSpaceClosed = (
+  view: BookingView,
+  spaceId: string,
+  date: string,
+  slot?: DaySlot,
+): boolean => {
   const layout = view.versions[0]?.layout ?? view.draft;
   const floor = layout.floors.find((f) => f.units.some((u) => u.unitId === spaceId));
   const unit = floor?.units.find((u) => u.unitId === spaceId);
   return (
     !!floor &&
     !!unit &&
-    isClosed(spaceId, sectionKey(floor.id, unit.sectionId), date, view.closures)
+    isClosed(spaceId, sectionKey(floor.id, unit.sectionId), date, view.closures, slot)
   );
 };

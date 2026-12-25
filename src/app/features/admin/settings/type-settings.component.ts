@@ -9,6 +9,7 @@ import type { PropertyKind, TypeSetting } from '../../../core/models';
 import { SessionService } from '../../../core/services/session.service';
 import { SettingsService } from '../../../core/services/settings.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { ConfirmService } from '../../../ui/confirm.service';
 import { IconComponent } from '../../../ui/icon.component';
 import { KIND_NAMES } from '../admin-labels';
 
@@ -24,7 +25,7 @@ import { KIND_NAMES } from '../admin-labels';
   template: `
     @if (canChange()) {
       <form class="panel" (submit)="$event.preventDefault(); add()">
-        <h2>Add a property type</h2>
+        <h2>Add a property category</h2>
         <div class="form-grid">
           <mat-form-field>
             <mat-label>Name</mat-label>
@@ -63,7 +64,7 @@ import { KIND_NAMES } from '../admin-labels';
           </p>
         }
         <div>
-          <button type="submit" class="btn" [disabled]="!name().trim()">Add type</button>
+          <button type="submit" class="btn" [disabled]="!name().trim()">Add category</button>
         </div>
       </form>
     }
@@ -87,15 +88,46 @@ import { KIND_NAMES } from '../admin-labels';
                 (change)="setOn(t, $event.checked); $event.source.checked = isOn(t.type)"
                 >{{ t.on ? 'On' : 'Off' }}</mat-slide-toggle
               >
-              @if (canChange() && service.canRemoveType(t)) {
-                <button
-                  type="button"
-                  class="btn btn--danger btn--sm"
-                  [attr.aria-label]="'Remove ' + t.type"
-                  (click)="remove(t)"
+              @if (canChange()) {
+                <div class="row">
+                  <button type="button" class="btn btn--text btn--sm" (click)="edit(t)">
+                    Edit<span class="sr-only"> {{ t.type }}</span>
+                  </button>
+                  <button type="button" class="btn btn--danger btn--sm" (click)="remove(t)">
+                    Delete<span class="sr-only"> {{ t.type }}</span>
+                  </button>
+                </div>
+              }
+              @if (editing() === t.type) {
+                <form
+                  class="edit"
+                  (submit)="$event.preventDefault(); save(t, newName.value, newHint.value)"
                 >
-                  Remove
-                </button>
+                  <div class="form-grid">
+                    <mat-form-field>
+                      <mat-label>Name</mat-label>
+                      <input matInput #newName maxlength="30" autocomplete="off" [value]="t.type" />
+                      @if (used(t)) {
+                        <mat-hint>Changes on {{ count(used(t), 'listing') }} too</mat-hint>
+                      }
+                    </mat-form-field>
+                    <mat-form-field>
+                      <mat-label>Short description (optional)</mat-label>
+                      <input matInput #newHint maxlength="50" autocomplete="off" [value]="t.hint" />
+                    </mat-form-field>
+                  </div>
+                  @if (editProblem()) {
+                    <p class="notice notice--bad" role="alert">
+                      <app-icon name="circle-alert" /><span>{{ editProblem() }}</span>
+                    </p>
+                  }
+                  <div class="row">
+                    <button type="submit" class="btn btn--sm">Save category</button>
+                    <button type="button" class="btn btn--text btn--sm" (click)="editing.set(null)">
+                      Cancel
+                    </button>
+                  </div>
+                </form>
               }
             </li>
           }
@@ -103,8 +135,8 @@ import { KIND_NAMES } from '../admin-labels';
       </section>
     }
     <p class="small muted">
-      Switching a type off stops vendors choosing it for a new property. Listings of that type do
-      not change.
+      Switching a category off stops vendors choosing it for a new property. Its listings do not
+      change. A category can be deleted only when no listing uses it.
     </p>
   `,
   styles: `
@@ -113,13 +145,27 @@ import { KIND_NAMES } from '../admin-labels';
       gap: 1.5rem;
       grid-template-columns: minmax(0, 1fr);
     }
+    li {
+      flex-wrap: wrap;
+    }
+    .edit {
+      flex: 1 0 100%;
+      display: grid;
+      gap: 0.75rem;
+      margin-top: 0.75rem;
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TypeSettingsComponent {
   protected readonly service = inject(SettingsService);
   private readonly session = inject(SessionService);
+  private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
+
+  /** The category whose form is open. */
+  protected readonly editing = signal<string | null>(null);
+  protected readonly editProblem = signal<string | null>(null);
 
   protected readonly canChange = computed(() => this.session.can('settings'));
   protected readonly names = KIND_NAMES;
@@ -160,8 +206,30 @@ export class TypeSettingsComponent {
     );
   }
 
-  protected remove(t: TypeSetting): void {
-    this.service.removeType(t.type);
-    this.toast.show(`${t.type} is removed`);
+  protected edit(t: TypeSetting): void {
+    this.editProblem.set(null);
+    this.editing.set(t.type);
+  }
+
+  protected save(t: TypeSetting, name: string, hint: string): void {
+    this.editProblem.set(this.service.editType(t.type, name, hint));
+    if (this.editProblem()) return;
+    this.editing.set(null);
+    this.toast.show(`${name.trim()} is saved`);
+  }
+
+  protected async remove(t: TypeSetting): Promise<void> {
+    const inUse = this.service.typeInUse(t.type);
+    if (inUse) {
+      this.toast.show(`${t.type} cannot be deleted. ${inUse}`);
+      return;
+    }
+    const ok = await this.confirm.ask({
+      title: `Delete ${t.type}?`,
+      body: 'No listing uses it. To stop offering it for a while, switch it off instead.',
+      action: 'Delete category',
+      danger: true,
+    });
+    if (ok) this.toast.show(this.service.removeType(t.type) ?? `${t.type} is deleted`);
   }
 }

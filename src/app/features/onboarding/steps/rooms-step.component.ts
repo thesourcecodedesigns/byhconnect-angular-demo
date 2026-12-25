@@ -9,10 +9,13 @@ import {
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 
+import { BATHROOM_FEATURES, BEDROOM_FEATURES } from '../../../core/data/reference.data';
 import { newId } from '../../../core/ids';
 import type { Property, RoomType } from '../../../core/models';
 import { BookingsService } from '../../../core/services/bookings.service';
+import { SettingsService } from '../../../core/services/settings.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { IconComponent } from '../../../ui/icon.component';
 import { ListingStep } from '../listing-step';
@@ -30,9 +33,25 @@ const whole = (value: number, min: number, max: number) =>
 
 @Component({
   selector: 'app-rooms-step',
-  imports: [IconComponent, MatFormFieldModule, MatInputModule, ReactiveFormsModule],
+  imports: [
+    IconComponent,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    ReactiveFormsModule,
+  ],
   providers: [{ provide: ListingStep, useExisting: RoomsStepComponent }],
   template: `
+    <mat-form-field class="stars">
+      <mat-label>Star rating</mat-label>
+      <mat-select [formControl]="stars">
+        <mat-option [value]="null">Not rated</mat-option>
+        @for (n of [1, 2, 3, 4, 5]; track n) {
+          <mat-option [value]="n">{{ n }} {{ n === 1 ? 'star' : 'stars' }}</mat-option>
+        }
+      </mat-select>
+      <mat-hint>The official class of the property, not the guest score</mat-hint>
+    </mat-form-field>
     <p class="muted">
       @switch (property().listingChoice) {
         @case ('entire') {
@@ -87,6 +106,16 @@ const whole = (value: number, min: number, max: number) =>
             <mat-error>Enter 1 to 30</mat-error>
           </mat-form-field>
         </div>
+        @for (f of features(); track f.control) {
+          <mat-form-field>
+            <mat-label>{{ f.label }}</mat-label>
+            <mat-select multiple [formControlName]="f.control">
+              @for (o of f.options; track o) {
+                <mat-option [value]="o">{{ o }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
         @if (rooms.length > 1) {
           <div>
             <button type="button" class="btn btn--danger btn--sm" (click)="remove(i)">
@@ -96,6 +125,9 @@ const whole = (value: number, min: number, max: number) =>
         }
       </div>
     }
+    <p class="small muted">
+      Add photos and a room plan for each room in the Photos step, and choose which room they show.
+    </p>
     @if (canAdd()) {
       <div>
         <button type="button" class="btn btn--outline" (click)="add()">
@@ -111,6 +143,9 @@ const whole = (value: number, min: number, max: number) =>
       display: grid;
       gap: 1rem;
     }
+    .stars {
+      max-width: 22rem;
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -118,11 +153,46 @@ export class RoomsStepComponent extends ListingStep implements OnInit {
   readonly property = input.required<Property>();
   private readonly bookings = inject(BookingsService);
   private readonly toast = inject(ToastService);
+  private readonly settings = inject(SettingsService);
+
+  protected readonly stars = new FormControl<number | null>(null);
+  /** The words to choose from. One that is no longer offered stays while a room uses it. */
+  protected readonly features = computed(() => {
+    const rooms = this.property().roomTypes;
+    const all = (offered: string[], used: string[]) => [...new Set([...offered, ...used])];
+    return [
+      {
+        control: 'bedroom',
+        label: 'Bedroom',
+        options: all(
+          BEDROOM_FEATURES,
+          rooms.flatMap((r) => r.bedroom),
+        ),
+      },
+      {
+        control: 'bathroom',
+        label: 'Bathroom',
+        options: all(
+          BATHROOM_FEATURES,
+          rooms.flatMap((r) => r.bathroom),
+        ),
+      },
+      {
+        control: 'amenities',
+        label: 'Amenities in this room',
+        options: all(
+          this.settings.offered('stay'),
+          rooms.flatMap((r) => r.amenities),
+        ),
+      },
+    ];
+  });
 
   protected readonly rooms = new FormArray<ReturnType<typeof this.group>>([]);
   protected readonly canAdd = computed(() => this.property().listingChoice !== 'entire');
 
   ngOnInit(): void {
+    this.stars.setValue(this.property().stars);
     for (const r of this.property().roomTypes) this.rooms.push(this.group(r));
     if (!this.rooms.length) this.add();
   }
@@ -140,6 +210,9 @@ export class RoomsStepComponent extends ListingStep implements OnInit {
         basePrice: 0,
         extraGuestCharge: 0,
         breakfastIncluded: false,
+        bedroom: [],
+        bathroom: [],
+        amenities: [],
       }),
     );
   }
@@ -160,6 +233,7 @@ export class RoomsStepComponent extends ListingStep implements OnInit {
     }
     const before = new Map(this.property().roomTypes.map((r) => [r.id, r]));
     return {
+      stars: this.stars.value,
       roomTypes: this.rooms.getRawValue().map((r): RoomType => ({
         basePrice: 0,
         extraGuestCharge: 0,
@@ -186,6 +260,9 @@ export class RoomsStepComponent extends ListingStep implements OnInit {
       beds: new FormControl(r.beds, { nonNullable: true }),
       sizeSqft: whole(r.sizeSqft, 0, 50_000),
       maxGuests: whole(r.maxGuests, 1, 30),
+      bedroom: new FormControl(r.bedroom, { nonNullable: true }),
+      bathroom: new FormControl(r.bathroom, { nonNullable: true }),
+      amenities: new FormControl(r.amenities, { nonNullable: true }),
     });
   }
 }

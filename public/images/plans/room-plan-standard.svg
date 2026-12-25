@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" font-family="sans-serif" font-size="13" fill="#5b4a3f">
+<rect width="480" height="320" fill="#fbf7f1"/>
+<rect x="70" y="80" width="130" height="110" rx="4" fill="#ead9c6" stroke="#8a7566" stroke-width="1.5"/>
+<text x="135.0" y="139.0" text-anchor="middle">Queen bed</text>
+<rect x="230" y="80" width="80" height="40" rx="4" fill="#e3e0d2" stroke="#8a7566" stroke-width="1.5"/>
+<text x="270.0" y="104.0" text-anchor="middle">Desk</text>
+<rect x="230" y="190" width="80" height="40" rx="4" fill="#e3e0d2" stroke="#8a7566" stroke-width="1.5"/>
+<text x="270.0" y="214.0" text-anchor="middle">Wardrobe</text>
+<rect x="360" y="70" width="80" height="70" rx="4" fill="#d5e4e8" stroke="#8a7566" stroke-width="1.5"/>
+<text x="400.0" y="109.0" text-anchor="middle">Shower</text>
+<rect x="360" y="190" width="80" height="50" rx="4" fill="#d5e4e8" stroke="#8a7566" stroke-width="1.5"/>
+<text x="400.0" y="219.0" text-anchor="middle">Basin</text>
+<path d="M40 40L460 40" stroke="#3d2f27" stroke-width="6" stroke-linecap="square"/>
+<path d="M460 40L460 270" stroke="#3d2f27" stroke-width="6" stroke-linecap="square"/>
+<path d="M40 270L460 270" stroke="#3d2f27" stroke-width="6" stroke-linecap="square"/>
+<path d="M40 40L40 270" stroke="#3d2f27" stroke-width="6" stroke-linecap="square"/>
+<path d="M340 40L340 150" stroke="#3d2f27" stroke-width="6" stroke-linecap="square"/>
+<path d="M340 200L340 270" stroke="#3d2f27" stroke-width="6" stroke-linecap="square"/>
+</svg>

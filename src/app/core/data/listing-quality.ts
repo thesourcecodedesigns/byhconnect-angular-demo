@@ -1,6 +1,6 @@
 import { today } from '../dates';
 import type { Property, StepId } from '../models';
-import { ROOM_WORDS, isSeated } from './reference.data';
+import { ROOM_WORDS, isPlan, isSeated } from './reference.data';
 
 export interface StepInfo {
   id: StepId;
@@ -22,14 +22,19 @@ export const STEPS: StepInfo[] = [
     cinemaTitle: 'Screens and seats',
     seminarTitle: 'Rooms and seats',
   },
-  { id: 'amenities', title: 'Amenities' },
+  {
+    id: 'amenities',
+    title: 'Amenities',
+    restaurantTitle: 'Style and amenities',
+    hallTitle: 'Events and amenities',
+  },
   { id: 'photos', title: 'Photos' },
   { id: 'policies', title: 'Rules and policies' },
   {
     id: 'pricing',
     title: 'Prices and availability',
     restaurantTitle: 'Menu and booking options',
-    hallTitle: 'Space rates',
+    hallTitle: 'Space rates and catering',
     cinemaTitle: 'Ticket prices',
     seminarTitle: 'Ticket prices',
   },
@@ -73,6 +78,8 @@ export const listingQuality = (p: Property, unitCount: number, unpriced = 0): Qu
   const seated = isSeated(p.kind) ? ROOM_WORDS[p.kind].one : null;
   const d = p.documents;
   const day = today();
+  const photos = p.photos.filter((x) => !isPlan(x)).length;
+  const dishes = p.menu.filter((m) => m.on).length;
   const check = (
     step: StepId,
     points: number,
@@ -116,9 +123,32 @@ export const listingQuality = (p: Property, unitCount: number, unpriced = 0): Qu
             ? `Draw the seats of at least one ${seated}`
             : `Draw at least one ${hall ? 'space' : 'table'}`,
         ),
-    check('amenities', 6, false, p.amenities.length >= 4, 'Choose at least 4 amenities'),
-    check('photos', 10, true, p.photos.length >= 3, 'Add at least 3 photos'),
-    check('photos', 6, false, p.photos.length >= 6, 'Add 6 or more photos'),
+    // Seated venues have no details of their own to add, so amenities count for all six points.
+    check(
+      'amenities',
+      seated ? 6 : 3,
+      false,
+      p.amenities.length >= 4,
+      'Choose at least 4 amenities',
+    ),
+    ...(seated
+      ? []
+      : [
+          stay
+            ? check(
+                'units',
+                3,
+                false,
+                p.roomTypes.length > 0 &&
+                  p.roomTypes.every((r) => r.bedroom.length && r.bathroom.length),
+                'Describe the bedroom and bathroom of every room',
+              )
+            : hall
+              ? check('amenities', 3, true, p.eventTypes.length > 0, 'Choose the events you accept')
+              : check('amenities', 3, false, p.styles.length > 0, 'Choose the style of the place'),
+        ]),
+    check('photos', 10, true, photos >= 3, 'Add at least 3 photos'),
+    check('photos', 6, false, photos >= 6, 'Add 6 or more photos'),
     stay
       ? check(
           'policies',
@@ -156,8 +186,8 @@ export const listingQuality = (p: Property, unitCount: number, unpriced = 0): Qu
             'pricing',
             12,
             true,
-            p.menu.length >= 3 && p.dining.pricePerPerson > 0,
-            'Add 3 menu items and a price per person',
+            dishes >= 3 && p.dining.pricePerPerson > 0,
+            'Add 3 dishes that are on the menu, and a price per person',
           ),
     check(
       'documents',

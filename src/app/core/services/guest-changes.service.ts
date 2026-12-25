@@ -179,8 +179,13 @@ export class GuestChangesService {
     if (!room) return 'This room type no longer exists.';
     const full = eachDate(b.end, to.end).some(
       (d) =>
-        nightState(room, d, this.store.select('rates')(), this.store.select('bookings')()).free <
-        b.units,
+        nightState(
+          room,
+          d,
+          this.store.select('rates')(),
+          this.store.select('bookings')(),
+          this.store.select('calendarLinks')(),
+        ).free < b.units,
     );
     return full ? `${room.name} is sold out for the extra nights.` : null;
   }
@@ -289,7 +294,8 @@ export class GuestChangesService {
     if (!room || to <= from) return 0;
     const rates = this.store.select('rates')();
     return (
-      eachDate(from, to).reduce((sum, d) => sum + nightState(room, d, rates, []).price, 0) * b.units
+      eachDate(from, to).reduce((sum, d) => sum + nightState(room, d, rates, [], []).price, 0) *
+      b.units
     );
   }
 

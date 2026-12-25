@@ -160,12 +160,12 @@ describe('super admin oversight', () => {
       expect(settings.amenityProblem('stay', name.toUpperCase())).not.toBeNull();
     });
 
-    it('removes only an added type that no listing uses', () => {
+    it('deletes only a category that no listing uses', () => {
       expect(settings.addType('stay', 'Hostel', '')).toBeNull();
       expect(settings.addType('hall', ' hostel ', '')).toContain('already');
       expect(settings.types().map((t) => t.type)).toContain('Hostel');
-      const hotel = settings.all().types.find((t) => t.type === 'Hotel')!;
-      expect(settings.canRemoveType(hotel)).toBe(false);
+      expect(settings.removeType('Hotel')).toContain('listing');
+      expect(settings.all().types.map((t) => t.type)).toContain('Hotel');
       settings.removeType('Hostel');
       expect(settings.all().types.map((t) => t.type)).not.toContain('Hostel');
     });
