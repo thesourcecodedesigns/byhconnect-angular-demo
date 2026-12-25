@@ -57,10 +57,7 @@
 
   @switch (tab()) {
     @case ('plan') {
-      <app-layout-editor
-        [propertyId]="property()!.id"
-        [viewType]="isHall() ? 'spacePlan' : 'tablePlan'"
-      />
+      <app-plan-editor [property]="property()!" />
     }
     @case ('rates') {
       <app-space-rates [propertyId]="property()!.id" />

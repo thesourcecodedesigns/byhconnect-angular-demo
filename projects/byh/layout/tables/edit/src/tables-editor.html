@@ -1,0 +1,179 @@
+@let f = editing.floor();
+@let w = editing.category().words;
+<byh-editor-frame (unitMoved)="move($event)" (unitRemoved)="remove()">
+  <ng-template #bar><byh-floor-tabs label="Floors" one="Floor" (added)="addFloor()" /></ng-template>
+
+  <ng-template #add>
+    @if (isSpaces()) {
+      <button type="button" class="lv-btn" (click)="addSpace()">
+        <byh-icon name="plus" />Space
+      </button>
+    } @else {
+      <button type="button" class="lv-btn" (click)="addTables(1, 2, 'square')">
+        <byh-icon name="plus" />Table
+      </button>
+      <byh-menu [choices]="grids" (chosen)="addGrid($event)">
+        <byh-icon name="grid" />Grid of tables
+      </byh-menu>
+    }
+    <byh-landmark-menu />
+  </ng-template>
+
+  <ng-template #list>
+    <h2>{{ isSpaces() ? 'Spaces' : 'Tables' }} on {{ f.label }}</h2>
+    <ul class="lv-list">
+      @for (u of f.units; track u.unitId) {
+        <li [class.lv-bad]="editing.problemIds().has(u.unitId)">
+          <div class="lv-pair">
+            <byh-text-field
+              [label]="words().label"
+              [max]="limits().label"
+              [value]="u.label"
+              (changed)="editUnit(u.unitId, { label: $event })"
+            />
+            <byh-number-field
+              [label]="words().seats"
+              [max]="limits().capacity"
+              [value]="u.seats"
+              (changed)="editUnit(u.unitId, { seats: $event })"
+            />
+          </div>
+          <div class="lv-line">
+            <byh-choice-field
+              style="flex: 1"
+              label="Section"
+              [choices]="f.sections"
+              [value]="u.sectionId"
+              (changed)="editUnit(u.unitId, { sectionId: $event })"
+            />
+            <button
+              type="button"
+              class="lv-btn lv-btn--danger lv-btn--icon"
+              [attr.aria-label]="'Remove ' + w.one + ' ' + u.label"
+              (click)="remove(u.unitId)"
+            >
+              <byh-icon name="remove" />
+            </button>
+          </div>
+        </li>
+      } @empty {
+        <li class="lv-muted">No {{ w.many }} on this floor yet.</li>
+      }
+    </ul>
+    <p class="lv-note">
+      <byh-icon name="info" />Open this page on a tablet or computer to drag {{ w.many }} around the
+      floor.
+    </p>
+  </ng-template>
+
+  <ng-template #item>
+    @if (editing.unit(); as u) {
+      <h2>{{ called(u) }}</h2>
+      <div class="lv-pair">
+        <byh-text-field
+          [label]="words().label"
+          [max]="limits().label"
+          [value]="u.label"
+          (changed)="editUnit(u.unitId, { label: $event })"
+        />
+        <byh-number-field
+          [label]="words().seats"
+          [max]="limits().capacity"
+          [value]="u.seats"
+          (changed)="editUnit(u.unitId, { seats: $event })"
+        />
+      </div>
+      <byh-choice-field
+        label="Section"
+        [choices]="f.sections"
+        [value]="u.sectionId"
+        (changed)="editUnit(u.unitId, { sectionId: $event })"
+      />
+      @if (isSpaces()) {
+        <div class="lv-pair">
+          <byh-number-field
+            label="Width"
+            [max]="f.width"
+            [value]="u.w"
+            (changed)="resize(u.unitId, { w: $event })"
+          />
+          <byh-number-field
+            label="Depth"
+            [max]="f.height"
+            [value]="u.h"
+            (changed)="resize(u.unitId, { h: $event })"
+          />
+        </div>
+      } @else {
+        <byh-choice-field
+          label="Shape"
+          [choices]="shapes"
+          [value]="u.shape"
+          (changed)="setShape(u.unitId, $event)"
+        />
+      }
+      <div class="lv-row">
+        <button type="button" class="lv-btn" (click)="duplicate(u)">
+          <byh-icon name="copy" />Duplicate
+        </button>
+        @if (u.shape === 'long' || isSpaces()) {
+          <button type="button" class="lv-btn" (click)="turn(u.unitId)">
+            <byh-icon name="turn" />Turn
+          </button>
+        }
+        <button type="button" class="lv-btn lv-btn--danger" (click)="remove()">
+          <byh-icon name="remove" />Remove
+        </button>
+      </div>
+    }
+  </ng-template>
+
+  <ng-template #place>
+    <h2>{{ isSpaces() ? f.label : 'Floor ' + f.label }}</h2>
+    <p class="lv-muted lv-small">
+      Select a {{ w.one }} to change it. Drag it, or use the arrow keys, to move it.
+    </p>
+    <byh-floor-length label="Floor length" [min]="12" />
+  </ng-template>
+
+  <ng-template #panels>
+    <section class="lv-panel">
+      <h2>Sections on {{ f.label }}</h2>
+      @for (s of f.sections; track s.id) {
+        <div class="lv-line">
+          <byh-text-field
+            [label]="'Section name, now ' + s.label"
+            [bare]="true"
+            [needed]="true"
+            [max]="30"
+            [value]="s.label"
+            (changed)="renameSection(s.id, $event)"
+          />
+          @if (f.sections.length > 1) {
+            <button
+              type="button"
+              class="lv-btn lv-btn--danger lv-btn--icon"
+              [attr.aria-label]="'Remove ' + s.label"
+              (click)="removeSection(s.id)"
+            >
+              <byh-icon name="x" />
+            </button>
+          }
+        </div>
+      }
+      <byh-add-name
+        label="New section name"
+        [placeholder]="'Such as ' + words().section"
+        [max]="30"
+        (added)="addSection($event)"
+      />
+      @if (editing.layout().floors.length > 1) {
+        <div>
+          <button type="button" class="lv-btn lv-btn--danger" (click)="removeFloor()">
+            Remove floor {{ f.label }}
+          </button>
+        </div>
+      }
+    </section>
+  </ng-template>
+</byh-editor-frame>

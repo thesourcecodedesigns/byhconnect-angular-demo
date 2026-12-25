@@ -12,6 +12,10 @@
     "./tables": "./tables/src/public-api.ts",
     "./seats": "./seats/src/public-api.ts",
     "./stadium": "./stadium/src/public-api.ts",
+    "./editor": "./editor/src/public-api.ts",
+    "./tables/edit": "./tables/edit/src/public-api.ts",
+    "./seats/edit": "./seats/edit/src/public-api.ts",
+    "./stadium/edit": "./stadium/edit/src/public-api.ts",
     "./categories": "./categories/src/public-api.ts"
   }
 }

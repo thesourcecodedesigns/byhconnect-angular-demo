@@ -176,18 +176,20 @@ export const ticketTotal = (layout: Layout, show: EventShow, seatIds: string[]):
     .reduce((sum, u) => sum + (show.prices[u.sectionId] ?? 0), 0);
 };
 
-/** Checks a seat map before it is published, also against the space it is set up in. */
-export const checkSeatMap = (
-  draft: Layout,
-  space: LayoutUnit | undefined,
-  limits?: LayoutLimits,
-): LayoutProblem[] => {
+/** Whether the seats fit the space they are set up in. */
+export const spaceProblems = (draft: Layout, space: LayoutUnit | undefined): LayoutProblem[] => {
   const seats = allUnits(draft).length;
-  const floorId = draft.floors[0]?.id ?? '';
   const message = !space
     ? 'Choose the space these seats are in.'
     : seats > space.seats
       ? `${seats} seats are more than ${space.label} holds (${space.seats}).`
       : null;
-  return [...checkLayout(draft, limits), ...(message ? [{ floorId, itemId: null, message }] : [])];
+  return message ? [{ floorId: draft.floors[0]?.id ?? '', itemId: null, message }] : [];
 };
+
+/** Checks a seat map before it is published, also against the space it is set up in. */
+export const checkSeatMap = (
+  draft: Layout,
+  space: LayoutUnit | undefined,
+  limits?: LayoutLimits,
+): LayoutProblem[] => [...checkLayout(draft, limits), ...spaceProblems(draft, space)];

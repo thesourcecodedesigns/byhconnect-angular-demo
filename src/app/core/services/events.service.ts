@@ -4,6 +4,7 @@ import { LayoutCategories, type LayoutProblem, allUnits, tiersOf } from '@byh/la
 import {
   availability,
   checkSeatMap,
+  spaceProblems,
   hasStarted,
   mapIdOf,
   maxTickets,
@@ -172,14 +173,23 @@ export class EventsService {
     if (!this.mapSpaceFixed(id)) this.changeMap(id, (m) => ({ ...m, spaceId }));
   }
 
+  /** What keeps a seat map from being published. */
   mapProblems(map: SeatMap): LayoutProblem[] {
-    // A screen or a seminar room is its own space and has no limit of its own.
-    const space =
-      map.spaceId === map.id
-        ? ({ label: map.name, seats: Infinity } as LayoutUnit)
-        : this.spaces().find((s) => s.unitId === map.spaceId);
     const kind = this.properties().find((p) => p.id === map.propertyId)?.kind;
-    return checkSeatMap(map.draft, space, this.categories.get(seatCategory(kind))?.limits);
+    const limits = this.categories.get(seatCategory(kind))?.limits;
+    return checkSeatMap(map.draft, this.spaceOfMap(map), limits);
+  }
+
+  /** The problems with the space the seats are in. The editor finds the others itself. */
+  mapSpaceProblems(map: SeatMap): LayoutProblem[] {
+    return spaceProblems(map.draft, this.spaceOfMap(map));
+  }
+
+  /** A screen or a seminar room is its own space and has no limit of its own. */
+  private spaceOfMap(map: SeatMap): LayoutUnit | undefined {
+    return map.spaceId === map.id
+      ? ({ label: map.name, seats: Infinity } as LayoutUnit)
+      : this.spaces().find((s) => s.unitId === map.spaceId);
   }
 
   mapChanged(map: SeatMap): boolean {

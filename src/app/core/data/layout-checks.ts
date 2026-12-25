@@ -7,17 +7,16 @@ const floorOf = (layout: Layout, unitId: string): string | undefined =>
   layout.floors.find((f) => f.units.some((u) => u.unitId === unitId))?.id;
 
 /**
- * The checks a table plan or space plan must pass before it goes live. `bookings` are the
- * property's bookings; only upcoming ones that still hold a table matter.
+ * What upcoming bookings do not allow in a table plan or space plan. The layout library checks the drawing.
+ * `bookings` are the property's bookings; only upcoming ones that still hold a table matter.
  */
-export const checkPlan = (
+export const bookingProblems = (
   draft: Layout,
   published: Layout | null,
   bookings: Booking[],
   todayIso: string,
-  limits?: LayoutLimits,
 ): LayoutProblem[] => {
-  const problems = checkLayout(draft, limits);
+  const problems: LayoutProblem[] = [];
   const spaces = draft.viewType === 'spacePlan';
   const word = spaces ? 'space' : 'table';
   const called = (label: string) => (spaces ? label : `Table ${label}`);
@@ -54,3 +53,15 @@ export const checkPlan = (
   }
   return problems;
 };
+
+/** Every check a table plan or space plan must pass before it goes live. */
+export const checkPlan = (
+  draft: Layout,
+  published: Layout | null,
+  bookings: Booking[],
+  todayIso: string,
+  limits?: LayoutLimits,
+): LayoutProblem[] => [
+  ...checkLayout(draft, limits),
+  ...bookingProblems(draft, published, bookings, todayIso),
+];

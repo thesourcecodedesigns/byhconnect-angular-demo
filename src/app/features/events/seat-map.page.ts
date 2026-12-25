@@ -1,15 +1,10 @@
 import { DatePipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { allUnits } from '@byh/layout';
+import { LayoutEditor } from '@byh/layout/editor';
 
 import type { SeatMap, ViewVersion } from '../../core/models';
 import { EventsService } from '../../core/services/events.service';
@@ -17,12 +12,19 @@ import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
-import { SeatMapEditorComponent } from './seat-map-editor.component';
 import { SeatPricesComponent } from './seat-prices.component';
 
 @Component({
   selector: 'app-seat-map-page',
-  imports: [DatePipe, IconComponent, RouterLink, SeatMapEditorComponent, SeatPricesComponent],
+  imports: [
+    DatePipe,
+    IconComponent,
+    LayoutEditor,
+    MatFormFieldModule,
+    MatSelectModule,
+    RouterLink,
+    SeatPricesComponent,
+  ],
   template: `
     <div class="page">
       @if (map(); as m) {
@@ -100,7 +102,33 @@ import { SeatPricesComponent } from './seat-prices.component';
           </button>
         </div>
         @if (tab() === 'map') {
-          <app-seat-map-editor [map]="m" />
+          <byh-layout-editor
+            [category]="service.category()"
+            [layout]="m.draft"
+            [extraProblems]="service.mapSpaceProblems(m)"
+            (layoutChange)="service.saveMapDraft(m.id, $event!)"
+          >
+            <span editorStatus class="small muted"
+              >Draft saved {{ m.draftSavedAt | date: 'd MMM, h:mm a' }}</span
+            >
+            @if (!service.seated()) {
+              <mat-form-field>
+                <mat-label>Set up in</mat-label>
+                <mat-select
+                  [value]="m.spaceId"
+                  [disabled]="service.mapSpaceFixed(m.id)"
+                  (valueChange)="service.setMapSpace(m.id, $event)"
+                >
+                  @for (s of service.spaces(); track s.unitId) {
+                    <mat-option [value]="s.unitId">{{ s.label }}, up to {{ s.seats }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              @if (service.mapSpaceFixed(m.id)) {
+                <p class="small">The space cannot change while tickets are on sale.</p>
+              }
+            }
+          </byh-layout-editor>
         } @else if (tab() === 'prices') {
           <app-seat-prices [mapId]="m.id" />
         } @else {
@@ -164,7 +192,6 @@ export class SeatMapPage {
   private readonly session = inject(SessionService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
-  private readonly editor = viewChild(SeatMapEditorComponent);
 
   /** The listing being written, when the partner came here from its steps. */
   protected readonly listing = computed(() => {
@@ -203,7 +230,6 @@ export class SeatMapPage {
     });
     if (!ok) return;
     this.service.saveMapDraft(map.id, structuredClone(v.layout));
-    this.editor()?.resetHistory();
     this.tab.set('map');
     this.toast.show(`Version ${v.number} is now your draft`);
   }

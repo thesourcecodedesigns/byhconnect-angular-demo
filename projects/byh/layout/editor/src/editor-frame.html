@@ -1,0 +1,161 @@
+@let f = editing.floor();
+<div class="lv-bar">
+  <ng-container [ngTemplateOutlet]="bar()" />
+  <div class="lv-row">
+    <ng-container [ngTemplateOutlet]="editing.status()" />
+    <button
+      type="button"
+      class="lv-btn lv-btn--icon"
+      aria-label="Undo"
+      [disabled]="!editing.history.canUndo()"
+      (click)="editing.history.undo()"
+    >
+      <byh-icon name="undo" />
+    </button>
+    <button
+      type="button"
+      class="lv-btn lv-btn--icon"
+      aria-label="Redo"
+      [disabled]="!editing.history.canRedo()"
+      (click)="editing.history.redo()"
+    >
+      <byh-icon name="redo" />
+    </button>
+  </div>
+</div>
+@let trace = editing.category().features.trace && !editing.phone();
+@if (add() || trace) {
+  <div class="lv-row">
+    <ng-container [ngTemplateOutlet]="add() ?? null" />
+    @if (trace) {
+      @if (photo()) {
+        <button type="button" class="lv-btn" (click)="clearPhoto()">
+          <byh-icon name="x" />Remove photo
+        </button>
+      } @else {
+        <label class="lv-btn lv-file">
+          <byh-icon name="image" />Trace a photo
+          <input
+            class="lv-hidden"
+            type="file"
+            accept="image/*"
+            (change)="openPhoto($any($event.target))"
+          />
+        </label>
+      }
+    }
+  </div>
+}
+<div role="status">
+  @if (editing.message(); as m) {
+    <p class="lv-note"><byh-icon name="alert" />{{ m }}</p>
+  }
+</div>
+
+<div class="lv-work">
+  <div class="lv-stack">
+    @if (f.stand) {
+      <section class="lv-panel">
+        <p class="lv-small lv-muted">Choose a stand to draw its seats below.</p>
+        <byh-layout-viewer
+          class="lv-ground"
+          part="overview"
+          [category]="editing.categoryId()"
+          [config]="editing.config()"
+          [layout]="editing.layout()"
+          [floorId]="f.id"
+          [problemIds]="standProblems()"
+          (floorIdChange)="editing.openFloor($event)"
+        />
+      </section>
+    }
+    @if (editing.phone()) {
+      <section class="lv-panel"><ng-container [ngTemplateOutlet]="list()" /></section>
+    } @else {
+      <div class="lv-canvas">
+        <byh-layout-viewer
+          part="floor"
+          [category]="editing.categoryId()"
+          [config]="editing.config()"
+          [layout]="editing.layout()"
+          [floorId]="f.id"
+          [editable]="true"
+          [selectedId]="editing.selectedId()"
+          [problemIds]="editing.problemIds()"
+          [backdrop]="photo()"
+          (pick)="editing.select($event)"
+          (moved)="move($event)"
+        />
+      </div>
+    }
+  </div>
+
+  <div class="lv-stack">
+    @if (!editing.phone()) {
+      <section class="lv-panel">
+        @if (editing.unit()) {
+          <ng-container [ngTemplateOutlet]="item()" />
+        } @else if (editing.landmark(); as l) {
+          <h2>{{ l.label }}</h2>
+          <byh-text-field
+            label="Label"
+            [value]="l.label"
+            (changed)="editLandmark(l.id, { label: $event })"
+          />
+          <div class="lv-pair">
+            <byh-number-field
+              label="Width"
+              [max]="f.width"
+              [value]="l.w"
+              (changed)="editLandmark(l.id, { w: $event })"
+            />
+            <byh-number-field
+              label="Depth"
+              [max]="f.height"
+              [value]="l.h"
+              (changed)="editLandmark(l.id, { h: $event })"
+            />
+          </div>
+          <div class="lv-row">
+            <button type="button" class="lv-btn" (click)="turnLandmark(l.id)">
+              <byh-icon name="turn" />Turn
+            </button>
+            <button type="button" class="lv-btn lv-btn--danger" (click)="removeLandmark(l.id)">
+              <byh-icon name="remove" />Remove
+            </button>
+          </div>
+        } @else {
+          <ng-container [ngTemplateOutlet]="place()" />
+        }
+      </section>
+    }
+    <ng-container [ngTemplateOutlet]="panels()" />
+    <section class="lv-panel">
+      <ng-container [ngTemplateOutlet]="editing.extra()" />
+      <p class="lv-small">
+        <strong>{{ total() }}</strong>
+        {{ total() === 1 ? editing.category().words.one : editing.category().words.many }} drawn.
+      </p>
+      <div aria-live="polite">
+        @if (editing.problems().length; as n) {
+          <h2>{{ n }} {{ n === 1 ? 'thing' : 'things' }} to fix</h2>
+          <ul class="lv-problems">
+            @for (p of editing.problems(); track $index) {
+              <li>
+                @if (p.itemId) {
+                  <button type="button" class="lv-link" (click)="openProblem(p)">
+                    {{ p.message }}
+                  </button>
+                } @else {
+                  {{ p.message }}
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="lv-row lv-small"><byh-icon name="check" />The layout passes every check.</p>
+        }
+      </div>
+    </section>
+  </div>
+</div>

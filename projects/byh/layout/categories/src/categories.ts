@@ -8,7 +8,7 @@ import {
   withOverrides,
 } from '@byh/layout';
 
-import { SPACE_TEMPLATES, TABLE_TEMPLATES } from './plan-templates';
+import { SPACE_TEMPLATES, TABLE_TEMPLATES, layoutFromCounts } from './plan-templates';
 import {
   CINEMA_TEMPLATES,
   HALL_EVENT_TEMPLATES,
@@ -19,14 +19,17 @@ import {
 export const TABLES_DESIGN: LayoutDesign = {
   id: 'tables',
   view: () => import('@byh/layout/tables').then((m) => m.TablesDrawing),
+  edit: () => import('@byh/layout/tables/edit').then((m) => m.TablesEditor),
 };
 export const SEATS_DESIGN: LayoutDesign = {
   id: 'seats',
   view: () => import('@byh/layout/seats').then((m) => m.SeatsDrawing),
+  edit: () => import('@byh/layout/seats/edit').then((m) => m.SeatsEditor),
 };
 export const STADIUM_DESIGN: LayoutDesign = {
   id: 'stadium',
   view: () => import('@byh/layout/stadium').then((m) => m.StadiumDrawing),
+  edit: () => import('@byh/layout/stadium/edit').then((m) => m.StadiumEditor),
 };
 
 const PLAN_STATUS: LayoutWords['status'] = {
@@ -47,6 +50,7 @@ const SEATS = {
   words: SEAT_WORDS,
   limits: DEFAULT_LIMITS.seatMap,
   landmarks: LANDMARKS,
+  features: { floors: true, trace: false },
   pitch: 'field',
 } as const;
 
@@ -60,7 +64,9 @@ export const restaurant = (changes: LayoutOverrides = {}): LayoutCategory =>
       words: { one: 'table', many: 'tables', status: PLAN_STATUS },
       limits: DEFAULT_LIMITS.tablePlan,
       landmarks: LANDMARKS,
+      features: { floors: true, trace: true },
       templates: TABLE_TEMPLATES,
+      fromCounts: layoutFromCounts,
       pitch: 'field',
     },
     changes,
@@ -76,6 +82,7 @@ export const hallSpaces = (changes: LayoutOverrides = {}): LayoutCategory =>
       words: { one: 'space', many: 'spaces', status: PLAN_STATUS },
       limits: DEFAULT_LIMITS.spacePlan,
       landmarks: LANDMARKS,
+      features: { floors: true, trace: true },
       templates: SPACE_TEMPLATES,
       pitch: 'field',
     },
