@@ -79,6 +79,58 @@ or on a parent: `--byh-layout-` followed by `font`, `text`, `muted`, `surface`, 
 `on-strong`, `entrance-text`, `picked`, `held`, `held-line`, `focus`, `problem`, `panel-line`,
 `control-line`, `off` or `radius`.
 
+## Settings of a category
+
+Pass any of these to a category in `provideLayouts`, or to one viewer or editor with `[config]`. What you leave out
+keeps its value.
+
+| Setting      | Meaning                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------- |
+| `words`      | `one` and `many`, such as "table" and "tables", and the word for each `status`                       |
+| `limits`     | `label` length, `capacity` of one table or space, `unitsPerFloor`, price `tiers` and `stands`        |
+| `landmarks`  | What a partner can add, with a starting size                                                         |
+| `templates`  | The drawings to start from                                                                           |
+| `fromCounts` | Draws a first layout from the number of tables of each size. The editor asks for them if this is set |
+| `features`   | `floors`: floors or levels can be added. `trace`: a photo can be traced                              |
+| `pitch`      | `cricket` or `field`, for a stadium                                                                  |
+| `design`     | The drawing and the tools to load                                                                    |
+
+The limits start at 1,000 units on a floor, 6 price tiers and 40 stands.
+
+## Add a category
+
+When an existing design suits it, a category is only settings. A bus is rows of seats:
+
+```ts
+import { cinema } from '@byh/layout/categories';
+
+const bus = {
+  ...cinema({ limits: { unitsPerFloor: 60 }, features: { floors: false } }),
+  id: 'bus',
+};
+
+provideLayouts(cinema(), bus);
+```
+
+Then use `category="bus"`. Give it its own `templates` too, because these are still the ones of a cinema.
+
+For a new way of drawing, write two components and name them in `design`:
+
+```ts
+design: {
+  id: 'boat',
+  view: () => import('./boat-drawing').then((m) => m.BoatDrawing),
+  edit: () => import('./boat-editor').then((m) => m.BoatEditor),
+}
+```
+
+- The drawing injects `LAYOUT_VIEW` from `@byh/layout/viewer`. Extending `FloorDrawing` gives it choosing, dragging
+  and the keyboard. `seats/src/seats-drawing.ts` is the shortest example.
+- The editor injects `LAYOUT_EDITING` from `@byh/layout/editor` and fills `<byh-editor-frame>` with its own tools.
+  `seats/edit/src/seats-editor.ts` is the shortest example. Leave `edit` out for a category that is only shown.
+
 ## Work on it
+
+Open `/layout-demo` in the app to try every category, with the editor beside the guest view. Nothing there is saved.
 
 `npm run build:layout` builds it and `npm run test:layout` tests it.

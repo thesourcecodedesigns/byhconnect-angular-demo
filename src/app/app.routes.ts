@@ -51,6 +51,13 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/admin/admin-sign-in.page').then((m) => m.AdminSignInPage),
   },
+  // Shows the layout library by itself, without an account.
+  {
+    path: 'layout-demo',
+    title: 'Layout library demo',
+    loadComponent: () =>
+      import('./features/layout-demo/layout-demo.page').then((m) => m.LayoutDemoPage),
+  },
   {
     path: 'admin',
     canActivate: [adminGuard],
