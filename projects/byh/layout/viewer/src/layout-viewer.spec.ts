@@ -121,6 +121,66 @@ describe('LayoutViewer', () => {
     expect(host.picked).toEqual([free.unitId, taken.unitId]);
   });
 
+  describe('zoom', () => {
+    let width = 0;
+    const label = (name: string) =>
+      [...page().querySelectorAll('button')].find(
+        (b) => (b.getAttribute('aria-label') ?? b.textContent!.trim()) === name,
+      );
+    const zoom = () => page().querySelector<HTMLElement>('.frame > div')!.style.width;
+    const press = async (name: string) => {
+      label(name)!.click();
+      await fixture.whenStable();
+    };
+
+    beforeEach(() => {
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(private readonly changed: () => void) {}
+          observe = () => this.changed();
+          disconnect = () => undefined;
+        },
+      );
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(() => width);
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    it('is offered only while items are too small to tap', async () => {
+      width = 340;
+      await show(cinema());
+      expect(label('Zoom in')).toBeDefined();
+      await show(restaurant());
+      expect(label('Zoom in')).toBeUndefined();
+    });
+
+    it('is not offered on a wide drawing', async () => {
+      width = 900;
+      await show(cinema());
+      expect(label('Zoom in')).toBeUndefined();
+    });
+
+    it('zooms in up to a limit, fits again, and starts over on another stand', async () => {
+      width = 340;
+      await show(stadium(), (h) => h.floorId.set(h.layout().floors[0].id));
+      expect(zoom()).toBe('100%');
+      await press('Zoom in');
+      expect(zoom()).toBe('150%');
+      for (let i = 0; i < 6; i++) await press('Zoom in');
+      expect(label('Zoom in')!.getAttribute('aria-disabled')).toBe('true');
+      expect(parseFloat(zoom())).toBeCloseTo((48 / (340 / 24)) * 100, 0);
+      await press('Fit to screen');
+      expect(zoom()).toBe('100%');
+      await press('Zoom in');
+      fixture.componentInstance.floorId.set(fixture.componentInstance.layout().floors[1].id);
+      await fixture.whenStable();
+      expect(zoom()).toBe('100%');
+    });
+  });
+
   it('moves a whole row with the arrow keys, only while editing', async () => {
     await show(cinema());
     const host = fixture.componentInstance;

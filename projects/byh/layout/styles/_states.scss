@@ -25,8 +25,8 @@
 
   .editable {
     background: var(--lv-surface);
-    // Lets a finger scroll the page unless it starts on a table.
-    touch-action: pan-y;
+    // Lets a finger scroll unless it starts on a table.
+    touch-action: pan-x pan-y;
 
     .unit,
     .landmark {

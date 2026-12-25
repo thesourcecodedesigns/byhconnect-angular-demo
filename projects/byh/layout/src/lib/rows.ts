@@ -61,13 +61,19 @@ export interface SeatRow {
 
 const seatNumber = (seat: LayoutUnit): number => Number(seat.label.slice(seat.row!.length));
 
-/** A gap between two seats with consecutive numbers is an aisle. A missing number is a removed seat. */
+/** A gap is an aisle when it is wider than the seats that were removed from it. */
 const aislesIn = (seats: LayoutUnit[]): Aisles => {
   const gaps = seats.filter((s, i) => {
     const next = seats[i + 1];
-    return next && seatNumber(next) === seatNumber(s) + 1 && next.x > s.x + s.w;
+    return next && next.x - s.x > seatNumber(next) - seatNumber(s);
   });
   return Math.min(2, gaps.length) as Aisles;
+};
+
+/** The numbers of the seats that were removed from a row. */
+export const removedSeats = (row: SeatRow): number[] => {
+  const left = new Set(row.seats.map(seatNumber));
+  return Array.from({ length: row.size }, (_, i) => i + 1).filter((n) => !left.has(n));
 };
 
 export const rowsOf = (floor: LayoutFloor): SeatRow[] => {
@@ -131,12 +137,15 @@ export const addRows = (
   );
 };
 
-/** Draws a row again with another size or aisle. Seats that stay keep their ID. */
+/**
+ * Draws a row again with another size or aisle. Seats that stay keep their ID, removed seats stay removed, and
+ * a row that was moved stays where it is. `restore` puts the removed seats back.
+ */
 export const redrawRow = (
   floor: LayoutFloor,
   idPrefix: string,
   row: SeatRow,
-  change: { size?: number; aisles?: Aisles },
+  change: { size?: number; aisles?: Aisles; restore?: boolean },
 ): void => {
   const aisles = change.aisles ?? row.aisles;
   const size = Math.max(
@@ -144,8 +153,20 @@ export const redrawRow = (
     Math.min(maxSeatsPerRow(aisles), Math.floor(change.size ?? row.size) || 1),
   );
   const ids = new Map(row.seats.map((s) => [s.label, s.unitId]));
-  const seats = seatRow(idPrefix, row.row, size, aisles, row.tierId, row.y).map((s) => ({
+  const draw = (count: number, a: Aisles) =>
+    seatRow(idPrefix, row.row, count, a, row.tierId, row.y);
+  const all = draw(size, aisles);
+  const removed = new Set(change.restore ? [] : removedSeats(row));
+  const kept = all.filter((s) => !removed.has(seatNumber(s)));
+
+  const first = row.seats[0];
+  const moved = first.x - draw(row.size, row.aisles)[seatNumber(first) - 1].x;
+  const last = all.at(-1)!;
+  const by = Math.max(-all[0].x, Math.min(moved, floor.width - last.x - last.w));
+  // A row that would have no seats left gets all of them back.
+  const seats = (kept.length ? kept : all).map((s) => ({
     ...s,
+    x: s.x + by,
     unitId: ids.get(s.label) ?? s.unitId,
   }));
   floor.units = [...floor.units.filter((u) => u.row !== row.row), ...seats];

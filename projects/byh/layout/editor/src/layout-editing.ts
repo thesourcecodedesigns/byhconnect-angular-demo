@@ -36,6 +36,8 @@ export interface LayoutEditing {
   readonly status: Signal<TemplateRef<unknown>>;
   readonly extra: Signal<TemplateRef<unknown>>;
   readonly message: Signal<string | null>;
+  /** Undoes what the message is about, when the undo steps do not cover it. */
+  readonly undoMessage: Signal<(() => void) | null>;
   /** What the popover or the menu is open for. Null when both are closed, and always on a phone. */
   readonly openKind: Signal<ItemKind | null>;
   /** Where the menu is open, in the window. Null while the popover is open instead. */
@@ -69,8 +71,10 @@ export interface LayoutEditing {
   commit(change: (layout: Layout) => void): void;
   /** Removes the open floor. Asks first when something is on it. */
   removeFloor(title: string, action: string): void;
-  /** Tells the partner why something was not done. */
-  say(message: string): void;
+  /** Makes these items the way they were in `before`. */
+  restoreService(before: OutOfService, target: ServiceTarget): void;
+  /** Tells the partner what happened, or why something was not done. With `undo`, it has an Undo button. */
+  say(message: string, undo?: () => void): void;
   /** Says why a value was refused, in the popover when it is open. */
   refuse(message: string): void;
 }

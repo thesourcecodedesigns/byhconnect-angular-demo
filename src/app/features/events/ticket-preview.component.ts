@@ -100,7 +100,6 @@ import { ClockPipe } from '../../ui/time.pipe';
         </div>
         <div class="plan">
           <byh-layout-viewer
-            [class.seats]="!stands().length || opened()"
             [category]="service.category()"
             [config]="{ pitch: data.event.category === 'Cricket' ? 'cricket' : 'field' }"
             [layout]="layout()"
@@ -271,12 +270,6 @@ import { ClockPipe } from '../../ui/time.pipe';
     .drinks .count {
       display: grid;
       place-items: center;
-    }
-    .plan {
-      overflow-x: auto;
-    }
-    .seats {
-      min-width: 36rem;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

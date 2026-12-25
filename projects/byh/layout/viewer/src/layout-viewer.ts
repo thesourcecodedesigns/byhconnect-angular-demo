@@ -7,6 +7,7 @@ import {
   inject,
   input,
   output,
+  signal,
 } from '@angular/core';
 import {
   ALL_IN_SERVICE,
@@ -29,16 +30,24 @@ import {
   type LayoutPart,
   type LayoutView,
 } from './layout-view';
+import { ZoomFrame } from './zoom-frame';
 
 /** Draws a layout with the design of its category. */
 @Component({
   selector: 'byh-layout-viewer',
-  imports: [NgComponentOutlet],
+  imports: [NgComponentOutlet, ZoomFrame],
   template: `
     @if (problem(); as p) {
       <p class="message" role="alert">{{ p }}</p>
     } @else if (component()) {
-      <ng-container *ngComponentOutlet="component()" />
+      <byh-zoom-frame
+        [ratio]="ratio()"
+        [smallest]="smallest()"
+        [shows]="overview() ? '' : floor().id"
+        (pinched)="pinches.update(next)"
+      >
+        <ng-container *ngComponentOutlet="component()" />
+      </byh-zoom-frame>
       @if (showsOut()) {
         <p class="key">
           <svg viewBox="0 0 10 10" aria-hidden="true">
@@ -49,11 +58,7 @@ import {
         </p>
       }
     } @else {
-      <div
-        class="loading"
-        role="status"
-        [style.aspect-ratio]="overview() ? '100 / 88' : floor().width + ' / ' + floor().height"
-      >
+      <div class="loading" role="status" [style.aspect-ratio]="ratio()">
         <span>Loading the layout</span>
       </div>
     }
@@ -118,6 +123,25 @@ export class LayoutViewer implements LayoutView {
       !!this.floor()?.stand &&
       (this.part() === 'overview' || (this.part() === 'auto' && !this.openedId())),
   );
+
+  /** Goes up when two fingers start to zoom, so that a design can stop a drag. */
+  readonly pinches = signal(0);
+  protected readonly next = (n: number): number => n + 1;
+  protected readonly ratio = computed(() =>
+    this.overview() ? 100 / 88 : this.floor().width / this.floor().height,
+  );
+  /** The smallest item on show, as a part of the width of the drawing. */
+  protected readonly smallest = computed(() => {
+    if (!this.overview())
+      return (
+        Math.min(...this.floor().units.map((u) => Math.min(u.w, u.h)), this.floor().width) /
+        this.floor().width
+      );
+    const { floors } = this.layout();
+    const upper = floors.filter((f) => f.stand?.ring === 'upper').length;
+    // About how wide a stand is on the stadium map, which is 100 wide.
+    return Math.min(0.1, (2 * Math.PI * 0.3) / Math.max(1, upper, floors.length - upper));
+  });
 
   /** Explains the cross while something in view has one. */
   protected readonly showsOut = computed(() => {

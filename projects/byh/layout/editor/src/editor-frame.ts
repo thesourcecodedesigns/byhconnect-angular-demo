@@ -217,12 +217,21 @@ export class EditorFrame {
       label: `${off ? 'Enable' : 'Disable'} ${name}`,
       icon: off ? 'check' : 'ban',
       run: () => {
+        const before = this.editing.outOfService();
         if (off) this.editing.enable(target);
         else this.editing.disable(target);
         const { outOfService } = this.editing.category().words;
-        this.editing.say(
-          `${name[0].toUpperCase()}${name.slice(1)} is ${off ? 'in use again' : outOfService}. This counts at once.`,
-        );
+        const title = name[0].toUpperCase() + name.slice(1);
+        const say = (inUse: boolean, undo?: () => void) =>
+          this.editing.say(
+            `${title} is ${inUse ? 'in use again' : outOfService}. This counts at once.`,
+            undo,
+          );
+        say(off, () => {
+          this.editing.restoreService(before, target);
+          say(!off);
+          this.keepFocus();
+        });
       },
     });
     // While the whole floor is out, one seat of it cannot be used either way.
@@ -324,6 +333,9 @@ export class EditorFrame {
       event.preventDefault();
       if (event.shiftKey) history.redo();
       else history.undo();
+    } else if (event.ctrlKey && !event.shiftKey && event.key.toLowerCase() === 'y') {
+      event.preventDefault();
+      history.redo();
     } else if (/^(Delete|Backspace)$/.test(event.key) && target.closest('byh-layout-viewer')) {
       const landmark = this.editing.landmark();
       if (!landmark && !this.editing.unit()) return;

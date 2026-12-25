@@ -14,6 +14,7 @@ import {
   maxSeatsPerRow,
   newId,
   redrawRow,
+  removedSeats,
   rowsOf,
 } from '@byh/layout';
 import {
@@ -126,6 +127,24 @@ export class RowEditing {
     this.editing.select(next);
   }
 
+  /** How many seats were removed from the row of the seat that is selected. */
+  readonly removed = computed(() => {
+    const row = this.row();
+    return row ? removedSeats(row).length : 0;
+  });
+
+  putBackSeats(): void {
+    const { row } = this.row()!;
+    this.editing.edit((f) =>
+      redrawRow(
+        f,
+        newId('s'),
+        rowsOf(f).find((r) => r.row === row)!,
+        { restore: true },
+      ),
+    );
+  }
+
   remove(row: string): void {
     this.editing.edit((f) => void (f.units = f.units.filter((u) => u.row !== row)));
     this.editing.select(null);
@@ -198,6 +217,11 @@ export class RowForm {
         @if (!editing.phone()) {
           <button type="button" ngToolbarWidget class="lv-btn" (click)="rows.removeSeat()">
             Remove seat {{ editing.unit()?.label }}
+          </button>
+        }
+        @if (rows.removed(); as n) {
+          <button type="button" ngToolbarWidget class="lv-btn" (click)="rows.putBackSeats()">
+            Put back {{ n }} removed {{ n === 1 ? 'seat' : 'seats' }}
           </button>
         }
         <button

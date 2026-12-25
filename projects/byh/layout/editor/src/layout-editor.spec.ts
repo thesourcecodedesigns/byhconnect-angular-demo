@@ -92,6 +92,15 @@ const select = async (index: number) => {
   await settle();
 };
 
+/** The aisles of the row in the popover. The panel for new rows has a field with the same label. */
+const aisles = () => [...popover()!.querySelectorAll('select')].at(-1)!;
+
+/** The Undo button in the message, not the one in the bar. */
+const undoMessage = async () => {
+  page().querySelector<HTMLElement>('.lv-note .lv-link')!.click();
+  await settle();
+};
+
 const popover = () => page().querySelector<HTMLDialogElement>('byh-layout-popover dialog');
 const heading = () => popover()?.querySelector('h2')?.textContent;
 const key = async (target: Element, name: string) => {
@@ -263,6 +272,73 @@ describe('LayoutEditor', () => {
     expect(layout().floors[0].units.filter((u) => u.row === 'ZZ').length).toBe(8);
     await press('Remove row ZZ');
     expect(rows().size).toBe(count);
+  });
+
+  it('keeps removed seats and the place of a row when it is drawn again', async () => {
+    await show(cinema());
+    const { row } = layout().floors[0].units[0];
+    const seats = () => layout().floors[0].units.filter((u) => u.row === row);
+    const start = seats();
+    await select(3);
+    await press(`Remove seat ${row}4`);
+    await key(page().querySelector('.unit')!, 'ArrowLeft');
+    await select(0);
+    const other = aisles().value === '1' ? '2' : '1';
+    aisles().value = other;
+    aisles().dispatchEvent(new Event('change'));
+    await settle();
+    expect(seats().length).toBe(start.length - 1);
+    expect(seats().some((s) => s.label === `${row}4`)).toBe(false);
+    expect(seats()[0].x).toBe(start[0].x - 1);
+    expect(seats()[0].unitId).toBe(start[0].unitId);
+    expect(aisles().value).toBe(other);
+    await press('Put back 1 removed seat');
+    expect(seats().map((s) => s.label)).toEqual(start.map((s) => s.label));
+    expect(button('Put back 1 removed seat')).toBeUndefined();
+  });
+
+  it('still finds an aisle when the seat beside it is removed', async () => {
+    await show(cinema());
+    const { units } = layout().floors[0];
+    const { row } = units[0];
+    const seats = units.filter((u) => u.row === row);
+    const beside = seats.findIndex((s, i) => seats[i + 1]?.x > s.x + 1);
+    await select(0);
+    const before = aisles().value;
+    await select(beside);
+    await press(`Remove seat ${seats[beside].label}`);
+    await select(0);
+    expect(aisles().value).toBe(before);
+  });
+
+  it('gives all seats back rather than an empty row', async () => {
+    await show(cinema());
+    const { row } = layout().floors[0].units[0];
+    await select(0);
+    await press(`Remove seat ${row}1`);
+    await fill('Seats', '1');
+    expect(layout().floors[0].units.filter((u) => u.row === row).length).toBe(1);
+  });
+
+  it('redoes with Ctrl+Y and with Ctrl+Shift+Z', async () => {
+    await show(restaurant());
+    const press = async (name: string, shiftKey = false) => {
+      page().dispatchEvent(
+        new KeyboardEvent('keydown', { key: name, ctrlKey: true, shiftKey, bubbles: true }),
+      );
+      await settle();
+    };
+    const before = layout();
+    await key(page().querySelector('.unit')!, 'ArrowRight');
+    const after = layout();
+    expect(after).not.toEqual(before);
+    await press('z');
+    expect(layout()).toEqual(before);
+    await press('y');
+    expect(layout()).toEqual(after);
+    await press('z');
+    await press('Z', true);
+    expect(layout()).toEqual(after);
   });
 
   it('keeps a price tier that is in use', async () => {
@@ -441,6 +517,25 @@ describe('LayoutEditor', () => {
     await press(`Enable row ${row}`);
     expect(host.out().units).toEqual({});
     expect(layout()).toEqual(before);
+  });
+
+  it('undoes disabling and enabling, with the reasons from before', async () => {
+    await show(cinema());
+    const [{ unitId, row }] = layout().floors[0].units;
+    const before = { units: { [unitId]: 'Broken', other: 'Paint' }, floors: {} };
+    host.out.set(before);
+    await rightClick(page().querySelector('.unit')!);
+    await press(`Disable row ${row}`);
+    expect(host.out()).not.toEqual(before);
+    await undoMessage();
+    expect(host.out()).toEqual(before);
+    expect(page().textContent).toContain(`Row ${row} is in use again.`);
+    host.out.set({ units: { [unitId]: 'Broken' }, floors: {} });
+    await rightClick(page().querySelector('.unit')!);
+    await press(`Enable seat ${row}1`);
+    expect(host.out().units).toEqual({});
+    await undoMessage();
+    expect(host.out().units).toEqual({ [unitId]: 'Broken' });
   });
 
   it('opens the menu for a mouse only', async () => {
