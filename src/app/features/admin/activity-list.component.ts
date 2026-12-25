@@ -29,7 +29,7 @@ import { KIND_LABELS, UsersService } from '../../core/services/users.service';
                 Nobody signed in
               }
               @if (a.device) {
-                on {{ a.device }}
+                <span>&middot; {{ a.device }}</span>
               }
             </p>
           </div>

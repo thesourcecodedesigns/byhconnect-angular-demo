@@ -116,7 +116,7 @@
       >
     </div>
 
-    @if (property()!.status === 'suspended') {
+    @if (property()!.status === 'suspended' && session.vendor()?.status !== 'suspended') {
       <p class="notice notice--bad">
         <app-icon name="triangle-alert" />
         <span
