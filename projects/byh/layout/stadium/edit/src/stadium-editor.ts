@@ -1,6 +1,6 @@
+import { Toolbar, ToolbarWidget } from '@angular/aria/toolbar';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import {
-  type LayoutFloor,
   type StandRing,
   copyStand,
   isStadium,
@@ -14,10 +14,20 @@ import {
   EditorFrame,
   FloorLength,
   Icon,
+  type ItemKinds,
   LAYOUT_EDITING,
+  type OpenItem,
   TextField,
 } from '@byh/layout/editor';
-import { AddRows, RowEditing, RowForm, RowList, SeatsEditor, Tiers } from '@byh/layout/seats/edit';
+import {
+  AddRows,
+  RowActions,
+  RowEditing,
+  RowForm,
+  RowList,
+  SeatsEditor,
+  Tiers,
+} from '@byh/layout/seats/edit';
 
 const RINGS: { id: StandRing; label: string }[] = [
   { id: 'lower', label: 'Lower' },
@@ -33,14 +43,21 @@ const RINGS: { id: StandRing; label: string }[] = [
     EditorFrame,
     FloorLength,
     Icon,
+    RowActions,
     RowForm,
     RowList,
     TextField,
     Tiers,
+    Toolbar,
+    ToolbarWidget,
   ],
   template: `
     @let f = editing.floor();
-    <byh-editor-frame (unitMoved)="rows.move($event)" (unitRemoved)="rows.removeSeat()">
+    <byh-editor-frame
+      [open]="open()"
+      (unitMoved)="rows.move($event)"
+      (unitRemoved)="rows.removeSeat()"
+    >
       <ng-template #bar>
         <div class="lv-row">
           <strong>{{ f.label }}</strong>
@@ -59,14 +76,10 @@ const RINGS: { id: StandRing; label: string }[] = [
       </ng-template>
       <ng-template #list><byh-row-list /></ng-template>
       <ng-template #item>
-        <h2>Row {{ rows.row()?.row }}</h2>
         <byh-row-form />
       </ng-template>
-      <ng-template #place>
-        <h2>{{ f.label }}</h2>
-        <p class="lv-muted lv-small">
-          Select a seat to change its row. Drag a row, or use the arrow keys, to move it.
-        </p>
+      <ng-template #itemActions><byh-row-actions /></ng-template>
+      <ng-template #stand>
         <byh-text-field
           label="Stand name"
           [needed]="true"
@@ -79,13 +92,13 @@ const RINGS: { id: StandRing; label: string }[] = [
               label="Gate"
               [max]="6"
               [value]="s.gate"
-              (changed)="edit({ stand: { ring: s.ring, gate: $event } })"
+              (changed)="edit({ gate: $event })"
             />
             <byh-choice-field
               label="Tier"
               [choices]="rings"
               [value]="s.ring"
-              (changed)="edit({ stand: { ring: $any($event), gate: s.gate } })"
+              (changed)="edit({ ring: $any($event) })"
             />
           </div>
         }
@@ -95,13 +108,16 @@ const RINGS: { id: StandRing; label: string }[] = [
             placeholder="Different rows"
             [choices]="f.sections"
             [value]="tier()"
-            (changed)="setTier($event)"
+            (changed)="edit({ tierId: $event })"
           />
         }
-        <div class="lv-row">
+      </ng-template>
+      <ng-template #standActions>
+        <div ngToolbar class="lv-row" [attr.aria-label]="'Change ' + f.label">
           <span class="lv-small">Move around the ground</span>
           <button
             type="button"
+            ngToolbarWidget
             class="lv-btn lv-btn--icon"
             aria-label="Move anticlockwise"
             (click)="move(-1)"
@@ -110,20 +126,28 @@ const RINGS: { id: StandRing; label: string }[] = [
           </button>
           <button
             type="button"
+            ngToolbarWidget
             class="lv-btn lv-btn--icon"
             aria-label="Move clockwise"
             (click)="move(1)"
           >
             <byh-icon name="redo" />
           </button>
-        </div>
-        <div class="lv-row">
-          <byh-floor-length />
           @if (editing.layout().floors.length > 1) {
-            <button type="button" class="lv-btn lv-btn--danger" (click)="remove()">
-              Remove stand
+            <button type="button" ngToolbarWidget class="lv-btn lv-btn--danger" (click)="remove()">
+              <byh-icon name="remove" />Remove stand
             </button>
           }
+        </div>
+      </ng-template>
+      <ng-template #place>
+        <h2>{{ f.label }}</h2>
+        <p class="lv-muted lv-small">
+          Choose the stand above to change its name, gate and category. Select a seat to change its
+          row. Drag a row, or use the arrow keys, to move it.
+        </p>
+        <div class="lv-row">
+          <byh-floor-length />
         </div>
       </ng-template>
       <ng-template #panels>
@@ -146,6 +170,32 @@ export class StandsEditor {
     return used.size === 1 ? [...used][0] : '';
   });
 
+  /** The stand or the row in the popover. */
+  protected readonly open = computed<OpenItem | null>(() => {
+    if (this.editing.openKind() !== 'stand') return this.rows.open();
+    const floor = this.editing.floor();
+    return {
+      title: floor.label,
+      item: floor,
+      menu: [
+        ...(this.editing.layout().floors.length < this.editing.category().limits.stands
+          ? [{ label: 'Copy stand', icon: 'copy' as const, run: () => this.add(true) }]
+          : []),
+        ...(this.editing.layout().floors.length > 1
+          ? [
+              {
+                label: `Remove ${floor.label}`,
+                icon: 'remove' as const,
+                danger: true,
+                run: () => this.remove(),
+              },
+            ]
+          : []),
+      ],
+      edit: (patch: ItemKinds['stand']['patch']) => this.edit(patch),
+    };
+  });
+
   protected add(copy: boolean): void {
     const id = newId('st');
     const { id: fromId } = this.editing.floor();
@@ -158,15 +208,15 @@ export class StandsEditor {
       const from = d.floors[at];
       d.floors.splice(at + 1, 0, copy ? copyStand(id, label, from) : newStand(id, label, from));
     });
-    this.editing.openFloor(id);
+    this.editing.openStand(id);
   }
 
-  protected edit(patch: Partial<LayoutFloor>): void {
-    this.editing.edit((f) => void Object.assign(f, patch));
-  }
-
-  protected setTier(tierId: string): void {
-    this.editing.edit((f) => f.units.forEach((u) => (u.sectionId = tierId)));
+  protected edit({ label, gate, ring, tierId }: ItemKinds['stand']['patch']): void {
+    this.editing.edit((f) => {
+      if (label) f.label = label;
+      f.stand = { ring: ring ?? f.stand!.ring, gate: gate ?? f.stand!.gate };
+      if (tierId) for (const u of f.units) u.sectionId = tierId;
+    });
   }
 
   protected move(step: 1 | -1): void {

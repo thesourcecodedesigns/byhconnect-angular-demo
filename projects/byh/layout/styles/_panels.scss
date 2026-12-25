@@ -51,6 +51,7 @@
   byh-number-field,
   byh-choice-field,
   byh-row-form,
+  byh-row-actions,
   byh-add-rows,
   byh-tiers,
   byh-seats-place {
@@ -98,6 +99,15 @@
     overflow: hidden;
     border: 1px solid var(--lv-panel-line);
     border-radius: calc(var(--lv-radius) * 1.33);
+  }
+
+  .lv-refusal:empty {
+    display: none;
+  }
+
+  // It takes the focus when the item that had it is removed.
+  .lv-canvas:focus {
+    outline: none;
   }
 
   .lv-ground {
@@ -276,6 +286,10 @@
     background: var(--lv-surface);
     box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.18);
 
+    &[hidden] {
+      display: none;
+    }
+
     button {
       min-height: 2.5rem;
       padding: 0.25rem 0.75rem;
@@ -287,9 +301,45 @@
       cursor: pointer;
 
       &:hover,
-      &:focus-visible {
+      &:focus-visible,
+      &[data-active='true'] {
         background: var(--lv-hover);
       }
+    }
+  }
+
+  .lv-context {
+    position: fixed;
+    z-index: 30;
+    inset: 0 auto auto 0;
+    max-height: calc(100dvh - 1rem);
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    border: 0;
+    border-radius: var(--lv-radius);
+    background: none;
+    color: inherit;
+
+    .lv-menu {
+      position: static;
+      box-shadow: none;
+
+      button {
+        display: flex;
+        align-items: center;
+        gap: 0.625rem;
+        min-height: 2.25rem;
+        font-size: 0.875rem;
+      }
+
+      .lv-bad {
+        color: var(--lv-problem);
+      }
+    }
+
+    &[open] {
+      box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.18);
     }
   }
 

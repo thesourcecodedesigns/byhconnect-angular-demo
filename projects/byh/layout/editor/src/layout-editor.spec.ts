@@ -1,27 +1,44 @@
 import { Component, signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import {
+  ALL_IN_SERVICE,
   type Layout,
   type LayoutCategory,
   type LayoutOverrides,
   type LayoutProblem,
+  type OutOfService,
   allUnits,
   provideLayouts,
 } from '@byh/layout';
 import { cinema, hallSpaces, restaurant, stadium } from '@byh/layout/categories';
-import { LayoutEditor } from '@byh/layout/editor';
+import { ItemActions, ItemForm, LayoutEditor, NumberField } from '@byh/layout/editor';
 
 @Component({
-  imports: [LayoutEditor],
+  imports: [ItemActions, ItemForm, LayoutEditor, NumberField],
   template: `
     <byh-layout-editor
       [category]="category()"
       [config]="config()"
       [(layout)]="layout"
+      [(outOfService)]="out"
       [extraProblems]="extra()"
     >
       <span editorStatus>Saved just now</span>
       <p>From the app</p>
+      @if (own()) {
+        <ng-template byhItemForm="table" let-table let-edit="edit" let-close="close">
+          <byh-number-field
+            label="Covers"
+            [max]="9"
+            [value]="table.seats"
+            (changed)="edit({ seats: $event, label: 'T' + $event })"
+          />
+          <button type="button" (click)="close()">Done</button>
+        </ng-template>
+        <ng-template byhItemActions="seat" let-row>
+          <p>Only {{ row.seat.label }} of {{ row.size }}</p>
+        </ng-template>
+      }
     </byh-layout-editor>
   `,
 })
@@ -30,6 +47,8 @@ class Host {
   readonly config = signal<LayoutOverrides>({});
   readonly layout = signal<Layout | null>(null);
   readonly extra = signal<LayoutProblem[]>([]);
+  readonly own = signal(false);
+  readonly out = signal<OutOfService>(ALL_IN_SERVICE);
 }
 
 const build = (category: LayoutCategory): Layout =>
@@ -73,9 +92,32 @@ const select = async (index: number) => {
   await settle();
 };
 
+const popover = () => page().querySelector<HTMLDialogElement>('byh-layout-popover dialog');
+const heading = () => popover()?.querySelector('h2')?.textContent;
+const key = async (target: Element, name: string) => {
+  target.dispatchEvent(
+    new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }),
+  );
+  await settle();
+};
+
+const rightClick = async (target: Element, options: MouseEventInit = { button: 2 }) => {
+  const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, ...options });
+  target.dispatchEvent(event);
+  await settle();
+  return event.defaultPrevented;
+};
+const choices = () =>
+  [...page().querySelectorAll('byh-context-menu [role=menuitem]')].map((b) =>
+    b.textContent!.trim(),
+  );
+
 describe('LayoutEditor', () => {
   beforeEach(() => {
     HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.show ??= function (this: HTMLDialogElement) {
       this.open = true;
     };
     HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
@@ -253,5 +295,179 @@ describe('LayoutEditor', () => {
     page().querySelector('.unit')!.dispatchEvent(key());
     await settle();
     expect(layout().floors[0].units.length).toBe(count - 1);
+  });
+
+  it('opens a popover for what is chosen or added, with the first field ready', async () => {
+    await show(restaurant());
+    expect(popover()).toBeNull();
+    await select(0);
+    expect(popover()!.open).toBe(true);
+    expect(heading()).toBe(`Table ${layout().floors[0].units[0].label}`);
+    expect(document.getElementById(popover()!.getAttribute('aria-labelledby')!)).toBeTruthy();
+    expect(document.activeElement).toBe(field('Number'));
+    const unit = page().querySelector('.unit')!;
+    expect(unit.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(unit.getAttribute('aria-expanded')).toBe('true');
+    await press('Table');
+    expect(heading()).toBe(`Table ${layout().floors[0].units.at(-1)!.label}`);
+    await press('Landmark');
+    await press('Bar');
+    expect(heading()).toBe('Bar');
+    expect(await fill('Label', 'Wine bar')).toBe('Wine bar');
+    expect(heading()).toBe('Wine bar');
+    await show(cinema());
+    await press('Add 24 seats');
+    expect(heading()).toMatch(/^Row /);
+    await show(hallSpaces());
+    await press('Space');
+    expect(await fill('Width', '9')).toBe('9');
+    expect(layout().floors[0].units.at(-1)!.w).toBe(9);
+  });
+
+  it('closes with Esc and gives the focus back to the item', async () => {
+    await show(restaurant());
+    await select(0);
+    await key(field('Number'), 'Escape');
+    expect(popover()).toBeNull();
+    const unit = page().querySelector('.unit')!;
+    expect(document.activeElement).toBe(unit);
+    expect(unit.classList).toContain('selected');
+    await select(0);
+    await key(unit, 'Escape');
+    expect(popover()).toBeNull();
+    await select(0);
+    await press('Close');
+    expect(popover()).toBeNull();
+  });
+
+  it('closes when its item is removed, and keeps the focus in the editor', async () => {
+    await show(restaurant());
+    await select(0);
+    await press('Remove');
+    expect(popover()).toBeNull();
+    expect(document.activeElement).toBe(page().querySelector('.lv-canvas'));
+  });
+
+  it('has the buttons of an item in one toolbar', async () => {
+    await show(restaurant());
+    await select(0);
+    const bar = popover()!.querySelector('[role=toolbar]')!;
+    const stops = [...bar.querySelectorAll('button')].filter((b) => b.tabIndex === 0);
+    expect(stops.length).toBe(1);
+  });
+
+  it('stays on a row while its seats are drawn again, and says why a name is refused there', async () => {
+    await show(cinema());
+    await select(0);
+    const { row } = layout().floors[0].units[0];
+    const other = layout().floors[0].units.find((u) => u.row !== row)!.row!;
+    await fill('Seats', '5');
+    await fill('Seats', '7');
+    expect(heading()).toBe(`Row ${row}`);
+    await fill('Row', other);
+    const text = popover()!.querySelector('[role=alert]')!;
+    expect(text.textContent).toContain(`Row ${other} already exists.`);
+    expect(field('Row').getAttribute('aria-describedby')).toBe(text.parentElement!.id);
+    await fill('Row', 'QQ');
+    expect(heading()).toBe('Row QQ');
+    expect(popover()!.querySelector('[role=alert]')).toBeNull();
+  });
+
+  it('opens a stand from the ground and changes it', async () => {
+    await show(stadium());
+    page()
+      .querySelectorAll('.stand')[1]
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await settle();
+    const { id } = layout().floors[1];
+    expect(heading()).toBe(layout().floors[1].label);
+    await fill('Gate', '12');
+    await fill('Stand name', 'North end');
+    const stand = layout().floors.find((f) => f.id === id)!;
+    expect(stand.stand!.gate).toBe('12');
+    expect(stand.label).toBe('North end');
+    await select(0);
+    expect(heading()).toMatch(/^Row /);
+  });
+
+  it('uses the templates of the app in place of its own', async () => {
+    host.own.set(true);
+    await show(restaurant());
+    await select(0);
+    expect(field('Covers')).toBeTruthy();
+    expect(popover()!.textContent).not.toContain('Shape');
+    expect(button('Duplicate')).toBeTruthy();
+    const before = layout();
+    await fill('Covers', '3');
+    expect(layout().floors[0].units[0]).toMatchObject({ seats: 3, label: 'T3' });
+    await press('Undo');
+    expect(layout()).toEqual(before);
+    await press('Done');
+    expect(popover()).toBeNull();
+    await show(cinema());
+    await select(0);
+    expect(field('Aisles')).toBeTruthy();
+    expect(popover()!.textContent).toContain(`Only ${layout().floors[0].units[0].label} of`);
+    expect(button(`Remove row ${layout().floors[0].units[0].row}`)).toBeUndefined();
+  });
+
+  it('disables one seat or its whole row from the right-click menu, and enables them again', async () => {
+    await show(cinema());
+    const { units } = layout().floors[0];
+    const { label, row } = units[0];
+    const first = () => page().querySelector('.unit')!;
+    const before = layout();
+    expect(await rightClick(first())).toBe(true);
+    expect(popover()).toBeNull();
+    expect(choices()).toEqual([
+      `Edit row ${row}`,
+      `Disable seat ${label}`,
+      `Disable row ${row}`,
+      `Remove seat ${label}`,
+      `Remove row ${row}`,
+    ]);
+    await press(`Disable seat ${label}`);
+    expect(choices()).toEqual([]);
+    expect(Object.keys(host.out().units)).toEqual([units[0].unitId]);
+    expect(page().textContent).toContain(`Seat ${label} is out of service.`);
+
+    host.out.set({ units: { [units[0].unitId]: 'Broken' }, floors: {} });
+    await rightClick(first());
+    expect(choices()).toContain(`Enable seat ${label}`);
+    await press(`Disable row ${row}`);
+    expect(Object.keys(host.out().units).length).toBe(units.filter((u) => u.row === row).length);
+    expect(host.out().units[units[0].unitId]).toBe('Broken');
+    await rightClick(first());
+    await press(`Enable row ${row}`);
+    expect(host.out().units).toEqual({});
+    expect(layout()).toEqual(before);
+  });
+
+  it('opens the menu for a mouse only', async () => {
+    await show(restaurant());
+    const unit = page().querySelector('.unit')!;
+    expect(await rightClick(unit, { button: 0 })).toBe(false);
+    expect(choices()).toEqual([]);
+    await rightClick(unit);
+    expect(document.activeElement!.textContent).toContain('Edit table');
+    await key(document.activeElement!, 'Escape');
+    expect(choices()).toEqual([]);
+    expect(document.activeElement).toBe(page().querySelector('.unit'));
+    await rightClick(unit);
+    await press(choices()[0]);
+    expect(heading()).toMatch(/^Table /);
+    await rightClick(page().querySelector('.landmark')!);
+    expect(popover()).toBeNull();
+    expect(choices().some((c) => c.startsWith('Disable'))).toBe(false);
+  });
+
+  it('disables a stand, and then offers no seat of it', async () => {
+    await show(stadium());
+    const { id, label } = layout().floors[0];
+    await rightClick(page().querySelector('.stand')!);
+    await press(`Disable ${label}`);
+    expect(Object.keys(host.out().floors)).toEqual([id]);
+    await rightClick(page().querySelector('.lv-canvas .unit')!);
+    expect(choices().filter((c) => /able /.test(c))).toEqual([`Enable ${label}`]);
   });
 });

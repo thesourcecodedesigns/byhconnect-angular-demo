@@ -1,3 +1,4 @@
+import { Toolbar, ToolbarWidget } from '@angular/aria/toolbar';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -18,9 +19,11 @@ import {
 import {
   ChoiceField,
   Icon,
+  type ItemKinds,
   LAYOUT_EDITING,
   LandmarkMenu,
   NumberField,
+  type OpenItem,
   TextField,
 } from '@byh/layout/editor';
 import type { ItemMove } from '@byh/layout/viewer';
@@ -42,6 +45,32 @@ export class RowEditing {
   readonly row = computed(
     () => this.rows().find((r) => r.row === this.editing.unit()?.row) ?? null,
   );
+  /** The row in the popover. */
+  readonly open = computed<OpenItem<'seat'> | null>(() => {
+    const row = this.row();
+    const seat = this.editing.unit();
+    return row && seat
+      ? {
+          title: `Row ${row.row}`,
+          item: { ...row, seat },
+          menu: [
+            {
+              label: `Remove seat ${seat.label}`,
+              icon: 'remove',
+              danger: true,
+              run: () => this.removeSeat(),
+            },
+            {
+              label: `Remove row ${row.row}`,
+              icon: 'remove',
+              danger: true,
+              run: () => this.remove(row.row),
+            },
+          ],
+          edit: (patch) => this.edit(patch),
+        }
+      : null;
+  });
   /** Stadiums call a price tier a category. */
   readonly tierWord = computed(() => (this.editing.floor().stand ? 'Category' : 'Tier'));
 
@@ -55,36 +84,39 @@ export class RowEditing {
     const prefix = newId('s');
     this.editing.edit((floor, layout) => addRows(floor, layout, prefix, rows));
     const first = this.editing.floor().units.find((u) => u.unitId.startsWith(prefix));
-    this.editing.select(first?.unitId ?? null);
+    if (first) this.editing.open(first.unitId);
   }
 
-  redraw(change: { size?: number; aisles?: Aisles }): void {
-    const row = this.row()!;
-    this.editing.edit((floor) => redrawRow(floor, newId('s'), row, change));
+  /** Changes the row of the seat that is selected, as one step to undo. */
+  edit({ row: name, tierId, size, aisles }: ItemKinds['seat']['patch']): void {
+    const { row } = this.row()!;
+    const next = name?.toUpperCase() ?? row;
+    if (next !== row) {
+      // Every stand of a stadium has its own row names.
+      const floor = this.editing.floor();
+      const rivals = floor.stand ? floor.units : allUnits(this.editing.layout());
+      if (rivals.some((u) => u.row === next))
+        return this.editing.refuse(`Row ${next} already exists.`);
+      if (!/^[A-Z]{1,3}$/.test(next)) return this.editing.refuse('Use 1 to 3 letters for a row.');
+    }
+    const redraw = size !== undefined || aisles !== undefined;
+    if (next === row && !tierId && !redraw) return;
+    this.editing.edit((f) => {
+      if (tierId) for (const u of f.units) if (u.row === row) u.sectionId = tierId;
+      if (redraw)
+        redrawRow(
+          f,
+          newId('s'),
+          rowsOf(f).find((r) => r.row === row)!,
+          { size, aisles },
+        );
+      if (next !== row)
+        for (const u of f.units)
+          if (u.row === row)
+            Object.assign(u, { row: next, label: next + u.label.slice(row.length) });
+    });
     if (!this.editing.unit())
-      this.editing.select(this.editing.floor().units.find((u) => u.row === row.row)!.unitId);
-  }
-
-  rename(name: string): void {
-    const { row } = this.row()!;
-    const next = name.toUpperCase();
-    if (next === row) return;
-    // Every stand of a stadium has its own row names.
-    const floor = this.editing.floor();
-    const rivals = floor.stand ? floor.units : allUnits(this.editing.layout());
-    if (rivals.some((u) => u.row === next)) return this.editing.say(`Row ${next} already exists.`);
-    if (!/^[A-Z]{1,3}$/.test(next)) return this.editing.say('Use 1 to 3 letters for a row.');
-    this.editing.edit((f) => {
-      for (const u of f.units)
-        if (u.row === row) Object.assign(u, { row: next, label: next + u.label.slice(row.length) });
-    });
-  }
-
-  setTier(tierId: string): void {
-    const { row } = this.row()!;
-    this.editing.edit((f) => {
-      for (const u of f.units) if (u.row === row) u.sectionId = tierId;
-    });
+      this.editing.select(this.editing.floor().units.find((u) => u.row === next)!.unitId);
   }
 
   removeSeat(): void {
@@ -112,44 +144,38 @@ export class RowEditing {
   }
 }
 
-/** Changes the row of the seat that is selected. */
+/** The fields for the row of the seat that is selected. */
 @Component({
   selector: 'byh-row-form',
-  imports: [ChoiceField, Icon, NumberField, TextField],
+  imports: [ChoiceField, NumberField, TextField],
   template: `
     @if (rows.row(); as r) {
-      <div class="lv-stack">
-        <div class="lv-pair">
-          <byh-text-field label="Row" [max]="3" [value]="r.row" (changed)="rows.rename($event)" />
-          <byh-number-field
-            label="Seats"
-            [max]="most(r.aisles)"
-            [value]="r.size"
-            (changed)="rows.redraw({ size: $event })"
-          />
-          <byh-choice-field
-            [label]="rows.tierWord()"
-            [choices]="editing.floor().sections"
-            [value]="r.tierId"
-            (changed)="rows.setTier($event)"
-          />
-          <byh-choice-field
-            label="Aisles"
-            [choices]="aisles"
-            [value]="'' + r.aisles"
-            (changed)="rows.redraw({ aisles: $any(+$event) })"
-          />
-        </div>
-        <div class="lv-row">
-          @if (!editing.phone()) {
-            <button type="button" class="lv-btn" (click)="rows.removeSeat()">
-              Remove seat {{ editing.unit()?.label }}
-            </button>
-          }
-          <button type="button" class="lv-btn lv-btn--danger" (click)="rows.remove(r.row)">
-            <byh-icon name="remove" />Remove row {{ r.row }}
-          </button>
-        </div>
+      <div class="lv-pair">
+        <byh-text-field
+          label="Row"
+          [max]="3"
+          [describedBy]="editing.refusal() ? editing.refusalId : null"
+          [value]="r.row"
+          (changed)="rows.edit({ row: $event })"
+        />
+        <byh-number-field
+          label="Seats"
+          [max]="most(r.aisles)"
+          [value]="r.size"
+          (changed)="rows.edit({ size: $event })"
+        />
+        <byh-choice-field
+          [label]="rows.tierWord()"
+          [choices]="editing.floor().sections"
+          [value]="r.tierId"
+          (changed)="rows.edit({ tierId: $event })"
+        />
+        <byh-choice-field
+          label="Aisles"
+          [choices]="aisles"
+          [value]="'' + r.aisles"
+          (changed)="rows.edit({ aisles: $any(+$event) })"
+        />
       </div>
     }
   `,
@@ -162,10 +188,40 @@ export class RowForm {
   protected readonly most = maxSeatsPerRow;
 }
 
+/** What can be done with the seat that is selected, or with its row. */
+@Component({
+  selector: 'byh-row-actions',
+  imports: [Icon, Toolbar, ToolbarWidget],
+  template: `
+    @if (rows.row(); as r) {
+      <div ngToolbar class="lv-row" [attr.aria-label]="'Change row ' + r.row">
+        @if (!editing.phone()) {
+          <button type="button" ngToolbarWidget class="lv-btn" (click)="rows.removeSeat()">
+            Remove seat {{ editing.unit()?.label }}
+          </button>
+        }
+        <button
+          type="button"
+          ngToolbarWidget
+          class="lv-btn lv-btn--danger"
+          (click)="rows.remove(r.row)"
+        >
+          <byh-icon name="remove" />Remove row {{ r.row }}
+        </button>
+      </div>
+    }
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class RowActions {
+  protected readonly editing = inject(LAYOUT_EDITING);
+  protected readonly rows = inject(RowEditing);
+}
+
 /** The rows as a list, for a phone. */
 @Component({
   selector: 'byh-row-list',
-  imports: [Icon, RowForm],
+  imports: [Icon, RowActions, RowForm],
   template: `
     <div class="lv-stack">
       <h2>Rows in {{ editing.floor().label }}</h2>
@@ -186,6 +242,7 @@ export class RowForm {
             </button>
             @if (open) {
               <byh-row-form />
+              <byh-row-actions />
             }
           </li>
         } @empty {

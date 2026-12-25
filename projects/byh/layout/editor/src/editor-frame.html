@@ -67,14 +67,16 @@
           [outOfService]="editing.outOfService()"
           [floorId]="f.id"
           [problemIds]="standProblems()"
-          (floorIdChange)="editing.openFloor($event)"
+          [openId]="popover() && editing.openKind() === 'stand' ? f.id : null"
+          (menu)="openMenu('stand', $event)"
+          (floorIdChange)="editing.openStand($event)"
         />
       </section>
     }
     @if (editing.phone()) {
       <section class="lv-panel"><ng-container [ngTemplateOutlet]="list()" /></section>
     } @else {
-      <div class="lv-canvas">
+      <div class="lv-canvas" tabindex="-1">
         <byh-layout-viewer
           part="floor"
           [category]="editing.categoryId()"
@@ -86,7 +88,10 @@
           [selectedId]="editing.selectedId()"
           [problemIds]="editing.problemIds()"
           [backdrop]="photo()"
-          (pick)="editing.select($event)"
+          [openId]="popover() && editing.openKind() !== 'stand' ? editing.selectedId() : null"
+          (menu)="openMenu('item', $event)"
+          (pick)="press($event)"
+          (opened)="editing.open($event)"
           (moved)="move($event)"
         />
       </div>
@@ -96,40 +101,7 @@
   <div class="lv-stack">
     @if (!editing.phone()) {
       <section class="lv-panel">
-        @if (editing.unit()) {
-          <ng-container [ngTemplateOutlet]="item()" />
-        } @else if (editing.landmark(); as l) {
-          <h2>{{ l.label }}</h2>
-          <byh-text-field
-            label="Label"
-            [value]="l.label"
-            (changed)="editLandmark(l.id, { label: $event })"
-          />
-          <div class="lv-pair">
-            <byh-number-field
-              label="Width"
-              [max]="f.width"
-              [value]="l.w"
-              (changed)="editLandmark(l.id, { w: $event })"
-            />
-            <byh-number-field
-              label="Depth"
-              [max]="f.height"
-              [value]="l.h"
-              (changed)="editLandmark(l.id, { h: $event })"
-            />
-          </div>
-          <div class="lv-row">
-            <button type="button" class="lv-btn" (click)="turnLandmark(l.id)">
-              <byh-icon name="turn" />Turn
-            </button>
-            <button type="button" class="lv-btn lv-btn--danger" (click)="removeLandmark(l.id)">
-              <byh-icon name="remove" />Remove
-            </button>
-          </div>
-        } @else {
-          <ng-container [ngTemplateOutlet]="place()" />
-        }
+        <ng-container [ngTemplateOutlet]="place()" />
       </section>
     }
     <ng-container [ngTemplateOutlet]="panels()" />
@@ -162,3 +134,69 @@
     </section>
   </div>
 </div>
+
+@if (popover(); as p) {
+  <byh-layout-popover [anchor]="anchor" [turn]="editing.turn()" (closed)="closePopover()">
+    <h2 popoverTitle>{{ p.title }}</h2>
+    <ng-container [ngTemplateOutlet]="p.form" [ngTemplateOutletContext]="p.context" />
+    <div class="lv-refusal" [id]="refusalId">
+      @if (editing.refusal(); as r) {
+        <p class="lv-note" role="alert"><byh-icon name="alert" />{{ r }}</p>
+      }
+    </div>
+    <div popoverActions>
+      <ng-container [ngTemplateOutlet]="p.actions" [ngTemplateOutletContext]="p.context" />
+    </div>
+  </byh-layout-popover>
+}
+
+@if (menu(); as m) {
+  <byh-context-menu
+    [label]="m.title"
+    [actions]="m.actions"
+    [point]="m.at"
+    (chosen)="run($event)"
+    (closed)="closeMenu($event)"
+  />
+}
+
+<ng-template #landmarkForm>
+  @if (editing.landmark(); as l) {
+    <byh-text-field
+      label="Label"
+      [value]="l.label"
+      (changed)="editLandmark(l.id, { label: $event })"
+    />
+    <div class="lv-pair">
+      <byh-number-field
+        label="Width"
+        [max]="f.width"
+        [value]="l.w"
+        (changed)="editLandmark(l.id, { w: $event })"
+      />
+      <byh-number-field
+        label="Depth"
+        [max]="f.height"
+        [value]="l.h"
+        (changed)="editLandmark(l.id, { h: $event })"
+      />
+    </div>
+  }
+</ng-template>
+<ng-template #landmarkActions>
+  @if (editing.landmark(); as l) {
+    <div ngToolbar class="lv-row" [attr.aria-label]="'Change ' + l.label">
+      <button type="button" ngToolbarWidget class="lv-btn" (click)="turnLandmark(l.id)">
+        <byh-icon name="turn" />Turn
+      </button>
+      <button
+        type="button"
+        ngToolbarWidget
+        class="lv-btn lv-btn--danger"
+        (click)="removeLandmark(l.id)"
+      >
+        <byh-icon name="remove" />Remove
+      </button>
+    </div>
+  }
+</ng-template>
