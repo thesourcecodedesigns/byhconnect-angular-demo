@@ -7,13 +7,14 @@ import { Router, RouterLink } from '@angular/router';
 
 import { TICKET_REFUNDS } from '../../core/data/event-rules';
 import { moneyState, paidInApp, refundable, refundedInApp } from '../../core/data/money-state';
-import { CANCELLATION_POLICIES } from '../../core/data/reference.data';
 import type { Dispute, DisputeTopic } from '../../core/models';
 import { AdminBookingsService, type Correction } from '../../core/services/admin-bookings.service';
 import { BookingsService } from '../../core/services/bookings.service';
 import { DisputesService } from '../../core/services/disputes.service';
 import { FeesService } from '../../core/services/fees.service';
+import { GuestsService } from '../../core/services/guests.service';
 import { SessionService } from '../../core/services/session.service';
+import { SettingsService } from '../../core/services/settings.service';
 import { ToastService } from '../../core/services/toast.service';
 import { BookingWhenPipe, KIND_TEXT } from '../../ui/booking-text';
 import { IconComponent } from '../../ui/icon.component';
@@ -49,6 +50,8 @@ export class AdminBookingPage {
   protected readonly session = inject(SessionService);
   private readonly disputes = inject(DisputesService);
   private readonly fees = inject(FeesService);
+  private readonly settings = inject(SettingsService);
+  private readonly guests = inject(GuestsService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
@@ -60,6 +63,9 @@ export class AdminBookingPage {
 
   protected readonly row = computed(() => this.service.byId(this.id()));
   private readonly booking = computed(() => this.row()!.booking);
+  protected readonly guest = computed(
+    () => this.guests.all().find((g) => g.id === this.booking().guestId) ?? null,
+  );
   protected readonly state = computed(() => moneyState(this.booking()));
   protected readonly most = computed(() => refundable(this.booking()));
   protected readonly share = computed(() => this.fees.split(this.row()!.vendor.id, this.booking()));
@@ -70,8 +76,8 @@ export class AdminBookingPage {
   protected readonly policy = computed(() => {
     const { booking, property } = this.row()!;
     if (booking.kind === 'ticket') return `Ticket rules: ${TICKET_REFUNDS}.`;
-    const policy = CANCELLATION_POLICIES.find((c) => c.id === property.policies.cancellation)!;
-    return `The property’s policy is ${policy.name.toLowerCase()}: ${policy[property.kind]}.`;
+    const policy = this.settings.policyOf(property, booking);
+    return `The property’s policy is ${policy.name.toLowerCase()}: ${policy.text}.`;
   });
 
   /** The form that is open. One at a time. */

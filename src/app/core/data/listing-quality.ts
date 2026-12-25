@@ -1,3 +1,4 @@
+import { today } from '../dates';
 import type { Property, StepId } from '../models';
 
 export interface StepInfo {
@@ -52,6 +53,7 @@ export const listingQuality = (p: Property, unitCount: number, unpriced = 0): Qu
   const stay = p.kind === 'stay';
   const hall = p.kind === 'hall';
   const d = p.documents;
+  const day = today();
   const check = (
     step: StepId,
     points: number,
@@ -132,8 +134,10 @@ export const listingQuality = (p: Property, unitCount: number, unpriced = 0): Qu
       'documents',
       6,
       true,
-      !!d.pan && !!d.ownershipProof,
-      'Add PAN and proof of ownership or lease',
+      !!d.pan && !!d.ownershipProof && (!d.leased || d.leaseExpires >= day),
+      d.leased
+        ? 'Add PAN, the lease, and a lease end date that has not passed'
+        : 'Add PAN and proof of ownership or lease',
     ),
     check('documents', 4, true, !!d.accountNumber && !!d.ifsc, 'Add the bank account for payouts'),
     p.kind !== 'restaurant'
@@ -142,8 +146,8 @@ export const listingQuality = (p: Property, unitCount: number, unpriced = 0): Qu
           'documents',
           2,
           true,
-          /^\d{14}$/.test(d.fssai) && (!d.gstRegistered || !!d.gstin),
-          'Add the 14-digit FSSAI licence, and GSTIN if registered',
+          /^\d{14}$/.test(d.fssai) && d.fssaiExpires >= day && (!d.gstRegistered || !!d.gstin),
+          'Add the 14-digit FSSAI licence with an end date that has not passed, and GSTIN if registered',
         ),
   ];
 

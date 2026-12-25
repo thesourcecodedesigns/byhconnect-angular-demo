@@ -11,11 +11,13 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { RouterLink } from '@angular/router';
 
+import { countOf } from '../../core/data/app-settings';
 import { today } from '../../core/dates';
 import type { Booking, BookingKind } from '../../core/models';
 import { BookingsService } from '../../core/services/bookings.service';
 import { PropertiesService } from '../../core/services/properties.service';
 import { SessionService } from '../../core/services/session.service';
+import { SettingsService } from '../../core/services/settings.service';
 import { ToastService } from '../../core/services/toast.service';
 import { BookingWhenPipe, KIND_TEXT } from '../../ui/booking-text';
 import { InrPipe } from '../../ui/inr.pipe';
@@ -58,6 +60,7 @@ export class BookingsPage {
     { id: 'space', label: 'Spaces' },
     { id: 'ticket', label: 'Tickets' },
   ];
+  private readonly settings = inject(SettingsService);
   protected readonly words = computed(() => {
     const kind = this.session.property()?.kind;
     if (kind === 'hall')
@@ -104,6 +107,7 @@ export class BookingsPage {
       .filter((f) => f.id !== 'reply' || f.count || this.session.property()?.acceptFirst),
   );
 
+  protected readonly acceptTime = computed(() => countOf(this.settings.all().acceptHours, 'hour'));
   protected readonly filter = computed<Filter>(
     () => this.chosen() ?? (this.byFilter().reply.length ? 'reply' : 'upcoming'),
   );

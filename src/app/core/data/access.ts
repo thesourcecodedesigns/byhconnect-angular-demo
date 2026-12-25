@@ -16,6 +16,11 @@ export const AREAS: Area[] = [
     change: 'Approve, suspend and remove vendors, and switch their features',
   },
   { id: 'listings', name: 'Listing reviews', change: 'Approve, send back and suspend listings' },
+  {
+    id: 'documents',
+    name: 'Document expiry',
+    change: 'Remind vendors about licences and leases',
+  },
   { id: 'websites', name: 'Partner websites', change: 'Add, remove and switch import websites' },
   {
     id: 'bookings',
@@ -27,6 +32,13 @@ export const AREAS: Area[] = [
     name: 'Refunds and disputes',
     change: 'Refund guests, open cases and settle them',
   },
+  { id: 'reviews', name: 'Guest reviews', change: 'Hide reviews and put them back' },
+  { id: 'guests', name: 'Guest accounts', change: 'Block and unblock guests' },
+  {
+    id: 'announcements',
+    name: 'Announcements',
+    change: 'Send notices to vendors and withdraw them',
+  },
   { id: 'payments', name: 'Payments', change: 'Record payouts to vendors' },
   { id: 'commission', name: 'Commission and tax', change: 'Change the commission and GST rates' },
   { id: 'reports', name: 'Reports', change: '', seeOnly: true },
@@ -34,6 +46,11 @@ export const AREAS: Area[] = [
     id: 'users',
     name: 'Partner users',
     change: 'Add, remove and switch off people who work for vendors',
+  },
+  {
+    id: 'settings',
+    name: 'App settings',
+    change: 'Change cancellation policies, limits, amenities and property types',
   },
   { id: 'activity', name: 'Activity log', change: '', seeOnly: true },
 ];
@@ -47,10 +64,17 @@ export interface Preset {
 
 /** Starting points for common jobs. */
 export const PRESETS: Preset[] = [
-  { name: 'Listing reviewer', access: { listings: 'change', vendors: 'see' } },
+  { name: 'Listing reviewer', access: { listings: 'change', documents: 'change', vendors: 'see' } },
   {
     name: 'Guest support',
-    access: { bookings: 'change', disputes: 'change', vendors: 'see', users: 'see' },
+    access: {
+      bookings: 'change',
+      disputes: 'change',
+      reviews: 'change',
+      guests: 'change',
+      vendors: 'see',
+      users: 'see',
+    },
   },
   {
     name: 'Finance',

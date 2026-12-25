@@ -51,6 +51,26 @@ describe('who can open what', () => {
     expect(await url('meera@bookyourhour.example', '/staff')).toBe('/admin/listings');
   });
 
+  it('opens the oversight pages for staff who have them, and notices for every partner', async () => {
+    expect(await url('meera@bookyourhour.example', '/admin/guests')).toBe('/admin/guests');
+    TestBed.resetTestingModule();
+    expect(await url('meera@bookyourhour.example', '/admin/reviews')).toBe('/admin/reviews');
+    TestBed.resetTestingModule();
+    expect(await url('meera@bookyourhour.example', '/admin/settings')).toBe('/admin');
+    TestBed.resetTestingModule();
+    expect(await url('meera@bookyourhour.example', '/admin/announcements')).toBe('/admin');
+    TestBed.resetTestingModule();
+    expect(await url('rahul@marina.example', '/notices', 'marina')).toBe('/notices');
+  });
+
+  it('leaves the app from a page that needs a property', async () => {
+    expect(await url('anjali@marina.example', '/payments', 'marina')).toBe('/payments');
+    TestBed.inject(SessionService).signOut();
+    await TestBed.inject(Router).navigateByUrl('/sign-in');
+    TestBed.tick();
+    expect(TestBed.inject(Router).url).toBe('/sign-in');
+  });
+
   it('closes a page that is switched off for the vendor', async () => {
     expect(await url('suresh@kovalampalm.example', '/promotions')).toBe('/today');
     TestBed.resetTestingModule();

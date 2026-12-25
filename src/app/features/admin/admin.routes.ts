@@ -78,6 +78,42 @@ export const adminRoutes: Routes = [
         loadComponent: () => import('./dispute.page').then((m) => m.DisputePage),
       },
       {
+        path: 'reviews',
+        title: 'Guest reviews',
+        canActivate: [areaGuard('reviews')],
+        loadComponent: () => import('./admin-reviews.page').then((m) => m.AdminReviewsPage),
+      },
+      {
+        path: 'guests',
+        title: 'Guests',
+        canActivate: [areaGuard('guests')],
+        loadComponent: () => import('./guests.page').then((m) => m.GuestsPage),
+      },
+      {
+        path: 'guests/:id',
+        title: 'Guest',
+        canActivate: [areaGuard('guests')],
+        loadComponent: () => import('./guest.page').then((m) => m.GuestPage),
+      },
+      {
+        path: 'documents',
+        title: 'Document expiry',
+        canActivate: [areaGuard('documents')],
+        loadComponent: () => import('./documents.page').then((m) => m.DocumentsPage),
+      },
+      {
+        path: 'announcements',
+        title: 'Announcements',
+        canActivate: [areaGuard('announcements')],
+        loadComponent: () => import('./announcements.page').then((m) => m.AnnouncementsPage),
+      },
+      {
+        path: 'settings',
+        title: 'App settings',
+        canActivate: [areaGuard('settings')],
+        loadComponent: () => import('./settings.page').then((m) => m.SettingsPage),
+      },
+      {
         path: 'commission',
         title: 'Commission and tax',
         canActivate: [areaGuard('commission')],

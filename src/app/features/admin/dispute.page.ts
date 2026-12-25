@@ -14,11 +14,11 @@ import { RouterLink } from '@angular/router';
 
 import { TICKET_REFUNDS } from '../../core/data/event-rules';
 import { refundable } from '../../core/data/money-state';
-import { CANCELLATION_POLICIES } from '../../core/data/reference.data';
 import { AdminBookingsService } from '../../core/services/admin-bookings.service';
 import { BookingsService } from '../../core/services/bookings.service';
 import { DisputesService } from '../../core/services/disputes.service';
 import { SessionService } from '../../core/services/session.service';
+import { SettingsService } from '../../core/services/settings.service';
 import { ToastService } from '../../core/services/toast.service';
 import { BookingWhenPipe } from '../../ui/booking-text';
 import { IconComponent } from '../../ui/icon.component';
@@ -222,6 +222,7 @@ export class DisputePage {
 
   private readonly service = inject(DisputesService);
   private readonly adminBookings = inject(AdminBookingsService);
+  private readonly settings = inject(SettingsService);
   private readonly toast = inject(ToastService);
   protected readonly bookings = inject(BookingsService);
   protected readonly session = inject(SessionService);
@@ -241,9 +242,7 @@ export class DisputePage {
   protected readonly policy = computed(() => {
     const { booking, property } = this.row()!;
     if (booking.kind === 'ticket') return TICKET_REFUNDS;
-    return CANCELLATION_POLICIES.find((c) => c.id === property.policies.cancellation)![
-      property.kind
-    ];
+    return this.settings.policyOf(property, booking).text;
   });
 
   /** Starts at what was asked, as far as the payment allows. */

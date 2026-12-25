@@ -17,8 +17,8 @@
   @if (session.property()?.acceptFirst) {
     <p class="notice">
       <span>
-        New bookings hold the room for 2 hours while you decide. The guest is charged only after you
-        accept. Bookings already confirmed do not change.
+        New bookings hold the room for {{ acceptTime() }} while you decide. The guest is charged
+        only after you accept. Bookings already confirmed do not change.
       </span>
     </p>
   }

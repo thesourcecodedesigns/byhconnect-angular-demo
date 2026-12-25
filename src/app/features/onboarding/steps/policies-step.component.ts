@@ -1,12 +1,20 @@
-import { ChangeDetectionStrategy, Component, type OnInit, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  type OnInit,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
 
-import { CANCELLATION_POLICIES } from '../../../core/data/reference.data';
+import { policyText } from '../../../core/data/app-settings';
 import type { CancellationPolicyId, Property } from '../../../core/models';
+import { SettingsService } from '../../../core/services/settings.service';
 import { ListingStep } from '../listing-step';
 
 const text = (max: number) =>
@@ -85,10 +93,10 @@ const text = (max: number) =>
           aria-labelledby="cancel-label"
           class="stack"
         >
-          @for (c of policies; track c.id) {
+          @for (c of policies(); track c.id) {
             <mat-radio-button [value]="c.id">
               <strong>{{ c.name }}</strong><br />
-              <span class="muted small">{{ c[property().kind] }}</span>
+              <span class="muted small">{{ c.text }}</span>
             </mat-radio-button>
           }
         </mat-radio-group>
@@ -99,7 +107,19 @@ const text = (max: number) =>
 })
 export class PoliciesStepComponent extends ListingStep implements OnInit {
   readonly property = input.required<Property>();
-  protected readonly policies = CANCELLATION_POLICIES;
+  private readonly settings = inject(SettingsService);
+  /** Those on offer, and the one this listing already uses. */
+  protected readonly policies = computed(() => {
+    const { kind, policies } = this.property();
+    return this.settings
+      .policies()
+      .filter((p) => p.on || p.id === policies.cancellation)
+      .map((p) => ({
+        id: p.id,
+        name: p.on ? p.name : `${p.name} (no longer offered)`,
+        text: policyText(p, kind, this.settings.all().tableHold),
+      }));
+  });
 
   protected readonly form = new FormGroup({
     checkIn: text(5),

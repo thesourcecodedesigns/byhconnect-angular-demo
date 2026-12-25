@@ -61,6 +61,11 @@ The super admin owns the app and has pages for:
 - **All bookings.** Search every vendor's bookings, correct the guest or the date, or cancel and choose the refund.
 - **Refunds and disputes.** Complaints from guests and vendors, private notes, and a decision with or without a refund.
 - **Payments.** What guests paid, what each property is owed after commission and GST, and payouts. A payout only records a transfer made at the bank.
+- **Guests.** Everyone with a guest account. Block one to stop new bookings and reviews. Bookings already made still stand.
+- **Guest reviews.** Reviews that vendors reported, and all others. A hidden review leaves the rating too, and can be put back.
+- **Document expiry.** FSSAI licences and leases that have ended or end soon, with a button that reminds the vendor.
+- **Announcements.** Notices to all vendors, to one kind, or to chosen ones, with who has read them.
+- **App settings.** The table hold, the time to accept and to pay, when document alerts start, cancellation policies, amenities and property types.
 - **Commission and tax.** The default commission, the GST on it, and a rate of its own for any vendor.
 - **Reports.** App payments, commission and bookings by month, city and vendor, with a CSV download.
 - **Users.** Everyone who can sign in, their roles, and whether their sign-in is on.
@@ -70,6 +75,17 @@ The super admin owns the app and has pages for:
 The switchable features are in `core/data/features.ts`. Pages use `featureGuard`, and menus use `feature` in `nav-items.ts`.
 
 Staff use the same pages, limited to what a super admin allows. Only super admins can change permissions or Book Your Hour accounts.
+
+### Rules behind the settings
+
+- A changed limit applies from now on. Bookings already made keep their hold and deadline.
+- Cancellation policies are kept as dated versions, so a booking keeps the terms it was made with.
+- A policy or type that is switched off, or an amenity that is removed, stays on listings that already use it.
+- Document alerts start 30 days before the end date. Nothing is suspended by itself when a document ends.
+- A vendor can report each review once. Notices appear in the app only.
+
+To try them, sign in as Anjali and open **Reviews** to report one, then hide it as the super admin.
+Block **Demo guest** under **Guests**, and the demo buttons that book as a guest are refused.
 
 ### How money is worked out
 
@@ -109,4 +125,4 @@ Sample dates move forward each day, so there are always arrivals today.
 ## Not in the demo
 
 Real sign-in, AI, payments, file storage, maps, QR scanning, email, SMS and WhatsApp. AI drafts are sample text built from the listing's own details in `description-writer.ts`. iCal links are samples and do not sync.
-The commission rate is not decided, so the demo uses sample rates. Role checks, staff permissions, the admin password, feature switches and the activity log run in the browser only and are not security. The real API must enforce them.
+The commission rate is not decided, so the demo uses sample rates. Role checks, staff permissions, the admin password, feature switches, blocked guests and the activity log run in the browser only and are not security. The real API must enforce them.

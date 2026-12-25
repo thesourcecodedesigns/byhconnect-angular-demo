@@ -12,7 +12,9 @@ import {
 } from '../data/event-rules';
 import { MAX_TICKETS } from '../data/reference.data';
 import { type LayoutProblem, allUnits } from '../data/layout-checks';
+import { guestProblem } from '../data/guests';
 import { MockStore } from '../data/mock-store';
+import { DEMO_GUEST } from '../data/oversight-seed';
 import { emptyBooking } from '../data/seed.data';
 import { isSpaceClosed, showSlot, slotsOverlap, spaceSlots, spacesOf } from '../data/spaces';
 import { today } from '../dates';
@@ -292,6 +294,8 @@ export class EventsService {
     seatIds: string[],
     guestName = 'Demo guest',
   ): { bookingId: string } | { problem: string } {
+    const blocked = guestProblem(this.store.select('guests')(), DEMO_GUEST.id);
+    if (blocked) return { problem: blocked };
     const show = this.show(showId);
     if (!show || show.status !== 'on-sale') return { problem: 'Tickets are not on sale.' };
     if (show.date < today()) return { problem: 'This show has passed.' };

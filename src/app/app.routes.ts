@@ -75,6 +75,11 @@ export const routes: Routes = [
           import('./features/messages/messages.page').then((m) => m.MessagesPage),
       },
       {
+        path: 'notices',
+        title: 'Notices',
+        loadComponent: () => import('./features/notices/notices.page').then((m) => m.NoticesPage),
+      },
+      {
         path: 'rates',
         title: 'Rates and availability',
         canActivate: [managerGuard],

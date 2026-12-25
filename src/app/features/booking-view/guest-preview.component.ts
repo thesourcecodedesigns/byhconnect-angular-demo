@@ -12,9 +12,9 @@ import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { isClosed, isTableTaken } from '../../core/data/availability';
 import { sectionKey } from '../../core/data/layout-checks';
 import { MockStore } from '../../core/data/mock-store';
-import { TABLE_HOLD } from '../../core/data/reference.data';
 import { addDays, toMinutes, toTime, today } from '../../core/dates';
 import type { BookingView, UnitStatus } from '../../core/models';
+import { SettingsService } from '../../core/services/settings.service';
 import { LayoutViewComponent } from '../../layout-view/layout-view.component';
 import { InrPipe } from '../../ui/inr.pipe';
 import { ClockPipe } from '../../ui/time.pipe';
@@ -136,7 +136,7 @@ export class GuestPreviewComponent {
   protected readonly data = inject<{ name: string; view: BookingView }>(MAT_DIALOG_DATA);
   private readonly bookings = inject(MockStore).select('bookings');
 
-  protected readonly hold = TABLE_HOLD;
+  protected readonly hold = inject(SettingsService).all().tableHold;
   protected readonly dates = Array.from({ length: 7 }, (_, i) => addDays(today(), i));
   protected readonly times = this.slots();
   protected readonly parties = Array.from(

@@ -1,6 +1,7 @@
 import { Injectable, computed, inject } from '@angular/core';
 
 import { MockStore } from '../data/mock-store';
+import { shownRating } from '../data/ratings';
 import { newId } from '../ids';
 import type { Promotion } from '../models';
 import { ActivityService } from './activity.service';
@@ -109,14 +110,35 @@ export class EngagementService {
     this.store.update('promotions', (list) => list.filter((p) => p.id !== id));
   }
 
+  /** What guests see, without the reviews that Book Your Hour has hidden. */
+  readonly rating = computed(() => {
+    const p = this.session.property();
+    return p ? shownRating(p, this.allReviews()) : { rating: null, count: 0 };
+  });
+
   /** A review takes one reply, which cannot be changed afterwards. */
   replyToReview(id: string, text: string): void {
     this.log('Replied to a review of {name}');
     this.store.update('reviews', (list) =>
       list.map((r) =>
-        r.id === id && !r.reply ? { ...r, reply: { text, at: new Date().toISOString() } } : r,
+        r.id === id && !r.reply && !r.hidden
+          ? { ...r, reply: { text, at: new Date().toISOString() } }
+          : r,
       ),
     );
+  }
+
+  /** Asks Book Your Hour to check a review. Each review can be reported once. */
+  reportReview(id: string, reason: string): void {
+    const by = this.session.account()?.name ?? 'Unknown';
+    this.store.update('reviews', (list) =>
+      list.map((r) =>
+        r.id === id && !r.report && !r.hidden
+          ? { ...r, report: { at: new Date().toISOString(), by, reason, keptAt: null } }
+          : r,
+      ),
+    );
+    this.log(`Reported a review of {name}: ${reason}`);
   }
 
   private log(text: string): void {

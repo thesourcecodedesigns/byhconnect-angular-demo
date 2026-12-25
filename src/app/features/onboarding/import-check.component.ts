@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   input,
   linkedSignal,
   output,
@@ -11,8 +12,8 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 
-import { TYPE_OPTIONS } from '../../core/data/reference.data';
 import type { ImportPart, ImportedListing, PropertyType } from '../../core/models';
+import { SettingsService } from '../../core/services/settings.service';
 import { IconComponent } from '../../ui/icon.component';
 import { InrPipe } from '../../ui/inr.pipe';
 import { ClockPipe } from '../../ui/time.pipe';
@@ -62,7 +63,7 @@ const PARTS: { id: ImportPart; title: string }[] = [
         <mat-form-field subscriptSizing="dynamic">
           <mat-label>Type of place</mat-label>
           <mat-select [value]="type()" (valueChange)="type.set($event)">
-            @for (t of types; track t.type) {
+            @for (t of types(); track t.type) {
               <mat-option [value]="t.type">{{ t.type }}</mat-option>
             }
           </mat-select>
@@ -208,9 +209,13 @@ export class ImportCheckComponent {
   readonly accepted = output<ImportChoice>();
   readonly cancelled = output<void>();
 
-  protected readonly types = TYPE_OPTIONS.filter((t) => t.kind === 'stay');
+  private readonly settings = inject(SettingsService);
+  protected readonly types = computed(() => this.settings.types().filter((t) => t.kind === 'stay'));
   protected readonly parts = PARTS;
-  protected readonly type = linkedSignal(() => this.listing().type);
+  protected readonly type = linkedSignal(() => {
+    const { type } = this.listing();
+    return this.types().some((t) => t.type === type) ? type : this.types()[0].type;
+  });
   protected readonly mine = signal(false);
   private readonly ticked = signal<ReadonlySet<ImportPart>>(new Set(PARTS.map((p) => p.id)));
   /** Prices belong to rooms, so leaving out the rooms leaves out the prices. */

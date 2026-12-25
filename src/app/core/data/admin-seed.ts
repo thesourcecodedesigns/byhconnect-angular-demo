@@ -224,7 +224,15 @@ export const buildUsers = (day: string): User[] => {
     make('Dev Kurup', DEMO_ADMIN.email, '+91 90000 00030', 330, 1, { kind: 'admin' }),
     make('Meera Thomas', 'meera@bookyourhour.example', '+91 90000 00031', 320, 1, {
       kind: 'staff',
-      access: { listings: 'change', vendors: 'see', bookings: 'change', disputes: 'change' },
+      access: {
+        listings: 'change',
+        vendors: 'see',
+        bookings: 'change',
+        disputes: 'change',
+        reviews: 'change',
+        guests: 'change',
+        documents: 'change',
+      },
     }),
     make('Arun Varma', 'arun@bookyourhour.example', '+91 90000 00032', 120, 48, {
       kind: 'staff',
@@ -264,12 +272,28 @@ export const buildActivity = (day: string): ActivityEntry[] => {
     [6, '09:00', 'admin', 'sign-in', 'Signed in', undefined, { device: 'Safari on iOS' }],
     [11, '06:30', 'admin', 'vendors', 'Declined Quick Rooms', 'v-quick'],
     [11, '06:20', 'admin', 'sign-in', 'Signed in', undefined, { device }],
+    [26, '08:30', 'admin', 'guests', 'Blocked guest Zubin Rao: Abusive to staff or other guests'],
+    [
+      26,
+      '08:25',
+      'admin',
+      'reviews',
+      'Hid the review by Zubin Rao of Kovalam Palm Resort: Shares private details',
+      'v-palm',
+    ],
+    [
+      1,
+      '05:30',
+      'admin',
+      'announcements',
+      'Sent “Check your rates for the busy season” to 8 vendors',
+    ],
     [30, '06:00', 'admin', 'commission', 'Set the commission of Palm Resorts to 12%', 'v-palm'],
     [20, '10:00', 'admin', 'features', 'Turned off Promotions for Palm Resorts', 'v-palm'],
     [20, '09:59', 'admin', 'features', 'Turned off AI descriptions for Palm Resorts', 'v-palm'],
     [48, '05:30', 'admin', 'users', 'Turned off sign-in for Arun Varma'],
   ];
-  return rows.map(([daysAgo, time, who, type, text, vendorId, more], i) => {
+  const entries = rows.map(([daysAgo, time, who, type, text, vendorId, more], i) => {
     const { email, name, kind } = people.get(who)!;
     return {
       id: `a-${i}`,
@@ -283,6 +307,7 @@ export const buildActivity = (day: string): ActivityEntry[] => {
       ...more,
     };
   });
+  return entries.sort((a, b) => b.at.localeCompare(a.at));
 };
 
 /** Sample rates. The real commission is still to be decided. */

@@ -1,0 +1,74 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+
+import { SessionService } from '../../core/services/session.service';
+import { IconComponent } from '../../ui/icon.component';
+import { AmenitySettingsComponent } from './settings/amenity-settings.component';
+import { LimitSettingsComponent } from './settings/limit-settings.component';
+import { PolicySettingsComponent } from './settings/policy-settings.component';
+import { TypeSettingsComponent } from './settings/type-settings.component';
+
+type Tab = 'limits' | 'policies' | 'amenities' | 'types';
+
+/** The rules and lists that apply to every vendor. */
+@Component({
+  selector: 'app-settings-page',
+  imports: [
+    AmenitySettingsComponent,
+    IconComponent,
+    LimitSettingsComponent,
+    PolicySettingsComponent,
+    TypeSettingsComponent,
+  ],
+  template: `
+    <div class="page">
+      <div class="page-head">
+        <div>
+          <h1>App settings</h1>
+          <p>Rules and lists that apply to every vendor.</p>
+        </div>
+      </div>
+      <div class="row" role="group" aria-label="Settings">
+        @for (t of tabs; track t.id) {
+          <button
+            type="button"
+            class="chip"
+            [attr.aria-pressed]="tab() === t.id"
+            (click)="tab.set(t.id)"
+          >
+            {{ t.label }}
+          </button>
+        }
+      </div>
+      @if (!session.can('settings')) {
+        <p class="notice">
+          <app-icon name="lock" /><span>You can see these settings but not change them.</span>
+        </p>
+      }
+      @switch (tab()) {
+        @case ('limits') {
+          <app-limit-settings />
+        }
+        @case ('policies') {
+          <app-policy-settings />
+        }
+        @case ('amenities') {
+          <app-amenity-settings />
+        }
+        @case ('types') {
+          <app-type-settings />
+        }
+      }
+    </div>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class SettingsPage {
+  protected readonly session = inject(SessionService);
+  protected readonly tab = signal<Tab>('limits');
+  protected readonly tabs: { id: Tab; label: string }[] = [
+    { id: 'limits', label: 'Amounts and time limits' },
+    { id: 'policies', label: 'Cancellation policies' },
+    { id: 'amenities', label: 'Amenities' },
+    { id: 'types', label: 'Property types' },
+  ];
+}

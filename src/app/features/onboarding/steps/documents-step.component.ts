@@ -13,7 +13,9 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 
+import { DOCUMENT_NAMES, expiryText } from '../../../core/data/documents';
 import type { Property } from '../../../core/models';
+import { DocumentsService } from '../../../core/services/documents.service';
 import { PropertiesService } from '../../../core/services/properties.service';
 import { SessionService } from '../../../core/services/session.service';
 import { IconComponent } from '../../../ui/icon.component';
@@ -45,13 +47,23 @@ export class DocumentsStepComponent extends ListingStep implements OnInit {
   protected readonly isOwner = computed(() => this.session.roleAt(this.property().id) === 'owner');
   protected readonly open = signal(false);
   protected readonly mask = mask;
+  protected readonly expiryText = expiryText;
+  protected readonly documentNames = DOCUMENT_NAMES;
+  private readonly documents = inject(DocumentsService);
+  /** Licences and leases that have ended, end soon or have no date. */
+  protected readonly alerts = computed(() =>
+    this.documents.of(this.property()).filter((d) => d.state !== 'ok'),
+  );
 
   protected readonly form = new FormGroup({
     pan: pattern(/^[A-Z]{5}\d{4}[A-Z]$/i),
     gstRegistered: new FormControl(false, { nonNullable: true }),
     gstin: pattern(/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/i),
     fssai: pattern(/^\d{14}$/),
+    fssaiExpires: new FormControl('', { nonNullable: true }),
     ownershipProof: new FormControl('', { nonNullable: true }),
+    leased: new FormControl(false, { nonNullable: true }),
+    leaseExpires: new FormControl('', { nonNullable: true }),
     accountName: new FormControl('', { nonNullable: true, validators: Validators.maxLength(80) }),
     accountNumber: pattern(/^\d{9,18}$/),
     ifsc: pattern(/^[A-Z]{4}0[A-Z0-9]{6}$/i),
@@ -86,6 +98,7 @@ export class DocumentsStepComponent extends ListingStep implements OnInit {
         ...d,
         pan: d.pan.toUpperCase(),
         gstin: d.gstRegistered ? d.gstin.toUpperCase() : '',
+        leaseExpires: d.leased ? d.leaseExpires : '',
         ifsc: d.ifsc.toUpperCase(),
         accountName: d.accountName.trim(),
       },
