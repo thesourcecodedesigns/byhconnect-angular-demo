@@ -91,6 +91,6 @@ export class LandmarkMenu {
       id = landmark.id;
       floor.landmarks.push(landmark);
     });
-    this.editing.select(id);
+    this.editing.open(id);
   }
 }

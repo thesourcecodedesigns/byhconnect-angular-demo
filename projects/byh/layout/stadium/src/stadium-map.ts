@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { standsOf } from '@byh/layout';
-import { LAYOUT_VIEW } from '@byh/layout/viewer';
+import { LAYOUT_VIEW, isRightClick } from '@byh/layout/viewer';
 
 const TIER_COLOURS = 6;
 /** The drawing is a little wider than it is high. */
@@ -60,9 +60,12 @@ const wedge = (inner: number, outer: number, from: number, to: number): string =
           [class.problem]="view.problemIds().has(s.id)"
           [attr.data-tier]="s.colour"
           [attr.aria-label]="s.text"
+          [attr.aria-haspopup]="view.openId() === undefined ? null : 'dialog'"
+          [attr.aria-expanded]="view.openId() === undefined ? null : view.openId() === s.id"
           [attr.aria-pressed]="s.id === view.openedId()"
           [attr.aria-disabled]="s.closed && !view.pickAny()"
           (click)="open(s)"
+          (contextmenu)="openMenu($event, s.id)"
           (keydown.enter)="open(s)"
           (keydown.space)="$event.preventDefault(); open(s)"
         >
@@ -143,6 +146,12 @@ export class StadiumMap {
       };
     }),
   );
+
+  protected openMenu(event: MouseEvent, id: string): void {
+    if (this.view.openId() === undefined || !isRightClick(event)) return;
+    event.preventDefault();
+    this.view.openMenu({ id, x: event.clientX, y: event.clientY });
+  }
 
   /** Guests cannot open a stand that is out of service. A partner can. */
   protected open(stand: { id: string; closed: boolean }): void {

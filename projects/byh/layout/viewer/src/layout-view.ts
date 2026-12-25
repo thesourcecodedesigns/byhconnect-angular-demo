@@ -8,6 +8,17 @@ export interface ItemMove {
   dy: number;
 }
 
+/** A right click on an item or a stand, with the place of the pointer in the window. */
+export interface ItemMenu {
+  id: string;
+  x: number;
+  y: number;
+}
+
+/** Only a mouse opens the menu: a right click, or Ctrl and a click on a Mac. A long touch and the keyboard do not. */
+export const isRightClick = (event: MouseEvent): boolean =>
+  (event as PointerEvent).pointerType !== 'touch' && (event.button === 2 || event.ctrlKey);
+
 /**
  * Which part of a stadium to show. `auto` shows the stands until `floorId` names one, and then its seats.
  * Other designs have no overview.
@@ -27,11 +38,17 @@ export interface LayoutView {
   /** What is broken or under repair. Guests cannot choose it, whatever its status is. */
   readonly outOfService: Signal<OutOfService>;
   readonly selectedId: Signal<string | null>;
+  /** The item or stand whose popover is open. Undefined when items do not open one. */
+  readonly openId: Signal<string | null | undefined>;
   readonly problemIds: Signal<ReadonlySet<string>>;
   readonly editable: Signal<boolean>;
   readonly pickAny: Signal<boolean>;
   readonly backdrop: Signal<string | null>;
   choose(id: string | null): void;
+  /** An item was clicked, not dragged, while editing. */
+  openItem(id: string): void;
+  /** An item or stand was right clicked, while `openId` is set. */
+  openMenu(menu: ItemMenu): void;
   move(move: ItemMove): void;
   open(floorId: string): void;
 }

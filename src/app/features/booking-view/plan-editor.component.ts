@@ -18,11 +18,18 @@ import { BookingViewService } from '../../core/services/booking-view.service';
       [outOfService]="view()?.outOfService ?? allIn"
       [extraProblems]="problems()"
       (layoutChange)="save($event)"
+      (outOfServiceChange)="service.setOutOfService(property().id, $event)"
     >
       @if (view(); as v) {
         <span editorStatus class="small muted"
           >Draft saved {{ v.draftSavedAt | date: 'd MMM, h:mm a' }}</span
         >
+      }
+      @if (service.outBookings(property().id).length; as n) {
+        <p class="small">
+          {{ n }} upcoming {{ n === 1 ? 'booking is' : 'bookings are' }} on something out of
+          service. The “Out of service” tab lists them.
+        </p>
       }
     </byh-layout-editor>
   `,
@@ -31,7 +38,7 @@ import { BookingViewService } from '../../core/services/booking-view.service';
 export class PlanEditorComponent {
   readonly property = input.required<Property>();
 
-  private readonly service = inject(BookingViewService);
+  protected readonly service = inject(BookingViewService);
   protected readonly allIn = ALL_IN_SERVICE;
   protected readonly category = computed(() =>
     planCategory(this.property().kind === 'hall' ? 'spacePlan' : 'tablePlan'),

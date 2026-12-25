@@ -1,6 +1,6 @@
 @let f = editing.floor();
 @let w = editing.category().words;
-<byh-editor-frame (unitMoved)="move($event)" (unitRemoved)="remove()">
+<byh-editor-frame [open]="open()" (unitMoved)="move($event)" (unitRemoved)="remove()">
   <ng-template #bar><byh-floor-tabs label="Floors" one="Floor" (added)="addFloor()" /></ng-template>
 
   <ng-template #add>
@@ -68,7 +68,6 @@
 
   <ng-template #item>
     @if (editing.unit(); as u) {
-      <h2>{{ called(u) }}</h2>
       <div class="lv-pair">
         <byh-text-field
           [label]="words().label"
@@ -95,13 +94,13 @@
             label="Width"
             [max]="f.width"
             [value]="u.w"
-            (changed)="resize(u.unitId, { w: $event })"
+            (changed)="editUnit(u.unitId, { w: $event })"
           />
           <byh-number-field
             label="Depth"
             [max]="f.height"
             [value]="u.h"
-            (changed)="resize(u.unitId, { h: $event })"
+            (changed)="editUnit(u.unitId, { h: $event })"
           />
         </div>
       } @else {
@@ -112,16 +111,20 @@
           (changed)="setShape(u.unitId, $event)"
         />
       }
-      <div class="lv-row">
-        <button type="button" class="lv-btn" (click)="duplicate(u)">
+    }
+  </ng-template>
+  <ng-template #itemActions>
+    @if (editing.unit(); as u) {
+      <div ngToolbar class="lv-row" [attr.aria-label]="'Change ' + w.one + ' ' + u.label">
+        <button type="button" ngToolbarWidget class="lv-btn" (click)="duplicate(u)">
           <byh-icon name="copy" />Duplicate
         </button>
         @if (u.shape === 'long' || isSpaces()) {
-          <button type="button" class="lv-btn" (click)="turn(u.unitId)">
+          <button type="button" ngToolbarWidget class="lv-btn" (click)="turn(u.unitId)">
             <byh-icon name="turn" />Turn
           </button>
         }
-        <button type="button" class="lv-btn lv-btn--danger" (click)="remove()">
+        <button type="button" ngToolbarWidget class="lv-btn lv-btn--danger" (click)="remove()">
           <byh-icon name="remove" />Remove
         </button>
       </div>

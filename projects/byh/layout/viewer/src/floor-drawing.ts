@@ -1,10 +1,12 @@
 import { Directive, type ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { type Landmark, type LayoutUnit, type UnitStatus, isOutOfService } from '@byh/layout';
 
-import { LAYOUT_VIEW } from './layout-view';
+import { LAYOUT_VIEW, isRightClick } from './layout-view';
 
 interface Drag {
   id: string;
+  /** The unit or landmark under the pointer. For a seat, `id` is its row. */
+  itemId: string;
   /** Where the pointer went down, in grid units. */
   from: { x: number; y: number };
   /** How far the item has moved, in whole grid units. */
@@ -22,6 +24,8 @@ export abstract class FloorDrawing {
 
   private readonly svg = viewChild.required<ElementRef<SVGSVGElement>>('svg');
   private readonly drag = signal<Drag | null>(null);
+  /** Some browsers send a click after a drag. */
+  private dragged = false;
 
   /** The units where they are now, also while one is dragged. */
   protected readonly placed = computed(() =>
@@ -76,22 +80,42 @@ export abstract class FloorDrawing {
     if (!this.blocked({ status, out: this.isOut(id) })) this.view.choose(id);
   }
 
+  /** A click, or Enter or Space. A screen reader clicks without a pointer. */
+  protected activate(id: string, status: UnitStatus, event?: MouseEvent): void {
+    if (event?.detail && this.dragged) return;
+    this.choose(id, status);
+    if (this.editable()) this.view.openItem(id);
+  }
+
+  /** What a screen reader says about the popover of an item. Null when items do not open one. */
+  protected popup(id: string): boolean | null {
+    const open = this.view.openId();
+    return open === undefined ? null : open === id;
+  }
+
   private isOut(unitId: string): boolean {
     return isOutOfService(this.view.outOfService(), this.floor().id, unitId);
   }
 
+  protected openMenu(event: MouseEvent, id: string): void {
+    if (!this.editable() || this.view.openId() === undefined || !isRightClick(event)) return;
+    event.preventDefault();
+    this.view.openMenu({ id, x: event.clientX, y: event.clientY });
+  }
+
   /** Clears the choice after a click on empty floor. */
-  protected clear(): void {
-    if (this.editable()) this.view.choose(null);
+  protected clear(event: PointerEvent): void {
+    if (this.editable() && event.button === 0 && !event.ctrlKey) this.view.choose(null);
   }
 
   protected startDrag(event: PointerEvent, id: string, item: LayoutUnit | Landmark): void {
-    if (!this.editable() || event.button !== 0) return;
+    if (!this.editable() || event.button !== 0 || event.ctrlKey) return;
     event.stopPropagation();
     this.svg().nativeElement.setPointerCapture(event.pointerId);
     // Seats move with their whole row.
     const dragId = 'unitId' in item ? this.dragId(item) : id;
-    this.drag.set({ id: dragId, from: this.toGrid(event), x: 0, y: 0 });
+    this.dragged = false;
+    this.drag.set({ id: dragId, itemId: id, from: this.toGrid(event), x: 0, y: 0 });
     this.view.choose(id);
   }
 
@@ -107,7 +131,9 @@ export abstract class FloorDrawing {
     const d = this.drag();
     if (!d) return;
     this.drag.set(null);
-    if (d.x || d.y) this.view.move({ id: d.id, dx: d.x, dy: d.y });
+    this.dragged = !!(d.x || d.y);
+    if (this.dragged) this.view.move({ id: d.id, dx: d.x, dy: d.y });
+    else this.view.openItem(d.itemId);
   }
 
   protected cancelDrag(): void {
@@ -117,7 +143,7 @@ export abstract class FloorDrawing {
   protected onKey(event: KeyboardEvent, id: string, status: UnitStatus): void {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      this.choose(id, status);
+      this.activate(id, status);
       return;
     }
     const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[

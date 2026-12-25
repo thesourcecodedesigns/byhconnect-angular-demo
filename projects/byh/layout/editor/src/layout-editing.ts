@@ -9,7 +9,10 @@ import type {
   LayoutProblem,
   LayoutUnit,
   OutOfService,
+  ServiceTarget,
 } from '@byh/layout';
+
+import type { ItemForm, ItemActions, ItemKind } from './item-form';
 
 /** What the editing tools of a design work on. */
 export interface LayoutEditing {
@@ -33,8 +36,32 @@ export interface LayoutEditing {
   readonly status: Signal<TemplateRef<unknown>>;
   readonly extra: Signal<TemplateRef<unknown>>;
   readonly message: Signal<string | null>;
+  /** What the popover or the menu is open for. Null when both are closed, and always on a phone. */
+  readonly openKind: Signal<ItemKind | null>;
+  /** Where the menu is open, in the window. Null while the popover is open instead. */
+  readonly menuAt: Signal<{ x: number; y: number } | null>;
+  /** Goes up each time something is opened, also when it was open before. */
+  readonly turn: Signal<number>;
+  /** Why the last value in the popover was refused. */
+  readonly refusal: Signal<string | null>;
+  /** The ID of the element that shows it. */
+  readonly refusalId: string;
+  /** The templates the app put in place of the library's own. */
+  readonly forms: Signal<readonly ItemForm<ItemKind>[]>;
+  readonly actions: Signal<readonly ItemActions<ItemKind>[]>;
 
+  /** Chooses an item without opening it. An open popover moves along, and closes on null. */
   select(id: string | null): void;
+  /** Chooses an item and opens its popover, for example after adding it. */
+  open(id: string): void;
+  /** Opens the popover of a stand, which is a floor. */
+  openStand(floorId: string): void;
+  /** Chooses an item or stand and opens its menu at a place in the window. */
+  openMenu(kind: 'item' | 'stand', id: string, at: { x: number; y: number }): void;
+  close(): void;
+  /** Takes something out of service, or puts it back. It counts at once and is not a step to undo. */
+  disable(target: ServiceTarget): void;
+  enable(target: ServiceTarget): void;
   openFloor(id: string): void;
   /** Changes the open floor, as one step to undo. */
   edit(change: (floor: LayoutFloor, layout: Layout) => void): void;
@@ -44,6 +71,8 @@ export interface LayoutEditing {
   removeFloor(title: string, action: string): void;
   /** Tells the partner why something was not done. */
   say(message: string): void;
+  /** Says why a value was refused, in the popover when it is open. */
+  refuse(message: string): void;
 }
 
 /** The editor around the tools of a design. The tools inject it. */

@@ -9,7 +9,7 @@
   (pointermove)="moveDrag($event)"
   (pointerup)="endDrag()"
   (pointercancel)="cancelDrag()"
-  (pointerdown)="clear()"
+  (pointerdown)="clear($event)"
 >
   @if (editable()) {
     <defs>
@@ -39,7 +39,11 @@
       [attr.tabindex]="editable() ? 0 : null"
       [attr.role]="editable() ? 'button' : 'img'"
       [attr.aria-label]="l.label"
+      [attr.aria-haspopup]="popup(l.id) === null ? null : 'dialog'"
+      [attr.aria-expanded]="popup(l.id)"
+      (click)="editable() && activate(l.id, 'available', $event)"
       (pointerdown)="startDrag($event, l.id, l)"
+      (contextmenu)="openMenu($event, l.id)"
       (keydown)="onKey($event, l.id, 'available')"
     >
       <rect class="body" [attr.width]="l.w" [attr.height]="l.h" rx="0.5" />
@@ -65,10 +69,13 @@
       tabindex="0"
       role="button"
       [attr.aria-label]="u.text"
+      [attr.aria-haspopup]="popup(u.unitId) === null ? null : 'dialog'"
+      [attr.aria-expanded]="popup(u.unitId)"
       [attr.aria-pressed]="selectedId() === u.unitId || u.status === 'selected'"
       [attr.aria-disabled]="blocked(u)"
       (pointerdown)="startDrag($event, u.unitId, u)"
-      (click)="choose(u.unitId, u.status)"
+      (contextmenu)="openMenu($event, u.unitId)"
+      (click)="activate(u.unitId, u.status, $event)"
       (keydown)="onKey($event, u.unitId, u.status)"
     >
       <rect class="hit" [attr.width]="u.w" [attr.height]="u.h" />

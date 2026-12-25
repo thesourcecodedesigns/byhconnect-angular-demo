@@ -8,6 +8,7 @@ only when a layout needs it.
 | `@byh/layout`                                           | The saved format, drawing checks, undo history, limits and `provideLayouts` |
 | `@byh/layout/viewer`                                    | `<byh-layout-viewer>`                                                       |
 | `@byh/layout/editor`                                    | `<byh-layout-editor>`, and the parts its tools are made of                  |
+| `@byh/layout/popover`                                   | `<byh-layout-popover>`, a native dialog beside something on the page        |
 | `@byh/layout/out-of-service`                            | `<byh-out-of-service>`, for what is broken or under repair                  |
 | `@byh/layout/categories`                                | Ready categories, with their starting templates                             |
 | `@byh/layout/tables`                                    | The design for tables and hall spaces. Loaded by the viewer                 |
@@ -49,12 +50,14 @@ Then show a layout. The viewer finds the design from the category:
 | `statuses`     | What is free, chosen, taken or closed, by unit ID. A stadium map then counts the free seats |
 | `outOfService` | What is broken or under repair. Guests cannot choose it, whatever its status is             |
 | `selectedId`   | The unit with a ring around it                                                              |
+| `openId`       | The unit, landmark or stand whose popover is open. Screen readers say so                    |
 | `problemIds`   | Units, landmarks or stands to mark in red                                                   |
 | `pickAny`      | Taken units can be chosen too                                                               |
 | `editable`     | Items can be dragged, or moved with the arrow keys                                          |
 | `backdrop`     | A photo under the drawing                                                                   |
 
-Outputs are `pick`, `floorIdChange` and `moved`.
+Outputs are `pick`, `floorIdChange`, `moved` and, while editing, `opened` after a
+click that was not a drag. While `openId` is set, `menu` tells where an item was right clicked.
 
 ## Edit a layout
 
@@ -69,11 +72,73 @@ Outputs are `pick`, `floorIdChange` and `moved`.
 | `category`      | As for the viewer                                                                                      |
 | `config`        | As for the viewer                                                                                      |
 | `layout`        | The draft. Every change comes back at once. While it is `null`, the editor offers the templates        |
-| `outOfService`  | Shown on the drawing, as in the viewer                                                                 |
+| `outOfService`  | As for the viewer. The right-click menu changes it, so save it with `[(outOfService)]`                 |
 | `extraProblems` | What the app found wrong, such as a table with upcoming bookings. The editor checks the drawing itself |
 
 Text marked `editorStatus` is shown beside the undo buttons, and other content above the checks. Undo steps are
 forgotten when the app shows another drawing. On a phone, the editor shows a list instead of the drawing.
+
+## The popover
+
+Clicking an item, pressing Enter on it or adding one opens a popover beside it with its values. Changes count at
+once and can be undone. Esc, the close button or a click on empty floor closes it. On a phone, the list has the same
+fields.
+
+To use your own fields, put a template for that kind of item in the editor. The other kinds keep the library's:
+
+```html
+<byh-layout-editor category="restaurant" [(layout)]="draft">
+  <ng-template byhItemForm="table" let-table let-edit="edit">
+    <byh-number-field
+      label="Guests"
+      [max]="12"
+      [value]="table.seats"
+      (changed)="edit({ seats: $event })"
+    />
+  </ng-template>
+</byh-layout-editor>
+```
+
+Import `ItemForm`, and `ItemActions` for `byhItemActions`, which replaces the buttons below the fields in the same way.
+
+| Kind       | The item                                           | What `edit` takes                       |
+| ---------- | -------------------------------------------------- | --------------------------------------- |
+| `table`    | The unit                                           | `label`, `seats`, `sectionId`, `shape`  |
+| `space`    | The unit                                           | `label`, `seats`, `sectionId`, `w`, `h` |
+| `seat`     | The row of the seat, and the seat itself as `seat` | `row`, `size`, `aisles`, `tierId`       |
+| `landmark` | The landmark                                       | `label`, `w`, `h`                       |
+| `stand`    | The floor                                          | `label`, `gate`, `ring`, `tierId`       |
+
+- Each `edit` is one step to undo. The template also gets `close`.
+- The types follow the kind, so a wrong name fails the build.
+- `edit` does not limit numbers. The fields of the library do, with `min` and `max`.
+- Keep a value the drawing does not have, such as a minimum spend, in your app under the `unitId`.
+- Put buttons in an `ngToolbar` from `@angular/aria/toolbar`, so that they are one stop for the Tab key.
+
+### The right-click menu
+
+A right click with a mouse opens a menu at the pointer instead. It offers to edit, disable or enable, copy, turn or
+remove the item. For a seat it can disable just that seat or its whole row. A long touch and the keyboard do not open
+it, and everything in it can be done from the popover or `<byh-out-of-service>` too.
+
+Disabling takes the item out of service without a reason. It counts at once, so Undo does not bring it back, but the
+same menu does. The editor sends `outOfServiceChange`, and the app must save it.
+
+### Use it elsewhere
+
+`<byh-layout-popover>` also works by itself. Render it while it should be open:
+
+```html
+@if (open()) {
+<byh-layout-popover [anchor]="button" (closed)="open.set(false)">
+  <h2 popoverTitle>Opening hours</h2>
+  ...
+  <div popoverActions>...</div>
+</byh-layout-popover>
+}
+```
+
+`anchor` is a function that returns the element it belongs to. The page behind it stays in use.
 
 ## Take something out of service
 
@@ -158,7 +223,8 @@ design: {
 
 - The drawing injects `LAYOUT_VIEW` from `@byh/layout/viewer`. Extending `FloorDrawing` gives it choosing, dragging
   and the keyboard. `seats/src/seats-drawing.ts` is the shortest example.
-- The editor injects `LAYOUT_EDITING` from `@byh/layout/editor` and fills `<byh-editor-frame>` with its own tools.
+- The editor injects `LAYOUT_EDITING` from `@byh/layout/editor` and fills `<byh-editor-frame>` with its own tools. Its
+  `[open]` input is what the popover shows and what the menu adds, and its `item` and `itemActions` templates are the default fields and buttons.
   `seats/edit/src/seats-editor.ts` is the shortest example. Leave `edit` out for a category that is only shown.
 
 ## Work on it
