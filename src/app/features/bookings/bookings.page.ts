@@ -26,7 +26,7 @@ import { InrPipe, inr } from '../../ui/inr.pipe';
 import { StatusTagComponent } from '../../ui/status-tag.component';
 
 type BillFilter = 'pending' | 'paid';
-type Filter = 'reply' | 'upcoming' | 'now' | 'past' | 'cancelled';
+type Filter = 'reply' | 'changed' | 'upcoming' | 'now' | 'past' | 'cancelled';
 
 @Component({
   selector: 'app-bookings-page',
@@ -40,6 +40,11 @@ type Filter = 'reply' | 'upcoming' | 'now' | 'past' | 'cancelled';
     StatusTagComponent,
   ],
   templateUrl: './bookings.page.html',
+  styles: `
+    .extra {
+      margin-left: 0.375rem;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BookingsPage {
@@ -96,6 +101,7 @@ export class BookingsPage {
     const all = this.mine();
     return {
       reply: all.filter((b) => b.status === 'awaiting'),
+      changed: all.filter((b) => (b.replaces || b.extend) && b.end >= day),
       now: all.filter((b) => b.status === 'checked-in'),
       upcoming: all.filter(
         (b) => ['confirmed', 'awaiting-payment'].includes(b.status) && b.end >= day,
@@ -120,11 +126,17 @@ export class BookingsPage {
         ['upcoming', 'Upcoming'],
         ['now', this.nowLabel()],
         ['past', 'Past'],
+        ['changed', 'Changed by guests'],
         ['cancelled', 'Cancelled'],
       ] as [Filter, string][]
     )
       .map(([id, label]) => ({ id, label, count: this.byFilter()[id].length }))
-      .filter((f) => f.id !== 'reply' || f.count || this.session.property()?.acceptFirst),
+      .filter(
+        (f) =>
+          f.count ||
+          !['reply', 'changed'].includes(f.id) ||
+          (f.id === 'reply' && this.session.property()?.acceptFirst),
+      ),
   );
 
   protected readonly acceptTime = computed(() => countOf(this.settings.all().acceptHours, 'hour'));

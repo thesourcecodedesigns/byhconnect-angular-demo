@@ -264,6 +264,9 @@ export const buildUsers = (day: string): User[] => {
         reviews: 'change',
         guests: 'change',
         documents: 'change',
+        support: 'change',
+        help: 'change',
+        tokens: 'see',
       },
     }),
     make('Arun Varma', 'arun@bookyourhour.example', '+91 90000 00032', 120, 48, {

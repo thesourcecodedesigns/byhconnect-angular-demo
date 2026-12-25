@@ -37,6 +37,7 @@ import type {
   VenueEvent,
 } from '../models';
 import { ActivityService } from './activity.service';
+import { BookingUpdatesService } from './booking-updates.service';
 import { PricingService, type Quote } from './pricing.service';
 import { SessionService } from './session.service';
 import { SettingsService } from './settings.service';
@@ -58,6 +59,7 @@ export class EventsService {
   private readonly store = inject(MockStore);
   private readonly session = inject(SessionService);
   private readonly activity = inject(ActivityService);
+  private readonly updates = inject(BookingUpdatesService);
   private readonly pricing = inject(PricingService);
   private readonly settings = inject(SettingsService);
   private readonly allMaps = this.store.select('seatMaps');
@@ -364,7 +366,7 @@ export class EventsService {
     const orders = new Set(this.openOrders(id).map((b) => b.id));
     const me = this.session.account()?.name ?? 'Unknown';
     const at = new Date().toISOString();
-    this.store.update('bookings', (list) =>
+    this.updates.save((list) =>
       list.map((b) =>
         orders.has(b.id)
           ? {
@@ -430,7 +432,12 @@ export class EventsService {
    * What these seats cost with tax, and with the offer that runs on the day of the show.
    * `drinks` holds how many of each drink, by ID.
    */
-  quote(show: EventShow, seatIds: string[], drinks: Record<string, number> = {}): Quote {
+  quote(
+    show: EventShow,
+    seatIds: string[],
+    drinks: Record<string, number> = {},
+    tokens = 0,
+  ): Quote {
     const order = pickDrinks(this.menu(), drinks);
     return this.pricing.quote({
       propertyId: this.propertyId(),
@@ -440,6 +447,7 @@ export class EventsService {
       day: today(),
       base: ticketTotal(this.layoutOf(show), show, seatIds),
       drinks: 'drinks' in order ? drinksTotal(order.drinks) : 0,
+      tokens,
     });
   }
 
@@ -452,6 +460,7 @@ export class EventsService {
     seatIds: string[],
     guestName = 'Demo guest',
     drinks: Record<string, number> = {},
+    tokens = 0,
   ): { bookingId: string } | { problem: string } {
     const blocked = guestProblem(this.store.select('guests')(), DEMO_GUEST.id);
     if (blocked) return { problem: blocked };
@@ -474,7 +483,7 @@ export class EventsService {
     const order = pickDrinks(this.menu(), drinks);
     if ('problem' in order) return order;
     const id = newId('b');
-    const quote = this.quote(show, wanted, drinks);
+    const quote = this.quote(show, wanted, drinks, tokens);
     const booking: Booking = {
       ...emptyBooking(id, this.propertyId(), 'ticket', show.date),
       guestName,

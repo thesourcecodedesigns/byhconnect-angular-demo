@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-import { offerName, totalOf } from '../core/data/price';
+import { offerName, tokensOff, totalOf } from '../core/data/price';
 import type { BookingKind, OrderedDrink, PriceParts } from '../core/models';
 import { inr } from './inr.pipe';
 
@@ -124,7 +124,7 @@ export class PriceBreakdownComponent {
     if (p.tokens)
       out.push({
         label: `${p.tokens} ${p.tokens === 1 ? 'token' : 'tokens'}`,
-        value: less(p.tokens),
+        value: less(tokensOff(p)),
         hint: us,
       });
     return out;

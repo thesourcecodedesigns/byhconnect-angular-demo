@@ -38,7 +38,16 @@ export const AREAS: Area[] = [
     change: 'Refund guests, open cases and settle them',
   },
   { id: 'reviews', name: 'Guest reviews', change: 'Hide reviews and put them back' },
-  { id: 'guests', name: 'Guest accounts', change: 'Block and unblock guests' },
+  {
+    id: 'guests',
+    name: 'Guest accounts',
+    change: 'Block and unblock guests, delete accounts and set how long IDs are kept',
+  },
+  {
+    id: 'support',
+    name: 'Support tickets',
+    change: 'Answer guests, and open and resolve tickets',
+  },
   {
     id: 'announcements',
     name: 'Announcements',
@@ -49,7 +58,26 @@ export const AREAS: Area[] = [
     name: 'Homepage and coupons',
     change: 'Change banners and featured listings, and create coupons',
   },
-  { id: 'payments', name: 'Payments', change: 'Record payouts to vendors' },
+  {
+    id: 'tokens',
+    name: 'Tokens and scratch cards',
+    change: 'Change the token rules, and add or remove a guest’s tokens',
+  },
+  {
+    id: 'notifications',
+    name: 'Guest notifications',
+    change: 'Choose what guests are told, how, and in which words',
+  },
+  {
+    id: 'help',
+    name: 'Help and legal pages',
+    change: 'Write help answers, the support contact and the legal pages',
+  },
+  {
+    id: 'payments',
+    name: 'Payments',
+    change: 'Record payouts to vendors, check failed payments and follow refunds',
+  },
   { id: 'commission', name: 'Commission and tax', change: 'Change the commission and GST rates' },
   { id: 'reports', name: 'Reports', change: '', seeOnly: true },
   {
@@ -82,6 +110,9 @@ export const PRESETS: Preset[] = [
       disputes: 'change',
       reviews: 'change',
       guests: 'change',
+      support: 'change',
+      help: 'change',
+      tokens: 'see',
       vendors: 'see',
       users: 'see',
     },
@@ -99,7 +130,14 @@ export const PRESETS: Preset[] = [
   },
   {
     name: 'Marketing',
-    access: { homepage: 'change', announcements: 'change', reports: 'see' },
+    access: {
+      homepage: 'change',
+      announcements: 'change',
+      tokens: 'change',
+      notifications: 'change',
+      help: 'change',
+      reports: 'see',
+    },
   },
 ];
 

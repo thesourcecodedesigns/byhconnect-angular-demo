@@ -28,9 +28,13 @@ const share = (amount: number, percent: number): number => Math.round((amount * 
 /** What the vendor charges before tax, after its own offer. Drinks are counted apart. */
 export const vendorPrice = (p: PriceParts): number => p.base - (p.promotion?.off ?? 0);
 
+/** What the tokens took off, in rupees. */
+export const tokensOff = (p: Pick<PriceParts, 'tokens' | 'tokenValue'>): number =>
+  p.tokens * p.tokenValue;
+
 /** Discounts that Book Your Hour pays for. */
 export const paidByUs = (p: PriceParts): number =>
-  (p.payNow?.off ?? 0) + (p.coupon?.off ?? 0) + p.tokens;
+  (p.payNow?.off ?? 0) + (p.coupon?.off ?? 0) + tokensOff(p);
 
 export const totalOf = (p: PriceParts): number => vendorPrice(p) + p.tax + p.drinks - paidByUs(p);
 
@@ -41,6 +45,7 @@ export const plainPrice = (base: number): PriceParts => ({
   payNow: null,
   coupon: null,
   tokens: 0,
+  tokenValue: 1,
   taxRate: 0,
   tax: 0,
   drinks: 0,
@@ -72,7 +77,9 @@ export interface PriceOrder {
   payNowOff?: number;
   /** A code the guest typed. */
   coupon?: { coupon: Coupon; kind: PropertyKind; day: string; usedByGuest: number };
+  /** How many tokens the guest wants to use, and what each is worth. */
   tokens?: number;
+  tokenValue?: number;
   /** Drinks ordered with tickets, taxes included. No offer comes off them. */
   drinks?: number;
 }
@@ -109,13 +116,31 @@ export const priceOf = (o: PriceOrder): { parts: PriceParts; couponProblem: stri
         ? { id: o.coupon!.coupon.id, code: o.coupon!.coupon.code, off: tried.off }
         : null,
     tokens: 0,
+    tokenValue: o.tokenValue ?? 1,
     taxRate: o.taxRate,
     tax,
     drinks: o.drinks ?? 0,
   };
   // Tokens come off the final total, after tax and every other discount.
-  parts.tokens = Math.min(o.tokens ?? 0, totalOf(parts));
+  parts.tokens = Math.min(o.tokens ?? 0, Math.floor(totalOf(parts) / parts.tokenValue));
   return { parts, couponProblem: tried && 'problem' in tried ? tried.problem : null };
+};
+
+/** The price after a booking gets longer. Offers and the tax rate stay as they were agreed. */
+export const longerPrice = (p: PriceParts, extraBase: number): PriceParts => {
+  const base = p.base + extraBase;
+  const promotion = p.promotion && {
+    ...p.promotion,
+    off: p.promotion.off + share(extraBase, p.promotion.percent),
+  };
+  const more = extraBase - share(extraBase, p.promotion?.percent ?? 0);
+  return {
+    ...p,
+    base,
+    promotion,
+    payNow: p.payNow && { ...p.payNow, off: p.payNow.off + share(more, p.payNow.percent) },
+    tax: p.tax + share(more, p.taxRate),
+  };
 };
 
 /** The rental before tax. */

@@ -25,6 +25,10 @@ import { keptInApp, refundable } from '../../core/data/money-state';
 import { BookingMoneyComponent } from '../../ui/booking-money.component';
 import { CancelStepsComponent } from '../../ui/cancel-steps.component';
 import { qrText } from '../../core/data/gate';
+import { FAIL_REASONS, PaymentAttemptsService } from '../../core/services/payment-attempts.service';
+import { RefundTrackComponent } from '../../ui/refund-track.component';
+import { GuestChangesComponent } from './guest-changes.component';
+import { GuestDemoComponent } from './guest-demo.component';
 import { DrinksOrderComponent } from './drinks-order.component';
 import { MoveTableService } from './move-table.service';
 import { CollectService } from './collect.service';
@@ -39,10 +43,13 @@ import { downloadVoucher } from './voucher';
     ClockPipe,
     DatePipe,
     DrinksOrderComponent,
+    GuestChangesComponent,
+    GuestDemoComponent,
     IconComponent,
     MatFormFieldModule,
     MatInputModule,
     QrCodeComponent,
+    RefundTrackComponent,
     RouterLink,
     StatusTagComponent,
   ],
@@ -60,6 +67,8 @@ export class BookingDetailPage {
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
   private readonly router = inject(Router);
+
+  private readonly attempts = inject(PaymentAttemptsService);
 
   protected readonly booking = computed(() => this.service.byId(this.id()));
   protected readonly unit = computed(() =>
@@ -166,6 +175,17 @@ export class BookingDetailPage {
   protected markPaid(b: Booking): void {
     this.service.markPaid(b.id);
     this.toast.show('Payment received. The booking is confirmed.');
+  }
+
+  /** Why the latest payment did not go through, or null when it did. */
+  protected readonly lastFailure = computed(() => {
+    const [last] = this.attempts.ofBooking(this.id());
+    return last?.status === 'failed' ? last.reason : null;
+  });
+
+  protected failPayment(b: Booking): void {
+    this.attempts.fail(b.id, FAIL_REASONS[this.attempts.ofBooking(b.id).length % 4]);
+    this.toast.show('The payment failed. The guest can try again until the time runs out.');
   }
 
   protected message(b: Booking): void {

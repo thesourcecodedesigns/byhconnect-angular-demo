@@ -1,5 +1,6 @@
 export * from './admin.models';
 export * from './booking.models';
+export * from './care.models';
 export * from './engagement.models';
 export * from './event.models';
 export * from './homepage.models';

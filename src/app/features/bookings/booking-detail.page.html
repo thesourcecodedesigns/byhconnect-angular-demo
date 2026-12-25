@@ -32,6 +32,12 @@
           <strong>Accepted, waiting for payment until {{ b.expiresAt | date: 'h:mm a' }}</strong>
           <p>If the guest does not pay in time, the room goes back on sale.</p>
           <button type="button" class="link" (click)="markPaid(b)">Demo: pay as the guest</button>
+          <button type="button" class="link" (click)="failPayment(b)">
+            Demo: the payment fails
+          </button>
+          @if (lastFailure(); as why) {
+            <p class="small">The last payment failed: {{ why }}.</p>
+          }
         </div>
       </div>
     }
@@ -55,6 +61,8 @@
         </div>
       </div>
     }
+
+    <app-guest-changes [booking]="b" />
 
     <div class="cols-main">
       <section class="panel">
@@ -81,7 +89,9 @@
           }
           @if (b.kind === 'stay' || b.kind === 'space') {
             <dt>Guest’s ID</dt>
-            <dd>{{ idText(b.sharedId) }}</dd>
+            <dd>
+              {{ b.idRemovedAt ? 'Removed, because the visit was long ago' : idText(b.sharedId) }}
+            </dd>
           }
           @if (b.arrivedAt) {
             <dt>Arrived</dt>
@@ -212,6 +222,7 @@
         <section class="panel">
           <h2>Price and payment</h2>
           <app-booking-money [booking]="b" viewer="vendor" />
+          <app-refund-track [bookingId]="b.id" />
           @if (b.status === 'checked-in') {
             <button type="button" class="btn" (click)="collect.finish(b)">
               {{ text[b.kind].finish }}
@@ -250,6 +261,7 @@
             >
           </section>
         }
+        <app-guest-demo [booking]="b" />
         <section class="panel">
           <h2>History</h2>
           <ol class="stack">

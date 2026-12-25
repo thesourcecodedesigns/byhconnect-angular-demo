@@ -1,5 +1,13 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
@@ -14,12 +22,22 @@ import { VendorsService } from '../../core/services/vendors.service';
 import { ConfirmService } from '../../ui/confirm.service';
 import { InrPipe, inr } from '../../ui/inr.pipe';
 import { MONEY_LABELS } from './admin-labels';
+import { PaymentAttemptsComponent } from './payments/payment-attempts.component';
+import { RefundTracksComponent } from './payments/refund-tracks.component';
 
-type Tab = 'balances' | 'transactions' | 'payouts';
+type Tab = 'balances' | 'transactions' | 'attempts' | 'refunds' | 'payouts';
 
 @Component({
   selector: 'app-admin-payments-page',
-  imports: [DatePipe, InrPipe, MatFormFieldModule, MatInputModule, RouterLink],
+  imports: [
+    DatePipe,
+    InrPipe,
+    MatFormFieldModule,
+    MatInputModule,
+    PaymentAttemptsComponent,
+    RefundTracksComponent,
+    RouterLink,
+  ],
   templateUrl: './admin-payments.page.html',
   styles: `
     .cell-label {
@@ -42,6 +60,9 @@ type Tab = 'balances' | 'transactions' | 'payouts';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminPaymentsPage {
+  /** A tab to start on, from the address. */
+  readonly open = input<string>();
+
   protected readonly service = inject(PayoutsService);
   protected readonly session = inject(SessionService);
   private readonly properties = inject(PropertiesService);
@@ -52,9 +73,13 @@ export class AdminPaymentsPage {
   protected readonly tabs: { id: Tab; label: string }[] = [
     { id: 'balances', label: 'Owed to vendors' },
     { id: 'transactions', label: 'Guest payments' },
+    { id: 'attempts', label: 'Failed and pending' },
+    { id: 'refunds', label: 'Refunds' },
     { id: 'payouts', label: 'Payout history' },
   ];
-  protected readonly tab = signal<Tab>('balances');
+  protected readonly tab = linkedSignal<Tab>(
+    () => this.tabs.find((t) => t.id === this.open())?.id ?? 'balances',
+  );
   protected readonly labels = MONEY_LABELS;
   protected readonly states = Object.keys(MONEY_LABELS) as MoneyState[];
   protected readonly paidInApp = paidInApp;

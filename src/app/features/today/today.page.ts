@@ -15,6 +15,7 @@ import { BookingsService } from '../../core/services/bookings.service';
 import { DocumentsService } from '../../core/services/documents.service';
 import { EngagementService } from '../../core/services/engagement.service';
 import { EventsService } from '../../core/services/events.service';
+import { GuestChangesService } from '../../core/services/guest-changes.service';
 import { SessionService } from '../../core/services/session.service';
 import { SpacesService } from '../../core/services/spaces.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -41,6 +42,7 @@ export class TodayPage {
   protected readonly session = inject(SessionService);
   private readonly store = inject(MockStore);
   private readonly bookings = inject(BookingsService);
+  private readonly changes = inject(GuestChangesService);
   private readonly engagement = inject(EngagementService);
   private readonly views = inject(BookingViewService);
   private readonly events = inject(EventsService);
@@ -202,6 +204,13 @@ export class TodayPage {
       '/bookings',
       'booking request to answer',
       'booking requests to answer',
+    );
+    add(
+      this.changes.waiting().length,
+      'clock',
+      '/bookings',
+      'guest wants to stay longer',
+      'guests want to stay longer',
     );
     if (this.session.hasFeature('messages'))
       add(

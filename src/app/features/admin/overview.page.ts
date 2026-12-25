@@ -9,10 +9,14 @@ import { ActivityService } from '../../core/services/activity.service';
 import { DisputesService } from '../../core/services/disputes.service';
 import { DocumentsService } from '../../core/services/documents.service';
 import { PayoutsService } from '../../core/services/payouts.service';
+import { PaymentAttemptsService } from '../../core/services/payment-attempts.service';
 import { PlansService } from '../../core/services/plans.service';
+import { PrivacyService } from '../../core/services/privacy.service';
 import { PropertiesService } from '../../core/services/properties.service';
+import { RefundTracksService } from '../../core/services/refund-tracks.service';
 import { ReviewsService } from '../../core/services/reviews.service';
 import { SessionService } from '../../core/services/session.service';
+import { SupportService } from '../../core/services/support.service';
 import { VendorsService } from '../../core/services/vendors.service';
 import type { IconName } from '../../ui/icons';
 import { IconComponent } from '../../ui/icon.component';
@@ -64,10 +68,12 @@ import { ActivityListComponent } from './activity-list.component';
         <section class="panel panel--flush">
           <h2>Waiting for you</h2>
           <ul class="list">
-            @for (t of tasks(); track t.link) {
+            @for (t of tasks(); track t.text) {
               <li>
                 <app-icon [name]="t.icon" />
-                <a class="link grow" [routerLink]="t.link">{{ t.text }}</a>
+                <a class="link grow" [routerLink]="t.link" [queryParams]="{ open: t.open }">{{
+                  t.text
+                }}</a>
               </li>
             } @empty {
               <li class="muted">Nothing is waiting for you.</li>
@@ -88,6 +94,10 @@ export class OverviewPage {
   private readonly properties = inject(PropertiesService);
   private readonly payouts = inject(PayoutsService);
   private readonly plans = inject(PlansService);
+  private readonly support = inject(SupportService);
+  private readonly privacy = inject(PrivacyService);
+  private readonly refunds = inject(RefundTracksService);
+  private readonly attempts = inject(PaymentAttemptsService);
   private readonly activity = inject(ActivityService);
   private readonly bookings = inject(MockStore).select('bookings');
 
@@ -142,7 +152,7 @@ export class OverviewPage {
   });
 
   protected readonly tasks = computed(() => {
-    const out: { icon: IconName; text: string; link: string }[] = [];
+    const out: { icon: IconName; text: string; link: string; open?: string }[] = [];
     const add = (
       area: AreaId,
       n: number,
@@ -150,9 +160,10 @@ export class OverviewPage {
       link: string,
       one: string,
       many: string,
+      open?: string,
     ) => {
       if (n && this.session.can(area, 'see'))
-        out.push({ icon, link, text: `${n} ${n === 1 ? one : many}` });
+        out.push({ icon, link, open, text: `${n} ${n === 1 ? one : many}` });
     };
     add(
       'vendors',
@@ -177,6 +188,40 @@ export class OverviewPage {
       '/admin/disputes',
       'refund or dispute to decide',
       'refunds and disputes to decide',
+    );
+    add(
+      'support',
+      this.support.toAnswer().length,
+      'message-square',
+      '/admin/tickets',
+      'support ticket to answer',
+      'support tickets to answer',
+    );
+    add(
+      'payments',
+      this.refunds.toCheck().length,
+      'triangle-alert',
+      '/admin/payments',
+      'refund stuck at the bank',
+      'refunds stuck at the bank',
+      'refunds',
+    );
+    add(
+      'payments',
+      this.attempts.pending().length,
+      'clock',
+      '/admin/payments',
+      'payment waiting for the bank',
+      'payments waiting for the bank',
+      'attempts',
+    );
+    add(
+      'guests',
+      this.privacy.requests().length,
+      'contact',
+      '/admin/account-requests',
+      'account to delete',
+      'accounts to delete',
     );
     add(
       'listings',

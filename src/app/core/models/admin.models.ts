@@ -34,7 +34,11 @@ export type AreaId =
   | 'announcements'
   | 'settings'
   | 'plans'
-  | 'homepage';
+  | 'homepage'
+  | 'tokens'
+  | 'support'
+  | 'help'
+  | 'notifications';
 
 export type AccessLevel = 'see' | 'change';
 export type Access = Partial<Record<AreaId, AccessLevel>>;
@@ -107,7 +111,11 @@ export type ActivityType =
   | 'announcements'
   | 'settings'
   | 'plans'
-  | 'homepage';
+  | 'homepage'
+  | 'tokens'
+  | 'support'
+  | 'help'
+  | 'notifications';
 
 export interface ActivityEntry {
   id: string;

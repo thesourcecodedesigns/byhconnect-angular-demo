@@ -2,6 +2,7 @@ import type { ExpiryState } from '../../core/data/documents';
 import type { MoneyState } from '../../core/data/money-state';
 import type {
   ActivityType,
+  AttemptStatus,
   DisputeTopic,
   PropertyKind,
   User,
@@ -53,6 +54,10 @@ export const ACTIVITY_LABELS: Record<ActivityType, string> = {
   settings: 'App settings',
   plans: 'Vendor plans',
   homepage: 'Homepage and coupons',
+  tokens: 'Tokens',
+  support: 'Support tickets',
+  help: 'Help and legal pages',
+  notifications: 'Guest notifications',
 };
 
 export const EXPIRY_LABELS: Record<ExpiryState, Label> = {
@@ -60,6 +65,13 @@ export const EXPIRY_LABELS: Record<ExpiryState, Label> = {
   soon: { label: 'Ending soon', tone: 'tag--wait' },
   missing: { label: 'No date', tone: 'tag--info' },
   ok: { label: 'In date', tone: 'tag--good' },
+};
+
+export const ATTEMPT_LABELS: Record<AttemptStatus, Label> = {
+  pending: { label: 'Waiting for the bank', tone: 'tag--wait' },
+  failed: { label: 'Failed', tone: 'tag--bad' },
+  'sent-back': { label: 'Paid too late', tone: 'tag--info' },
+  paid: { label: 'Paid', tone: 'tag--good' },
 };
 
 export const MONEY_LABELS: Record<MoneyState, Label> = {

@@ -26,6 +26,7 @@ export const buildSettings = (from: string): AppSettings => ({
   acceptHours: 2,
   payHours: 2,
   alertDays: 30,
+  idDays: 90,
   priceVersions: [{ from, by: 'Book Your Hour', rules: defaultPrices() }],
   policyVersions: [
     {

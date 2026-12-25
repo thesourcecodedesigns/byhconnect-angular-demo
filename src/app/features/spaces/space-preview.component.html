@@ -60,6 +60,15 @@
         <option value="later">Show my ID at check-in</option>
       </select>
     </label>
+    @if (tokens()) {
+      <label class="wide"
+        >Tokens
+        <select (change)="useTokens.set($any($event.target).value === 'use')">
+          <option value="keep">Keep my tokens</option>
+          <option value="use">Use {{ tokens() }} tokens</option>
+        </select>
+      </label>
+    }
   </header>
   @if (data.view.draft.floors.length > 1) {
     <div class="row">

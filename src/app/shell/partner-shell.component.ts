@@ -16,6 +16,7 @@ import type { FeatureId } from '../core/models';
 import { AnnouncementsService } from '../core/services/announcements.service';
 import { BookingsService } from '../core/services/bookings.service';
 import { EngagementService } from '../core/services/engagement.service';
+import { GuestChangesService } from '../core/services/guest-changes.service';
 import { SessionService } from '../core/services/session.service';
 import { IconComponent } from '../ui/icon.component';
 import { AppShellComponent } from './app-shell.component';
@@ -44,6 +45,8 @@ export class PartnerShellComponent {
 
   private readonly hasFeature = (id: FeatureId) => this.session.hasFeature(id);
 
+  private readonly changes = inject(GuestChangesService);
+
   private readonly url = toSignal(
     this.router.events.pipe(
       filter((e) => e instanceof NavigationEnd),
@@ -62,7 +65,7 @@ export class PartnerShellComponent {
   );
   protected readonly badges = computed<Record<string, number>>(() => ({
     '/messages': this.engagement.unread(),
-    '/bookings': this.bookings.awaiting().length,
+    '/bookings': this.bookings.awaiting().length + this.changes.waiting().length,
     '/notices': this.announcements.unread().length,
   }));
 

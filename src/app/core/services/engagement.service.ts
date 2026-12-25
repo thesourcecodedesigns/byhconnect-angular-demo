@@ -60,7 +60,7 @@ export class EngagementService {
     );
   }
 
-  /** Opens the chat for a booking, starting one with the welcome note when there is none. */
+  /** Opens the chat for a booking. The welcome note was sent when the booking was confirmed. */
   conversationFor(bookingId: string, guestName: string): string {
     const existing = this.conversations().find((c) => c.bookingId === bookingId);
     if (existing) return existing.id;
@@ -74,14 +74,7 @@ export class EngagementService {
         bookingId,
         guestName,
         unread: 0,
-        messages: [
-          {
-            id: newId('msg'),
-            from: 'partner',
-            text: property.welcomeNote,
-            at: new Date().toISOString(),
-          },
-        ],
+        messages: [],
       },
     ]);
     return id;

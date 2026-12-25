@@ -23,6 +23,29 @@
       </p>
     }
 
+    @if (b.replaces ?? b.replacedBy; as other) {
+      <p class="notice">
+        <app-icon name="history" />
+        <span
+          >{{
+            b.replaces
+              ? 'The guest changed this from an earlier booking.'
+              : 'The guest changed this to a new booking, and the payment moved with it.'
+          }}
+          <a class="link" [routerLink]="['/admin/bookings', other]"
+            >Open the {{ b.replaces ? 'earlier' : 'new' }} booking</a
+          ></span
+        >
+      </p>
+    }
+    @if (b.extend) {
+      <p class="notice notice--wait">
+        <app-icon name="clock" /><span
+          >The guest asked to stay longer. The property has not answered yet.</span
+        >
+      </p>
+    }
+
     <div class="cols-main">
       <div class="stack" style="gap: 1.5rem">
         @if (panel() === 'correct') {
@@ -325,6 +348,23 @@
         <section class="panel">
           <h2>Money</h2>
           <app-booking-money [booking]="b" viewer="platform" />
+          <app-refund-track [bookingId]="b.id" />
+          @if (attempts().length) {
+            <h3>Payment attempts</h3>
+            <ul class="stack small">
+              @for (a of attempts(); track a.id) {
+                <li>
+                  <span class="tag" [class]="attemptLabels[a.status].tone">{{
+                    attemptLabels[a.status].label
+                  }}</span>
+                  {{ a.amount | inr }} by {{ a.method }}, {{ a.at | date: 'd MMM, h:mm a' }}
+                  @if (a.reason) {
+                    <div class="muted">{{ a.reason }}</div>
+                  }
+                </li>
+              }
+            </ul>
+          }
           <h3>Payout</h3>
           <dl class="facts num">
             @if (state(); as s) {

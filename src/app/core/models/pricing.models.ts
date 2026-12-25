@@ -33,8 +33,9 @@ export interface PriceParts {
   /** The next three are paid for by Book Your Hour, so the vendor still gets the full price. */
   payNow: { percent: number; off: number } | null;
   coupon: { id: string; code: string; off: number } | null;
-  /** One token is one rupee. */
   tokens: number;
+  /** Rupees each token took off when the guest booked. */
+  tokenValue: number;
   taxRate: number;
   tax: number;
   /** Drinks ordered with tickets. Their prices include taxes, so no tax is added. */

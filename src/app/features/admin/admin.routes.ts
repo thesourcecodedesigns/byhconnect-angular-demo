@@ -5,6 +5,7 @@ import {
   adminBookingCrumbs,
   disputeCrumbs,
   guestCrumbs,
+  ticketCrumbs,
   userCrumbs,
   vendorCrumbs,
 } from '../../shell/crumbs';
@@ -117,6 +118,43 @@ export const adminRoutes: Routes = [
         title: 'Announcements',
         canActivate: [areaGuard('announcements')],
         loadComponent: () => import('./announcements.page').then((m) => m.AnnouncementsPage),
+      },
+      {
+        path: 'account-requests',
+        title: 'Account requests',
+        canActivate: [areaGuard('guests')],
+        loadComponent: () => import('./account-requests.page').then((m) => m.AccountRequestsPage),
+      },
+      {
+        path: 'tickets',
+        title: 'Support tickets',
+        canActivate: [areaGuard('support')],
+        loadComponent: () => import('./tickets.page').then((m) => m.TicketsPage),
+      },
+      {
+        path: 'tickets/:id',
+        title: 'Ticket',
+        data: { crumbs: ticketCrumbs },
+        canActivate: [areaGuard('support')],
+        loadComponent: () => import('./ticket.page').then((m) => m.TicketPage),
+      },
+      {
+        path: 'tokens',
+        title: 'Tokens and scratch cards',
+        canActivate: [areaGuard('tokens')],
+        loadComponent: () => import('./tokens.page').then((m) => m.TokensPage),
+      },
+      {
+        path: 'notifications',
+        title: 'Guest notifications',
+        canActivate: [areaGuard('notifications')],
+        loadComponent: () => import('./notifications.page').then((m) => m.NotificationsPage),
+      },
+      {
+        path: 'help',
+        title: 'Help and legal pages',
+        canActivate: [areaGuard('help')],
+        loadComponent: () => import('./help.page').then((m) => m.HelpPage),
       },
       {
         path: 'settings',

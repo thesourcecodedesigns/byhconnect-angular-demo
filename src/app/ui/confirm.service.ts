@@ -19,7 +19,7 @@ export interface ConfirmOptions {
   danger?: boolean;
   /** When set, the person must choose one of these. */
   reasons?: string[];
-  /** When set, the person must write a reason. */
+  /** When set, the person must write a reason. With `reasons` it is the label of the list. */
   reasonLabel?: string;
 }
 
@@ -32,7 +32,7 @@ export interface ConfirmOptions {
       <p class="body">{{ data.body }}</p>
       @if (data.reasons) {
         <mat-form-field appearance="outline">
-          <mat-label>Reason</mat-label>
+          <mat-label>{{ data.reasonLabel ?? 'Reason' }}</mat-label>
           <mat-select [value]="reason()" (valueChange)="reason.set($event)">
             @for (r of data.reasons; track r) {
               <mat-option [value]="r">{{ r }}</mat-option>

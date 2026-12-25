@@ -117,7 +117,7 @@ export class GuestsPage {
   protected readonly limit = signal(25);
 
   private readonly lists = computed<Record<Tab, GuestRow[]>>(() => ({
-    all: this.service.rows(),
+    all: this.service.rows().filter((r) => !r.guest.deletedAt),
     check: this.service.toCheck(),
     blocked: this.service.rows().filter((r) => r.guest.blocked),
   }));

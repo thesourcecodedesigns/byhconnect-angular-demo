@@ -192,6 +192,12 @@
         }
       </section>
     }
+    @case ('attempts') {
+      <app-payment-attempts />
+    }
+    @case ('refunds') {
+      <app-refund-tracks />
+    }
     @case ('payouts') {
       <section class="panel panel--flush">
         <h2>Payout history</h2>

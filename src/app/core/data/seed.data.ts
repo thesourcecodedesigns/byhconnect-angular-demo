@@ -17,14 +17,18 @@ import type {
   FeeRule,
   Guest,
   GuestGroup,
+  HelpCentre,
   Homepage,
   IdType,
   LayoutUnit,
+  LegalPage,
   Member,
   MonthlyFigures,
   MovieFormat,
+  NoticeRule,
   OrderedDrink,
   PartnerSite,
+  PaymentAttempt,
   Payout,
   Photo,
   PhotoCategory,
@@ -33,10 +37,16 @@ import type {
   Property,
   RateDays,
   Refund,
+  RefundTrack,
   Review,
   RoomType,
   SeatMap,
+  SentNotice,
   SpaceDuration,
+  SupportTicket,
+  TokenBatch,
+  TokenMove,
+  TokenRules,
   User,
   Vendor,
   VendorPlan,
@@ -54,6 +64,16 @@ import {
   buildUsers,
   buildVendors,
 } from './admin-seed';
+import {
+  buildAttempts,
+  buildHelp,
+  buildLegal,
+  buildRefundTracks,
+  buildTickets,
+  buildTokens,
+} from './care-seed';
+import { defaultNotices } from './guest-notices';
+import { defaultTokenRules } from './tokens';
 import { buildCoupons, buildHomepage } from './homepage-seed';
 import { buildPlans } from './plans';
 import { isTableTaken, nightState, rateKey } from './availability';
@@ -68,7 +88,15 @@ import { mapIdOf, showLayout, soldSeats, ticketTotal } from './event-rules';
 import { drinksTotal, orderedDrink } from './drinks';
 import { SEAT_MAP_TEMPLATES } from './seat-map-templates';
 import { slotsOverlap, spaceSlots } from './spaces';
-import { plainPrice, priceOf, promotionOn, spaceAdvance, spacePrice, totalOf } from './price';
+import {
+  longerPrice,
+  plainPrice,
+  priceOf,
+  promotionOn,
+  spaceAdvance,
+  spacePrice,
+  totalOf,
+} from './price';
 
 export interface DbState {
   /** The local date the relative dates below were written for. */
@@ -100,6 +128,16 @@ export interface DbState {
   plans: VendorPlan[];
   homepage: Homepage;
   coupons: Coupon[];
+  tokenRules: TokenRules;
+  tokenBatches: TokenBatch[];
+  tokenMoves: TokenMove[];
+  attempts: PaymentAttempt[];
+  refundTracks: RefundTrack[];
+  tickets: SupportTicket[];
+  help: HelpCentre;
+  legal: LegalPage[];
+  noticeRules: NoticeRule[];
+  sentNotices: SentNotice[];
 }
 
 /** Repeatable pseudo-random numbers, so everyone sees the same demo. */
@@ -1424,6 +1462,7 @@ export const emptyBooking = (
     seatIds: [],
     drinks: [],
     sharedId: null,
+    idRemovedAt: null,
     arrivedAt: null,
     leftAt: null,
     amount: 0,
@@ -1443,6 +1482,9 @@ export const emptyBooking = (
     note: '',
     events: [{ at: createdAt, text: 'Booked in the Book Your Hour app' }],
     change: null,
+    replaces: null,
+    replacedBy: null,
+    extend: null,
   };
 };
 
@@ -1795,6 +1837,83 @@ const buildBookings = (
   const missed = out.filter((b) => b.propertyId === 'amber' && b.status === 'no-show');
   for (const b of missed.slice(0, -1).slice(0, 3))
     Object.assign(b, { guestId: absent.id, guestName: absent.name, guestPhone: absent.phone });
+
+  // Accepted requests that the guest still has to pay. Sample payments go with them.
+  for (const [r, offset] of [
+    [attic, 16],
+    [garden, 18],
+  ] as const) {
+    const b = addStay('courtyard', r, addDays(day, offset), 2, 1);
+    if (!b) continue;
+    b.payment = 'prepaid';
+    setPrice(b, r.basePrice * 2);
+    Object.assign(b, {
+      status: 'awaiting-payment',
+      paymentStatus: 'due',
+      createdAt: hoursFromNow(-1),
+      expiresAt: hoursFromNow(1.5),
+      events: [
+        { at: hoursFromNow(-1), text: 'Requested in the Book Your Hour app' },
+        { at: hoursFromNow(-0.5), text: 'Accepted by Anjali Nair. The guest has 2 hours to pay.' },
+      ],
+    });
+  }
+
+  // Bookings that guests moved to another date. The earlier one stays, without its money.
+  for (const id of ['marina', 'amber']) {
+    const b = out.find(
+      (x) =>
+        x.propertyId === id &&
+        x.start > addDays(day, 3) &&
+        x.status === 'confirmed' &&
+        x.paymentStatus === 'paid',
+    );
+    if (!b) continue;
+    serial++;
+    const at = `${b.createdAt.slice(0, 10)}T09:15:00.000Z`;
+    const old: Booking = {
+      ...structuredClone(b),
+      id: `b${serial}`,
+      code: `${CODE_PREFIX[b.kind]}${String(8834900 + serial * 37).slice(-7)}`,
+      start: addDays(b.start, 1),
+      end: addDays(b.end, 1),
+      status: 'cancelled',
+      paymentStatus: 'none',
+      cancelled: { by: 'the guest', reason: `Changed to ${b.code}` },
+      replacedBy: b.id,
+      events: [...b.events, { at, text: `The guest changed this to booking ${b.code}` }],
+    };
+    b.replaces = old.id;
+    b.createdAt = at;
+    b.events = [{ at, text: `Takes the place of booking ${old.code}, changed by the guest` }];
+    out.push(old);
+  }
+
+  // Guests who want to stay longer.
+  const longer = out.find(
+    (b) =>
+      b.propertyId === 'marina' &&
+      b.status === 'checked-in' &&
+      b.end > day &&
+      nightState(
+        marina.roomTypes.find((r) => r.id === b.roomTypeId)!,
+        b.end,
+        {},
+        out,
+      ).free >= b.units,
+  );
+  if (longer) {
+    const room = marina.roomTypes.find((r) => r.id === longer.roomTypeId)!;
+    const price = longerPrice(longer.price, room.basePrice * longer.units);
+    longer.extend = {
+      end: addDays(longer.end, 1),
+      hours: null,
+      price,
+      extra: totalOf(price) - longer.amount,
+      at: hoursFromNow(-1),
+    };
+    longer.events.push({ at: hoursFromNow(-1), text: 'The guest asked to stay longer' });
+  }
   return out;
 };
 
@@ -2106,6 +2225,18 @@ export const buildSeed = (day = today()): DbState => {
   const fees = buildFees(day);
   const { disputes, refunds } = buildDisputes(day, bookings);
   const payouts = buildPayouts(day, bookings, fees);
+  // One guest can be deleted at once. The other still has a booking to come.
+  const coming = bookings.find((b) => b.start > day && b.status === 'confirmed')!.guestId;
+  for (const [id, daysAgo] of [
+    ['g-fake', 2],
+    [coming, 1],
+  ] as const) {
+    const guest = guests.find((g) => g.id === id)!;
+    guest.deletion = {
+      askedAt: `${addDays(day, -daysAgo)}T07:45:00.000Z`,
+      via: 'In the Book Your Hour app',
+    };
+  }
   return {
     seededOn: day,
     vendors: buildVendors(day),
@@ -2141,6 +2272,15 @@ export const buildSeed = (day = today()): DbState => {
     plans: buildPlans(),
     homepage: buildHomepage(day),
     coupons,
+    tokenRules: defaultTokenRules(),
+    ...buildTokens(day, bookings),
+    attempts: buildAttempts(day, bookings),
+    refundTracks: buildRefundTracks(day, bookings, refunds),
+    tickets: buildTickets(day, bookings),
+    help: buildHelp(day),
+    legal: buildLegal(day),
+    noticeRules: defaultNotices(),
+    sentNotices: [],
   };
 };
 
