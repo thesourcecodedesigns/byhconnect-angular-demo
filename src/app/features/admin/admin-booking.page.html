@@ -227,6 +227,17 @@
             <dd>{{ b.guests }}</dd>
             <dt>Mobile</dt>
             <dd class="num">{{ b.guestPhone }}</dd>
+            @if (guest(); as g) {
+              @if (session.can('guests', 'see')) {
+                <dt>Guest account</dt>
+                <dd class="row">
+                  <a class="link" [routerLink]="['/admin/guests', g.id]">{{ g.name }}</a>
+                  @if (g.blocked) {
+                    <span class="tag tag--bad">Blocked</span>
+                  }
+                </dd>
+              }
+            }
             <dt>Booked</dt>
             <dd>{{ b.createdAt | date: 'd MMM y, h:mm a' }}</dd>
             @if (b.note) {

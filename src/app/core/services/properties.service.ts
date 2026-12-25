@@ -16,6 +16,7 @@ import type {
   StepId,
 } from '../models';
 import { SessionService } from './session.service';
+import { SettingsService } from './settings.service';
 import { ActivityService } from './activity.service';
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
@@ -25,6 +26,8 @@ export class PropertiesService {
   private readonly store = inject(MockStore);
   private readonly session = inject(SessionService);
   private readonly activity = inject(ActivityService);
+
+  private readonly settings = inject(SettingsService);
 
   readonly all = this.store.select('properties');
 
@@ -73,6 +76,7 @@ export class PropertiesService {
       basic: { ...base.basic, ...details?.basic, email: account.email, emailVerified: true },
       policies: {
         ...base.policies,
+        cancellation: this.settings.firstPolicy(),
         ...(choice.kind === 'hall' ? { opens: '08:00' } : {}),
         ...details?.policies,
       },

@@ -18,9 +18,11 @@ import { today } from '../../core/dates';
 import type { ViewOptions, ViewVersion } from '../../core/models';
 import { BookingViewService } from '../../core/services/booking-view.service';
 import { SessionService } from '../../core/services/session.service';
+import { SettingsService } from '../../core/services/settings.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
+import { InrPipe } from '../../ui/inr.pipe';
 import { GuestPreviewComponent } from './guest-preview.component';
 import { SpacePreviewComponent } from '../spaces/space-preview.component';
 import { SpaceRatesComponent } from '../spaces/space-rates.component';
@@ -33,6 +35,7 @@ type Tab = 'plan' | 'rates' | 'options' | 'closures' | 'versions';
   imports: [
     DatePipe,
     IconComponent,
+    InrPipe,
     LayoutEditorComponent,
     MatFormFieldModule,
     MatInputModule,
@@ -54,6 +57,8 @@ export class BookingViewPage {
   protected readonly view = this.service.current;
   protected readonly isLive = computed(() => this.property()?.status === 'live');
   protected readonly day = today();
+  private readonly settings = inject(SettingsService);
+  protected readonly hold = computed(() => this.settings.all().tableHold);
 
   private readonly propertyId = computed(() => this.property()?.id);
   /** Goes back to the plan when another property is opened. */

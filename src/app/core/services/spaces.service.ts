@@ -1,6 +1,8 @@
 import { Injectable, computed, inject } from '@angular/core';
 
+import { guestProblem } from '../data/guests';
 import { MockStore } from '../data/mock-store';
+import { DEMO_GUEST } from '../data/oversight-seed';
 import { emptyBooking } from '../data/seed.data';
 import {
   SPACE_DURATIONS,
@@ -90,6 +92,8 @@ export class SpacesService {
 
   /** Demo only: a guest books one space in the Book Your Hour app. */
   book(r: SpaceRequest, guestName = 'Demo guest'): { bookingId: string } | { problem: string } {
+    const blocked = guestProblem(this.store.select('guests')(), DEMO_GUEST.id);
+    if (blocked) return { problem: blocked };
     const problem = this.problem(r);
     if (problem) return { problem: problem.text };
     const rate = this.dayRate(r.propertyId, r.spaceId);

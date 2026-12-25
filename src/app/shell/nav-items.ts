@@ -11,6 +11,8 @@ export interface NavItem {
   kinds?: Property['kind'][];
   /** Hidden while this is switched off for the vendor. */
   feature?: FeatureId;
+  /** Open to everyone, even before there is a property. */
+  always?: boolean;
   /** Shown in the bottom bar on phones. */
   primary?: boolean;
 }
@@ -19,7 +21,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: 'Every day',
     items: [
-      { path: '/today', label: 'Today', icon: 'sun', primary: true },
+      { path: '/today', label: 'Today', icon: 'sun', always: true, primary: true },
       {
         path: '/bookings',
         label: 'Bookings',
@@ -36,6 +38,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         liveOnly: true,
         primary: true,
       },
+      { path: '/notices', label: 'Notices', icon: 'megaphone', always: true },
     ],
   },
   {
@@ -112,7 +115,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: 'Setup',
     items: [
-      { path: '/properties', label: 'Properties', icon: 'building-2' },
+      { path: '/properties', label: 'Properties', icon: 'building-2', always: true },
       { path: '/team', label: 'Team', icon: 'users', managerOnly: true },
     ],
   },
@@ -124,7 +127,7 @@ export const canOpen = (
   canManage: boolean,
   hasFeature: (id: FeatureId) => boolean,
 ): boolean => {
-  if (item.path === '/properties' || item.path === '/today') return true;
+  if (item.always) return true;
   if (!property) return false;
   if (item.feature && !hasFeature(item.feature)) return false;
   if (item.managerOnly && !canManage) return false;

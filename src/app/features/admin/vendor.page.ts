@@ -3,9 +3,11 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { RouterLink } from '@angular/router';
 
+import { DOCUMENT_NAMES, expiryText } from '../../core/data/documents';
 import { type Feature, FEATURES } from '../../core/data/features';
 import type { VendorDetails } from '../../core/models';
 import { ActivityService } from '../../core/services/activity.service';
+import { DocumentsService } from '../../core/services/documents.service';
 import { FeesService } from '../../core/services/fees.service';
 import { type Balance, PayoutsService } from '../../core/services/payouts.service';
 import { SessionService } from '../../core/services/session.service';
@@ -45,6 +47,7 @@ export class VendorPage {
   private readonly users = inject(UsersService);
   private readonly payouts = inject(PayoutsService);
   private readonly activity = inject(ActivityService);
+  private readonly documents = inject(DocumentsService);
   private readonly toast = inject(ToastService);
 
   protected readonly labels = VENDOR_STATUS;
@@ -83,6 +86,15 @@ export class VendorPage {
       .all()
       .filter((a) => a.vendorId === this.id())
       .slice(0, 10),
+  );
+
+  protected readonly documentNames = DOCUMENT_NAMES;
+  protected readonly expiryText = expiryText;
+  protected readonly alerts = computed(() =>
+    this.documents.alerts().filter((d) => d.property.vendorId === this.id()),
+  );
+  protected readonly canNotify = computed(() =>
+    ['active', 'suspended'].includes(this.vendor()?.status ?? ''),
   );
 
   protected isOn(f: Feature): boolean {

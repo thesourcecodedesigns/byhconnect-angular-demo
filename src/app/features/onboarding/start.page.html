@@ -20,7 +20,7 @@
           <app-icon name="link" />
           <span>We kept your link for our team to check. Now choose what you are listing.</span>
         </p>
-      } @else if (sites.active().length) {
+      } @else if (canImport()) {
         <app-import-panel (fetched)="review($event)" (byHand)="link.set($event)" />
       }
       <div>
@@ -29,42 +29,20 @@
         </h2>
         <p class="muted">Choose the closest match.</p>
       </div>
-      <h3>Places to stay</h3>
-      <div class="choices">
-        @for (t of stays; track t.type) {
-          <button type="button" class="choice" (click)="chooseType(t)">
-            <app-icon [name]="t.icon" />
-            <span>
-              <strong>{{ t.type }}</strong>
-              <span>{{ t.hint }}</span>
-            </span>
-          </button>
-        }
-      </div>
-      <h3>Places to eat and drink</h3>
-      <div class="choices">
-        @for (t of restaurants; track t.type) {
-          <button type="button" class="choice" (click)="chooseType(t)">
-            <app-icon [name]="t.icon" />
-            <span>
-              <strong>{{ t.type }}</strong>
-              <span>{{ t.hint }}</span>
-            </span>
-          </button>
-        }
-      </div>
-      <h3>Halls and meeting venues</h3>
-      <div class="choices">
-        @for (t of halls; track t.type) {
-          <button type="button" class="choice" (click)="chooseType(t)">
-            <app-icon [name]="t.icon" />
-            <span>
-              <strong>{{ t.type }}</strong>
-              <span>{{ t.hint }}</span>
-            </span>
-          </button>
-        }
-      </div>
+      @for (g of groups(); track g.title) {
+        <h3>{{ g.title }}</h3>
+        <div class="choices">
+          @for (t of g.types; track t.type) {
+            <button type="button" class="choice" (click)="chooseType(t)">
+              <app-icon [name]="t.icon" />
+              <span>
+                <strong>{{ t.type }}</strong>
+                <span>{{ t.hint }}</span>
+              </span>
+            </button>
+          }
+        </div>
+      }
     }
     @case ('space') {
       <div class="page-head"><h1>What will guests book?</h1></div>

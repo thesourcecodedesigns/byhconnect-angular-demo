@@ -4,13 +4,15 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 
+import { DOCUMENT_NAMES, expiryText } from '../../core/data/documents';
 import { allUnits } from '../../core/data/layout-checks';
 import { STEPS, stepTitle } from '../../core/data/listing-quality';
-import { CANCELLATION_POLICIES } from '../../core/data/reference.data';
 import type { StepId } from '../../core/models';
 import { BookingViewService } from '../../core/services/booking-view.service';
+import { DocumentsService } from '../../core/services/documents.service';
 import { PropertiesService } from '../../core/services/properties.service';
 import { SessionService } from '../../core/services/session.service';
+import { SettingsService } from '../../core/services/settings.service';
 import { ToastService } from '../../core/services/toast.service';
 import { VendorsService } from '../../core/services/vendors.service';
 import { LayoutViewComponent } from '../../layout-view/layout-view.component';
@@ -43,7 +45,9 @@ export class ReviewDetailPage {
 
   private readonly service = inject(PropertiesService);
   private readonly views = inject(BookingViewService);
+  private readonly settings = inject(SettingsService);
   private readonly toast = inject(ToastService);
+  private readonly documents = inject(DocumentsService);
   private readonly confirm = inject(ConfirmService);
 
   private readonly vendors = inject(VendorsService);
@@ -68,8 +72,8 @@ export class ReviewDetailPage {
   });
   protected readonly policy = computed(() => {
     const p = this.property()!;
-    const policy = CANCELLATION_POLICIES.find((c) => c.id === p.policies.cancellation)!;
-    return `${policy.name}. ${policy[p.kind]}`;
+    const policy = this.settings.policyOf(p);
+    return `${policy.name}. ${policy.text}`;
   });
   protected readonly reviewing = computed(
     () => this.canChange() && this.property()?.status === 'in-review',
@@ -79,6 +83,9 @@ export class ReviewDetailPage {
     /^https:\/\//.test(this.property()?.externalLink ?? '') ? this.property()!.externalLink : null,
   );
 
+  protected readonly expiring = computed(() => this.documents.of(this.property()!));
+  protected readonly documentNames = DOCUMENT_NAMES;
+  protected readonly expiryText = expiryText;
   protected readonly showDocuments = signal(false);
   protected readonly comments = signal<Partial<Record<StepId, string>>>({});
   protected readonly commentList = computed(() =>

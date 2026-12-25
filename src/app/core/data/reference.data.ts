@@ -1,4 +1,4 @@
-import type { CancellationPolicyId, PropertyKind, PropertyType, Role } from '../models';
+import type { PropertyKind, PropertyType, Role } from '../models';
 import type { IconName } from '../../ui/icons';
 
 /** Tickets one guest can buy together, as in the guest app. */
@@ -13,6 +13,7 @@ export interface TypeOption {
   hint: string;
 }
 
+/** The types on offer until the super admin changes them in the app settings. */
 export const TYPE_OPTIONS: TypeOption[] = [
   { type: 'Hotel', kind: 'stay', icon: 'hotel', hint: 'Rooms sold by category' },
   { type: 'Homestay', kind: 'stay', icon: 'house', hint: 'Guests stay in your home' },
@@ -37,7 +38,7 @@ export const TYPE_OPTIONS: TypeOption[] = [
   { type: 'Meeting venue', kind: 'hall', icon: 'presentation', hint: 'Meetings and conferences' },
 ];
 
-/** The first nine match the guest app's amenity filter. */
+/** On offer until the super admin changes them. The first nine match the guest app's amenity filter. */
 export const AMENITIES: Record<PropertyKind, { group: string; items: string[] }[]> = {
   stay: [
     {
@@ -101,40 +102,6 @@ export const AMENITIES: Record<PropertyKind, { group: string; items: string[] }[
     },
   ],
 };
-
-export const CANCELLATION_POLICIES: {
-  id: CancellationPolicyId;
-  name: string;
-  stay: string;
-  restaurant: string;
-  hall: string;
-}[] = [
-  {
-    id: 'flexible',
-    name: 'Flexible',
-    stay: 'Free until 24 hours before check-in, then one night is charged',
-    restaurant: 'Free until 4 hours before the booking, then the ₹200 hold is kept',
-    hall: 'Free until 15 days before the event, half the advance back until 7 days before',
-  },
-  {
-    id: 'moderate',
-    name: 'Moderate',
-    stay: 'Free until 3 days before check-in, then one night is charged',
-    restaurant: 'Free until 12 hours before the booking, then the ₹200 hold is kept',
-    hall: 'Free until 30 days before the event, half the advance back until 15 days before',
-  },
-  {
-    id: 'strict',
-    name: 'Strict',
-    stay: 'Free until 7 days before check-in, then half the stay is charged',
-    restaurant: 'Free until 24 hours before the booking, then the ₹200 hold is kept',
-    hall: 'Free until 60 days before the event, half the advance back until 30 days before',
-  },
-];
-
-export const TABLE_HOLD = 200;
-/** How long a partner has to accept a booking, and a guest to pay after that. */
-export const ACCEPT_WINDOW_HOURS = 2;
 
 export const ROLE_LABELS: Record<Role, string> = {
   owner: 'Owner',

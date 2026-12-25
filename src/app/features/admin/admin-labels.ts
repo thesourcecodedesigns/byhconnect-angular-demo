@@ -1,3 +1,4 @@
+import type { ExpiryState } from '../../core/data/documents';
 import type { MoneyState } from '../../core/data/money-state';
 import type {
   ActivityType,
@@ -44,6 +45,17 @@ export const ACTIVITY_LABELS: Record<ActivityType, string> = {
   listings: 'Listings',
   bookings: 'Bookings',
   selling: 'Rates and offers',
+  guests: 'Guests',
+  reviews: 'Guest reviews',
+  announcements: 'Announcements',
+  settings: 'App settings',
+};
+
+export const EXPIRY_LABELS: Record<ExpiryState, Label> = {
+  expired: { label: 'Ended', tone: 'tag--bad' },
+  soon: { label: 'Ending soon', tone: 'tag--wait' },
+  missing: { label: 'No date', tone: 'tag--info' },
+  ok: { label: 'In date', tone: 'tag--good' },
 };
 
 export const MONEY_LABELS: Record<MoneyState, Label> = {

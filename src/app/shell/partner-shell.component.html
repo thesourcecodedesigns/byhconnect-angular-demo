@@ -11,7 +11,7 @@
               <app-icon [name]="item.icon" />
               <span>{{ item.label }}</span>
               @if (badges()[item.path]; as count) {
-                <span class="badge" [attr.aria-label]="count + ' need a reply'">{{ count }}</span>
+                <span class="badge" [attr.aria-label]="count + ' waiting'">{{ count }}</span>
               }
             </a>
           </li>
@@ -114,5 +114,8 @@
   >
     <app-icon [name]="moreOpen() ? 'x' : 'menu'" [size]="22" />
     More
+    @if (badges()['/notices']) {
+      <span class="dot"><span class="sr-only">Unread notices</span></span>
+    }
   </button>
 </nav>

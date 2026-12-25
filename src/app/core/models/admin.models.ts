@@ -27,7 +27,12 @@ export type AreaId =
   | 'commission'
   | 'reports'
   | 'users'
-  | 'activity';
+  | 'activity'
+  | 'guests'
+  | 'reviews'
+  | 'documents'
+  | 'announcements'
+  | 'settings';
 
 export type AccessLevel = 'see' | 'change';
 export type Access = Partial<Record<AreaId, AccessLevel>>;
@@ -77,7 +82,11 @@ export type ActivityType =
   | 'disputes'
   | 'listings'
   | 'bookings'
-  | 'selling';
+  | 'selling'
+  | 'guests'
+  | 'reviews'
+  | 'announcements'
+  | 'settings';
 
 export interface ActivityEntry {
   id: string;

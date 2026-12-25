@@ -17,7 +17,9 @@ export type PropertyType =
   | 'Café'
   | 'Bar'
   | 'Event hall'
-  | 'Meeting venue';
+  | 'Meeting venue'
+  /** Added by the super admin in the app settings. */
+  | (string & {});
 
 /** How a stay is sold. Hotels always use grouped categories. */
 export type ListingChoice = 'entire' | 'individual' | 'grouped';
@@ -96,7 +98,7 @@ export interface Policies {
   dressCode: string;
 }
 
-export type CancellationPolicyId = 'flexible' | 'moderate' | 'strict';
+export type CancellationPolicyId = 'flexible' | 'moderate' | 'strict' | (string & {});
 
 export interface MenuItem {
   id: string;
@@ -117,7 +119,12 @@ export interface Documents {
   gstRegistered: boolean;
   gstin: string;
   fssai: string;
+  /** Last valid day, `yyyy-mm-dd`. Empty when not given. */
+  fssaiExpires: string;
   ownershipProof: string;
+  /** The vendor rents the property. */
+  leased: boolean;
+  leaseExpires: string;
   accountName: string;
   accountNumber: string;
   ifsc: string;

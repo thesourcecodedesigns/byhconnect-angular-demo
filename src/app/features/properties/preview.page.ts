@@ -4,13 +4,15 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 
-import { CANCELLATION_POLICIES } from '../../core/data/reference.data';
+import { MockStore } from '../../core/data/mock-store';
+import { shownRating } from '../../core/data/ratings';
 import { spacesOf } from '../../core/data/spaces';
 import { today } from '../../core/dates';
 import { BookingViewService } from '../../core/services/booking-view.service';
 import { EventsService } from '../../core/services/events.service';
 import { PropertiesService } from '../../core/services/properties.service';
 import { RatesService } from '../../core/services/rates.service';
+import { SettingsService } from '../../core/services/settings.service';
 import { IconComponent } from '../../ui/icon.component';
 import { InrPipe } from '../../ui/inr.pipe';
 import { ClockPipe } from '../../ui/time.pipe';
@@ -35,6 +37,8 @@ import { ClockPipe } from '../../ui/time.pipe';
 export class PreviewPage {
   readonly id = input.required<string>();
   private readonly properties = inject(PropertiesService);
+  private readonly settings = inject(SettingsService);
+  private readonly reviews = inject(MockStore).select('reviews');
   private readonly rates = inject(RatesService);
   private readonly views = inject(BookingViewService);
 
@@ -63,10 +67,9 @@ export class PreviewPage {
       })),
   );
   protected readonly policy = computed(() => {
-    const p = this.property();
-    const policy = CANCELLATION_POLICIES.find((c) => c.id === p.policies.cancellation)!;
-    return policy[p.kind];
+    return this.settings.policyOf(this.property()).text;
   });
+  protected readonly rating = computed(() => shownRating(this.property(), this.reviews()));
   protected readonly menu = computed(() => {
     const sections = new Map<string, ReturnType<typeof this.property>['menu']>();
     for (const m of this.property().menu)

@@ -14,6 +14,15 @@
 </ng-template>
 
 <div class="page">
+  @for (a of important(); track a.id) {
+    <p class="notice notice--wait">
+      <app-icon name="megaphone" />
+      <span>
+        <strong>{{ a.title }}</strong><br />
+        <a class="link" routerLink="/notices">Read the notice from Book Your Hour</a>
+      </span>
+    </p>
+  }
   @if (!property() && !session.vendorForNew()) {
     <div class="page-head">
       <div>

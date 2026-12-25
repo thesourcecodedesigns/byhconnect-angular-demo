@@ -1,14 +1,21 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
-import { TYPE_OPTIONS, type TypeOption } from '../../core/data/reference.data';
+import type { TypeOption } from '../../core/data/reference.data';
 import { importedDetails } from '../../core/data/imported-details';
-import type { ImportedListing, ListingChoice } from '../../core/models';
+import type { ImportedListing, ListingChoice, PropertyKind } from '../../core/models';
 import { PartnerSitesService } from '../../core/services/partner-sites.service';
 import { PropertiesService } from '../../core/services/properties.service';
+import { SettingsService } from '../../core/services/settings.service';
 import { IconComponent } from '../../ui/icon.component';
 import { type ImportChoice, ImportCheckComponent } from './import-check.component';
 import { ImportPanelComponent } from './import-panel.component';
+
+const HEADINGS: { kind: PropertyKind; title: string }[] = [
+  { kind: 'stay', title: 'Places to stay' },
+  { kind: 'restaurant', title: 'Places to eat and drink' },
+  { kind: 'hall', title: 'Halls and meeting venues' },
+];
 
 type Question = 'type' | 'space' | 'rooms' | 'check';
 
@@ -24,10 +31,19 @@ export class StartPage {
   protected readonly sites = inject(PartnerSitesService);
   private readonly router = inject(Router);
 
-  protected readonly stays = TYPE_OPTIONS.filter((t) => t.kind === 'stay');
-  protected readonly restaurants = TYPE_OPTIONS.filter((t) => t.kind === 'restaurant');
+  private readonly settings = inject(SettingsService);
 
-  protected readonly halls = TYPE_OPTIONS.filter((t) => t.kind === 'hall');
+  /** The types on offer, without the headings that have none. */
+  protected readonly groups = computed(() =>
+    HEADINGS.map(({ kind, title }) => ({
+      title,
+      types: this.settings.types().filter((t) => t.kind === kind),
+    })).filter((g) => g.types.length),
+  );
+  /** Links from other sites bring in stays only. */
+  protected readonly canImport = computed(
+    () => this.sites.active().length > 0 && this.settings.types().some((t) => t.kind === 'stay'),
+  );
 
   private readonly trail = signal<Question[]>(['type']);
   protected readonly question = computed(() => this.trail().at(-1)!);

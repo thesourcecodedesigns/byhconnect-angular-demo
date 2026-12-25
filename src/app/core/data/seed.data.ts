@@ -1,5 +1,7 @@
 import type {
   ActivityEntry,
+  Announcement,
+  AppSettings,
   Booking,
   BookingKind,
   BookingStatus,
@@ -10,6 +12,7 @@ import type {
   Documents,
   EventShow,
   FeeRule,
+  Guest,
   GuestGroup,
   LayoutUnit,
   Member,
@@ -46,7 +49,9 @@ import { isTableTaken, nightState, rateKey } from './availability';
 import { allUnits } from './layout-checks';
 import { amberHallLayout, amberLayout, layoutFromCounts } from './layout-templates';
 import { STEPS } from './listing-quality';
-import { TABLE_HOLD, img } from './reference.data';
+import { buildSettings } from './app-settings';
+import { DEMO_GUEST, buildAnnouncements, buildGuests, buildReviews } from './oversight-seed';
+import { img } from './reference.data';
 import { showLayout, soldSeats, ticketTotal } from './event-rules';
 import { SEAT_MAP_TEMPLATES } from './seat-map-templates';
 import { SPACE_DURATIONS, slotsOverlap, spaceAdvance, spacePrice, spaceSlots } from './spaces';
@@ -74,6 +79,9 @@ export interface DbState {
   reviews: Review[];
   calendarLinks: CalendarLink[];
   partnerSites: PartnerSite[];
+  guests: Guest[];
+  settings: AppSettings;
+  announcements: Announcement[];
 }
 
 /** Repeatable pseudo-random numbers, so everyone sees the same demo. */
@@ -91,21 +99,25 @@ export const emptyDocuments = (): Documents => ({
   gstRegistered: false,
   gstin: '',
   fssai: '',
+  fssaiExpires: '',
   ownershipProof: '',
+  leased: false,
+  leaseExpires: '',
   accountName: '',
   accountNumber: '',
   ifsc: '',
 });
 
-const filedDocuments = (accountName: string, fssai = ''): Documents => ({
+const filedDocuments = (accountName: string, more: Partial<Documents> = {}): Documents => ({
+  ...emptyDocuments(),
   pan: 'ABCDE1234F',
   gstRegistered: true,
   gstin: '32ABCDE1234F1Z5',
-  fssai,
   ownershipProof: 'property-tax-receipt.pdf',
   accountName,
   accountNumber: '000012345678',
   ifsc: 'DEMO0001234',
+  ...more,
 });
 
 export const defaultPolicies = (): Policies => ({
@@ -230,6 +242,11 @@ const AMBER_MENU: [string, string, number, boolean][] = [
 
 const buildProperties = (day: string): Property[] => {
   const allSteps = STEPS.map((s) => s.id);
+  const leased = (daysLeft: number): Partial<Documents> => ({
+    ownershipProof: 'lease-agreement.pdf',
+    leased: true,
+    leaseExpires: addDays(day, daysLeft),
+  });
   const contact = (email: string, mobile: string) => ({
     email,
     emailVerified: true,
@@ -391,7 +408,11 @@ const buildProperties = (day: string): Property[] => {
         veg,
       })),
       dining: { pricePerPerson: 2500, minimumSpend: 1500 },
-      documents: filedDocuments('Marina Hospitality LLP', '10012345678901'),
+      documents: filedDocuments('Marina Hospitality LLP', {
+        fssai: '10012345678901',
+        fssaiExpires: addDays(day, 18),
+        ...leased(210),
+      }),
     }),
     make('amber-hall', {
       ...live(140),
@@ -532,7 +553,10 @@ const buildProperties = (day: string): Property[] => {
         { id: 'brew-m3', section: 'Lunch', name: 'Roast chicken sandwich', price: 340, veg: false },
       ],
       dining: { pricePerPerson: 450, minimumSpend: 0 },
-      documents: { ...filedDocuments('Brew and Bake', '1001234567890') },
+      documents: filedDocuments('Brew and Bake', {
+        fssai: '1001234567890',
+        fssaiExpires: addDays(day, 330),
+      }),
     }),
     make('slate', {
       name: 'Slate House',
@@ -621,7 +645,10 @@ const buildProperties = (day: string): Property[] => {
         },
       ],
       dining: { pricePerPerson: 900, minimumSpend: 600 },
-      documents: filedDocuments('Spice Route Foods', '10098765432109'),
+      documents: filedDocuments('Spice Route Foods', {
+        fssai: '10098765432109',
+        fssaiExpires: addDays(day, 400),
+      }),
     }),
     make('kovalam', {
       ...live(300),
@@ -734,7 +761,7 @@ const buildProperties = (day: string): Property[] => {
         ['room-junior-suite', 'Rooms'],
         ['photo-lounge-view', 'Common areas'],
       ]),
-      documents: filedDocuments('Highrange Stays'),
+      documents: filedDocuments('Highrange Stays', { ...leased(0), leaseExpires: '' }),
     }),
     make('beypore', {
       ...live(120),
@@ -767,7 +794,7 @@ const buildProperties = (day: string): Property[] => {
         ['hotel-room-yellow-bed', 'Rooms'],
         ['photo-atrium-dining', 'Dining'],
       ]),
-      documents: filedDocuments('Beypore Bay Hotels'),
+      documents: filedDocuments('Beypore Bay Hotels', leased(26)),
     }),
     make('lakeside', {
       ...live(88),
@@ -801,7 +828,7 @@ const buildProperties = (day: string): Property[] => {
         ['strip-window-tub', 'Bathroom'],
         ['photo-plated-dish', 'Food'],
       ]),
-      documents: filedDocuments('Lakeside Cruises'),
+      documents: filedDocuments('Lakeside Cruises', leased(-4)),
     }),
   ];
 };
@@ -842,24 +869,6 @@ const MEMBERS: Member[] = [
   },
 ];
 
-const GUESTS = [
-  'Aditi Menon',
-  'Rohan Iyer',
-  'Aisha Khan',
-  'Vikram Shah',
-  'Neha Pillai',
-  'Daniel George',
-  'Priya Raman',
-  'Arjun Rao',
-  'Sara Thomas',
-  'Karthik Varma',
-  'Leela Joseph',
-  'Imran Sheikh',
-  'Divya Kurian',
-  'Manoj Kumar',
-  'Tara Bose',
-  'Nikhil Jain',
-];
 const CODE_PREFIX: Record<BookingKind, string> = {
   stay: 'HTL',
   table: 'DIN',
@@ -1004,8 +1013,9 @@ export const emptyBooking = (
     code: `${CODE_PREFIX[kind]}${String(Date.now()).slice(-7)}`,
     propertyId,
     kind,
-    guestName: 'Demo guest',
-    guestPhone: '+91 90000 00000',
+    guestId: DEMO_GUEST.id,
+    guestName: DEMO_GUEST.name,
+    guestPhone: DEMO_GUEST.phone,
     group: 'Group',
     guests: 1,
     start,
@@ -1037,10 +1047,13 @@ const buildBookings = (
   properties: Property[],
   tables: LayoutUnit[],
   hall: Pick<DbState, 'seatMaps' | 'events' | 'shows'>,
+  guests: Guest[],
+  tableHold: number,
 ): Booking[] => {
   const rnd = randomFrom(20261224);
   const pick = <T>(list: T[]): T => list[Math.floor(rnd() * list.length)];
   const out: Booking[] = [];
+  const regulars = guests.filter((g) => g.id.startsWith('g-r'));
   let serial = 0;
 
   const base = (
@@ -1050,12 +1063,14 @@ const buildBookings = (
     daysAhead: number,
   ): Booking => {
     serial++;
+    const guest = regulars[(serial * 7) % regulars.length];
     const createdAt = `${addDays(start < day ? start : day, -daysAhead)}T05:${String(10 + (serial % 50))}:00.000Z`;
     return {
       ...emptyBooking(`b${serial}`, propertyId, kind, start),
       code: `${CODE_PREFIX[kind]}${String(8834900 + serial * 37).slice(-7)}`,
-      guestName: GUESTS[(serial * 7) % GUESTS.length],
-      guestPhone: `+91 90000 1${String(1000 + serial).slice(-4)}`,
+      guestId: guest.id,
+      guestName: guest.name,
+      guestPhone: guest.phone,
       group: pick(GROUPS),
       guests: 2,
       createdAt,
@@ -1145,7 +1160,7 @@ const buildBookings = (
       b.time = time;
       b.unitId = table.unitId;
       b.guests = Math.max(1, table.seats - Math.floor(rnd() * 2));
-      b.amount = TABLE_HOLD;
+      b.amount = tableHold;
       b.payment = 'hold';
       b.paymentStatus = 'paid';
       if (offset < 0) b.status = rnd() < 0.08 ? 'no-show' : 'completed';
@@ -1260,6 +1275,12 @@ const buildBookings = (
       if (rnd() < chance)
         addStay(id, pick(roomTypes), addDays(day, offset), 1 + Math.floor(rnd() * 2), 1);
   }
+
+  // One guest who keeps missing table bookings. The latest one belongs to a sample dispute.
+  const absent = guests.find((g) => g.id === 'g-absent')!;
+  const missed = out.filter((b) => b.propertyId === 'amber' && b.status === 'no-show');
+  for (const b of missed.slice(0, -1).slice(0, 3))
+    Object.assign(b, { guestId: absent.id, guestName: absent.name, guestPhone: absent.phone });
   return out;
 };
 
@@ -1473,122 +1494,6 @@ const buildConversations = (day: string, bookings: Booking[]): Conversation[] =>
   ];
 };
 
-const buildReviews = (day: string): Review[] => {
-  const rows: [string, string, GuestGroup, number, number, string, string?][] = [
-    [
-      'marina',
-      'Aisha Khan',
-      'Family',
-      5,
-      6,
-      'The sea view from the balcony was stunning. The room was clean and quiet, and the bed was very comfortable.',
-    ],
-    [
-      'marina',
-      'Rohan Iyer',
-      'Business',
-      4,
-      13,
-      'Check-in was smooth and service was prompt. The breakfast selection could be a bit larger.',
-      'Thank you, Rohan. We have added two more hot dishes at breakfast since your stay.',
-    ],
-    [
-      'marina',
-      'Leela Joseph',
-      'Solo',
-      5,
-      21,
-      'Felt safe and looked after. The front desk arranged a ferry trip for me.',
-    ],
-    [
-      'marina',
-      'Arjun Rao',
-      'Business',
-      3,
-      30,
-      'Good location, but the WiFi dropped during two calls.',
-    ],
-    [
-      'marina',
-      'Tara Bose',
-      'Group',
-      4,
-      44,
-      'Four rooms on one floor, as we asked. Pool gets busy after 5 PM.',
-    ],
-    [
-      'courtyard',
-      'Priya Raman',
-      'Family',
-      5,
-      9,
-      'Breakfast in the courtyard was the best part of our trip.',
-    ],
-    [
-      'courtyard',
-      'Nikhil Jain',
-      'Solo',
-      4,
-      27,
-      'Lovely old house. The attic room is warm in the afternoon.',
-      'Thank you. We have now put a fan and blinds in the attic room.',
-    ],
-    [
-      'amber',
-      'Sara Thomas',
-      'Group',
-      5,
-      4,
-      'The pasta tasting menu was exceptional, and the service was attentive without feeling rushed.',
-    ],
-    [
-      'amber',
-      'Vikram Shah',
-      'Business',
-      4,
-      11,
-      'Polished service. There was a slightly long wait between courses.',
-    ],
-    [
-      'amber',
-      'Divya Kurian',
-      'Family',
-      5,
-      19,
-      'They split the portions for our children without being asked.',
-      'It was a pleasure to have you all with us.',
-    ],
-    [
-      'amber-hall',
-      'Aisha Khan',
-      'Family',
-      5,
-      8,
-      'The hall was beautifully set up for our anniversary dinner, and the layout worked perfectly for 80 guests.',
-    ],
-    [
-      'amber-hall',
-      'Rohan Iyer',
-      'Business',
-      4,
-      23,
-      'Great for corporate events. The stage was ready on time and the team helped with catering and seating.',
-      'Thank you, Rohan. We hope to host your next team day too.',
-    ],
-    ['amber', 'Imran Sheikh', 'Solo', 4, 33, 'The wine bar on the second floor is great for one.'],
-  ];
-  return rows.map(([propertyId, guestName, group, rating, ago, text, reply], i) => ({
-    id: `r${i}`,
-    propertyId,
-    guestName,
-    group,
-    rating,
-    text,
-    date: addDays(day, -ago),
-    reply: reply ? { text: reply, at: `${addDays(day, -ago + 1)}T06:00:00.000Z` } : null,
-  }));
-};
-
 const buildPromotions = (day: string): Promotion[] => [
   {
     id: 'pr1',
@@ -1671,7 +1576,16 @@ export const buildSeed = (day = today()): DbState => {
   const properties = buildProperties(day);
   const views = buildViews(day);
   const hall = buildEvents(day);
-  const bookings = buildBookings(day, properties, allUnits(views[0].draft), hall);
+  const guests = buildGuests(day);
+  const settings = buildSettings(`${addDays(day, -400)}T05:00:00.000Z`);
+  const bookings = buildBookings(
+    day,
+    properties,
+    allUnits(views[0].draft),
+    hall,
+    guests,
+    settings.tableHold,
+  );
   const fees = buildFees(day);
   const { disputes, refunds } = buildDisputes(day, bookings);
   const payouts = buildPayouts(day, bookings, fees);
@@ -1692,7 +1606,7 @@ export const buildSeed = (day = today()): DbState => {
     ...hall,
     conversations: buildConversations(day, bookings),
     promotions: buildPromotions(day),
-    reviews: buildReviews(day),
+    reviews: buildReviews(day, guests),
     calendarLinks: [
       {
         id: 'cal1',
@@ -1703,6 +1617,9 @@ export const buildSeed = (day = today()): DbState => {
       },
     ],
     partnerSites: buildPartnerSites(day),
+    guests,
+    settings,
+    announcements: buildAnnouncements(day),
   };
 };
 

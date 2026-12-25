@@ -43,10 +43,10 @@
           <app-icon name="map-pin" [size]="16" />{{ p.location.locality || 'Area' }},
           {{ p.location.city || 'City' }}
         </p>
-        @if (p.rating) {
+        @if (rating().rating; as average) {
           <p class="row small strong">
-            <app-icon name="star" [size]="16" />{{ p.rating
-            }}<span class="muted">({{ p.reviewCount | number }} reviews)</span>
+            <app-icon name="star" [size]="16" />{{ average | number: '1.1-1'
+            }}<span class="muted">({{ rating().count | number }} reviews)</span>
           </p>
         }
         <p>{{ p.basic.description || 'Your description appears here.' }}</p>

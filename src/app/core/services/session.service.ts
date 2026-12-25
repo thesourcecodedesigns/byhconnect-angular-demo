@@ -86,6 +86,17 @@ export class SessionService {
     return own ?? (this.isOwner() && this.vendor()?.status === 'active' ? this.vendor() : null);
   });
 
+  /** Every business the person signed in owns or works for. */
+  readonly myVendorIds = computed(() => {
+    const email = this.account()?.email;
+    return new Set([
+      ...this.myProperties().map((p) => p.vendorId),
+      ...this.vendors()
+        .filter((v) => v.ownerEmail === email && ['active', 'suspended'].includes(v.status))
+        .map((v) => v.id),
+    ]);
+  });
+
   private readonly removedVendors = computed(
     () =>
       new Set(
