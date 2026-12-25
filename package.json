@@ -8,7 +8,8 @@
     "build:layout": "ng build @byh/layout",
     "watch": "npm run build:layout && ng build byh-partner --watch --configuration development",
     "test": "npm run build:layout && ng test byh-partner",
-    "test:layout": "ng test @byh/layout"
+    "test:layout": "ng test @byh/layout",
+    "test:browsers": "playwright test"
   },
   "prettier": {
     "printWidth": 100,
@@ -44,6 +45,7 @@
     "@angular/build": "^22.3.2",
     "@angular/cli": "^22.3.2",
     "@angular/compiler-cli": "^22.3.4",
+    "@playwright/test": "^1.63.0",
     "@types/leaflet": "^1.9.23",
     "jsdom": "^27.1.0",
     "typescript": "~6.0.3",
