@@ -1,82 +1,128 @@
 <div class="page page--narrow">
-  <h1>{{ id() ? 'Edit event' : 'New event' }}</h1>
+  <h1>{{ id() ? 'Edit ' + word().one : word().add }}</h1>
   @if (id() && !event()) {
-    <p class="empty">This event is not part of the property that is open now.</p>
-  } @else if (!service.maps().length) {
+    <p class="empty">This {{ word().one }} is not part of the property that is open now.</p>
+  } @else if (!cinema() && !service.maps().length) {
     <section class="panel">
-      <p>Tickets are sold from a seat map. Draw one first.</p>
-      <div><a class="btn" routerLink="/events/seat-maps/new">New seat map</a></div>
+      <p>
+        {{
+          service.seated()
+            ? 'Tickets are sold for the seats of a room. Draw one first.'
+            : 'Tickets are sold from a seat map. Draw one first.'
+        }}
+      </p>
+      <div>
+        <a class="btn" routerLink="/events/seat-maps/new">New {{ service.roomWord().one }}</a>
+      </div>
     </section>
   } @else {
     <form class="stack" [formGroup]="form" (ngSubmit)="save()">
       <section class="panel">
-        <h2>Event details</h2>
+        <h2>Details</h2>
         <div class="form-grid">
           <mat-form-field>
-            <mat-label>Event name</mat-label>
+            <mat-label>{{
+              cinema() ? 'Title' : service.seated() ? 'Name' : 'Event name'
+            }}</mat-label>
             <input matInput formControlName="title" maxlength="60" />
             <mat-error>Enter a name</mat-error>
           </mat-form-field>
           <mat-form-field>
-            <mat-label>Performer or host</mat-label>
+            <mat-label>{{ word().performer }}</mat-label>
             <input matInput formControlName="performer" maxlength="60" />
-            <mat-error>Enter who is performing</mat-error>
+            <mat-error>{{ word().performerError }}</mat-error>
           </mat-form-field>
+          @if (cinema()) {
+            <mat-form-field>
+              <mat-label>Genre</mat-label>
+              <input matInput formControlName="genre" maxlength="30" placeholder="Drama" />
+              <mat-error>Enter a genre</mat-error>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Certificate</mat-label>
+              <mat-select formControlName="certificate">
+                @for (c of certificates; track c.id) {
+                  <mat-option [value]="c.id">{{ c.id }}, {{ c.text }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          } @else {
+            <mat-form-field>
+              <mat-label>Type</mat-label>
+              <mat-select formControlName="category">
+                @for (c of categories(); track c) {
+                  <mat-option [value]="c">{{ c }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
           <mat-form-field>
-            <mat-label>Type</mat-label>
-            <mat-select formControlName="category">
-              @for (c of categories; track c) {
-                <mat-option [value]="c">{{ c }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>Language</mat-label>
-            <input matInput formControlName="language" maxlength="30" />
+            <mat-label>{{ cinema() ? 'Languages' : 'Language' }}</mat-label>
+            <input
+              matInput
+              formControlName="language"
+              maxlength="30"
+              [placeholder]="cinema() ? 'Malayalam, English' : ''"
+            />
             <mat-error>Enter a language</mat-error>
           </mat-form-field>
-          <mat-form-field>
-            <mat-label>Ages</mat-label>
-            <mat-select formControlName="minAge">
-              @for (a of ages; track a) {
-                <mat-option [value]="a">{{ a ? a + ' and over' : 'All ages' }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>Running time</mat-label>
-            <mat-select formControlName="durationMinutes">
-              @for (m of lengths; track m) {
-                <mat-option [value]="m">{{ m }} minutes</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+          @if (!cinema()) {
+            <mat-form-field>
+              <mat-label>Ages</mat-label>
+              <mat-select formControlName="minAge">
+                @for (a of ages; track a) {
+                  <mat-option [value]="a">{{ a ? a + ' and over' : 'All ages' }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
+          @if (cinema()) {
+            <mat-form-field>
+              <mat-label>Running time with the interval</mat-label>
+              <input matInput type="number" min="1" max="360" formControlName="durationMinutes" />
+              <span matTextSuffix>&nbsp;minutes</span>
+              <mat-error>Enter whole minutes, up to 360</mat-error>
+            </mat-form-field>
+          } @else {
+            <mat-form-field>
+              <mat-label>Running time</mat-label>
+              <mat-select formControlName="durationMinutes">
+                @for (m of lengths(); track m) {
+                  <mat-option [value]="m">{{ m }} minutes</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
         </div>
         <mat-form-field>
-          <mat-label>About the event</mat-label>
+          <mat-label>About the {{ word().one }}</mat-label>
           <textarea matInput rows="4" formControlName="description" maxlength="500"></textarea>
           <mat-error>Tell guests what to expect</mat-error>
         </mat-form-field>
       </section>
+      @if (!cinema()) {
+        <section class="panel">
+          <h2>{{ service.seated() ? 'Room' : 'Seat map' }}</h2>
+          <mat-form-field>
+            <mat-label>{{ service.seated() ? 'Room' : 'Seat map' }}</mat-label>
+            <mat-select formControlName="seatMapId">
+              @for (m of service.maps(); track m.id) {
+                <mat-option [value]="m.id">{{ m.name }}</mat-option>
+              }
+            </mat-select>
+            <mat-error>Choose a {{ service.roomWord().one }}</mat-error>
+          </mat-form-field>
+          @if (event()) {
+            <p class="muted small">
+              The {{ service.roomWord().one }} cannot change once the {{ word().one }} exists.
+            </p>
+          }
+        </section>
+      }
       <section class="panel">
-        <h2>Seat map</h2>
-        <mat-form-field>
-          <mat-label>Seat map</mat-label>
-          <mat-select formControlName="seatMapId">
-            @for (m of service.maps(); track m.id) {
-              <mat-option [value]="m.id">{{ m.name }}</mat-option>
-            }
-          </mat-select>
-          <mat-error>Choose a seat map</mat-error>
-        </mat-form-field>
-        @if (event()) {
-          <p class="muted small">The seat map cannot change once the event exists.</p>
-        }
-      </section>
-      <section class="panel">
-        <h2>Photo</h2>
-        <div class="photos">
-          @for (p of photos; track p; let i = $index) {
+        <h2>{{ cinema() ? 'Poster' : 'Photo' }}</h2>
+        <div class="photos" [class.posters]="cinema()">
+          @for (p of photos(); track p; let i = $index) {
             <button
               type="button"
               class="photo"
@@ -88,9 +134,19 @@
             </button>
           }
         </div>
+        @if (service.seated()) {
+          <div>
+            <label class="btn btn--outline file">
+              <app-icon name="upload" />{{ cinema() ? 'Upload a poster' : 'Upload a photo' }}
+              <input class="sr-only" type="file" accept="image/*" (change)="upload($event)" />
+            </label>
+          </div>
+        }
       </section>
       <div>
-        <button type="submit" class="btn">{{ event() ? 'Save event' : 'Create event' }}</button>
+        <button type="submit" class="btn">
+          {{ event() ? 'Save ' + word().one : word().create }}
+        </button>
       </div>
     </form>
   }

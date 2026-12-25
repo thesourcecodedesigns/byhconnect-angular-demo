@@ -12,6 +12,7 @@ export const BANNER_IMAGES: { src: string; name: string }[] = [
   { src: img('hall-grand-heritage'), name: 'Grand hall' },
   { src: img('hall-lakeside-garden'), name: 'Lakeside garden' },
   { src: img('hall-rooftop-event'), name: 'Rooftop event' },
+  { src: img('hall-screening-room'), name: 'Screening room' },
 ];
 
 export const buildHomepage = (day: string): Homepage => {
@@ -47,6 +48,13 @@ export const buildHomepage = (day: string): Homepage => {
         target: { to: 'kind', kind: 'restaurant' },
         from: addDays(day, 7),
         to: addDays(day, 37),
+      }),
+      banner('bn-movies', {
+        title: 'Now showing',
+        text: 'Pick your seats before you leave home.',
+        image: img('hall-screening-room'),
+        target: { to: 'kind', kind: 'cinema' },
+        from: addDays(day, -2),
       }),
     ],
     featured: [

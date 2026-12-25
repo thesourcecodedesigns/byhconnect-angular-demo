@@ -7,7 +7,7 @@ import { countOf } from '../data/app-settings';
 import { eachDate, today } from '../dates';
 import type { Booking, ChangeProposal, LayoutUnit, RoomType } from '../models';
 import { SPACE_DURATIONS } from '../data/spaces';
-import { seatsLabel, showLayout } from '../data/event-rules';
+import { mapIdOf, seatsLabel, showLayout } from '../data/event-rules';
 import { ActivityService } from './activity.service';
 import { SessionService } from './session.service';
 import { SettingsService } from './settings.service';
@@ -62,9 +62,10 @@ export class BookingsService {
         .find((e) => e.id === show?.eventId);
       const map = this.store
         .select('seatMaps')()
-        .find((m) => m.id === event?.seatMapId);
+        .find((m) => !!show && !!event && m.id === mapIdOf(show, event));
       if (!show || !event || !map) return 'Tickets';
-      return `${event.title}: ${seatsLabel(showLayout(show, map), b.seatIds)}`;
+      const screen = show.seatMapId ? `, ${map.name}` : '';
+      return `${event.title}${screen}: ${seatsLabel(showLayout(show, map), b.seatIds)}`;
     }
     if (b.kind === 'table' || b.kind === 'space') {
       const word = b.kind === 'space' ? 'Space' : 'Table';

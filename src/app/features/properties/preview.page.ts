@@ -4,6 +4,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 
+import { hasStarted } from '../../core/data/event-rules';
 import { MockStore } from '../../core/data/mock-store';
 import { shownRating } from '../../core/data/ratings';
 import { spacesOf } from '../../core/data/spaces';
@@ -55,16 +56,30 @@ export class PreviewPage {
     return spacesOf(view).map((s) => ({ ...s, rate: view?.dayRates[s.unitId] ?? 0 }));
   });
   /** The next shows with tickets on sale. The route guard has already opened this property. */
-  protected readonly shows = computed(() =>
+  private readonly onSale = computed(() =>
     this.events
       .shows()
-      .filter((s) => s.status === 'on-sale' && s.date >= this.day)
+      .filter((s) => s.status === 'on-sale' && s.date >= this.day && !hasStarted(s)),
+  );
+  protected readonly shows = computed(() =>
+    this.onSale()
       .slice(0, 3)
       .map((s) => ({
         ...s,
         title: this.events.event(s.eventId)!.title,
         price: Math.min(...this.events.sales(s).tiers.map((t) => t.price)),
       })),
+  );
+  /** Each movie with its next show, soonest first. */
+  protected readonly movies = computed(() =>
+    [...new Set(this.onSale().map((s) => s.eventId))].map((id) => {
+      const shows = this.onSale().filter((s) => s.eventId === id);
+      return {
+        ...this.events.event(id)!,
+        next: shows[0],
+        price: Math.min(...shows.flatMap((s) => Object.values(s.prices))),
+      };
+    }),
   );
   protected readonly policy = computed(() => {
     return this.settings.policyOf(this.property()).text;

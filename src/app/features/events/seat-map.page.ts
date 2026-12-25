@@ -8,17 +8,21 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { allUnits } from '../../core/data/layout-checks';
 import type { SeatMap, ViewVersion } from '../../core/models';
 import { EventsService } from '../../core/services/events.service';
+import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../ui/confirm.service';
+import { IconComponent } from '../../ui/icon.component';
 import { SeatMapEditorComponent } from './seat-map-editor.component';
+import { SeatPricesComponent } from './seat-prices.component';
 
 @Component({
   selector: 'app-seat-map-page',
-  imports: [DatePipe, SeatMapEditorComponent],
+  imports: [DatePipe, IconComponent, RouterLink, SeatMapEditorComponent, SeatPricesComponent],
   template: `
     <div class="page">
       @if (map(); as m) {
@@ -28,14 +32,18 @@ import { SeatMapEditorComponent } from './seat-map-editor.component';
               <input
                 class="name"
                 maxlength="40"
-                aria-label="Seat map name"
+                [attr.aria-label]="service.seated() ? 'Name' : 'Seat map name'"
                 [value]="m.name"
                 (change)="rename(m, $any($event.target))"
               />
             </h1>
             <p>
               @if (!m.versions.length) {
-                Publish this map to sell tickets with it.
+                {{
+                  service.seated()
+                    ? 'Publish these seats to sell tickets for them.'
+                    : 'Publish this map to sell tickets with it.'
+                }}
               } @else if (service.mapChanged(m)) {
                 Your draft has changes. Shows already on sale keep the map they were sold with.
               } @else {
@@ -52,6 +60,17 @@ import { SeatMapEditorComponent } from './seat-map-editor.component';
             {{ problemCount() ? 'Fix ' + problemCount() + ' to publish' : 'Publish' }}
           </button>
         </div>
+        @if (listing(); as p) {
+          <p class="notice">
+            <app-icon name="info" />
+            <span
+              >Your drawing is saved as you go.
+              <a class="link" [routerLink]="['/properties', p, 'listing', 'units']"
+                >Back to the listing</a
+              ></span
+            >
+          </p>
+        }
         <div class="row" role="group" aria-label="Seat map">
           <button
             type="button"
@@ -59,8 +78,18 @@ import { SeatMapEditorComponent } from './seat-map-editor.component';
             [attr.aria-pressed]="tab() === 'map'"
             (click)="tab.set('map')"
           >
-            Seat map
+            {{ service.seated() ? 'Seats' : 'Seat map' }}
           </button>
+          @if (service.seated()) {
+            <button
+              type="button"
+              class="chip"
+              [attr.aria-pressed]="tab() === 'prices'"
+              (click)="tab.set('prices')"
+            >
+              Usual prices
+            </button>
+          }
           <button
             type="button"
             class="chip"
@@ -72,6 +101,8 @@ import { SeatMapEditorComponent } from './seat-map-editor.component';
         </div>
         @if (tab() === 'map') {
           <app-seat-map-editor [map]="m" />
+        } @else if (tab() === 'prices') {
+          <app-seat-prices [mapId]="m.id" />
         } @else {
           <section class="panel panel--flush">
             <h2>Published versions</h2>
@@ -130,12 +161,20 @@ export class SeatMapPage {
   readonly id = input.required<string>();
 
   protected readonly service = inject(EventsService);
+  private readonly session = inject(SessionService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
   private readonly editor = viewChild(SeatMapEditorComponent);
 
+  /** The listing being written, when the partner came here from its steps. */
+  protected readonly listing = computed(() => {
+    const p = this.session.property();
+    return p && this.service.seated() && ['draft', 'changes-requested'].includes(p.status)
+      ? p.id
+      : null;
+  });
   protected readonly map = computed(() => this.service.map(this.id()));
-  protected readonly tab = signal<'map' | 'versions'>('map');
+  protected readonly tab = signal<'map' | 'prices' | 'versions'>('map');
   protected readonly problemCount = computed(() => {
     const map = this.map();
     return map ? this.service.mapProblems(map).length : 0;

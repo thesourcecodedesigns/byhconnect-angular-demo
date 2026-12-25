@@ -13,6 +13,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
 
 import { policyText } from '../../../core/data/app-settings';
+import { ticketRules } from '../../../core/data/event-rules';
+import { isSeated } from '../../../core/data/reference.data';
 import type { CancellationPolicyId, Property } from '../../../core/models';
 import { SettingsService } from '../../../core/services/settings.service';
 import { ListingStep } from '../listing-step';
@@ -64,7 +66,7 @@ const text = (max: number) =>
               <input matInput type="time" formControlName="closes" />
             </mat-form-field>
           </div>
-          @if (property().kind === 'hall') {
+          @if (property().kind === 'hall' || seated()) {
             <mat-form-field>
               <mat-label>Venue rules</mat-label>
               <textarea matInput formControlName="houseRules" rows="3" maxlength="400"></textarea>
@@ -88,18 +90,25 @@ const text = (max: number) =>
       </div>
       <div class="panel">
         <h3 id="cancel-label">Cancellation policy</h3>
-        <mat-radio-group
-          formControlName="cancellation"
-          aria-labelledby="cancel-label"
-          class="stack"
-        >
-          @for (c of policies(); track c.id) {
-            <mat-radio-button [value]="c.id">
-              <strong>{{ c.name }}</strong><br />
-              <span class="muted small">{{ c.text }}</span>
-            </mat-radio-button>
-          }
-        </mat-radio-group>
+        @if (seated()) {
+          <p>{{ ticketRules() }}.</p>
+          <p class="muted small">
+            Every {{ property().type.toLowerCase() }} has this rule for tickets.
+          </p>
+        } @else {
+          <mat-radio-group
+            formControlName="cancellation"
+            aria-labelledby="cancel-label"
+            class="stack"
+          >
+            @for (c of policies(); track c.id) {
+              <mat-radio-button [value]="c.id">
+                <strong>{{ c.name }}</strong><br />
+                <span class="muted small">{{ c.text }}</span>
+              </mat-radio-button>
+            }
+          </mat-radio-group>
+        }
       </div>
     </div>
   `,
@@ -108,6 +117,8 @@ const text = (max: number) =>
 export class PoliciesStepComponent extends ListingStep implements OnInit {
   readonly property = input.required<Property>();
   private readonly settings = inject(SettingsService);
+  protected readonly seated = computed(() => isSeated(this.property().kind));
+  protected readonly ticketRules = computed(() => ticketRules(this.property().kind));
   /** Those on offer, and the one this listing already uses. */
   protected readonly policies = computed(() => {
     const { kind, policies } = this.property();

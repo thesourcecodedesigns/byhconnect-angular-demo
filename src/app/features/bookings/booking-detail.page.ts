@@ -5,7 +5,7 @@ import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 
 import { countOf } from '../../core/data/app-settings';
-import { TICKET_REFUNDS } from '../../core/data/event-rules';
+import { ticketRules } from '../../core/data/event-rules';
 import { daysBetween, today } from '../../core/dates';
 import type { Booking } from '../../core/models';
 import { BookingsService } from '../../core/services/bookings.service';
@@ -67,7 +67,7 @@ export class BookingDetailPage {
   protected readonly policy = computed(() => {
     const p = this.session.property()!;
     const b = this.booking();
-    return b?.kind === 'ticket' ? TICKET_REFUNDS : this.settings.policyOf(p, b).text;
+    return b?.kind === 'ticket' ? ticketRules(p.kind) : this.settings.policyOf(p, b).text;
   });
 
   protected readonly payment = computed(() => {

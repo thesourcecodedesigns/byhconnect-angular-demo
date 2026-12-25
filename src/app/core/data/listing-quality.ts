@@ -1,17 +1,27 @@
 import { today } from '../dates';
 import type { Property, StepId } from '../models';
+import { ROOM_WORDS, isSeated } from './reference.data';
 
 export interface StepInfo {
   id: StepId;
   title: string;
   restaurantTitle?: string;
   hallTitle?: string;
+  cinemaTitle?: string;
+  seminarTitle?: string;
 }
 
 export const STEPS: StepInfo[] = [
   { id: 'basic', title: 'Basic info' },
   { id: 'location', title: 'Location' },
-  { id: 'units', title: 'Rooms', restaurantTitle: 'Tables', hallTitle: 'Spaces' },
+  {
+    id: 'units',
+    title: 'Rooms',
+    restaurantTitle: 'Tables',
+    hallTitle: 'Spaces',
+    cinemaTitle: 'Screens and seats',
+    seminarTitle: 'Rooms and seats',
+  },
   { id: 'amenities', title: 'Amenities' },
   { id: 'photos', title: 'Photos' },
   { id: 'policies', title: 'Rules and policies' },
@@ -20,13 +30,21 @@ export const STEPS: StepInfo[] = [
     title: 'Prices and availability',
     restaurantTitle: 'Menu and booking options',
     hallTitle: 'Space rates',
+    cinemaTitle: 'Ticket prices',
+    seminarTitle: 'Ticket prices',
   },
   { id: 'documents', title: 'Documents and payout' },
 ];
 
 export const stepTitle = (step: StepId, kind: Property['kind']): string => {
   const info = STEPS.find((s) => s.id === step)!;
-  const own = { stay: info.title, restaurant: info.restaurantTitle, hall: info.hallTitle }[kind];
+  const own = {
+    stay: info.title,
+    restaurant: info.restaurantTitle,
+    hall: info.hallTitle,
+    cinema: info.cinemaTitle,
+    seminar: info.seminarTitle,
+  }[kind];
   return own ?? info.title;
 };
 
@@ -47,11 +65,12 @@ export interface Quality {
 
 /**
  * Scores a listing out of 100 and lists what is missing, with the step that fixes it.
- * `unitCount` is the tables or spaces drawn, and `unpriced` the spaces without a day rate.
+ * `unitCount` is the tables, spaces or screens drawn, and `unpriced` the ones without a price.
  */
 export const listingQuality = (p: Property, unitCount: number, unpriced = 0): Quality => {
   const stay = p.kind === 'stay';
   const hall = p.kind === 'hall';
+  const seated = isSeated(p.kind) ? ROOM_WORDS[p.kind].one : null;
   const d = p.documents;
   const day = today();
   const check = (
@@ -88,7 +107,15 @@ export const listingQuality = (p: Property, unitCount: number, unpriced = 0): Qu
     check('location', 4, false, !!p.location.directions, 'Add directions for guests'),
     stay
       ? check('units', 12, true, p.roomTypes.length > 0, 'Add at least one room type')
-      : check('units', 12, true, unitCount > 0, `Draw at least one ${hall ? 'space' : 'table'}`),
+      : check(
+          'units',
+          12,
+          true,
+          unitCount > 0,
+          seated
+            ? `Draw the seats of at least one ${seated}`
+            : `Draw at least one ${hall ? 'space' : 'table'}`,
+        ),
     check('amenities', 6, false, p.amenities.length >= 4, 'Choose at least 4 amenities'),
     check('photos', 10, true, p.photos.length >= 3, 'Add at least 3 photos'),
     check('photos', 6, false, p.photos.length >= 6, 'Add 6 or more photos'),
@@ -115,13 +142,15 @@ export const listingQuality = (p: Property, unitCount: number, unpriced = 0): Qu
           p.roomTypes.length > 0 && p.roomTypes.every((r) => r.basePrice > 0),
           'Set a base price for every room type',
         )
-      : hall
+      : hall || seated
         ? check(
             'pricing',
             12,
             true,
             unitCount > 0 && unpriced === 0,
-            'Set a day rate for every space',
+            seated
+              ? `Set a price for every seat type of each ${seated}`
+              : 'Set a day rate for every space',
           )
         : check(
             'pricing',

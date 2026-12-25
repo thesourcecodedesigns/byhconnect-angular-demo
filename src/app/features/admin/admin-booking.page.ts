@@ -5,7 +5,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 
-import { TICKET_REFUNDS } from '../../core/data/event-rules';
+import { ticketRules } from '../../core/data/event-rules';
 import { moneyState, paidInApp, refundable, refundedInApp } from '../../core/data/money-state';
 import type { Dispute, DisputeTopic } from '../../core/models';
 import { AdminBookingsService, type Correction } from '../../core/services/admin-bookings.service';
@@ -75,7 +75,7 @@ export class AdminBookingPage {
   protected readonly hasOpenCase = computed(() => this.cases().some((d) => !d.outcome));
   protected readonly policy = computed(() => {
     const { booking, property } = this.row()!;
-    if (booking.kind === 'ticket') return `Ticket rules: ${TICKET_REFUNDS}.`;
+    if (booking.kind === 'ticket') return `Ticket rules: ${ticketRules(property.kind)}.`;
     const policy = this.settings.policyOf(property, booking);
     return `The property’s policy is ${policy.name.toLowerCase()}: ${policy.text}.`;
   });

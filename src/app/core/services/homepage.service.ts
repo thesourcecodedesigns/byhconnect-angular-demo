@@ -4,6 +4,7 @@ import { couponState, showState } from '../data/homepage';
 import { BANNER_IMAGES } from '../data/homepage-seed';
 import { MockStore } from '../data/mock-store';
 import { shownRating } from '../data/ratings';
+import { isSeated } from '../data/reference.data';
 import { addDays, today } from '../dates';
 import { newId } from '../ids';
 import type { Banner, Coupon, FeaturedListing, Property, Schedule } from '../models';
@@ -36,6 +37,7 @@ export class HomepageService {
   private readonly properties = this.store.select('properties');
   private readonly reviews = this.store.select('reviews');
   private readonly views = this.store.select('views');
+  private readonly seatMaps = this.store.select('seatMaps');
 
   readonly banners = computed(() => this.homepage().banners);
   readonly featured = computed(() => this.homepage().featured);
@@ -239,10 +241,17 @@ export class HomepageService {
         ? [p.roomTypes.map((r) => r.basePrice), 'a night']
         : p.kind === 'restaurant'
           ? [[p.dining.pricePerPerson], 'a person']
-          : [
-              Object.values(this.views().find((v) => v.propertyId === p.id)?.dayRates ?? {}),
-              'a day',
-            ];
+          : isSeated(p.kind)
+            ? [
+                this.seatMaps()
+                  .filter((m) => m.propertyId === p.id)
+                  .flatMap((m) => Object.values(m.prices ?? {})),
+                'a ticket',
+              ]
+            : [
+                Object.values(this.views().find((v) => v.propertyId === p.id)?.dayRates ?? {}),
+                'a day',
+              ];
     const prices = list.filter((n) => n > 0);
     return prices.length ? { amount: Math.min(...prices), per } : null;
   }

@@ -1,7 +1,10 @@
 import { Injectable, computed, inject } from '@angular/core';
 
 import {
+  availability,
   checkSeatMap,
+  hasStarted,
+  mapIdOf,
   seatStatuses,
   seatsLabel,
   showLayout,
@@ -10,7 +13,8 @@ import {
   tierSales,
   tiersOf,
 } from '../data/event-rules';
-import { MAX_TICKETS } from '../data/reference.data';
+import { ROOM_WORDS, isSeated, maxTickets } from '../data/reference.data';
+import { type ShowtimePlan, datesOfRun, doorsOpen, planShowtimes } from '../data/showtimes';
 import { type LayoutProblem, allUnits } from '../data/layout-checks';
 import { guestProblem } from '../data/guests';
 import { MockStore } from '../data/mock-store';
@@ -19,11 +23,30 @@ import { emptyBooking } from '../data/seed.data';
 import { isSpaceClosed, showSlot, slotsOverlap, spaceSlots, spacesOf } from '../data/spaces';
 import { today } from '../dates';
 import { newId } from '../ids';
-import type { Booking, EventShow, Layout, SeatMap, VenueEvent } from '../models';
+import type {
+  Booking,
+  EventShow,
+  Layout,
+  LayoutUnit,
+  MovieFormat,
+  SeatMap,
+  VenueEvent,
+} from '../models';
 import { ActivityService } from './activity.service';
 import { SessionService } from './session.service';
 
-/** Seat maps, events and ticket sales of the hall that is open now. */
+export interface MovieRun {
+  eventId: string;
+  seatMapId: string;
+  format: MovieFormat;
+  language: string;
+  from: string;
+  to: string;
+  times: string[];
+  prices: Record<string, number>;
+}
+
+/** Seat maps, events and ticket sales of the hall, cinema or seminar hall that is open now. */
 @Injectable({ providedIn: 'root' })
 export class EventsService {
   private readonly store = inject(MockStore);
@@ -48,8 +71,21 @@ export class EventsService {
       .filter((s) => ids.has(s.eventId))
       .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   });
+  /** Sells numbered seats only. Each seat map is then a screen or a room of its own. */
+  readonly seated = computed(() => isSeated(this.session.property()?.kind));
+  readonly isCinema = computed(() => this.session.property()?.kind === 'cinema');
+  /** What the rooms with seats are called here. */
+  readonly roomWord = computed(() => {
+    const kind = this.session.property()?.kind;
+    return isSeated(kind) ? ROOM_WORDS[kind] : { one: 'seat map', many: 'seat maps' };
+  });
+  readonly maxTickets = computed(() => maxTickets(this.session.property()?.kind));
   readonly spaces = computed(() =>
-    spacesOf(this.views().find((v) => v.propertyId === this.propertyId())),
+    this.seated()
+      ? this.maps().map(
+          (m) => ({ unitId: m.spaceId, label: m.name, seats: Infinity }) as LayoutUnit,
+        )
+      : spacesOf(this.views().find((v) => v.propertyId === this.propertyId())),
   );
 
   map(id: string): SeatMap | undefined {
@@ -69,7 +105,7 @@ export class EventsService {
   }
 
   mapOf(show: EventShow): SeatMap {
-    return this.map(this.event(show.eventId)!.seatMapId)!;
+    return this.map(mapIdOf(show, this.event(show.eventId)!))!;
   }
 
   layoutOf(show: EventShow): Layout {
@@ -78,13 +114,14 @@ export class EventsService {
 
   // Seat maps ------------------------------------------------------------
 
-  createMap(name: string, spaceId: string, layout: Layout): string {
+  /** Leave out the space for a screen or a seminar room. */
+  createMap(name: string, spaceId: string | null, layout: Layout): string {
     const id = newId('map');
     const map: SeatMap = {
       id,
       propertyId: this.propertyId(),
       name,
-      spaceId,
+      spaceId: spaceId ?? id,
       draft: layout,
       draftSavedAt: new Date().toISOString(),
       versions: [],
@@ -101,6 +138,11 @@ export class EventsService {
     this.changeMap(id, (m) => ({ ...m, name }));
   }
 
+  /** The usual price of a tier. Shows that exist already keep theirs. */
+  setMapPrice(id: string, tierId: string, price: number): void {
+    this.changeMap(id, (m) => ({ ...m, prices: { ...m.prices, [tierId]: price } }));
+  }
+
   /** A map with tickets on sale stays in its space, because those shows have booked it. */
   mapSpaceFixed(mapId: string): boolean {
     return this.shows().some(
@@ -113,10 +155,12 @@ export class EventsService {
   }
 
   mapProblems(map: SeatMap): LayoutProblem[] {
-    return checkSeatMap(
-      map.draft,
-      this.spaces().find((s) => s.unitId === map.spaceId),
-    );
+    // A screen or a seminar room is its own space and has no limit of its own.
+    const space =
+      map.spaceId === map.id
+        ? ({ label: map.name, seats: Infinity } as LayoutUnit)
+        : this.spaces().find((s) => s.unitId === map.spaceId);
+    return checkSeatMap(map.draft, space);
   }
 
   mapChanged(map: SeatMap): boolean {
@@ -124,7 +168,7 @@ export class EventsService {
   }
 
   publishMap(id: string): number {
-    const number = (this.map(id)?.versions[0]?.number ?? 0) + 1;
+    const number = (this.allMaps().find((m) => m.id === id)?.versions[0]?.number ?? 0) + 1;
     this.changeMap(id, (m) => ({
       ...m,
       versions: [
@@ -138,6 +182,12 @@ export class EventsService {
       ],
     }));
     return number;
+  }
+
+  /** When staff approve a listing, the seats they checked go live with it. */
+  publishNew(propertyId: string): void {
+    for (const m of this.allMaps())
+      if (m.propertyId === propertyId && !m.versions.length) this.publishMap(m.id);
   }
 
   // Events and shows -----------------------------------------------------
@@ -191,11 +241,13 @@ export class EventsService {
     if (this.session.property()?.status !== 'live')
       return 'Your listing must be live before tickets go on sale.';
     const map = this.mapOf(show);
-    if (!map.versions.length) return `Publish the seat map “${map.name}” first.`;
+    if (!map.versions.length)
+      return `Publish the ${this.seated() ? 'seats of' : 'seat map'} “${map.name}” first.`;
     const unpriced = tiersOf(this.layoutOf(show)).find((t) => !(show.prices[t.id] > 0));
     if (unpriced) return `Set a price for ${unpriced.label}.`;
     const space = this.spaces().find((s) => s.unitId === map.spaceId);
     if (!space) return 'The space for this seat map is no longer on your space plan.';
+    if (hasStarted(show)) return 'This show has started.';
     const view = this.views().find((v) => v.propertyId === this.propertyId());
     if (view && isSpaceClosed(view, map.spaceId, show.date))
       return `${space.label} is closed on this date.`;
@@ -218,6 +270,73 @@ export class EventsService {
     }));
     this.logShow(show, 'Put on sale');
     return null;
+  }
+
+  // Movies --------------------------------------------------------------
+
+  /** Which showtimes of a run fit on the screen, before any of them is added. */
+  planRun(run: MovieRun): ShowtimePlan {
+    const minutes = this.event(run.eventId)?.durationMinutes ?? 0;
+    return planShowtimes(datesOfRun(run.from, run.to), run.times, minutes, (date) =>
+      this.shows()
+        .filter(
+          (s) =>
+            s.date === date &&
+            s.status !== 'cancelled' &&
+            mapIdOf(s, this.event(s.eventId)!) === run.seatMapId,
+        )
+        .map((s) => {
+          const event = this.event(s.eventId)!;
+          return { ...showSlot(s, event), label: event.title };
+        }),
+    );
+  }
+
+  /** True when shows on this screen can go on sale as soon as they are added. */
+  readyToSell(run: Pick<MovieRun, 'seatMapId' | 'prices'>): boolean {
+    const layout = this.map(run.seatMapId)?.versions[0]?.layout;
+    return (
+      this.session.property()?.status === 'live' &&
+      !!layout &&
+      tiersOf(layout).every((t) => run.prices[t.id] > 0)
+    );
+  }
+
+  /** Adds every showtime that fits. They go on sale at once when they can, else they wait as drafts. */
+  addRun(run: MovieRun): { added: number; onSale: boolean } {
+    const { add } = this.planRun(run);
+    const onSale = this.readyToSell(run);
+    const mapVersion = onSale ? this.map(run.seatMapId)!.versions[0].number : null;
+    const shows = add.map(({ date, time }): EventShow => ({
+      id: newId('show'),
+      eventId: run.eventId,
+      seatMapId: run.seatMapId,
+      format: run.format,
+      language: run.language,
+      date,
+      time,
+      gatesOpen: doorsOpen(time),
+      status: onSale ? 'on-sale' : 'draft',
+      mapVersion,
+      prices: { ...run.prices },
+      heldSeats: [],
+    }));
+    if (shows.length) {
+      this.store.update('shows', (list) => [...list, ...shows]);
+      const title = this.event(run.eventId)!.title;
+      this.activity.logFor(
+        this.propertyId(),
+        'selling',
+        `Added ${shows.length} ${shows.length === 1 ? 'showtime' : 'showtimes'} of ${title} at {name}`,
+      );
+    }
+    return { added: shows.length, onSale };
+  }
+
+  /** What a guest sees on a showtime: plenty of seats, few, or none. */
+  availability(show: EventShow) {
+    const { seats, sold, held } = this.sales(show);
+    return availability(seats, sold + held);
   }
 
   /** Orders that a cancelled show would refund. */
@@ -299,9 +418,10 @@ export class EventsService {
     const show = this.show(showId);
     if (!show || show.status !== 'on-sale') return { problem: 'Tickets are not on sale.' };
     if (show.date < today()) return { problem: 'This show has passed.' };
+    if (hasStarted(show)) return { problem: 'This show has started.' };
     const wanted = [...new Set(seatIds)];
-    if (!wanted.length || wanted.length > MAX_TICKETS)
-      return { problem: `Choose 1 to ${MAX_TICKETS} seats.` };
+    if (!wanted.length || wanted.length > this.maxTickets())
+      return { problem: `Choose 1 to ${this.maxTickets()} seats.` };
     const layout = this.layoutOf(show);
     const seats = allUnits(layout).filter((u) => wanted.includes(u.unitId));
     if (seats.length !== wanted.length) return { problem: 'One of these seats does not exist.' };
@@ -334,7 +454,7 @@ export class EventsService {
   /** What already uses the show's space at that time, or null. */
   private clash(show: EventShow, event: VenueEvent): string | null {
     const slot = showSlot(show, event);
-    const spaceId = this.map(event.seatMapId)!.spaceId;
+    const spaceId = this.map(mapIdOf(show, event))!.spaceId;
     const other = spaceSlots(spaceId, show.date, {
       bookings: this.bookings(),
       shows: this.allShows(),

@@ -126,6 +126,27 @@
                       <li class="muted">No rooms yet.</li>
                     }
                   </ul>
+                } @else if (seated()) {
+                  @if (problems().length) {
+                    <p class="notice notice--wait">
+                      <app-icon name="triangle-alert" /><span>{{ problems()[0].message }}</span>
+                    </p>
+                  }
+                  <div class="floors">
+                    @for (m of maps(); track m.id) {
+                      @for (f of m.draft.floors; track f.id) {
+                        <figure>
+                          <figcaption class="small strong">
+                            {{ m.name }}{{ m.draft.floors.length > 1 ? ', ' + f.label : '' }},
+                            {{ f.units.length }} seats
+                          </figcaption>
+                          <app-layout-view [floor]="f" />
+                        </figure>
+                      }
+                    } @empty {
+                      <p class="muted">No seats drawn yet.</p>
+                    }
+                  </div>
                 } @else if (view()) {
                   @if (problems().length) {
                     <p class="notice notice--wait">
@@ -181,7 +202,7 @@
                   } @else {
                     <dt>Open</dt>
                     <dd>{{ p.policies.opens | clock }} to {{ p.policies.closes | clock }}</dd>
-                    @if (p.kind === 'hall') {
+                    @if (p.kind === 'hall' || seated()) {
                       <dt>Venue rules</dt>
                       <dd>{{ p.policies.houseRules || 'None' }}</dd>
                     } @else {
@@ -203,6 +224,21 @@
                           r.breakfastIncluded ? ', with breakfast' : ''
                         }}
                       </dd>
+                    }
+                  </dl>
+                } @else if (seated()) {
+                  <dl class="facts">
+                    @for (m of maps(); track m.id) {
+                      <dt>{{ m.name }}</dt>
+                      <dd>
+                        @for (t of m.tiers; track t.id) {
+                          <p class="num">
+                            {{ t.label }}: {{ t.price ? (t.price | inr) : 'No price yet' }}
+                          </p>
+                        }
+                      </dd>
+                    } @empty {
+                      <p class="muted">No prices yet.</p>
                     }
                   </dl>
                 } @else if (p.kind === 'hall') {

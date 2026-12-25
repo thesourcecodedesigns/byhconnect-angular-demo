@@ -2,12 +2,17 @@
   @if (event(); as e) {
     <div class="page-head">
       <div class="title">
-        <img class="thumb" [src]="e.image" alt="" />
+        <img class="thumb" [class.poster]="cinema()" [src]="e.image" alt="" />
         <div>
           <h1>{{ e.title }}</h1>
           <p>
-            {{ e.performer }}. {{ e.category }}, {{ e.language }}, {{ e.durationMinutes }} minutes,
-            {{ e.minAge ? e.minAge + ' and over' : 'all ages' }}.
+            @if (cinema()) {
+              {{ e.performer }}. {{ e.certificate }}, {{ e.genre }}, {{ e.language }},
+              {{ e.durationMinutes }} minutes.
+            } @else {
+              {{ e.performer }}. {{ e.category }}, {{ e.language }},
+              {{ e.durationMinutes }} minutes, {{ e.minAge ? e.minAge + ' and over' : 'all ages' }}.
+            }
           </p>
         </div>
       </div>
@@ -27,27 +32,51 @@
       </div>
     </div>
 
-    <div class="row" role="group" aria-label="Shows">
-      @for (s of shows(); track s.id) {
+    @if (days().length) {
+      <div class="row" role="group" aria-label="Day">
+        @for (d of days(); track d) {
+          <button
+            type="button"
+            class="chip"
+            [attr.aria-pressed]="d === current()?.date"
+            (click)="openDay(d)"
+          >
+            {{ d === day ? 'Today' : (d | date: 'EEE, d MMM') }}
+          </button>
+        }
+      </div>
+    }
+    <div class="row" role="group" [attr.aria-label]="cinema() ? 'Showtimes' : 'Shows'">
+      @for (s of choices(); track s.id) {
         <button
           type="button"
           class="chip"
           [attr.aria-pressed]="s.id === current()?.id"
           (click)="showId.set(s.id)"
         >
-          {{ s.date | date: 'EEE, d MMM' }}, {{ s.time | clock }}
+          @if (cinema()) {
+            {{ s.time | clock }}, {{ s.room }}
+          } @else {
+            {{ s.date | date: 'EEE, d MMM' }}, {{ s.time | clock }}
+          }
         </button>
       }
-      @if (session.canManage() && !adding()) {
+      @if (cinema()) {
+        @if (session.canManage()) {
+          <a class="btn btn--text btn--sm" routerLink="/showtimes" [queryParams]="{ movie: e.id }"
+            ><app-icon name="plus" [size]="16" />Add showtimes</a
+          >
+        }
+      } @else if (session.canManage() && !adding()) {
         <button type="button" class="btn btn--text btn--sm" (click)="startAdding()">
-          <app-icon name="plus" [size]="16" />Add show
+          <app-icon name="plus" [size]="16" />Add {{ word() }}
         </button>
       }
     </div>
 
     @if (adding(); as a) {
       <form class="panel" (submit)="$event.preventDefault(); add()">
-        <h2>Add a show</h2>
+        <h2>Add a {{ word() }}</h2>
         <div class="form-grid">
           <mat-form-field>
             <mat-label>Date</mat-label>
@@ -60,7 +89,7 @@
             />
           </mat-form-field>
           <mat-form-field>
-            <mat-label>Gates open</mat-label>
+            <mat-label>{{ seated() ? 'Doors open' : 'Gates open' }}</mat-label>
             <input
               matInput
               type="time"
@@ -69,7 +98,7 @@
             />
           </mat-form-field>
           <mat-form-field>
-            <mat-label>Show starts</mat-label>
+            <mat-label>{{ seated() ? 'Starts' : 'Show starts' }}</mat-label>
             <input
               matInput
               type="time"
@@ -84,7 +113,7 @@
           </p>
         }
         <div class="row">
-          <button type="submit" class="btn" [disabled]="!!addProblem()">Add show</button>
+          <button type="submit" class="btn" [disabled]="!!addProblem()">Add {{ word() }}</button>
           <button type="button" class="btn btn--text" (click)="adding.set(null)">Go back</button>
         </div>
       </form>
@@ -96,11 +125,13 @@
         <div class="notice notice--wait">
           <app-icon name="ticket" />
           <div>
-            <strong>Guests cannot buy tickets for this show yet.</strong>
+            <strong>Guests cannot buy tickets for this {{ word() }} yet.</strong>
             <p>
               {{
                 saleProblem() ??
-                  'When tickets go on sale, the show takes its space and keeps this seat map.'
+                  (seated()
+                    ? 'When tickets go on sale, the seats stay as they are drawn now.'
+                    : 'When tickets go on sale, the show takes its space and keeps this seat map.')
               }}
             </p>
           </div>
@@ -224,20 +255,27 @@
               </div>
             }
             <p class="muted small">
-              Prices are before tax. {{ refunds }}, then no refund. Guests buy up to 6 seats at
-              once.
+              Prices are before tax. {{ refunds() }}. Guests buy up to {{ max() }} seats at once.
             </p>
           </section>
           <section class="panel">
-            <h2>This show</h2>
+            <h2>This {{ word() }}</h2>
             <dl class="facts">
-              <dt>Gates open</dt>
+              @if (seated()) {
+                <dt>{{ cinema() ? 'Screen' : 'Room' }}</dt>
+                <dd>{{ s.room }}</dd>
+              }
+              @if (cinema()) {
+                <dt>Version</dt>
+                <dd>{{ s.language }}, {{ s.format }}</dd>
+              }
+              <dt>{{ seated() ? 'Doors open' : 'Gates open' }}</dt>
               <dd>{{ s.gatesOpen | clock }}</dd>
               <dt>Starts</dt>
               <dd>{{ s.time | clock }}</dd>
               @if (s.mapVersion) {
-                <dt>Seat map</dt>
-                <dd>Version {{ s.mapVersion }}, fixed for this show</dd>
+                <dt>{{ seated() ? 'Seats' : 'Seat map' }}</dt>
+                <dd>Version {{ s.mapVersion }}, fixed for this {{ word() }}</dd>
               }
             </dl>
             <div class="row">
@@ -247,11 +285,11 @@
               @if (session.canManage() && upcoming()) {
                 @if (s.status === 'on-sale') {
                   <button type="button" class="btn btn--danger btn--sm" (click)="cancel()">
-                    Cancel show
+                    Cancel {{ word() }}
                   </button>
                 } @else if (s.status === 'draft') {
                   <button type="button" class="btn btn--danger btn--sm" (click)="removeDraft()">
-                    Remove show
+                    Remove {{ word() }}
                   </button>
                 }
               }
@@ -262,11 +300,17 @@
     } @else if (!adding()) {
       <section class="panel">
         <p class="empty">
-          No shows yet. Add a date and time, set prices, then put tickets on sale.
+          {{
+            cinema()
+              ? 'No showtimes yet. Add them for one screen and several days at once.'
+              : 'No ' + word() + 's yet. Add a date and time, set prices, then put tickets on sale.'
+          }}
         </p>
       </section>
     }
   } @else {
-    <p class="empty">This event is not part of the property that is open now.</p>
+    <p class="empty">
+      This {{ cinema() ? 'movie' : 'event' }} is not part of the property that is open now.
+    </p>
   }
 </div>

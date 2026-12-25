@@ -20,10 +20,17 @@ const PLACES: Record<PropertyKind, string> = {
   stay: 'stays',
   restaurant: 'restaurants and cafés',
   hall: 'halls',
+  cinema: 'movie theatres',
+  seminar: 'seminar halls',
 };
 
 const placesOf = (kinds: PropertyKind[]): string =>
-  kinds.length ? kinds.map((k) => PLACES[k]).join(' and ') : 'every booking';
+  kinds.length
+    ? kinds
+        .map((k) => PLACES[k])
+        .join(', ')
+        .replace(/, ([^,]*)$/, ' and $1')
+    : 'every booking';
 
 /** For example "15% off, up to ₹750". */
 export const discountText = (c: Pick<Coupon, 'type' | 'value' | 'maxDiscount'>): string =>

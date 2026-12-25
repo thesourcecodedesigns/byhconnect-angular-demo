@@ -1,5 +1,5 @@
 import { missingForDescription, writeDescription } from './description-writer';
-import { checkSeatMap, showLayout, ticketRefundShare } from './event-rules';
+import { checkSeatMap, mapIdOf, showLayout, ticketRefundShare } from './event-rules';
 import { allUnits, checkLayout } from './layout-checks';
 import { SPACE_TEMPLATES } from './layout-templates';
 import { SEAT_MAP_TEMPLATES, maxSeatsPerRow, rowName, seatRow } from './seat-map-templates';
@@ -22,10 +22,10 @@ describe('hall and event sample data', () => {
       expect(
         checkSeatMap(
           m.draft,
-          spacesOf(view).find((s) => s.unitId === m.spaceId),
+          m.spaceId === m.id ? bigSpace : spacesOf(view).find((s) => s.unitId === m.spaceId),
         ),
       ).toEqual([]);
-    for (const t of SEAT_MAP_TEMPLATES.filter((t) => t.id !== 'empty'))
+    for (const t of SEAT_MAP_TEMPLATES.filter((t) => !t.id.startsWith('empty')))
       expect(checkSeatMap(t.build('x'), bigSpace), t.id).toEqual([]);
   });
 
@@ -34,7 +34,10 @@ describe('hall and event sample data', () => {
     for (let i = -30; i < 45; i++) {
       const date = addDays(DAY, i);
       let used = 0;
-      for (const s of spacesOf(view)) {
+      const rooms = seed.seatMaps
+        .filter((m) => m.spaceId === m.id)
+        .map((m) => ({ unitId: m.id, label: m.name }));
+      for (const s of [...spacesOf(view), ...rooms]) {
         const slots = spaceSlots(s.unitId, date, seed);
         if (slots.length) used++;
         slots.forEach((a, n) =>
@@ -51,7 +54,7 @@ describe('hall and event sample data', () => {
   it('sells each seat of a show once, and only seats on its map', () => {
     for (const show of seed.shows) {
       const event = seed.events.find((e) => e.id === show.eventId)!;
-      const map = seed.seatMaps.find((m) => m.id === event.seatMapId)!;
+      const map = seed.seatMaps.find((m) => m.id === mapIdOf(show, event))!;
       const seats = new Set(allUnits(showLayout(show, map)).map((u) => u.unitId));
       const sold = seed.bookings
         .filter((b) => b.showId === show.id && b.status !== 'cancelled')

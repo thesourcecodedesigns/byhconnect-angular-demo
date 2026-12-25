@@ -15,11 +15,13 @@ const HEADINGS: { kind: PropertyKind; title: string }[] = [
   { kind: 'stay', title: 'Places to stay' },
   { kind: 'restaurant', title: 'Places to eat and drink' },
   { kind: 'hall', title: 'Halls and meeting venues' },
+  { kind: 'cinema', title: 'Movie theatres' },
+  { kind: 'seminar', title: 'Seminar halls' },
 ];
 
 type Question = 'type' | 'space' | 'rooms' | 'check';
 
-/** The questions before the eight listing steps. Hotels, restaurants and halls skip the ones that do not apply. */
+/** The questions before the eight listing steps. Only stays other than hotels answer more than the first; the rest skip the ones that do not apply. */
 @Component({
   selector: 'app-start-page',
   imports: [IconComponent, ImportCheckComponent, ImportPanelComponent],
