@@ -17,6 +17,7 @@ import {
   viewChild,
 } from '@angular/core';
 import {
+  ALL_IN_SERVICE,
   type Layout,
   LayoutCategories,
   type LayoutCategory,
@@ -24,6 +25,7 @@ import {
   LayoutHistory,
   type LayoutOverrides,
   type LayoutProblem,
+  type OutOfService,
   checkLayout,
   withOverrides,
 } from '@byh/layout';
@@ -90,6 +92,9 @@ export class LayoutEditor implements Omit<LayoutEditing, 'layout'> {
   readonly layout = model<Layout | null>(null);
   /** What the app found wrong, such as a table with upcoming bookings. Shown after the drawing's own problems. */
   readonly extraProblems = input<readonly LayoutProblem[]>([]);
+
+  /** Shown on the drawing. `<byh-out-of-service>` changes it. */
+  readonly outOfService = input<OutOfService>(ALL_IN_SERVICE);
 
   private readonly found = computed(() => {
     const base = this.categories.get(this.categoryId());

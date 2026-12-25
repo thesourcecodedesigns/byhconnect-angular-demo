@@ -5,6 +5,7 @@ import { isClosed, isTableTaken, openingProblem, visitSlot } from '../data/avail
 import { guestProblem } from '../data/guests';
 import { MockStore } from '../data/mock-store';
 import { DEMO_GUEST } from '../data/oversight-seed';
+import { isUnitOut } from '../data/out-of-service';
 import { plainPrice } from '../data/price';
 import { emptyBooking } from '../data/seed.data';
 import { addDays, toMinutes, today } from '../dates';
@@ -61,6 +62,7 @@ export class TablesService {
     if (r.guests < minParty || r.guests > maxParty)
       return `Book for ${minParty} to ${maxParty} people.`;
     if (r.guests > table.seats) return `Table ${table.label} seats ${table.seats}.`;
+    if (isUnitOut(view, r.unitId)) return `Table ${table.label} is out of service.`;
     const slot = visitSlot(r.time, visitMinutes);
     const section = sectionKey(floor.id, table.sectionId);
     if (isClosed(r.unitId, section, r.date, view.closures, slot))

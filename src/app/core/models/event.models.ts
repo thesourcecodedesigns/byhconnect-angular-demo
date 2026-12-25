@@ -1,3 +1,5 @@
+import type { OutOfService } from '@byh/layout';
+
 import type { Layout, ViewVersion } from './layout.models';
 
 export type EventCategory =
@@ -38,6 +40,8 @@ export interface SeatMap {
   draft: Layout;
   draftSavedAt: string;
   versions: ViewVersion[];
+  /** Broken seats and stands, for every show from today on. */
+  outOfService?: OutOfService;
   /** Cinemas, seminar halls and stadiums: the usual price of each tier, which new shows start with. */
   prices?: Record<string, number>;
 }

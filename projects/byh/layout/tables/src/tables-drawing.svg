@@ -51,6 +51,7 @@
     <g
       class="unit"
       [class]="'unit--' + u.status"
+      [class.out]="u.out"
       [class.space]="u.shape === 'space'"
       [class.selected]="selectedId() === u.unitId"
       [class.problem]="view.problemIds().has(u.unitId)"
@@ -59,7 +60,7 @@
       role="button"
       [attr.aria-label]="u.text"
       [attr.aria-pressed]="selectedId() === u.unitId || u.status === 'selected'"
-      [attr.aria-disabled]="!editable() && !view.pickAny() && (u.status === 'booked' || u.status === 'closed')"
+      [attr.aria-disabled]="blocked(u)"
       (pointerdown)="startDrag($event, u.unitId, u)"
       (click)="choose(u.unitId, u.status)"
       (keydown)="onKey($event, u.unitId, u.status)"
@@ -82,14 +83,17 @@
       } @else {
         <rect class="body" [attr.x]="gap" [attr.y]="gap" [attr.width]="u.w - gap * 2" [attr.height]="u.h - gap * 2" rx="0.4" />
       }
+      @if (u.out) {
+        <path class="cross" [attr.d]="cross(u)" />
+      }
       @if (u.shape === 'space') {
         <text [attr.x]="u.w / 2" [attr.y]="u.h / 2 - 0.55" [style.font-size.px]="u.fontSize">{{ u.label }}</text>
         <text class="capacity" [attr.x]="u.w / 2" [attr.y]="u.h / 2 + 0.75">
-          {{ u.status === 'booked' || u.status === 'closed' ? u.status : 'up to ' + u.seats }}
+          {{ note(u) }}
         </text>
       } @else {
         <text [attr.x]="u.w / 2" [attr.y]="u.h / 2">{{ u.label }}</text>
-        @if (u.status === 'booked' || u.status === 'closed') {
+        @if (!u.out && (u.status === 'booked' || u.status === 'closed')) {
           <text class="state" [attr.x]="u.w / 2" [attr.y]="u.h / 2 + 0.75">{{ u.status }}</text>
         }
       }

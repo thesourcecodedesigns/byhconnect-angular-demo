@@ -48,6 +48,20 @@
   stroke: var(--lv-held-line);
 }
 
+// Written after the statuses, because it wins over them. A seat that is chosen keeps its strong fill.
+.unit.out[data-tier] {
+  .body,
+  &:hover .body {
+    stroke: var(--lv-out-line);
+    stroke-dasharray: 0.16 0.1;
+    stroke-width: 0.06;
+  }
+}
+
+.unit.out[data-tier]:not(.unit--selected) .body {
+  fill: var(--lv-off);
+}
+
 .editable .in-row .body {
   fill: var(--lv-landmark);
 }

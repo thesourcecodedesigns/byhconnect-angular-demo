@@ -1,5 +1,13 @@
 import { Injectable, computed, inject } from '@angular/core';
-import { LayoutCategories, type LayoutProblem, allUnits, tiersOf } from '@byh/layout';
+import {
+  ALL_IN_SERVICE,
+  LayoutCategories,
+  type LayoutProblem,
+  type OutOfService,
+  allUnits,
+  outOfServiceIds,
+  tiersOf,
+} from '@byh/layout';
 
 import {
   availability,
@@ -22,6 +30,7 @@ import { drinksOfShow, drinksTotal, pickDrinks } from '../data/drinks';
 import { openingProblem } from '../data/availability';
 import { type ShowtimePlan, datesOfRun, doorsOpen, planShowtimes } from '../data/showtimes';
 import { guestProblem } from '../data/guests';
+import { isUnitOut, isUpcoming, mapOutOfService } from '../data/out-of-service';
 import { MockStore } from '../data/mock-store';
 import { DEMO_GUEST } from '../data/oversight-seed';
 import { emptyBooking } from '../data/seed.data';
@@ -192,6 +201,38 @@ export class EventsService {
       : this.spaces().find((s) => s.unitId === map.spaceId);
   }
 
+  /** Counts at once for every show from today on. Tickets already sold are not cancelled. */
+  setOutOfService(mapId: string, outOfService: OutOfService): void {
+    this.changeMap(mapId, (m) => ({ ...m, outOfService }));
+    this.activity.logFor(
+      this.propertyId(),
+      'selling',
+      'Changed which seats are out of service at {name}',
+    );
+  }
+
+  /** Upcoming orders with a seat that is out of service, earliest first. */
+  outOrders(mapId: string): Booking[] {
+    const shows = this.shows().filter((s) => s.date >= today() && this.mapOf(s).id === mapId);
+    return shows.flatMap((show) => {
+      const out = outOfServiceIds(this.layoutOf(show), this.outOfService(show));
+      return this.bookings().filter(
+        (b) =>
+          b.showId === show.id && isUpcoming(b, today()) && b.seatIds.some((id) => out.has(id)),
+      );
+    });
+  }
+
+  /** What is broken now does not change the record of a show that is over. */
+  outOfService(show: EventShow): OutOfService {
+    return show.date < today()
+      ? ALL_IN_SERVICE
+      : mapOutOfService(
+          this.mapOf(show),
+          this.views().find((v) => v.propertyId === this.propertyId()),
+        );
+  }
+
   mapChanged(map: SeatMap): boolean {
     return JSON.stringify(map.draft) !== JSON.stringify(map.versions[0]?.layout);
   }
@@ -280,6 +321,7 @@ export class EventsService {
     if (!space) return 'The space for this seat map is no longer on your space plan.';
     if (hasStarted(show)) return 'This show has started.';
     const view = this.views().find((v) => v.propertyId === this.propertyId());
+    if (isUnitOut(view, map.spaceId)) return `${space.label} is out of service.`;
     if (
       view &&
       isSpaceClosed(view, map.spaceId, show.date, showSlot(show, this.event(show.eventId)!))
@@ -369,8 +411,8 @@ export class EventsService {
 
   /** What a guest sees on a showtime: plenty of seats, few, or none. */
   availability(show: EventShow) {
-    const { seats, sold, held } = this.sales(show);
-    return availability(seats, sold + held);
+    const { seats, sold, held, out } = this.sales(show);
+    return availability(seats, sold + held + out);
   }
 
   /** Orders that a cancelled show would refund. */
@@ -418,7 +460,10 @@ export class EventsService {
     const show = this.show(showId)!;
     const stand = this.layoutOf(show).floors.find((f) => f.id === standId);
     const sold = soldSeats(showId, this.bookings());
-    const seats = new Set(stand?.units.map((u) => u.unitId).filter((id) => !sold.has(id)));
+    const out = outOfServiceIds(this.layoutOf(show), this.outOfService(show));
+    const seats = new Set(
+      stand?.units.map((u) => u.unitId).filter((id) => !sold.has(id) && !(hold && out.has(id))),
+    );
     this.changeShow(showId, (s) => {
       const others = s.heldSeats.filter((id) => !seats.has(id));
       return { ...s, heldSeats: hold ? [...others, ...seats] : others };
@@ -434,7 +479,7 @@ export class EventsService {
   }
 
   sales(show: EventShow) {
-    const tiers = tierSales(show, this.mapOf(show), this.bookings());
+    const tiers = tierSales(show, this.mapOf(show), this.bookings(), this.outOfService(show));
     const sum = (pick: (t: (typeof tiers)[number]) => number) =>
       tiers.reduce((n, t) => n + pick(t), 0);
     const orders = this.bookings().filter((b) => b.showId === show.id);
@@ -444,6 +489,7 @@ export class EventsService {
       seats: sum((t) => t.seats),
       sold: sum((t) => t.sold),
       held: sum((t) => t.held),
+      out: sum((t) => t.out),
       takings: kept.reduce((n, b) => n + vendorPrice(b.price), 0),
       drinkMoney: kept.reduce((n, b) => n + b.price.drinks, 0),
       drinks: drinksOfShow(show.id, this.bookings()),
@@ -505,6 +551,12 @@ export class EventsService {
     const layout = this.layoutOf(show);
     const seats = allUnits(layout).filter((u) => wanted.includes(u.unitId));
     if (seats.length !== wanted.length) return { problem: 'One of these seats does not exist.' };
+    const out = outOfServiceIds(layout, this.outOfService(show));
+    const broken = seats.filter((u) => out.has(u.unitId)).map((u) => u.label);
+    if (broken.length)
+      return {
+        problem: `${broken.join(', ')} ${broken.length === 1 ? 'is' : 'are'} out of service. Nothing was charged.`,
+      };
     const statuses = this.statuses(show);
     const gone = seats.filter((u) => statuses[u.unitId]).map((u) => u.label);
     if (gone.length)

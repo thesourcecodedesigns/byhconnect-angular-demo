@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
-import { allUnits } from '@byh/layout';
+import { ALL_IN_SERVICE, allUnits } from '@byh/layout';
 import { LayoutViewer } from '@byh/layout/viewer';
 
 import { DEMO_GUEST, DEMO_ID } from '../../core/data/oversight-seed';
@@ -37,6 +37,7 @@ import { ClockPipe } from '../../ui/time.pipe';
 })
 export class SpacePreviewComponent {
   protected readonly data = inject<{ name: string; view: BookingView }>(MAT_DIALOG_DATA);
+  protected readonly out = this.data.view.outOfService ?? ALL_IN_SERVICE;
   private readonly spaces = inject(SpacesService);
   private readonly wallet = inject(TokensService);
   private readonly toast = inject(ToastService);

@@ -1,8 +1,17 @@
 import { Injectable, computed, inject } from '@angular/core';
-import { LayoutCategories, type LayoutProblem, allUnits, sectionKey, tiersOf } from '@byh/layout';
+import {
+  LayoutCategories,
+  type LayoutProblem,
+  type OutOfService,
+  allUnits,
+  sectionKey,
+  tiersOf,
+} from '@byh/layout';
 
+import { mapIdOf } from '../data/event-rules';
 import { bookingProblems, checkPlan } from '../data/layout-checks';
 import { planCategory } from '../data/layout-category';
+import { isUnitOut, isUpcoming } from '../data/out-of-service';
 import { MockStore } from '../data/mock-store';
 import { newId } from '../ids';
 import { today } from '../dates';
@@ -205,6 +214,29 @@ export class BookingViewService {
       ...v,
       closures: v.closures.filter((c) => c.id !== closureId),
     }));
+  }
+
+  /** Counts at once. Bookings already made are not cancelled. */
+  setOutOfService(propertyId: string, outOfService: OutOfService): void {
+    this.change(propertyId, (v) => ({ ...v, outOfService }));
+    this.activity.logFor(propertyId, 'selling', 'Changed what is out of service at {name}');
+  }
+
+  /** Upcoming bookings of tables or spaces that are out of service, and tickets for shows in them. */
+  outBookings(propertyId: string): Booking[] {
+    const view = this.forProperty(propertyId);
+    if (!view?.outOfService) return [];
+    const spaceOf = (b: Booking): string | null => {
+      const show = b.showId && this.shows().find((s) => s.id === b.showId);
+      const event = show && this.events().find((e) => e.id === show.eventId);
+      return (event && this.seatMaps().find((m) => m.id === mapIdOf(show, event))?.spaceId) || null;
+    };
+    return this.bookingsOf(view)
+      .filter((b) => {
+        const unitId = isUpcoming(b, today()) && (b.unitId ?? spaceOf(b));
+        return !!unitId && isUnitOut(view, unitId);
+      })
+      .sort((a, b) => a.start.localeCompare(b.start));
   }
 
   private change(propertyId: string, fn: (v: BookingView) => BookingView): void {

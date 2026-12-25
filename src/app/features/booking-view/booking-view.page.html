@@ -4,8 +4,8 @@
       <h1>Booking view</h1>
       <p>
         @if (!session.canManage()) {
-          Close a {{ word() }}, a section or the whole place for some dates or hours. Owners and
-          managers change the plan itself.
+          Close a {{ word() }}, a section or the whole place for some dates or hours, or take what
+          is broken out of service. Owners and managers change the plan itself.
         } @else if (!view()) {
           {{
             isHall()
@@ -40,7 +40,7 @@
     }
   </div>
 
-  @if (view() && session.canManage()) {
+  @if (view()) {
     <div class="row" role="group" aria-label="Booking view settings">
       @for (t of tabs(); track t.id) {
         <button
@@ -280,6 +280,15 @@
           </form>
         }
       </div>
+    }
+    @case ('service') {
+      <app-service-panel
+        [category]="category()"
+        [layout]="bookedPlan()"
+        [outOfService]="view()!.outOfService"
+        [affected]="affected()"
+        (changed)="setOutOfService($event)"
+      />
     }
     @case ('versions') {
       <section class="panel panel--flush">

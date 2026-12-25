@@ -8,6 +8,7 @@ import type {
   LayoutOverrides,
   LayoutProblem,
   LayoutUnit,
+  OutOfService,
 } from '@byh/layout';
 
 /** What the editing tools of a design work on. */
@@ -18,6 +19,7 @@ export interface LayoutEditing {
   readonly layout: Signal<Layout>;
   /** The open floor, level or stand. */
   readonly floor: Signal<LayoutFloor>;
+  readonly outOfService: Signal<OutOfService>;
   readonly selectedId: Signal<string | null>;
   readonly unit: Signal<LayoutUnit | null>;
   readonly landmark: Signal<Landmark | null>;

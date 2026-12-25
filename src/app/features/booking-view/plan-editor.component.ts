@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ALL_IN_SERVICE } from '@byh/layout';
 import { LayoutEditor } from '@byh/layout/editor';
 
 import { planCategory } from '../../core/data/layout-category';
@@ -14,6 +15,7 @@ import { BookingViewService } from '../../core/services/booking-view.service';
     <byh-layout-editor
       [category]="category()"
       [layout]="view()?.draft ?? null"
+      [outOfService]="view()?.outOfService ?? allIn"
       [extraProblems]="problems()"
       (layoutChange)="save($event)"
     >
@@ -30,6 +32,7 @@ export class PlanEditorComponent {
   readonly property = input.required<Property>();
 
   private readonly service = inject(BookingViewService);
+  protected readonly allIn = ALL_IN_SERVICE;
   protected readonly category = computed(() =>
     planCategory(this.property().kind === 'hall' ? 'spacePlan' : 'tablePlan'),
   );

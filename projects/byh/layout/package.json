@@ -16,6 +16,7 @@
     "./tables/edit": "./tables/edit/src/public-api.ts",
     "./seats/edit": "./seats/edit/src/public-api.ts",
     "./stadium/edit": "./stadium/edit/src/public-api.ts",
+    "./out-of-service": "./out-of-service/src/public-api.ts",
     "./categories": "./categories/src/public-api.ts"
   }
 }

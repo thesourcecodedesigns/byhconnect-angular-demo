@@ -13,9 +13,11 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { sectionKey } from '@byh/layout';
+import { type OutOfService, sectionKey } from '@byh/layout';
 
 import { today } from '../../core/dates';
+import { planCategory } from '../../core/data/layout-category';
+import { bookedLayout } from '../../core/data/out-of-service';
 import type { TableFilter, UnitClosure, ViewOptions, ViewVersion } from '../../core/models';
 import { BookingViewService } from '../../core/services/booking-view.service';
 import { SessionService } from '../../core/services/session.service';
@@ -24,6 +26,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
 import { InrPipe } from '../../ui/inr.pipe';
+import { ServicePanelComponent } from '../../ui/service-panel.component';
 import { ClockPipe } from '../../ui/time.pipe';
 import { GuestPreviewComponent } from './guest-preview.component';
 import { SpacePreviewComponent } from '../spaces/space-preview.component';
@@ -46,7 +49,7 @@ const NO_CLOSING = () => ({
   reason: '',
 });
 
-type Tab = 'plan' | 'rates' | 'options' | 'closures' | 'versions';
+type Tab = 'plan' | 'rates' | 'options' | 'closures' | 'service' | 'versions';
 
 @Component({
   selector: 'app-booking-view-page',
@@ -61,6 +64,7 @@ type Tab = 'plan' | 'rates' | 'options' | 'closures' | 'versions';
     MatSelectModule,
     MatSlideToggleModule,
     PlanEditorComponent,
+    ServicePanelComponent,
     SpaceRatesComponent,
   ],
   templateUrl: './booking-view.page.html',
@@ -92,25 +96,37 @@ export class BookingViewPage {
   protected readonly hold = computed(() => this.settings.all().tableHold);
 
   private readonly propertyId = computed(() => this.property()?.id);
-  /** Goes back to the plan when another property is opened. */
+  /** Goes back to the first tab when another property is opened. */
   private readonly chosenTab = linkedSignal<string | undefined, Tab>({
     source: this.propertyId,
     computation: () => 'plan',
   });
-  /** Front desk staff may only close tables. */
-  protected readonly tab = computed<Tab>(() =>
-    this.session.canManage() ? (this.view() ? this.chosenTab() : 'plan') : 'closures',
-  );
+  /** Front desk staff may only close tables and take them out of service. */
+  protected readonly tab = computed<Tab>(() => {
+    if (this.session.canManage()) return this.view() ? this.chosenTab() : 'plan';
+    return this.view() && this.chosenTab() === 'service' ? 'service' : 'closures';
+  });
   protected readonly isHall = computed(() => this.property()?.kind === 'hall');
   protected readonly word = computed(() => (this.isHall() ? 'space' : 'table'));
-  protected readonly tabs = computed<{ id: Tab; label: string }[]>(() => [
-    { id: 'plan', label: this.isHall() ? 'Space plan' : 'Table plan' },
-    this.isHall()
-      ? { id: 'rates', label: 'Space rates' }
-      : { id: 'options', label: 'Booking options' },
-    { id: 'closures', label: 'Closures' },
-    { id: 'versions', label: 'Versions' },
-  ]);
+  protected readonly tabs = computed<{ id: Tab; label: string }[]>(() => {
+    const daily: { id: Tab; label: string }[] = [
+      { id: 'closures', label: 'Closures' },
+      { id: 'service', label: 'Out of service' },
+    ];
+    if (!this.session.canManage()) return daily;
+    return [
+      { id: 'plan', label: this.isHall() ? 'Space plan' : 'Table plan' },
+      this.isHall()
+        ? { id: 'rates', label: 'Space rates' }
+        : { id: 'options', label: 'Booking options' },
+      ...daily,
+      { id: 'versions', label: 'Versions' },
+    ];
+  });
+
+  protected readonly category = computed(() => planCategory(this.view()!.draft.viewType));
+  protected readonly bookedPlan = computed(() => bookedLayout(this.view()!));
+  protected readonly affected = computed(() => this.service.outBookings(this.propertyId() ?? ''));
 
   protected readonly problemCount = computed(() => {
     const v = this.view();
@@ -233,6 +249,10 @@ export class BookingViewPage {
   protected reopen(id: string, label: string): void {
     this.service.reopen(this.property()!.id, id);
     this.toast.show(`${label} is open again`);
+  }
+
+  protected setOutOfService(out: OutOfService): void {
+    this.service.setOutOfService(this.property()!.id, out);
   }
 
   protected unitCount(v: ViewVersion): number {
