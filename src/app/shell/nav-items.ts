@@ -116,6 +116,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: 'Setup',
     items: [
       { path: '/properties', label: 'Properties', icon: 'building-2', always: true },
+      { path: '/plan', label: 'Plan', icon: 'sparkles', managerOnly: true },
       { path: '/team', label: 'Team', icon: 'users', managerOnly: true },
     ],
   },

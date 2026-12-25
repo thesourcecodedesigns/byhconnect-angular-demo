@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 
 import type { PropertyKind, VendorStatus } from '../../core/models';
 import { PayoutsService } from '../../core/services/payouts.service';
+import { PlansService } from '../../core/services/plans.service';
 import { SessionService } from '../../core/services/session.service';
 import { VendorsService } from '../../core/services/vendors.service';
 import { IconComponent } from '../../ui/icon.component';
@@ -71,7 +72,7 @@ type Shown = Exclude<VendorStatus, 'pending' | 'declined'>;
               <th scope="col">Business</th>
               <th scope="col">Owner</th>
               <th scope="col">Listings</th>
-              <th scope="col">Features</th>
+              <th scope="col">Plan</th>
               <th scope="col">Status</th>
               @if (session.can('payments', 'see')) {
                 <th scope="col" class="end">Owed</th>
@@ -93,10 +94,9 @@ type Shown = Exclude<VendorStatus, 'pending' | 'declined'>;
                 </td>
                 <td>{{ r.live }} live of {{ r.total }}</td>
                 <td>
-                  @if (r.v.featuresOff.length) {
-                    <span class="tag tag--wait">{{ r.v.featuresOff.length }} off</span>
-                  } @else {
-                    <span class="muted">All on</span>
+                  {{ plans.of(r.v).name }}
+                  @if (r.v.status === 'active' && r.v.planRequest) {
+                    <span class="tag tag--wait">Asked to change</span>
                   }
                 </td>
                 <td>
@@ -128,6 +128,7 @@ export class VendorsPage {
   protected readonly session = inject(SessionService);
   private readonly service = inject(VendorsService);
   private readonly payouts = inject(PayoutsService);
+  protected readonly plans = inject(PlansService);
 
   protected readonly labels = VENDOR_STATUS;
   protected readonly names = KIND_NAMES;

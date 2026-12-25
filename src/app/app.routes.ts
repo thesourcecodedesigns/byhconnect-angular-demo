@@ -178,6 +178,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/team/team.page').then((m) => m.TeamPage),
       },
       {
+        path: 'plan',
+        title: 'Plan',
+        canActivate: [managerGuard],
+        loadComponent: () => import('./features/plan/plan.page').then((m) => m.PlanPage),
+      },
+      {
         path: 'properties',
         title: 'Properties',
         loadComponent: () =>

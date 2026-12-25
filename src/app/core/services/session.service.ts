@@ -4,6 +4,7 @@ import { mayUse } from '../data/access';
 import { actorOf, addActivity, deviceName } from '../data/activity';
 import { DEMO_ADMIN } from '../data/admin-seed';
 import { MockStore } from '../data/mock-store';
+import { isFeatureOn } from '../data/plans';
 import type { AccessLevel, AreaId, FeatureId, Role, User, Vendor } from '../models';
 
 const ACCOUNT_KEY = 'byhc.account';
@@ -34,6 +35,7 @@ export class SessionService {
   private readonly properties = this.store.select('properties');
   private readonly users = this.store.select('users');
   private readonly vendors = this.store.select('vendors');
+  private readonly plans = this.store.select('plans');
   private readonly email = signal(read(ACCOUNT_KEY));
   private readonly propertyId = signal(read(PROPERTY_KEY));
 
@@ -106,9 +108,10 @@ export class SessionService {
       ),
   );
 
-  /** False when the super admin switched the feature off for this vendor. */
+  /** True when the vendor's plan includes the feature, or the super admin switched it on by hand. */
   hasFeature(id: FeatureId): boolean {
-    return !this.vendor()?.featuresOff.includes(id);
+    const vendor = this.vendor();
+    return !vendor || isFeatureOn(vendor, this.plans(), id);
   }
 
   /** What the person signed in may do in the admin area. */

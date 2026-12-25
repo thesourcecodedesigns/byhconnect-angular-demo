@@ -5,11 +5,13 @@ import { RouterLink } from '@angular/router';
 
 import { DOCUMENT_NAMES, expiryText } from '../../core/data/documents';
 import { type Feature, FEATURES } from '../../core/data/features';
+import { isByHand } from '../../core/data/plans';
 import type { VendorDetails } from '../../core/models';
 import { ActivityService } from '../../core/services/activity.service';
 import { DocumentsService } from '../../core/services/documents.service';
 import { FeesService } from '../../core/services/fees.service';
 import { type Balance, PayoutsService } from '../../core/services/payouts.service';
+import { PlansService } from '../../core/services/plans.service';
 import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
 import { UsersService } from '../../core/services/users.service';
@@ -21,6 +23,7 @@ import { VendorFormComponent } from '../../ui/vendor-form.component';
 import { ActivityListComponent } from './activity-list.component';
 import { KIND_NAMES, VENDOR_STATUS } from './admin-labels';
 import { VendorActions } from './vendor-actions';
+import { VendorPlanComponent } from './vendor-plan.component';
 
 @Component({
   selector: 'app-vendor-page',
@@ -33,6 +36,7 @@ import { VendorActions } from './vendor-actions';
     RouterLink,
     StatusTagComponent,
     VendorFormComponent,
+    VendorPlanComponent,
   ],
   templateUrl: './vendor.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,6 +48,7 @@ export class VendorPage {
   protected readonly session = inject(SessionService);
   protected readonly fees = inject(FeesService);
   private readonly service = inject(VendorsService);
+  private readonly plans = inject(PlansService);
   private readonly users = inject(UsersService);
   private readonly payouts = inject(PayoutsService);
   private readonly activity = inject(ActivityService);
@@ -98,7 +103,11 @@ export class VendorPage {
   );
 
   protected isOn(f: Feature): boolean {
-    return !this.vendor()!.featuresOff.includes(f.id);
+    return this.service.hasFeature(this.vendor()!, f.id);
+  }
+
+  protected byHand(f: Feature): boolean {
+    return isByHand(this.vendor()!, this.plans.all(), f.id);
   }
 
   /** True when the vendor has no property that uses this feature. */

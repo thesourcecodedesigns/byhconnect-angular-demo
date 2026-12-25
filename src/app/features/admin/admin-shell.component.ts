@@ -8,6 +8,7 @@ import { MockStore } from '../../core/data/mock-store';
 import type { AreaId } from '../../core/models';
 import { DisputesService } from '../../core/services/disputes.service';
 import { DocumentsService } from '../../core/services/documents.service';
+import { PlansService } from '../../core/services/plans.service';
 import { PropertiesService } from '../../core/services/properties.service';
 import { ReviewsService } from '../../core/services/reviews.service';
 import { SessionService } from '../../core/services/session.service';
@@ -65,6 +66,7 @@ const GROUPS: { label: string; items: AdminLink[] }[] = [
         area: 'vendors',
         primary: true,
       },
+      { path: '/admin/plans', label: 'Vendor plans', icon: 'sparkles', area: 'plans' },
       { path: '/admin/listings', label: 'Listing reviews', icon: 'shield-check', area: 'listings' },
       {
         path: '/admin/documents',
@@ -79,6 +81,17 @@ const GROUPS: { label: string; items: AdminLink[] }[] = [
         area: 'announcements',
       },
       { path: '/admin/partner-sites', label: 'Partner websites', icon: 'link', area: 'websites' },
+    ],
+  },
+  {
+    label: 'Guest app',
+    items: [
+      {
+        path: '/admin/homepage',
+        label: 'Homepage and coupons',
+        icon: 'house',
+        area: 'homepage',
+      },
     ],
   },
   {
@@ -230,6 +243,7 @@ export class AdminShellComponent {
   private readonly disputes = inject(DisputesService);
   private readonly reviews = inject(ReviewsService);
   private readonly documents = inject(DocumentsService);
+  private readonly plans = inject(PlansService);
   private readonly store = inject(MockStore);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
@@ -253,6 +267,7 @@ export class AdminShellComponent {
     '/admin/disputes': this.disputes.open().length,
     '/admin/reviews': this.reviews.reported().length,
     '/admin/documents': this.documents.alerts().length,
+    '/admin/plans': this.plans.requests().length,
   }));
   protected readonly waiting = computed(() =>
     this.groups().some((g) => g.items.some((i) => this.badges()[i.path])),

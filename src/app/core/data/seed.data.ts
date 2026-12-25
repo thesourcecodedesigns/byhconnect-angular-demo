@@ -8,12 +8,14 @@ import type {
   BookingView,
   CalendarLink,
   Conversation,
+  Coupon,
   Dispute,
   Documents,
   EventShow,
   FeeRule,
   Guest,
   GuestGroup,
+  Homepage,
   LayoutUnit,
   Member,
   MonthlyFigures,
@@ -32,6 +34,7 @@ import type {
   SpaceDuration,
   User,
   Vendor,
+  VendorPlan,
   VenueEvent,
 } from '../models';
 import { addDays, daysBetween, toIsoDate, today } from '../dates';
@@ -45,6 +48,8 @@ import {
   buildUsers,
   buildVendors,
 } from './admin-seed';
+import { buildCoupons, buildHomepage } from './homepage-seed';
+import { buildPlans } from './plans';
 import { isTableTaken, nightState, rateKey } from './availability';
 import { allUnits } from './layout-checks';
 import { amberHallLayout, amberLayout, layoutFromCounts } from './layout-templates';
@@ -82,6 +87,9 @@ export interface DbState {
   guests: Guest[];
   settings: AppSettings;
   announcements: Announcement[];
+  plans: VendorPlan[];
+  homepage: Homepage;
+  coupons: Coupon[];
 }
 
 /** Repeatable pseudo-random numbers, so everyone sees the same demo. */
@@ -1620,6 +1628,9 @@ export const buildSeed = (day = today()): DbState => {
     guests,
     settings,
     announcements: buildAnnouncements(day),
+    plans: buildPlans(),
+    homepage: buildHomepage(day),
+    coupons: buildCoupons(day),
   };
 };
 
