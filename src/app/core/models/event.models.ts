@@ -9,7 +9,17 @@ export type EventCategory =
   | 'Seminar'
   | 'Workshop'
   | 'Conference'
-  | 'Talk';
+  | 'Talk'
+  | Sport;
+
+export type Sport = 'Cricket' | 'Football' | 'Hockey' | 'Kabaddi';
+
+/** The two sides of a match, and what is played, such as T20. */
+export interface Match {
+  home: string;
+  away: string;
+  format: string;
+}
 
 /** The certificates of the film board (CBFC) that a public show can have. */
 export type Certificate = 'U' | 'UA 7+' | 'UA 13+' | 'UA 16+' | 'A';
@@ -22,13 +32,13 @@ export interface SeatMap {
   name: string;
   /**
    * The hall space these seats are set up in, so a show also takes that space.
-   * A screen or a seminar room is its own space, so there this is the ID of the map.
+   * A screen, a seminar room or a cricket ground is its own space, so there this is the ID of the map.
    */
   spaceId: string;
   draft: Layout;
   draftSavedAt: string;
   versions: ViewVersion[];
-  /** Cinemas and seminar halls: the usual price of each tier, which new shows start with. */
+  /** Cinemas, seminar halls and stadiums: the usual price of each tier, which new shows start with. */
   prices?: Record<string, number>;
 }
 
@@ -36,9 +46,10 @@ export interface VenueEvent {
   id: string;
   propertyId: string;
   title: string;
-  /** The performer, the speaker, or the cast of a movie. */
+  /** The performer, the speaker, the cast of a movie, or the tournament of a match. */
   performer: string;
   category: EventCategory;
+  /** Empty for a match. */
   language: string;
   /** Minimum age. 0 means all ages. */
   minAge: number;
@@ -54,6 +65,8 @@ export interface VenueEvent {
   /** Movies only. */
   certificate?: Certificate;
   genre?: string;
+  /** Matches only. */
+  match?: Match;
 }
 
 /** One line of the drinks menu that guests order from when they buy tickets. */

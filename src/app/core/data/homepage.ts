@@ -23,6 +23,7 @@ const PLACES: Record<PropertyKind, string> = {
   hall: 'halls',
   cinema: 'movie theatres',
   seminar: 'seminar halls',
+  stadium: 'stadiums',
 };
 
 const placesOf = (kinds: PropertyKind[]): string =>

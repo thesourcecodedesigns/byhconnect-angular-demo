@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 
 import { hasStarted } from '../../core/data/event-rules';
 import { allUnits } from '../../core/data/layout-checks';
+import { isSeated } from '../../core/data/reference.data';
 import { today } from '../../core/dates';
 import { EventsService } from '../../core/services/events.service';
 import { SessionService } from '../../core/services/session.service';
@@ -39,6 +40,15 @@ const WORDS = {
     addRoom: 'Room',
     empty: 'No seminars yet. Draw a room, then create a seminar and put tickets on sale.',
   },
+  stadium: {
+    title: 'Matches and stands',
+    intro: 'Sell seats for each match, stand by stand.',
+    add: 'New match',
+    list: 'Matches',
+    rooms: 'Grounds',
+    addRoom: 'Ground',
+    empty: 'No matches yet. Draw a ground, then add a match and put tickets on sale.',
+  },
 };
 
 @Component({
@@ -70,7 +80,8 @@ const WORDS = {
                     @if (cinema()) {
                       {{ e.certificate }}, {{ e.genre }}, {{ e.language }}.
                     } @else {
-                      {{ e.category }}.
+                      {{ e.match ? e.match.format + ' ' : ''
+                      }}{{ e.match ? e.category.toLowerCase() : e.category }}.
                     }
                     @if (e.next; as s) {
                       {{ s.date | date: 'EEE, d MMM' }} at {{ s.time | clock }}.
@@ -112,7 +123,9 @@ const WORDS = {
                     <strong>{{ m.name }}</strong>
                   }
                   <p class="small muted">
-                    {{ m.seats }} seats{{ seated() ? '' : ' in ' + m.space }}
+                    {{ m.seats }} seats{{
+                      m.stands ? ' in ' + m.stands + ' stands' : seated() ? '' : ' in ' + m.space
+                    }}
                   </p>
                 </div>
                 @if (!m.published) {
@@ -141,9 +154,10 @@ export class EventsPage {
 
   protected readonly seated = this.service.seated;
   protected readonly cinema = this.service.isCinema;
-  protected readonly words = computed(
-    () => WORDS[this.cinema() ? 'cinema' : this.seated() ? 'seminar' : 'hall'],
-  );
+  protected readonly words = computed(() => {
+    const kind = this.session.property()?.kind;
+    return WORDS[isSeated(kind) ? kind : 'hall'];
+  });
 
   /** Events with a coming show first, soonest at the top. */
   protected readonly events = computed(() =>
@@ -175,6 +189,7 @@ export class EventsPage {
       id: m.id,
       name: m.name,
       seats: allUnits(m.versions[0]?.layout ?? m.draft).length,
+      stands: (m.versions[0]?.layout ?? m.draft).floors.filter((f) => f.stand).length,
       published: m.versions.length > 0,
       space:
         this.service.spaces().find((s) => s.unitId === m.spaceId)?.label ??

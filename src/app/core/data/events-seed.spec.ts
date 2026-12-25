@@ -11,7 +11,7 @@ import type { Layout, LayoutUnit } from '../models';
 const DAY = '2026-12-25';
 const seed = buildSeed(DAY);
 const view = seed.views.find((v) => v.propertyId === 'amber-hall')!;
-const bigSpace = { label: 'Hall', seats: 500 } as LayoutUnit;
+const bigSpace = { label: 'Hall', seats: 5000 } as LayoutUnit;
 
 describe('hall and event sample data', () => {
   it('publishes only plans that pass every check', () => {

@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 
-import { pickTogether } from '../../core/data/event-rules';
+import { pickTogether, standName, standsOf } from '../../core/data/event-rules';
 import { MAX_DRINKS, pickDrinks } from '../../core/data/drinks';
 import type { UnitStatus, VenueEvent } from '../../core/models';
 import { EventsService } from '../../core/services/events.service';
@@ -12,6 +12,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { IconComponent } from '../../ui/icon.component';
 import { PriceBreakdownComponent } from '../../ui/price-breakdown.component';
 import { LayoutViewComponent } from '../../layout-view/layout-view.component';
+import { StadiumMapComponent } from '../../layout-view/stadium-map.component';
 import { InrPipe } from '../../ui/inr.pipe';
 import { ClockPipe } from '../../ui/time.pipe';
 
@@ -26,6 +27,7 @@ import { ClockPipe } from '../../ui/time.pipe';
     LayoutViewComponent,
     MatDialogModule,
     PriceBreakdownComponent,
+    StadiumMapComponent,
   ],
   template: `
     @let s = show();
@@ -67,7 +69,15 @@ import { ClockPipe } from '../../ui/time.pipe';
             }
           </div>
         }
-        @if (layout().floors.length > 1) {
+        @if (stands().length && opened(); as o) {
+          <div class="row stand-bar">
+            <button type="button" class="btn btn--outline btn--sm" (click)="levelId.set('')">
+              <app-icon name="arrow-left" [size]="14" />All stands
+            </button>
+            <strong class="small">{{ o.name }}</strong>
+            <span class="small muted">{{ o.free }} seats left</span>
+          </div>
+        } @else if (!stands().length && layout().floors.length > 1) {
           <div class="row">
             @for (f of layout().floors; track f.id) {
               <button
@@ -82,7 +92,7 @@ import { ClockPipe } from '../../ui/time.pipe';
           </div>
         }
         <div class="row small">
-          @for (t of sales().tiers; track t.id) {
+          @for (t of prices(); track t.id) {
             <span class="row key">
               <span class="dot" [attr.data-tier]="tierIndex(t.id)"></span>{{ t.label }}
               {{ t.price ? (t.price | inr) : 'not set' }}
@@ -90,12 +100,21 @@ import { ClockPipe } from '../../ui/time.pipe';
           }
         </div>
         <div class="plan">
-          <app-layout-view
-            class="seats"
-            [floor]="floor()"
-            [statuses]="statuses()"
-            (pick)="toggle($event)"
-          />
+          @if (stands().length && !opened()) {
+            <app-stadium-map
+              [stands]="stands()"
+              [sales]="true"
+              [cricket]="data.event.category === 'Cricket'"
+              (pick)="openStand($event)"
+            />
+          } @else {
+            <app-layout-view
+              class="seats"
+              [floor]="floor()"
+              [statuses]="statuses()"
+              (pick)="toggle($event)"
+            />
+          }
         </div>
       } @else {
         <div class="plan stack">
@@ -163,9 +182,11 @@ import { ClockPipe } from '../../ui/time.pipe';
         } @else {
           <p>
             {{
-              together
-                ? 'Tap a seat. The ones next to it are chosen with it.'
-                : 'Choose up to ' + max + ' seats'
+              stands().length && !opened()
+                ? 'Tap a stand to see its seats.'
+                : together
+                  ? 'Tap a seat. The ones next to it are chosen with it.'
+                  : 'Choose up to ' + max + ' seats'
             }}
           </p>
         }
@@ -213,6 +234,9 @@ import { ClockPipe } from '../../ui/time.pipe';
     }
     .key {
       gap: 0.375rem;
+    }
+    .stand-bar {
+      gap: 0.5rem;
     }
     .count {
       width: 1.75rem;
@@ -269,7 +293,7 @@ export class TicketPreviewComponent {
   private readonly toast = inject(ToastService);
 
   protected readonly max = this.service.maxTickets();
-  /** Cinemas and seminar halls ask how many seats first, then choose them side by side. */
+  /** Cinemas, seminar halls and stadiums ask how many seats first, then choose them side by side. */
   protected readonly together = this.service.seated();
   protected readonly counts = Array.from({ length: this.max }, (_, i) => i + 1);
   protected readonly count = signal(2);
@@ -289,6 +313,26 @@ export class TicketPreviewComponent {
       Object.keys(this.service.statuses(this.show())).map((id) => [id, 'booked' as const]),
     ),
   );
+  /** At a stadium, guests choose a stand before its seats. */
+  protected readonly stands = computed(() => standsOf(this.layout(), this.taken()));
+  protected readonly opened = computed(() => {
+    const stand = this.stands().find((s) => s.id === this.levelId());
+    return stand ? { ...stand, name: standName(this.floor()) } : null;
+  });
+
+  /** The prices on the plan shown now: all of them, or the ones in the open stand. */
+  protected readonly prices = computed(() => {
+    if (!this.opened()) return this.sales().tiers;
+    const used = new Set(this.floor().units.map((u) => u.sectionId));
+    return this.sales().tiers.filter((t) => used.has(t.id));
+  });
+
+  protected openStand(id: string): void {
+    const stand = this.stands().find((s) => s.id === id)!;
+    if (stand.free) this.levelId.set(id);
+    else this.toast.show(`${stand.label} is full. Choose another stand.`);
+  }
+
   /** Seats that somebody else takes drop out by themselves. */
   protected readonly picked = computed(() => this.chosen().filter((id) => !this.taken()[id]));
   protected readonly statuses = computed<Record<string, UnitStatus>>(() => ({

@@ -18,7 +18,7 @@ export const defaultTickets = (): TicketRules => ({
   movieHours: 4,
   fullDays: 7,
   halfDays: 2,
-  maxSeats: { hall: 6, cinema: 10, seminar: 6 },
+  maxSeats: { hall: 6, cinema: 10, seminar: 6, stadium: 6 },
 });
 
 /** What applies until the super admin changes it. */

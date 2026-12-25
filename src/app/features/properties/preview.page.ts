@@ -11,11 +11,11 @@ import { hasStarted } from '../../core/data/event-rules';
 import { MockStore } from '../../core/data/mock-store';
 import { offerName, offerPrice } from '../../core/data/price';
 import { shownRating } from '../../core/data/ratings';
-import { isPlan } from '../../core/data/reference.data';
+import { isPlan, isSeated } from '../../core/data/reference.data';
 import { spacesOf } from '../../core/data/spaces';
 import { LANGUAGES } from '../../core/data/translations';
 import { addDays, today } from '../../core/dates';
-import type { Language, RoomType } from '../../core/models';
+import type { Language, PropertyKind, RoomType } from '../../core/models';
 import { BookingViewService } from '../../core/services/booking-view.service';
 import { EventsService } from '../../core/services/events.service';
 import { InterestService } from '../../core/services/interest.service';
@@ -88,11 +88,17 @@ export class PreviewPage {
       hall: rules.spaceTax,
       cinema: rules.ticketTax,
       seminar: rules.ticketTax,
+      stadium: rules.ticketTax,
       restaurant: 0,
     }[this.property().kind];
     return rate ? `Prices are before ${rate}% tax.` : '';
   });
   protected readonly offerName = offerName;
+  protected readonly seated = computed(() => isSeated(this.property().kind));
+  protected readonly showsTitle: Partial<Record<PropertyKind, string>> = {
+    seminar: 'Upcoming seminars',
+    stadium: 'Upcoming matches',
+  };
   /** Short facts guests can look for. */
   protected readonly tags = computed(() => {
     const { kind, policies } = this.property();

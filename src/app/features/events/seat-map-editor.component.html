@@ -1,20 +1,37 @@
 @let f = floor();
 <div class="toolbar">
-  <div class="row" role="group" aria-label="Levels">
-    @for (x of draft().floors; track x.id) {
-      <button
-        type="button"
-        class="chip"
-        [attr.aria-pressed]="x.id === f.id"
-        (click)="openLevel(x.id)"
+  @if (f.stand; as s) {
+    <div class="row">
+      <strong>{{ f.label }}</strong>
+      <span class="small muted"
+        >{{ f.units.length }} seats{{ s.gate ? ', Gate ' + s.gate : '' }}</span
       >
-        {{ x.label }}
+      @if (stands().length < maxStands) {
+        <button type="button" class="btn btn--outline btn--sm" (click)="addStand(true)">
+          <app-icon name="copy" [size]="16" />Copy stand
+        </button>
+        <button type="button" class="btn btn--text btn--sm" (click)="addStand(false)">
+          <app-icon name="plus" [size]="16" />Empty stand
+        </button>
+      }
+    </div>
+  } @else {
+    <div class="row" role="group" aria-label="Levels">
+      @for (x of draft().floors; track x.id) {
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-pressed]="x.id === f.id"
+          (click)="openLevel(x.id)"
+        >
+          {{ x.label }}
+        </button>
+      }
+      <button type="button" class="btn btn--text btn--sm" (click)="addLevel()">
+        <app-icon name="plus" [size]="16" />Level
       </button>
-    }
-    <button type="button" class="btn btn--text btn--sm" (click)="addLevel()">
-      <app-icon name="plus" [size]="16" />Level
-    </button>
-  </div>
+    </div>
+  }
   <div class="row">
     <span class="small muted">Draft saved {{ map().draftSavedAt | date: 'd MMM, h:mm a' }}</span>
     <button
@@ -58,7 +75,7 @@
           />
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Tier</mat-label>
+          <mat-label>{{ f.stand ? 'Category' : 'Tier' }}</mat-label>
           <mat-select [value]="r.tierId" (valueChange)="setTier($event)">
             @for (s of f.sections; track s.id) {
               <mat-option [value]="s.id">{{ s.label }}</mat-option>
@@ -90,6 +107,17 @@
 
 <div class="work">
   <div class="stack">
+    @if (f.stand) {
+      <section class="panel stadium">
+        <p class="small muted">Choose a stand to draw its seats below.</p>
+        <app-stadium-map
+          [stands]="stands()"
+          [selectedId]="f.id"
+          [problemIds]="standProblems()"
+          (pick)="openLevel($event)"
+        />
+      </section>
+    }
     @if (isPhone()) {
       <section class="panel panel--flush">
         <h2>Rows in {{ f.label }}</h2>
@@ -156,7 +184,7 @@
             Select a seat to change its row. Drag a row, or use the arrow keys, to move it.
           </p>
           <mat-form-field>
-            <mat-label>Level name</mat-label>
+            <mat-label>{{ f.stand ? 'Stand name' : 'Level name' }}</mat-label>
             <input
               matInput
               maxlength="24"
@@ -164,6 +192,59 @@
               (change)="renameLevel($any($event.target).value)"
             />
           </mat-form-field>
+          @if (f.stand; as s) {
+            <div class="pair">
+              <mat-form-field>
+                <mat-label>Gate</mat-label>
+                <input
+                  matInput
+                  maxlength="6"
+                  [value]="s.gate"
+                  (change)="setGate($any($event.target).value)"
+                />
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>Tier</mat-label>
+                <mat-select [value]="s.ring" (valueChange)="setRing($event)">
+                  <mat-option value="lower">Lower</mat-option>
+                  <mat-option value="upper">Upper</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+            @if (f.units.length) {
+              <mat-form-field>
+                <mat-label>Ticket category of all rows</mat-label>
+                <mat-select
+                  [value]="standTier()"
+                  placeholder="Different rows"
+                  (valueChange)="setStandTier($event)"
+                >
+                  @for (t of f.sections; track t.id) {
+                    <mat-option [value]="t.id">{{ t.label }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            }
+            <div class="row">
+              <span class="small">Move around the ground</span>
+              <button
+                type="button"
+                class="btn btn--outline btn--sm btn--icon"
+                aria-label="Move anticlockwise"
+                (click)="moveStand(-1)"
+              >
+                <app-icon name="undo-2" [size]="16" />
+              </button>
+              <button
+                type="button"
+                class="btn btn--outline btn--sm btn--icon"
+                aria-label="Move clockwise"
+                (click)="moveStand(1)"
+              >
+                <app-icon name="redo-2" [size]="16" />
+              </button>
+            </div>
+          }
           <div class="row">
             <span class="small">Length</span>
             <button
@@ -184,7 +265,7 @@
             </button>
             @if (draft().floors.length > 1) {
               <button type="button" class="btn btn--danger btn--sm" (click)="removeLevel()">
-                Remove level
+                {{ f.stand ? 'Remove stand' : 'Remove level' }}
               </button>
             }
           </div>
@@ -219,7 +300,7 @@
           />
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Tier</mat-label>
+          <mat-label>{{ f.stand ? 'Category' : 'Tier' }}</mat-label>
           <mat-select [value]="a.tierId" (valueChange)="setAdding({ tierId: $event })">
             @for (s of f.sections; track s.id) {
               <mat-option [value]="s.id">{{ s.label }}</mat-option>
@@ -251,8 +332,14 @@
     </form>
 
     <section class="panel">
-      <h2>Price tiers</h2>
-      <p class="muted small">You set the price of each tier for every show.</p>
+      <h2>{{ f.stand ? 'Ticket categories' : 'Price tiers' }}</h2>
+      <p class="muted small">
+        {{
+          f.stand
+            ? 'Stands at the same price share a category. You set the prices for every match.'
+            : 'You set the price of each tier for every show.'
+        }}
+      </p>
       @for (s of f.sections; track s.id; let i = $index) {
         <div class="section-row">
           <span class="dot" [attr.data-tier]="i"></span>
@@ -284,7 +371,7 @@
             #name
             class="plain"
             maxlength="24"
-            placeholder="New tier, such as Student"
+            [placeholder]="f.stand ? 'New, such as Family' : 'New tier, such as Student'"
             aria-label="New tier name"
           />
           <button type="submit" class="btn btn--outline btn--sm">Add</button>

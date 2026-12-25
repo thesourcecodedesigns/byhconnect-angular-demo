@@ -9,6 +9,7 @@ export interface StepInfo {
   hallTitle?: string;
   cinemaTitle?: string;
   seminarTitle?: string;
+  stadiumTitle?: string;
 }
 
 export const STEPS: StepInfo[] = [
@@ -21,6 +22,7 @@ export const STEPS: StepInfo[] = [
     hallTitle: 'Spaces',
     cinemaTitle: 'Screens and seats',
     seminarTitle: 'Rooms and seats',
+    stadiumTitle: 'Stands and seats',
   },
   {
     id: 'amenities',
@@ -37,6 +39,7 @@ export const STEPS: StepInfo[] = [
     hallTitle: 'Space rates and catering',
     cinemaTitle: 'Ticket prices',
     seminarTitle: 'Ticket prices',
+    stadiumTitle: 'Ticket prices',
   },
   { id: 'documents', title: 'Documents and payout' },
 ];
@@ -49,6 +52,7 @@ export const stepTitle = (step: StepId, kind: Property['kind']): string => {
     hall: info.hallTitle,
     cinema: info.cinemaTitle,
     seminar: info.seminarTitle,
+    stadium: info.stadiumTitle,
   }[kind];
   return own ?? info.title;
 };

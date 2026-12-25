@@ -111,7 +111,7 @@ export class SessionService {
 
   /** True when the vendor's plan includes the feature, or the super admin switched it on by hand. */
   hasFeature(id: FeatureId): boolean {
-    // Cinemas and seminar halls sell nothing but tickets, so a plan cannot leave them out.
+    // Cinemas, seminar halls and stadiums sell nothing but tickets, so a plan cannot leave them out.
     if (id === 'events' && isSeated(this.property()?.kind)) return true;
     const vendor = this.vendor();
     return !vendor || isFeatureOn(vendor, this.plans(), id);

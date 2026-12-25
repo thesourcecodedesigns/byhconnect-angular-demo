@@ -34,6 +34,7 @@ export const KIND_NAMES: Record<PropertyKind, string> = {
   hall: 'Halls',
   cinema: 'Movie theatres',
   seminar: 'Seminar halls',
+  stadium: 'Stadiums',
 };
 
 export const ACTIVITY_LABELS: Record<ActivityType, string> = {

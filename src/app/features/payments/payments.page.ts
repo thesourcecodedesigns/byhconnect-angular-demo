@@ -66,6 +66,7 @@ export class PaymentsPage {
         hall: 'in space advances and for tickets',
         cinema: 'for movie tickets',
         seminar: 'for seminar tickets',
+        stadium: 'for match tickets',
       })[this.session.property()?.kind ?? 'stay'],
   );
   protected readonly states = Object.keys(LABELS) as MoneyState[];

@@ -64,6 +64,14 @@ export class TodayPage {
   protected readonly isStay = computed(() => this.property()?.kind === 'stay');
   protected readonly isHall = computed(() => this.property()?.kind === 'hall');
   protected readonly isSeated = computed(() => isSeated(this.property()?.kind));
+  protected readonly showsToday = computed(() => {
+    const kind = this.property()?.kind;
+    return kind === 'seminar'
+      ? 'Seminars today'
+      : kind === 'stadium'
+        ? 'Matches today'
+        : 'Shows today';
+  });
   protected readonly takesBookings = computed(() =>
     ['live', 'suspended'].includes(this.property()?.status ?? ''),
   );
@@ -148,7 +156,7 @@ export class TodayPage {
       const rooms = new Set(shows.map((s) => s.room)).size;
       return [
         {
-          label: p.kind === 'cinema' ? 'Shows today' : 'Seminars today',
+          label: this.showsToday(),
           value: shows.length,
           hint: `in ${rooms} ${rooms === 1 ? one : many}`,
         },

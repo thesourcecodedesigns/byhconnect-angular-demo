@@ -1,0 +1,148 @@
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+
+import type { StandRing } from '../core/models';
+
+/** What the map needs to know about a stand. */
+export interface MapStand {
+  id: string;
+  label: string;
+  ring: StandRing;
+  /** Its place in the list of ticket categories, which sets the colour. */
+  tier: number;
+  tierLabel: string;
+  seats: number;
+  free: number;
+}
+
+const TIER_COLOURS = 6;
+/** The drawing is a little wider than it is high. */
+const FLATTEN = 0.88;
+/** The size of text that fits is the width, times this, divided by the number of letters. */
+const FIT = 1.6;
+/** Names are cut before their text gets smaller than this. */
+const SMALLEST = 2.1;
+/** The name and the number below it. A slanted stand has less width for them. */
+const TEXT_HEIGHT = 5;
+const EDGE = { one: { lower: [27, 47] }, two: { lower: [25, 36], upper: [38, 49] } } as const;
+
+const point = (radius: number, angle: number): { x: number; y: number } => ({
+  x: radius * Math.sin(angle),
+  y: -radius * Math.cos(angle) * FLATTEN,
+});
+
+/** The outline of a stand between two angles. Angles start at the top and go clockwise. */
+const wedge = (inner: number, outer: number, from: number, to: number): string => {
+  const at = (r: number, a: number) => {
+    const p = point(r, a);
+    return `${p.x.toFixed(2)} ${p.y.toFixed(2)}`;
+  };
+  // An arc cannot draw a full circle, so every stand is drawn as two halves.
+  const mid = (from + to) / 2;
+  const arc = (r: number, a: number, sweep: 0 | 1) =>
+    `A${r} ${(r * FLATTEN).toFixed(2)} 0 0 ${sweep} ${at(r, a)}`;
+  return (
+    `M${at(outer, from)}${arc(outer, mid, 1)}${arc(outer, to, 1)}` +
+    `L${at(inner, to)}${arc(inner, mid, 0)}${arc(inner, from, 0)}Z`
+  );
+};
+
+/** The stands of a stadium around the pitch. Choosing one opens its seats. */
+@Component({
+  selector: 'app-stadium-map',
+  template: `
+    <svg viewBox="-50 -44 100 88" role="group" aria-label="Stands around the ground">
+      <ellipse class="grass" [attr.rx]="field()" [attr.ry]="field() * flatten" />
+      <ellipse class="rope" [attr.rx]="field() - 1.5" [attr.ry]="(field() - 1.5) * flatten" />
+      @if (cricket()) {
+        <ellipse class="circle" rx="12" ry="9.5" />
+        <rect class="strip" x="-1.8" y="-6" width="3.6" height="12" />
+        <path class="line" d="M-1.8 -4.6H1.8M-1.8 4.6H1.8" />
+      } @else {
+        <rect class="line" x="-15" y="-9.5" width="30" height="19" />
+        <path class="line" d="M0 -9.5V9.5" />
+      }
+      @for (s of shapes(); track s.id) {
+        <g
+          class="stand"
+          tabindex="0"
+          role="button"
+          [class.selected]="s.id === selectedId()"
+          [class.full]="!s.free"
+          [class.problem]="problemIds().has(s.id)"
+          [attr.data-tier]="s.colour"
+          [attr.aria-label]="s.text"
+          [attr.aria-pressed]="s.id === selectedId()"
+          (click)="pick.emit(s.id)"
+          (keydown.enter)="pick.emit(s.id)"
+          (keydown.space)="$event.preventDefault(); pick.emit(s.id)"
+        >
+          <path [attr.d]="s.path" />
+          <text [attr.x]="s.at.x" [attr.y]="s.at.y - 1.1" [style.font-size.px]="s.size">
+            {{ s.name }}
+          </text>
+          <text
+            class="note"
+            [attr.x]="s.at.x"
+            [attr.y]="s.at.y + 2"
+            [style.font-size.px]="s.noteSize"
+          >
+            {{ s.note }}
+          </text>
+        </g>
+      }
+    </svg>
+  `,
+  styleUrl: './stadium-map.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class StadiumMapComponent {
+  readonly stands = input.required<MapStand[]>();
+  readonly selectedId = input<string | null>(null);
+  readonly problemIds = input<ReadonlySet<string>>(new Set());
+  /** Shows how many seats are free in each stand. Without it, the map shows all the seats. */
+  readonly sales = input(false);
+  /** Draws a cricket pitch. Other sports get a plain field. */
+  readonly cricket = input(true);
+
+  readonly pick = output<string>();
+
+  protected readonly flatten = FLATTEN;
+  private readonly twoTiers = computed(() => this.stands().some((s) => s.ring === 'upper'));
+  protected readonly field = computed(() => (this.twoTiers() ? 24 : 26));
+
+  protected readonly shapes = computed(() =>
+    this.stands().map((s) => {
+      const ring = this.stands().filter((x) => x.ring === s.ring);
+      const [inner, outer] = this.twoTiers() ? EDGE.two[s.ring] : EDGE.one.lower;
+      const step = (2 * Math.PI) / ring.length;
+      // The first stand is centred at the top.
+      const middle = ring.indexOf(s) * step;
+      const gap = Math.min(0.02, step / 10);
+      const radius = (inner + outer) / 2;
+      // The width for text: along the stand at the top and bottom, across it at the sides.
+      const cos = Math.abs(Math.cos(middle));
+      const sin = Math.abs(Math.sin(middle));
+      const along = (step * radius) / Math.max(0.01, cos);
+      const across = (outer - inner - TEXT_HEIGHT * cos) / Math.max(0.01, sin);
+      const room = Math.min(along, across, 26);
+      const note = !this.sales() ? `${s.seats}` : s.free ? `${s.free} left` : 'Full';
+      // The map says it is a stand, so "Stand B" becomes "B" where there is no room for more.
+      const label = room < 9 ? s.label.replace(/^(stand|upper) /i, '') : s.label;
+      const most = Math.max(2, Math.floor((room * FIT) / SMALLEST));
+      const name = label.length > most ? `${label.slice(0, most - 1).trimEnd()}…` : label;
+      return {
+        ...s,
+        name,
+        colour: Math.max(0, s.tier) % TIER_COLOURS,
+        path: wedge(inner, outer, middle - step / 2 + gap, middle + step / 2 - gap),
+        at: ring.length === 1 ? point(radius, 0) : point(radius, middle),
+        size: Math.min(3.4, (room * FIT) / name.length),
+        note,
+        noteSize: Math.min(2.3, (room * FIT) / note.length),
+        text: `${s.label}, ${s.tierLabel || 'no category'}, ${
+          this.sales() ? `${s.free} of ${s.seats} seats free` : `${s.seats} seats`
+        }`,
+      };
+    }),
+  );
+}

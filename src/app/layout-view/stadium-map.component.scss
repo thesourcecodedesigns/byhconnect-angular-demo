@@ -1,0 +1,108 @@
+:host {
+  display: block;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--byh-font-sans);
+  user-select: none;
+}
+
+.grass {
+  fill: light-dark(#cfe3c4, #24401f);
+}
+
+.rope,
+.circle,
+.line {
+  fill: none;
+  stroke: light-dark(#fff, #8fae85);
+  stroke-width: 0.4;
+}
+
+.circle {
+  stroke-dasharray: 1.2 1;
+}
+
+.strip {
+  fill: light-dark(#dcc38d, #8a754a);
+}
+
+// The colours are the ones of the seats in LayoutViewComponent.
+.stand {
+  --tier: light-dark(#ba0001, #ff8a80);
+  cursor: pointer;
+  outline: none;
+
+  path {
+    fill: color-mix(in srgb, var(--tier) 16%, var(--byh-bg-surface));
+    stroke: var(--tier);
+    stroke-width: 0.35;
+  }
+
+  text {
+    font-weight: 700;
+    text-anchor: middle;
+    dominant-baseline: central;
+    fill: var(--byh-text-primary);
+    pointer-events: none;
+  }
+
+  .note {
+    font-weight: 500;
+    fill: var(--byh-text-secondary);
+  }
+
+  &:hover path {
+    fill: color-mix(in srgb, var(--tier) 30%, var(--byh-bg-surface));
+  }
+}
+
+.stand[data-tier='1'] {
+  --tier: light-dark(#d97706, #f5a742);
+}
+
+.stand[data-tier='2'] {
+  --tier: light-dark(#64748b, #9fb0c8);
+}
+
+.stand[data-tier='3'] {
+  --tier: light-dark(#1b5e20, #7ccb82);
+}
+
+.stand[data-tier='4'] {
+  --tier: light-dark(#0065ad, #6db8f2);
+}
+
+.stand[data-tier='5'] {
+  --tier: light-dark(#7e22ce, #c99bf5);
+}
+
+.stand.full {
+  --tier: light-dark(#a9b0a4, #5a6552);
+}
+
+.stand.problem path {
+  stroke: var(--byh-text-brand);
+  stroke-width: 0.8;
+}
+
+.stand.selected {
+  path,
+  &:hover path {
+    fill: var(--byh-bg-dark);
+    stroke: var(--byh-bg-dark);
+  }
+
+  text,
+  .note {
+    fill: var(--byh-text-inverse);
+  }
+}
+
+.stand:focus-visible path {
+  stroke: var(--byh-text-info);
+  stroke-width: 0.9;
+}

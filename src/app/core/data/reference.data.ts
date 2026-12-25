@@ -1,9 +1,26 @@
-import type { EventType, Photo, PhotoCategory, PropertyKind, PropertyType, Role } from '../models';
+import type {
+  SeatedKind,
+  Sport,
+  EventType,
+  Photo,
+  PhotoCategory,
+  PropertyKind,
+  PropertyType,
+  Role,
+} from '../models';
 import type { IconName } from '../../ui/icons';
 
 /** Places that sell numbered seats and nothing else. */
-export const isSeated = (kind: PropertyKind | undefined): kind is 'cinema' | 'seminar' =>
-  kind === 'cinema' || kind === 'seminar';
+export const isSeated = (kind: PropertyKind | undefined): kind is SeatedKind =>
+  kind === 'cinema' || kind === 'seminar' || kind === 'stadium';
+
+/** What is played at a stadium, with the formats of each sport. */
+export const SPORTS: Record<Sport, string[]> = {
+  Cricket: ['T20', 'One-day', 'T10', 'Test or multi-day'],
+  Football: ['League match', 'Knockout', 'Friendly'],
+  Hockey: ['League match', 'Knockout', 'Friendly'],
+  Kabaddi: ['League match', 'Knockout', 'Friendly'],
+};
 
 export const EVENT_TYPES: EventType[] = [
   'Wedding',
@@ -58,15 +75,17 @@ export const PHOTO_GROUPS: Record<PropertyKind, PhotoCategory[]> = {
   hall: ['Halls', 'Meeting rooms', 'Events', 'Outdoor', 'Food'],
   cinema: ['Screens', 'Foyer', 'Food', 'Exterior'],
   seminar: ['Seminar rooms', 'Events', 'Foyer', 'Exterior'],
+  stadium: ['Ground', 'Stands', 'Events', 'Food', 'Exterior'],
 };
 
 /** A drawing of a room. It is shown with the room, not in the gallery. */
 export const isPlan = (p: Photo): boolean => p.category === 'Room plan';
 
 /** What a seated venue calls the rooms its seats are in. */
-export const ROOM_WORDS: Record<'cinema' | 'seminar', { one: string; many: string }> = {
+export const ROOM_WORDS: Record<SeatedKind, { one: string; many: string }> = {
   cinema: { one: 'screen', many: 'screens' },
   seminar: { one: 'room', many: 'rooms' },
+  stadium: { one: 'ground', many: 'grounds' },
 };
 
 export const img = (name: string): string => `/images/${name}.webp`;
@@ -112,6 +131,12 @@ export const TYPE_OPTIONS: TypeOption[] = [
     kind: 'seminar',
     icon: 'graduation-cap',
     hint: 'Seminars and talks with numbered seats',
+  },
+  {
+    type: 'Stadium',
+    kind: 'stadium',
+    icon: 'trophy',
+    hint: 'Cricket and other matches, with seats by stand',
   },
 ];
 
@@ -214,6 +239,26 @@ export const AMENITIES: Record<PropertyKind, { group: string; items: string[] }[
       ],
     },
   ],
+  stadium: [
+    {
+      group: 'Shown in guest filters',
+      items: ['Parking', 'Covered seats', 'Floodlights', 'Food stalls'],
+    },
+    {
+      group: 'At the stadium',
+      items: [
+        'Big screen',
+        'Drinking water',
+        'First aid',
+        'Family stand',
+        'Hospitality boxes',
+        'Metro nearby',
+        'M-ticket',
+        'Lift',
+        'Wheelchair access',
+      ],
+    },
+  ],
 };
 
 export const ROLE_LABELS: Record<Role, string> = {
@@ -286,6 +331,10 @@ const SEMINAR_LIBRARY: string[] = [
   'photo-courtyard',
 ].map(img);
 
+/** Drawings made for the demo. */
+export const stadiumArt = (name: string): string => `/images/stadium/${name}.svg`;
+const STADIUM_LIBRARY: string[] = ['night-match', 'day-ground', 'stands', 'pitch'].map(stadiumArt);
+
 export const poster = (name: string): string => `/images/posters/${name}.svg`;
 /** Artwork made for the demo. The movies are invented. */
 export const POSTERS: string[] = [
@@ -302,6 +351,7 @@ export const PHOTO_LIBRARY: Record<PropertyKind, string[]> = {
   hall: HALL_LIBRARY,
   cinema: CINEMA_LIBRARY,
   seminar: SEMINAR_LIBRARY,
+  stadium: STADIUM_LIBRARY,
 };
 
 export const PHONE = /^\+?[\d\s-]{10,16}$/;

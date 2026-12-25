@@ -1,7 +1,9 @@
 import type { EventType } from './booking.models';
 
-/** A cinema or a seminar hall sells numbered seats only. A hall rents its spaces too. */
-export type PropertyKind = 'stay' | 'restaurant' | 'hall' | 'cinema' | 'seminar';
+/** A cinema, a seminar hall or a stadium sells numbered seats only. A hall rents its spaces too. */
+export type PropertyKind = 'stay' | 'restaurant' | 'hall' | 'cinema' | 'seminar' | 'stadium';
+/** The kinds that sell numbered seats and nothing else. */
+export type SeatedKind = 'cinema' | 'seminar' | 'stadium';
 
 /** The ten stay types from onboarding, plus hotels, places to eat, halls and seated venues. */
 export type PropertyType =
@@ -23,6 +25,7 @@ export type PropertyType =
   | 'Meeting venue'
   | 'Movie theatre'
   | 'Seminar hall'
+  | 'Stadium'
   /** Added by the super admin in the app settings. */
   | (string & {});
 
@@ -103,7 +106,9 @@ export type PhotoCategory =
   | 'Events'
   | 'Screens'
   | 'Seminar rooms'
-  | 'Foyer';
+  | 'Foyer'
+  | 'Ground'
+  | 'Stands';
 
 export interface Photo {
   id: string;
