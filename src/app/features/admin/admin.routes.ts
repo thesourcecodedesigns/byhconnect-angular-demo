@@ -157,6 +157,12 @@ export const adminRoutes: Routes = [
         loadComponent: () => import('./help.page').then((m) => m.HelpPage),
       },
       {
+        path: 'translations',
+        title: 'Translations',
+        canActivate: [areaGuard('translations')],
+        loadComponent: () => import('./translations.page').then((m) => m.TranslationsPage),
+      },
+      {
         path: 'settings',
         title: 'App settings',
         canActivate: [areaGuard('settings')],

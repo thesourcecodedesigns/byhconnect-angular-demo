@@ -13,6 +13,7 @@ import { RefundTracksService } from '../../core/services/refund-tracks.service';
 import { ReviewsService } from '../../core/services/reviews.service';
 import { SessionService } from '../../core/services/session.service';
 import { SupportService } from '../../core/services/support.service';
+import { TranslationsService } from '../../core/services/translations.service';
 import { VendorsService } from '../../core/services/vendors.service';
 import { AppShellComponent } from '../../shell/app-shell.component';
 import { IconComponent } from '../../ui/icon.component';
@@ -109,6 +110,12 @@ const GROUPS: { label: string; items: AdminLink[] }[] = [
         label: 'Guest notifications',
         icon: 'bell',
         area: 'notifications',
+      },
+      {
+        path: '/admin/translations',
+        label: 'Translations',
+        icon: 'languages',
+        area: 'translations',
       },
       { path: '/admin/help', label: 'Help and legal pages', icon: 'info', area: 'help' },
     ],
@@ -212,6 +219,8 @@ export class AdminShellComponent {
   private readonly refunds = inject(RefundTracksService);
   private readonly attempts = inject(PaymentAttemptsService);
 
+  private readonly translations = inject(TranslationsService);
+
   protected readonly roleName = computed(() =>
     this.session.isAdmin() ? 'Super admin' : 'Book Your Hour staff',
   );
@@ -229,6 +238,7 @@ export class AdminShellComponent {
     '/admin/payments': this.refunds.toCheck().length + this.attempts.pending().length,
     '/admin/reviews': this.reviews.reported().length,
     '/admin/documents': this.documents.alerts().length,
+    '/admin/translations': this.translations.waiting().length,
     '/admin/plans': this.plans.requests().length,
   }));
 

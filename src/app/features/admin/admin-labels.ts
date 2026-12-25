@@ -58,6 +58,7 @@ export const ACTIVITY_LABELS: Record<ActivityType, string> = {
   support: 'Support tickets',
   help: 'Help and legal pages',
   notifications: 'Guest notifications',
+  translations: 'Translations',
 };
 
 export const EXPIRY_LABELS: Record<ExpiryState, Label> = {

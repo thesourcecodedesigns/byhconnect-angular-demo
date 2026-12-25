@@ -65,7 +65,7 @@ const HOTELS: SampleListing[] = [
     location: {
       address: '21 Sample Road',
       locality: 'Thampanoor',
-      city: 'Thiruvananthapuram',
+      city: 'Trivandrum',
       pincode: '695001',
       lat: 8.4875,
       lng: 76.9525,
@@ -179,6 +179,9 @@ export const toRoomType = (id: string, room: SampleRoom): RoomType => {
     sizeSqft,
     breakfastIncluded,
     extraGuestCharge: 0,
+    bedroom: [],
+    bathroom: [],
+    amenities: [],
   };
 };
 

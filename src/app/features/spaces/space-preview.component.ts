@@ -57,12 +57,13 @@ export class SpacePreviewComponent {
     id,
     label: durationLabel(id, this.rules.durations[id].hours),
   }));
-  protected readonly eventTypes = EVENT_TYPES;
+  /** Only the events this hall accepts, in the usual order. */
+  protected readonly eventTypes = EVENT_TYPES.filter((t) => this.property.eventTypes.includes(t));
   protected readonly advancePart = ADVANCE_PARTS[this.rules.advancePart];
   protected readonly guestChoices = [10, 20, 40, 60, 80, 100, 150, 200, 300, 500];
 
   protected readonly date = signal(this.firstDay);
-  protected readonly eventType = signal<EventType>('Wedding');
+  protected readonly eventType = signal<EventType>(this.eventTypes[0] ?? 'Other');
   protected readonly code = signal('');
   protected readonly savedId = sharedIdText(DEMO_ID);
   protected readonly shareId = signal(true);

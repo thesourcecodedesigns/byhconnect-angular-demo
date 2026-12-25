@@ -75,7 +75,13 @@
                     d.price | inr
                   }}</span>
                   <span class="free">{{
-                    d.free ? d.free + ' free' : d.blocked && !d.sold ? 'Blocked' : 'Full'
+                    d.free
+                      ? d.free + ' free'
+                      : d.outside
+                        ? 'On ' + d.outside
+                        : d.blocked && !d.sold
+                          ? 'Blocked'
+                          : 'Full'
                   }}</span>
                   <span class="flags">
                     @if (d.minStay > 1) {

@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 
+import { aspectAverages, reviewerName } from '../../core/data/ratings';
 import type { GuestGroup, Review } from '../../core/models';
 import { EngagementService } from '../../core/services/engagement.service';
 import { HIDE_REASONS } from '../../core/services/reviews.service';
@@ -10,10 +11,18 @@ import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
+import { ReviewDetailsComponent } from '../../ui/review-details.component';
 
 @Component({
   selector: 'app-reviews-page',
-  imports: [DatePipe, DecimalPipe, IconComponent, MatFormFieldModule, MatInputModule],
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    IconComponent,
+    MatFormFieldModule,
+    MatInputModule,
+    ReviewDetailsComponent,
+  ],
   template: `
     <div class="page">
       <div class="page-head">
@@ -28,6 +37,18 @@ import { IconComponent } from '../../ui/icon.component';
           </p>
         </div>
       </div>
+
+      @if (aspects().length) {
+        <dl class="stats">
+          @for (a of aspects(); track a.name) {
+            <div>
+              <dt>{{ a.name }}</dt>
+              <dd class="num">{{ a.average | number: '1.1-1' }}</dd>
+              <p>{{ a.count }} recent {{ a.count === 1 ? 'review' : 'reviews' }}</p>
+            </div>
+          }
+        </dl>
+      }
 
       <div class="row" role="group" aria-label="Guest type">
         <button type="button" class="chip" [attr.aria-pressed]="!group()" (click)="group.set(null)">
@@ -50,7 +71,7 @@ import { IconComponent } from '../../ui/icon.component';
         <article class="panel">
           <div class="panel-head">
             <div>
-              <h2>{{ r.guestName }}</h2>
+              <h2>{{ name(r) }}</h2>
               <p class="small muted">{{ r.group }}, {{ r.date | date: 'd MMM y' }}</p>
             </div>
             <span class="row strong"
@@ -59,6 +80,7 @@ import { IconComponent } from '../../ui/icon.component';
             >
           </div>
           <p>{{ r.text }}</p>
+          <app-review-details [review]="r" />
           @if (r.hidden) {
             <p class="notice">
               <app-icon name="ban" />
@@ -90,7 +112,7 @@ import { IconComponent } from '../../ui/icon.component';
           } @else if (replying() === r.id) {
             <form class="stack" (submit)="$event.preventDefault(); send(r.id, reply.value)">
               <mat-form-field>
-                <mat-label>Public reply to {{ r.guestName }}</mat-label>
+                <mat-label>Public reply to {{ name(r) }}</mat-label>
                 <textarea matInput #reply rows="3" maxlength="600"></textarea>
                 <mat-hint>You can reply once, and it cannot be edited afterwards.</mat-hint>
               </mat-form-field>
@@ -108,7 +130,7 @@ import { IconComponent } from '../../ui/icon.component';
               </button>
               @if (!r.report) {
                 <button type="button" class="btn btn--text btn--sm" (click)="report(r)">
-                  Report<span class="sr-only"> the review by {{ r.guestName }}</span>
+                  Report<span class="sr-only"> the review by {{ name(r) }}</span>
                 </button>
               }
             </div>
@@ -137,6 +159,9 @@ export class ReviewsPage {
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
 
+  /** Guests can hide part of their name from everyone except Book Your Hour. */
+  protected readonly name = reviewerName;
+  protected readonly aspects = computed(() => aspectAverages(this.service.reviews()));
   protected readonly group = signal<GuestGroup | null>(null);
   protected readonly replying = signal<string | null>(null);
 
@@ -158,7 +183,7 @@ export class ReviewsPage {
 
   protected async report(r: Review): Promise<void> {
     const reason = await this.confirm.ask({
-      title: `Report the review by ${r.guestName}?`,
+      title: `Report the review by ${reviewerName(r)}?`,
       body: 'Book Your Hour checks it and hides it if it breaks the rules. A low rating alone is not a reason. You can report a review once.',
       action: 'Report review',
       reasons: HIDE_REASONS,

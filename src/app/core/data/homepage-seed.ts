@@ -1,5 +1,15 @@
 import { addDays } from '../dates';
-import type { Banner, Coupon, FeaturedListing, Homepage } from '../models';
+import type {
+  Banner,
+  CategoryTile,
+  Coupon,
+  FeaturedListing,
+  HomeTab,
+  Homepage,
+  QuickTag,
+  RuleBy,
+} from '../models';
+import type { IconName } from '../../ui/icons';
 import { img } from './reference.data';
 
 /** Pictures that come with the app, for banners without an upload. */
@@ -15,6 +25,45 @@ export const BANNER_IMAGES: { src: string; name: string }[] = [
   { src: img('hall-screening-room'), name: 'Screening room' },
 ];
 
+/** Tab, words, icon and what it finds. The last part is set when it opens another tab. */
+const TILES: [HomeTab, string, IconName, RuleBy, string, HomeTab?][] = [
+  ['stay', 'Near me', 'map-pin', 'near', ''],
+  ['stay', 'Window view', 'image', 'amenity', 'Window View'],
+  ['stay', 'Premium rooms', 'star', 'stars', '5'],
+  ['stay', 'Homestays', 'house', 'type', 'Homestay'],
+  ['stay', 'Meeting rooms', 'presentation', 'event', 'Conference', 'hall'],
+  ['stay', 'Air conditioning', 'bed-double', 'amenity', 'AC'],
+  ['stay', 'Wi-Fi', 'monitor', 'amenity', 'Free WiFi'],
+  ['stay', 'Fine dining', 'utensils', 'style', 'Fine dining', 'restaurant'],
+  ['restaurant', 'Near me', 'map-pin', 'near', ''],
+  ['restaurant', 'Fine dining', 'utensils', 'style', 'Fine dining'],
+  ['restaurant', 'Buffet', 'layout-grid', 'style', 'Buffet'],
+  ['restaurant', 'Fast food', 'clock', 'style', 'Fast food'],
+  ['restaurant', 'Café', 'coffee', 'style', 'Café'],
+  ['restaurant', 'Desserts', 'star', 'style', 'Desserts'],
+  ['restaurant', 'Bar and drinks', 'wine', 'style', 'Bar and drinks'],
+  ['restaurant', 'Vegan', 'trees', 'style', 'Vegan'],
+  ['hall', 'Event halls', 'landmark', 'type', 'Event hall'],
+  ['hall', 'Birthdays', 'sparkles', 'event', 'Birthday'],
+  ['hall', 'Conference', 'presentation', 'event', 'Conference'],
+  ['hall', 'Corporate', 'building-2', 'event', 'Corporate'],
+  ['hall', 'Wedding venue', 'users', 'event', 'Wedding'],
+  ['hall', 'Valet parking', 'key-round', 'amenity', 'Valet parking'],
+  ['hall', 'Stage and AV', 'megaphone', 'amenity', 'Stage and mics'],
+  ['hall', 'Catering', 'utensils', 'amenity', 'Catering'],
+];
+
+/** Nothing in the sample data matches these yet, so guests would only see an empty page. */
+const TILES_OFF = ['Buffet', 'Fast food', 'Vegan'];
+
+const TAGS: [string, RuleBy, string][] = [
+  ['Free cancellation', 'free-cancel', ''],
+  ['Couple friendly', 'couple', ''],
+  ['5-star', 'stars', '5'],
+  ['Pet friendly', 'pets', ''],
+  ['Top rated', 'rating', ''],
+];
+
 export const buildHomepage = (day: string): Homepage => {
   const banner = (id: string, patch: Pick<Banner, 'title' | 'text' | 'image'> & Partial<Banner>) =>
     ({ id, target: { to: 'none' }, from: day, to: '', paused: false, ...patch }) as Banner;
@@ -25,6 +74,26 @@ export const buildHomepage = (day: string): Homepage => {
     to: to === null ? '' : addDays(day, to),
   });
   return {
+    tiles: TILES.map(([tab, label, icon, by, value, opens = tab], i): CategoryTile => ({
+      id: `tile-${i + 1}`,
+      tab,
+      label,
+      icon,
+      opens,
+      rule: { by, value },
+      on: !TILES_OFF.includes(label),
+    })),
+    tags: TAGS.map(([label, by, value], i): QuickTag => ({
+      id: `tag-${i + 1}`,
+      label,
+      rule: { by, value },
+      on: true,
+    })),
+    areas: [
+      { id: 'area-1', area: 'Marine Drive', city: 'Kochi', on: true },
+      { id: 'area-2', area: 'Kowdiar', city: 'Trivandrum', on: true },
+      { id: 'area-3', area: 'Kovalam', city: 'Trivandrum', on: true },
+    ],
     banners: [
       banner('bn-welcome', {
         title: '15% off your stay',

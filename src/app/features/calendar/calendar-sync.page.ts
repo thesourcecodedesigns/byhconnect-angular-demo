@@ -3,7 +3,9 @@ import { Clipboard } from '@angular/cdk/clipboard';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { RouterLink } from '@angular/router';
 
+import { daysBetween, today } from '../../core/dates';
 import { CalendarSyncService } from '../../core/services/calendar-sync.service';
 import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -12,8 +14,13 @@ import { IconComponent } from '../../ui/icon.component';
 
 @Component({
   selector: 'app-calendar-sync-page',
-  imports: [DatePipe, IconComponent, MatFormFieldModule, MatInputModule],
+  imports: [DatePipe, IconComponent, MatFormFieldModule, MatInputModule, RouterLink],
   templateUrl: './calendar-sync.page.html',
+  styles: `
+    .hint {
+      padding: 0 1.25rem 1.25rem;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CalendarSyncPage {
@@ -29,10 +36,25 @@ export class CalendarSyncPage {
       ...r,
       single: r.units === 1,
       exportUrl: `https://api.bookyourhour.example/ical/${r.id}.ics`,
-      links: this.service.links().filter((l) => l.roomTypeId === r.id),
+      links: this.service
+        .links()
+        .filter((l) => l.roomTypeId === r.id)
+        .map((l) => {
+          const nights = l.busy
+            .filter((s) => s.to > today())
+            .reduce((sum, s) => sum + daysBetween(s.from, s.to), 0);
+          return { ...l, nights: `${nights} ${nights === 1 ? 'night' : 'nights'} taken there` };
+        }),
     })),
   );
   protected readonly anySingle = computed(() => this.rooms().some((r) => r.single));
+  protected readonly clashes = computed(() =>
+    this.service.clashes().map((c) => ({
+      ...c,
+      room: this.rooms().find((r) => r.id === c.roomTypeId)?.name,
+      nights: daysBetween(c.from, c.to),
+    })),
+  );
   protected readonly adding = signal<string | null>(null);
 
   protected copy(url: string): void {
@@ -54,8 +76,12 @@ export class CalendarSyncPage {
   }
 
   protected sync(id: string): void {
-    this.service.sync(id);
-    this.toast.show('Demo sync finished. No new blocked dates.');
+    const text = {
+      new: 'Demo reading finished. One night is taken on the other site.',
+      cleared: 'Demo reading finished. The other site has given up the nights sold twice.',
+      same: 'Demo reading finished. Nothing new.',
+    };
+    this.toast.show(text[this.service.sync(id)]);
   }
 
   protected async remove(id: string, name: string): Promise<void> {

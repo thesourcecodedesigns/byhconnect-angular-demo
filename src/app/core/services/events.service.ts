@@ -264,8 +264,11 @@ export class EventsService {
     if (!space) return 'The space for this seat map is no longer on your space plan.';
     if (hasStarted(show)) return 'This show has started.';
     const view = this.views().find((v) => v.propertyId === this.propertyId());
-    if (view && isSpaceClosed(view, map.spaceId, show.date))
-      return `${space.label} is closed on this date.`;
+    if (
+      view &&
+      isSpaceClosed(view, map.spaceId, show.date, showSlot(show, this.event(show.eventId)!))
+    )
+      return `${space.label} is closed at that time.`;
     const clash = this.clash(show, this.event(show.eventId)!);
     return clash ? `${space.label} is already in use then: ${clash}.` : null;
   }

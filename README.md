@@ -70,7 +70,7 @@ The super admin owns the app and has pages for:
 - **Guest reviews.** Reviews that vendors reported, and all others. A hidden review leaves the rating too, and can be put back.
 - **Document expiry.** FSSAI licences and leases that have ended or end soon, with a button that reminds the vendor.
 - **Announcements.** Notices to all vendors, to one kind, or to chosen ones, with who has read them.
-- **App settings.** The table hold, the time to accept and to pay, when document alerts start, taxes and price rules, cancellation policies, ticket rules, amenities and property types.
+- **App settings.** The table hold, the time to accept and to pay, when document alerts start, taxes and price rules, cancellation policies, ticket rules, amenities, property categories and cities.
 - **Theme.** The colours of the whole app, from a ready-made pair or any two of your own.
 - **Commission and tax.** The default commission, the GST on it, and a rate of its own for any vendor.
 - **Reports.** App payments, commission and bookings by month, city and vendor, with a CSV download.
@@ -236,6 +236,35 @@ and the event refund steps for seminars. Free seminars are not supported yet. Th
 To try it, sign in as Anjali and open a confirmed booking of The Marina Hotel. **Demo: act as the guest** changes it or asks to stay longer.
 Then sign in as the super admin and open **Payments**, **Support tickets** and **Account requests**.
 
+## Listings and reach
+
+**Listings**
+
+- Stays have a star rating, and each room type has bedroom, bathroom and amenity details, a plan and its own photos.
+  Restaurants have a style and dining spaces. Halls choose the events they accept, and guests can book a space only for those.
+- Photos are sorted into groups that depend on the kind of property.
+- A dish can be switched off, which hides it from guests. Halls can list catering menus. Catering is not part of the booking price.
+- The pin on the map sets the position. The pictures come from OpenStreetMap, which gives commercial apps no guarantee,
+  so set another provider in `core/data/map-tiles.ts` before release.
+
+**Bookings**
+
+- **Calendar sync** warns when two calendars have sold the same room for the same night. The partner moves or cancels one of the guests.
+- A table, floor, space or the whole place can be closed for part of a day. Closing does not cancel bookings already made.
+- The vendor chooses which filters guests see on the table plan. The preview can book a table as a guest.
+- **Performance** is counted from the demo's bookings by the day of the visit. The six-month view, listing visits and saves start from samples.
+
+**Super admin**
+
+- **Homepage and coupons** also has category tiles, search tags and popular areas. Each finds listings by a rule in `core/data/search-rules.ts`.
+- **App settings** adds, renames and deletes cities and property categories. One that a listing uses cannot be deleted, only switched off.
+  A category cannot change its kind, such as from stay to restaurant.
+- **Translations** holds the Hindi and Malayalam texts. Guests see one only after approval, and it needs a new check when the English changes.
+  The sample texts have not been checked by a native reader.
+- **Reports** shows how many searches end in a booking. The steps before the booking are samples.
+
+To try it, sign in as Anjali, open Kowdiar Courtyard and see **Calendar sync**. Then choose The Amber Table, open **Booking view** and press **Preview**.
+
 ## Structure
 
 | Folder                  | What is in it                                                                                                 |
@@ -251,5 +280,5 @@ Sample dates move forward each day, so there are always arrivals today.
 
 ## Not in the demo
 
-Real sign-in, AI, payments, file storage, maps, signed QR codes, email, SMS and WhatsApp. AI drafts are sample text built from the listing's own details in `description-writer.ts`. iCal links are samples and do not sync.
+Real sign-in, AI, payments, file storage, signed QR codes, email, SMS and WhatsApp. AI drafts are sample text built from the listing's own details in `description-writer.ts`. iCal links are samples and do not sync.
 The commission rate is not decided, so the demo uses sample rates. Role checks, staff permissions, the admin password, feature switches, blocked guests and the activity log run in the browser only and are not security. The real API must enforce them.

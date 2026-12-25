@@ -10,7 +10,7 @@ import { allUnits } from '../../core/data/layout-checks';
 import { STEPS, stepTitle } from '../../core/data/listing-quality';
 import { MockStore } from '../../core/data/mock-store';
 import { isSeated } from '../../core/data/reference.data';
-import type { StepId } from '../../core/models';
+import type { Photo, StepId } from '../../core/models';
 import { BookingViewService } from '../../core/services/booking-view.service';
 import { DocumentsService } from '../../core/services/documents.service';
 import { EventsService } from '../../core/services/events.service';
@@ -23,6 +23,7 @@ import { LayoutViewComponent } from '../../layout-view/layout-view.component';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
 import { InrPipe } from '../../ui/inr.pipe';
+import { MapPinComponent } from '../../ui/map-pin.component';
 import { mask } from '../../ui/mask';
 import { StatusTagComponent } from '../../ui/status-tag.component';
 import { ClockPipe } from '../../ui/time.pipe';
@@ -35,6 +36,7 @@ import { ClockPipe } from '../../ui/time.pipe';
     IconComponent,
     InrPipe,
     LayoutViewComponent,
+    MapPinComponent,
     MatFormFieldModule,
     MatInputModule,
     RouterLink,
@@ -113,6 +115,12 @@ export class ReviewDetailPage {
       (c) => c.text,
     ),
   );
+
+  /** ", Deluxe room" for a photo of one room type, or nothing. */
+  protected roomName(photo: Photo): string {
+    const room = this.property()?.roomTypes.find((r) => r.id === photo.roomTypeId);
+    return room ? `, ${room.name}` : '';
+  }
 
   protected setComment(step: StepId, text: string): void {
     this.comments.update((c) => ({ ...c, [step]: text }));

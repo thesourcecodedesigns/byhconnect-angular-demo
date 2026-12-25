@@ -1,3 +1,5 @@
+import type { EventType } from './booking.models';
+
 /** A cinema or a seminar hall sells numbered seats only. A hall rents its spaces too. */
 export type PropertyKind = 'stay' | 'restaurant' | 'hall' | 'cinema' | 'seminar';
 
@@ -78,14 +80,37 @@ export interface RoomType {
   basePrice: number;
   extraGuestCharge: number;
   breakfastIncluded: boolean;
+  /** What guests read about the bedroom and the bathroom, one feature each. */
+  bedroom: string[];
+  bathroom: string[];
+  /** Only what this room has. The property's own amenities are listed once for all rooms. */
+  amenities: string[];
 }
 
-export type PhotoCategory = 'Exterior' | 'Rooms' | 'Bathroom' | 'Dining' | 'Food' | 'Common areas';
+/** Which of these a vendor can choose depends on the kind of property: see `PHOTO_GROUPS`. */
+export type PhotoCategory =
+  | 'Exterior'
+  | 'Rooms'
+  | 'Bathroom'
+  | 'Dining'
+  | 'Food'
+  | 'Common areas'
+  | 'Room plan'
+  | 'Interiors'
+  | 'Outdoor'
+  | 'Halls'
+  | 'Meeting rooms'
+  | 'Events'
+  | 'Screens'
+  | 'Seminar rooms'
+  | 'Foyer';
 
 export interface Photo {
   id: string;
   src: string;
   category: PhotoCategory;
+  /** Stays only: the room type it shows. Without one it shows the property as a whole. */
+  roomTypeId?: string;
 }
 
 /** When guests pay for a room: they choose, always in the app, or always at the property. */
@@ -116,6 +141,28 @@ export interface MenuItem {
   name: string;
   price: number;
   veg: boolean;
+  description: string;
+  /** Guests do not see a dish that is off. */
+  on: boolean;
+}
+
+/** A set menu that a hall serves at events, priced for each guest. */
+export interface CateringMenu {
+  id: string;
+  name: string;
+  pricePerPlate: number;
+  veg: boolean;
+  /** The dishes, as guests read them. */
+  description: string;
+  minGuests: number;
+  on: boolean;
+}
+
+/** A part of a restaurant as guests know it, such as a terrace. It is not tied to the table plan. */
+export interface DiningSpace {
+  id: string;
+  name: string;
+  seats: number;
 }
 
 export interface DiningOptions {
@@ -183,7 +230,15 @@ export interface Property {
   amenities: string[];
   photos: Photo[];
   policies: Policies;
+  /** Hotel stars, from 1 to 5. Null when the property has none. */
+  stars: number | null;
   menu: MenuItem[];
+  /** Halls only. */
+  catering: CateringMenu[];
+  eventTypes: EventType[];
+  /** Restaurants only. */
+  styles: string[];
+  diningSpaces: DiningSpace[];
   dining: DiningOptions;
   opensOn: string;
   documents: Documents;

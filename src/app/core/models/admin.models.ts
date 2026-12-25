@@ -38,7 +38,8 @@ export type AreaId =
   | 'tokens'
   | 'support'
   | 'help'
-  | 'notifications';
+  | 'notifications'
+  | 'translations';
 
 export type AccessLevel = 'see' | 'change';
 export type Access = Partial<Record<AreaId, AccessLevel>>;
@@ -115,7 +116,8 @@ export type ActivityType =
   | 'tokens'
   | 'support'
   | 'help'
-  | 'notifications';
+  | 'notifications'
+  | 'translations';
 
 export interface ActivityEntry {
   id: string;

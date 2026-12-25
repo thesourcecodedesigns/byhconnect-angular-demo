@@ -8,30 +8,19 @@ import {
   signal,
 } from '@angular/core';
 
-import { PHOTO_LIBRARY } from '../../../core/data/reference.data';
+import { PHOTO_GROUPS, PHOTO_LIBRARY, ROOM_PLANS, isPlan } from '../../../core/data/reference.data';
 import { newId } from '../../../core/ids';
-import type { Photo, PhotoCategory, Property, PropertyKind } from '../../../core/models';
+import type { Photo, PhotoCategory, Property } from '../../../core/models';
 import { ToastService } from '../../../core/services/toast.service';
 import { IconComponent } from '../../../ui/icon.component';
 import { ListingStep } from '../listing-step';
 import { shrinkPhoto } from './shrink-photo';
 
-const CATEGORIES: PhotoCategory[] = [
-  'Exterior',
-  'Rooms',
-  'Bathroom',
-  'Dining',
-  'Food',
-  'Common areas',
+/** Room plans go last, so that a drawing is never the cover. */
+const plansLast = (list: Photo[]): Photo[] => [
+  ...list.filter((p) => !isPlan(p)),
+  ...list.filter(isPlan),
 ];
-
-const DEFAULT_CATEGORY: Record<PropertyKind, PhotoCategory> = {
-  stay: 'Rooms',
-  restaurant: 'Dining',
-  hall: 'Common areas',
-  cinema: 'Common areas',
-  seminar: 'Common areas',
-};
 
 @Component({
   selector: 'app-photos-step',
@@ -45,7 +34,12 @@ export class PhotosStepComponent extends ListingStep implements OnInit {
   readonly property = input.required<Property>();
   private readonly toast = inject(ToastService);
 
-  protected readonly categories = CATEGORIES;
+  protected readonly isPlan = isPlan;
+  /** The groups of this kind of property. A group from an older listing stays on its photo. */
+  protected readonly groups = computed(() => PHOTO_GROUPS[this.property().kind]);
+  protected readonly rooms = computed(() =>
+    this.property().kind === 'stay' ? this.property().roomTypes : [],
+  );
   protected readonly photos = signal<Photo[]>([]);
   protected readonly choosing = signal(false);
   protected readonly library = computed(() => {
@@ -58,8 +52,8 @@ export class PhotosStepComponent extends ListingStep implements OnInit {
   }
 
   protected add(src: string): void {
-    const category = DEFAULT_CATEGORY[this.property().kind];
-    this.photos.update((list) => [...list, { id: newId('photo'), src, category }]);
+    const category = ROOM_PLANS.includes(src) ? 'Room plan' : this.groups()[0];
+    this.photos.update((list) => plansLast([...list, { id: newId('photo'), src, category }]));
   }
 
   protected async upload(event: Event): Promise<void> {
@@ -76,7 +70,26 @@ export class PhotosStepComponent extends ListingStep implements OnInit {
   }
 
   protected setCategory(id: string, category: PhotoCategory): void {
-    this.photos.update((list) => list.map((p) => (p.id === id ? { ...p, category } : p)));
+    this.photos.update((list) =>
+      plansLast(list.map((p) => (p.id === id ? { ...p, category } : p))),
+    );
+  }
+
+  /** An empty room means the photo shows the property as a whole. */
+  protected setRoom(id: string, room: string): void {
+    this.photos.update((list) =>
+      list.map((p) => {
+        if (p.id !== id) return p;
+        const { roomTypeId: _roomTypeId, ...photo } = p;
+        return room ? { ...photo, roomTypeId: room } : photo;
+      }),
+    );
+  }
+
+  /** Photos and room plans each keep to their own part of the list. */
+  protected canMove(index: number, to: number): boolean {
+    const list = this.photos();
+    return !!list[to] && isPlan(list[to]) === isPlan(list[index]);
   }
 
   protected move(index: number, to: number): void {

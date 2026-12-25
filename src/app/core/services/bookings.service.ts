@@ -6,6 +6,7 @@ import {
   isTableTaken,
   nightState,
   openingProblem,
+  visitSlot,
 } from '../data/availability';
 import { allUnits, sectionKey } from '../data/layout-checks';
 import { MockStore } from '../data/mock-store';
@@ -291,7 +292,14 @@ export class BookingsService {
       const room = this.roomOf(b);
       if (!room) return 'This room type no longer exists.';
       const full = eachDate(start, end).find(
-        (d) => nightState(room, d, this.store.select('rates')(), others).free < b.units,
+        (d) =>
+          nightState(
+            room,
+            d,
+            this.store.select('rates')(),
+            others,
+            this.store.select('calendarLinks')(),
+          ).free < b.units,
       );
       return full ? `${room.name} is full on ${full.split('-').reverse().join('/')}.` : null;
     }
@@ -324,9 +332,15 @@ export class BookingsService {
     const unit = floor?.units.find((u) => u.unitId === b.unitId);
     if (
       unit &&
-      isClosed(unit.unitId, sectionKey(floor!.id, unit.sectionId), start, view.closures)
+      isClosed(
+        unit.unitId,
+        sectionKey(floor!.id, unit.sectionId),
+        start,
+        view.closures,
+        visitSlot(time, view.options.visitMinutes),
+      )
     ) {
-      return 'This table is closed on that date.';
+      return 'This table is closed at that time.';
     }
     return isTableTaken(b.unitId, start, time, view.options.visitMinutes, others)
       ? 'This table is already booked then.'
@@ -344,7 +358,13 @@ export class BookingsService {
           (u) =>
             u.unitId !== b.unitId &&
             u.seats >= b.guests &&
-            !isClosed(u.unitId, sectionKey(f.id, u.sectionId), b.start, view.closures) &&
+            !isClosed(
+              u.unitId,
+              sectionKey(f.id, u.sectionId),
+              b.start,
+              view.closures,
+              visitSlot(b.time!, view.options.visitMinutes),
+            ) &&
             !isTableTaken(u.unitId, b.start, b.time!, view.options.visitMinutes, others),
         )
         .map((u) => ({ unitId: u.unitId, label: u.label, seats: u.seats, floor: f.label })),

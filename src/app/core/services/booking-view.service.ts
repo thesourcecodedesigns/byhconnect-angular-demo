@@ -1,11 +1,12 @@
 import { Injectable, computed, inject } from '@angular/core';
 
-import { type LayoutProblem, allUnits, checkLayout } from '../data/layout-checks';
+import { type LayoutProblem, allUnits, checkLayout, sectionKey } from '../data/layout-checks';
 import { MockStore } from '../data/mock-store';
 import { newId } from '../ids';
 import { tiersOf } from '../data/event-rules';
 import { today } from '../dates';
-import type { BookingView, Layout, UnitClosure, ViewOptions } from '../models';
+import { closedThen, closureCovers, holdsStock, visitSlot } from '../data/availability';
+import type { Booking, BookingView, Layout, UnitClosure, ViewOptions } from '../models';
 import { ActivityService } from './activity.service';
 import { SessionService } from './session.service';
 
@@ -63,6 +64,7 @@ export class BookingViewService {
         visitMinutes: 120,
         minParty: 1,
         maxParty: 8,
+        filters: ['section', 'size', 'number'],
       },
       draft: layout,
       draftSavedAt: new Date().toISOString(),
@@ -133,6 +135,44 @@ export class BookingViewService {
     }));
     this.activity.logFor(propertyId, 'selling', 'Published a new plan for {name}');
     return number;
+  }
+
+  /** Why a closure cannot be saved, or null when it can. */
+  closureProblem(c: Omit<UnitClosure, 'id'>): string | null {
+    if (c.target !== 'all' && !c.targetId) return 'Choose what to close.';
+    if (!c.from || c.to < c.from) return 'The last day must be on or after the first day.';
+    if (c.hours && (!c.hours.from || !c.hours.to || c.hours.to <= c.hours.from))
+      return 'The end time must be after the start time.';
+    return c.reason.trim() ? null : 'Write the reason for your team.';
+  }
+
+  /** Bookings already made for the time of a closure. Closing does not cancel them. */
+  bookedDuring(propertyId: string, c: Omit<UnitClosure, 'id'>): Booking[] {
+    const view = this.forProperty(propertyId);
+    if (!view) return [];
+    const layout = view.versions[0]?.layout ?? view.draft;
+    const units = new Set(
+      layout.floors.flatMap((f) =>
+        f.units
+          .filter((u) => closureCovers(c, u.unitId, sectionKey(f.id, u.sectionId)))
+          .map((u) => u.unitId),
+      ),
+    );
+    return this.bookings().filter(
+      (b) =>
+        b.propertyId === propertyId &&
+        b.start >= today() &&
+        !!b.time &&
+        !!b.unitId &&
+        units.has(b.unitId) &&
+        holdsStock(b) &&
+        b.status !== 'completed' &&
+        closedThen(
+          c,
+          b.start,
+          visitSlot(b.time, b.hours ? b.hours * 60 : view.options.visitMinutes),
+        ),
+    );
   }
 
   close(propertyId: string, closure: Omit<UnitClosure, 'id'>): void {

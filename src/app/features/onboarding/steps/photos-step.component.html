@@ -1,27 +1,44 @@
-<p class="muted">Add at least 3 photos. The first one is the cover guests see in search.</p>
+<p class="muted">
+  Add at least 3 photos. The first one is the cover guests see in search. Put each photo in the
+  group where guests look for it.
+</p>
 @if (photos().length) {
   <ul class="photos">
-    @for (p of photos(); track p.id; let i = $index, first = $first, last = $last) {
+    @for (p of photos(); track p.id; let i = $index, first = $first) {
       <li>
         <div class="frame">
           <img [src]="p.src" [alt]="p.category + ' photo ' + (i + 1)" />
-          @if (first) {
+          @if (first && !isPlan(p)) {
             <span class="tag cover">Cover</span>
           }
         </div>
         <select
-          [attr.aria-label]="'Category of photo ' + (i + 1)"
+          [attr.aria-label]="'Group of photo ' + (i + 1)"
           (change)="setCategory(p.id, $any($event.target).value)"
         >
-          @for (c of categories; track c) {
+          @if (!groups().includes(p.category)) {
+            <option [value]="p.category" selected>{{ p.category }}</option>
+          }
+          @for (c of groups(); track c) {
             <option [value]="c" [selected]="c === p.category">{{ c }}</option>
           }
         </select>
+        @if (rooms().length) {
+          <select
+            [attr.aria-label]="'Room shown in photo ' + (i + 1)"
+            (change)="setRoom(p.id, $any($event.target).value)"
+          >
+            <option value="">Whole property</option>
+            @for (r of rooms(); track r.id) {
+              <option [value]="r.id" [selected]="r.id === p.roomTypeId">{{ r.name }}</option>
+            }
+          </select>
+        }
         <div class="tools">
           <button
             type="button"
             [attr.aria-label]="'Move photo ' + (i + 1) + ' earlier'"
-            [disabled]="first"
+            [disabled]="!canMove(i, i - 1)"
             (click)="move(i, i - 1)"
           >
             <app-icon name="arrow-left" [size]="18" />
@@ -29,12 +46,14 @@
           <button
             type="button"
             [attr.aria-label]="'Move photo ' + (i + 1) + ' later'"
-            [disabled]="last"
+            [disabled]="!canMove(i, i + 1)"
             (click)="move(i, i + 1)"
           >
             <app-icon name="arrow-right" [size]="18" />
           </button>
-          <button type="button" [disabled]="first" (click)="move(i, 0)">Make cover</button>
+          <button type="button" [disabled]="first || isPlan(p)" (click)="move(i, 0)">
+            Make cover
+          </button>
           <button
             type="button"
             [attr.aria-label]="'Remove photo ' + (i + 1)"

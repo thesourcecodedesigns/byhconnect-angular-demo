@@ -4,7 +4,7 @@ import { guestProblem } from '../data/guests';
 import { MockStore } from '../data/mock-store';
 import { DEMO_GUEST, DEMO_ID } from '../data/oversight-seed';
 import { emptyBooking } from '../data/seed.data';
-import { openingProblem } from '../data/availability';
+import { type DaySlot, openingProblem } from '../data/availability';
 import { spacePrice } from '../data/price';
 import { type SpaceSlot, isSpaceClosed, slotsOverlap, spaceSlots, spacesOf } from '../data/spaces';
 import { toMinutes, toTime, today } from '../dates';
@@ -49,9 +49,20 @@ export class SpacesService {
     return spaceSlots(spaceId, date, this.use());
   }
 
-  isClosed(propertyId: string, spaceId: string, date: string): boolean {
+  /** Without a time, only closures of the whole day count. */
+  isClosed(propertyId: string, spaceId: string, date: string, slot?: DaySlot): boolean {
     const view = this.views().find((v) => v.propertyId === propertyId);
-    return !!view && isSpaceClosed(view, spaceId, date);
+    return !!view && isSpaceClosed(view, spaceId, date, slot);
+  }
+
+  /** The hours a space is closed on a day that is not closed as a whole. */
+  closedHours(propertyId: string, spaceId: string, date: string): { from: string; to: string }[] {
+    const view = this.views().find((v) => v.propertyId === propertyId);
+    return (view?.closures ?? []).flatMap((c) =>
+      c.hours && isSpaceClosed({ ...view!, closures: [c] }, spaceId, date, { from: 0, to: 24 * 60 })
+        ? [c.hours]
+        : [],
+    );
   }
 
   dayRate(propertyId: string, spaceId: string): number {
@@ -88,8 +99,8 @@ export class SpacesService {
     const space = spacesOf(view).find((s) => s.unitId === r.spaceId);
     if (!view || !space) return other('This space is no longer on the plan.');
     if (r.guests > space.seats) return other(`${space.label} holds up to ${space.seats} guests.`);
-    if (this.isClosed(r.propertyId, r.spaceId, r.date))
-      return { kind: 'closed', text: `${space.label} is closed on that date.` };
+    if (this.isClosed(r.propertyId, r.spaceId, r.date, { from, to }))
+      return { kind: 'closed', text: `${space.label} is closed at that time.` };
     const clash = this.slots(r.spaceId, r.date).find(
       (s) => s.bookingId !== ignore && slotsOverlap(s, { from, to }),
     );
@@ -121,6 +132,11 @@ export class SpacesService {
     if (blocked) return { problem: blocked };
     const problem = this.problem(r);
     if (problem) return { problem: problem.text };
+    const accepted = this.store
+      .select('properties')()
+      .find((p) => p.id === r.propertyId)?.eventTypes;
+    if (r.eventType && !accepted?.includes(r.eventType))
+      return { problem: `This hall does not take this kind of event: ${r.eventType}.` };
     const rate = this.dayRate(r.propertyId, r.spaceId);
     if (!rate) return { problem: 'This space has no day rate yet.' };
     const quote = this.quote(r);

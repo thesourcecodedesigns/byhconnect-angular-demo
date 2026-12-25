@@ -24,9 +24,10 @@ export class RatesService {
   private readonly activity = inject(ActivityService);
   private readonly rates = this.store.select('rates');
   private readonly bookings = this.store.select('bookings');
+  private readonly links = this.store.select('calendarLinks');
 
   night(room: RoomType, date: string): NightState {
-    return nightState(room, date, this.rates(), this.bookings());
+    return nightState(room, date, this.rates(), this.bookings(), this.links());
   }
 
   /** Applies a change to a range. Rooms already sold are never blocked. Returns nights changed and nights capped. */

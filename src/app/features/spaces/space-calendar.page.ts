@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { addDays, toTime, today } from '../../core/dates';
+import { addDays, toMinutes, toTime, today } from '../../core/dates';
 import { EventsService } from '../../core/services/events.service';
 import { SessionService } from '../../core/services/session.service';
 import { SpacesService } from '../../core/services/spaces.service';
@@ -85,6 +85,11 @@ const short = (minutes: number): string => clock(toTime(minutes)).replace(':00',
                       } @else if (!c.slots.length) {
                         <span class="free">Free</span>
                       }
+                      @if (!c.closed) {
+                        @for (h of c.closedHours; track h) {
+                          <span class="slot closed">Closed {{ h }}</span>
+                        }
+                      }
                     </td>
                   }
                 </tr>
@@ -124,6 +129,9 @@ export class SpaceCalendarPage {
       days: this.dates().map((date) => ({
         date,
         closed: this.spaces.isClosed(propertyId, s.unitId, date),
+        closedHours: this.spaces
+          .closedHours(propertyId, s.unitId, date)
+          .map((h) => `${short(toMinutes(h.from))} to ${short(toMinutes(h.to))}`),
         slots: this.spaces.slots(s.unitId, date).map((x) => ({
           label: x.label,
           showId: x.showId,

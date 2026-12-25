@@ -1,4 +1,4 @@
-import type { EventType, PropertyKind, PropertyType, Role } from '../models';
+import type { EventType, Photo, PhotoCategory, PropertyKind, PropertyType, Role } from '../models';
 import type { IconName } from '../../ui/icons';
 
 /** Places that sell numbered seats and nothing else. */
@@ -13,6 +13,55 @@ export const EVENT_TYPES: EventType[] = [
   'Corporate',
   'Other',
 ];
+
+/** Kinds of restaurant, as the guest app groups them. */
+export const RESTAURANT_STYLES: string[] = [
+  'Fine dining',
+  'Casual dining',
+  'Buffet',
+  'Fast food',
+  'Café',
+  'Desserts',
+  'Bar and drinks',
+  'Vegan',
+];
+
+export const BEDROOM_FEATURES: string[] = [
+  'Sea view',
+  'Garden view',
+  'Balcony',
+  'Sitting area',
+  'Work desk',
+  'Wardrobe',
+  'Blackout curtains',
+  'Room safe',
+  'Extra pillows',
+  'Ceiling fan',
+];
+
+export const BATHROOM_FEATURES: string[] = [
+  'Private bathroom',
+  'Shared bathroom',
+  'Bathtub',
+  'Rain shower',
+  'Hot water',
+  'Hairdryer',
+  'Toiletries',
+  'Towels',
+  'Step-free shower',
+];
+
+/** The tabs of the photo gallery in the guest app. New photos start in the first group. */
+export const PHOTO_GROUPS: Record<PropertyKind, PhotoCategory[]> = {
+  stay: ['Rooms', 'Bathroom', 'Exterior', 'Dining', 'Food', 'Common areas', 'Room plan'],
+  restaurant: ['Interiors', 'Food', 'Outdoor'],
+  hall: ['Halls', 'Meeting rooms', 'Events', 'Outdoor', 'Food'],
+  cinema: ['Screens', 'Foyer', 'Food', 'Exterior'],
+  seminar: ['Seminar rooms', 'Events', 'Foyer', 'Exterior'],
+};
+
+/** A drawing of a room. It is shown with the room, not in the gallery. */
+export const isPlan = (p: Photo): boolean => p.category === 'Room plan';
 
 /** What a seated venue calls the rooms its seats are in. */
 export const ROOM_WORDS: Record<'cinema' | 'seminar', { one: string; many: string }> = {
@@ -188,6 +237,11 @@ const STAY_LIBRARY: string[] = [
   'strip-tufted-bed',
 ].map(img);
 
+/** Drawings for the demo, offered with the sample photos of a stay. */
+export const ROOM_PLANS: string[] = ['room-plan-suite', 'room-plan-standard'].map(
+  (name) => `/images/plans/${name}.svg`,
+);
+
 const RESTAURANT_LIBRARY: string[] = [
   'photo-dining-tables',
   'photo-atrium-dining',
@@ -243,7 +297,7 @@ export const POSTERS: string[] = [
 ].map(poster);
 
 export const PHOTO_LIBRARY: Record<PropertyKind, string[]> = {
-  stay: STAY_LIBRARY,
+  stay: [...STAY_LIBRARY, ...ROOM_PLANS],
   restaurant: RESTAURANT_LIBRARY,
   hall: HALL_LIBRARY,
   cinema: CINEMA_LIBRARY,

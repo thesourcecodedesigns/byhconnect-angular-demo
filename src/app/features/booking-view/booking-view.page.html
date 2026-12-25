@@ -4,8 +4,8 @@
       <h1>Booking view</h1>
       <p>
         @if (!session.canManage()) {
-          Close a {{ word() }} or a section for some dates. Owners and managers change the plan
-          itself.
+          Close a {{ word() }}, a section or the whole place for some dates or hours. Owners and
+          managers change the plan itself.
         } @else if (!view()) {
           {{
             isHall()
@@ -130,6 +130,19 @@
               />
             </mat-form-field>
           </div>
+          <fieldset>
+            <legend class="strong">What guests can narrow the plan by</legend>
+            @for (f of filterChoices; track f.id) {
+              <div>
+                <mat-checkbox
+                  [checked]="o.filters.includes(f.id)"
+                  (change)="setFilter(f.id, $event.checked)"
+                  >{{ f.label }}</mat-checkbox
+                >
+              </div>
+            }
+            <p class="muted small">Guests can always switch between floors.</p>
+          </fieldset>
           @if (optionsProblem(); as why) {
             <p class="notice notice--bad" role="alert">
               <app-icon name="circle-alert" /><span>{{ why }}</span>
@@ -154,7 +167,11 @@
                 <div class="grow">
                   <strong>{{ c.label }}</strong>
                   <p class="small muted">
-                    {{ c.from | date: 'd MMM' }} to {{ c.to | date: 'd MMM' }}. {{ c.reason }}
+                    {{ c.from | date: 'd MMM'
+                    }}{{ c.to !== c.from ? ' to ' + (c.to | date: 'd MMM') : '' }},
+                    {{
+                      c.hours ? (c.hours.from | clock) + ' to ' + (c.hours.to | clock) : 'all day'
+                    }}. {{ c.reason }}
                   </p>
                 </div>
                 <button
@@ -172,10 +189,11 @@
         </section>
         @if (view()) {
           <form class="panel" (submit)="$event.preventDefault(); close()">
-            <h2>Close a {{ word() }} or section</h2>
+            <h2>Close for some time</h2>
             <mat-form-field>
-              <mat-label>{{ isHall() ? 'Space' : 'Table' }} or section</mat-label>
+              <mat-label>What to close</mat-label>
               <mat-select [value]="closing().target" (valueChange)="setClosing({ target: $event })">
+                <mat-option value="all:">{{ wholePlace() }}</mat-option>
                 @for (f of closable(); track f.label) {
                   <mat-optgroup [label]="isHall() ? f.label : 'Floor ' + f.label">
                     @for (s of f.sections; track s.value) {
@@ -208,6 +226,35 @@
                 (input)="setClosing({ to: $any($event.target).value })"
               />
             </mat-form-field>
+            <mat-slide-toggle
+              [checked]="closing().allDay"
+              (change)="setClosing({ allDay: $event.checked })"
+              >All day</mat-slide-toggle
+            >
+            @if (!closing().allDay) {
+              <div class="form-grid">
+                <mat-form-field>
+                  <mat-label>Closed from</mat-label>
+                  <input
+                    matInput
+                    type="time"
+                    step="1800"
+                    [value]="closing().start"
+                    (input)="setClosing({ start: $any($event.target).value })"
+                  />
+                </mat-form-field>
+                <mat-form-field>
+                  <mat-label>Open again at</mat-label>
+                  <input
+                    matInput
+                    type="time"
+                    step="1800"
+                    [value]="closing().end"
+                    (input)="setClosing({ end: $any($event.target).value })"
+                  />
+                </mat-form-field>
+              </div>
+            }
             <mat-form-field>
               <mat-label>Reason</mat-label>
               <input
@@ -217,10 +264,21 @@
                 (input)="setClosing({ reason: $any($event.target).value })"
               />
             </mat-form-field>
+            @if (booked(); as n) {
+              <p class="notice notice--wait">
+                <app-icon name="triangle-alert" />
+                <span
+                  >{{ n }} {{ n === 1 ? 'booking is' : 'bookings are' }} already made for this time.
+                  Closing does not cancel {{ n === 1 ? 'it' : 'them' }}, so tell
+                  {{ n === 1 ? 'the guest' : 'the guests' }} yourself.</span
+                >
+              </p>
+            }
+            @if (closing().target && closingProblem(); as why) {
+              <p class="small muted">{{ why }}</p>
+            }
             <div>
-              <button type="submit" class="btn" [disabled]="!closingReady()">
-                Close for these dates
-              </button>
+              <button type="submit" class="btn" [disabled]="!!closingProblem()">Close</button>
             </div>
           </form>
         }

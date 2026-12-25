@@ -3,6 +3,7 @@ import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } fr
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { RouterLink } from '@angular/router';
 
 import { newId } from '../../../core/ids';
@@ -34,6 +35,7 @@ const required = (value: string) =>
     MatButtonToggleModule,
     MatFormFieldModule,
     MatInputModule,
+    MatSlideToggleModule,
     ReactiveFormsModule,
     RouterLink,
   ],
@@ -65,6 +67,7 @@ const required = (value: string) =>
     </div>
     <div class="panel">
       <h3>Menu</h3>
+      <p class="small muted">Guests do not see a dish while it is off.</p>
       @for (g of items.controls; track g.controls.id.value; let i = $index) {
         <div class="item" [formGroup]="g">
           <mat-form-field>
@@ -83,7 +86,21 @@ const required = (value: string) =>
             <input matInput type="number" formControlName="price" min="1" />
             <mat-error>Enter rupees</mat-error>
           </mat-form-field>
-          <div class="row">
+          <mat-form-field class="wide">
+            <mat-label>Description (optional)</mat-label>
+            <input
+              matInput
+              formControlName="description"
+              maxlength="160"
+              placeholder="What is in it, and allergens"
+            />
+          </mat-form-field>
+          <div class="row wide">
+            <mat-slide-toggle
+              formControlName="on"
+              [aria-label]="(g.controls.name.value || 'This dish') + ' on the menu'"
+              >On the menu</mat-slide-toggle
+            >
             <mat-button-toggle-group
               formControlName="veg"
               [attr.aria-label]="'Food type of ' + (g.controls.name.value || 'this dish')"
@@ -126,6 +143,9 @@ const required = (value: string) =>
       padding-bottom: 1rem;
       border-bottom: 1px solid var(--byh-border-subtle);
     }
+    .wide {
+      grid-column: 1 / -1;
+    }
     .veg-mark {
       margin-right: 0.25rem;
       vertical-align: -1px;
@@ -147,7 +167,17 @@ export class MenuStepComponent extends ListingStep implements OnInit {
 
   protected add(): void {
     const section = this.items.controls.at(-1)?.controls.section.value ?? '';
-    this.items.push(this.group({ id: newId('dish'), section, name: '', price: 0, veg: true }));
+    this.items.push(
+      this.group({
+        id: newId('dish'),
+        section,
+        name: '',
+        price: 0,
+        veg: true,
+        description: '',
+        on: true,
+      }),
+    );
   }
 
   collect(): Partial<Property> | null {
@@ -166,6 +196,8 @@ export class MenuStepComponent extends ListingStep implements OnInit {
       name: required(m.name),
       price: rupees(m.price, 1),
       veg: new FormControl(m.veg, { nonNullable: true }),
+      description: new FormControl(m.description, { nonNullable: true }),
+      on: new FormControl(m.on, { nonNullable: true }),
     });
   }
 }
