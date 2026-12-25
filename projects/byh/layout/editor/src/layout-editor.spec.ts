@@ -170,6 +170,11 @@ describe('LayoutEditor', () => {
     host.category.set('restaurant');
     await settle();
     expect(page().textContent).toContain('This layout does not fit “restaurant”.');
+    host.category.set('cinema');
+    host.layout.update((l) => l && { ...l, schemaVersion: 2 as 1 });
+    await settle();
+    expect(page().textContent).toContain('saved by a newer version of the app');
+    expect(page().querySelector('byh-editor-frame')).toBeNull();
   });
 
   it('offers only the features and landmarks of the category', async () => {

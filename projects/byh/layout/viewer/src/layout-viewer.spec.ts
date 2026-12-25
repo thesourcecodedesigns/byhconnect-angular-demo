@@ -84,6 +84,8 @@ describe('LayoutViewer', () => {
     expect(page().textContent).toContain('There is no layout design for “library”.');
     await show(cinema(), (h) => h.category.set('restaurant'));
     expect(page().textContent).toContain('This layout does not fit “restaurant”.');
+    await show(cinema(), (h) => h.layout.update((l) => ({ ...l, schemaVersion: 2 as 1 })));
+    expect(page().textContent).toContain('saved by a newer version of the app');
     await show(cinema(), (h) => h.category.set('offline'));
     expect(page().textContent).toContain('The layout could not be loaded.');
   });

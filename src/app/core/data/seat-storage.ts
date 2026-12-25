@@ -1,3 +1,5 @@
+import { readLayout } from '@byh/layout';
+
 import type { Layout, LayoutUnit, SeatMap } from '../models';
 import type { DbState } from './seed.data';
 
@@ -63,3 +65,19 @@ export const unpackSeats = (state: ReturnType<typeof packSeats>): DbState => ({
     versions: m.versions.map((v) => ({ ...v, layout: unpack(v.layout) })),
   })),
 });
+
+/** Checks every saved drawing and upgrades old ones. Throws when one cannot be read. */
+export const readDrawings = (state: DbState): DbState => {
+  const read = (saved: Layout): Layout => {
+    const result = readLayout(saved);
+    if (!result.ok) throw new Error(`A saved layout is ${result.reason} at ${result.at}.`);
+    return result.layout;
+  };
+  const all = <T extends { draft: Layout; versions: { layout: Layout }[] }>(list: T[]): T[] =>
+    list.map((x) => ({
+      ...x,
+      draft: read(x.draft),
+      versions: x.versions.map((v) => ({ ...v, layout: read(v.layout) })),
+    }));
+  return { ...state, seatMaps: all(state.seatMaps), views: all(state.views) };
+};

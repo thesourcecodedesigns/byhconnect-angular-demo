@@ -11,7 +11,7 @@ import {
 import { SEAT_TEMPLATES, STADIUM_TEMPLATES } from '@byh/layout/categories';
 
 import { checkSeatMap, pickTogether, seatsLabel } from '../data/event-rules';
-import { packSeats, unpackSeats } from '../data/seat-storage';
+import { packSeats, readDrawings, unpackSeats } from '../data/seat-storage';
 import { buildSeed } from '../data/seed.data';
 import { today } from '../dates';
 import type { Layout, LayoutUnit } from '../models';
@@ -86,6 +86,13 @@ describe('stands of a stadium', () => {
     );
     // The browser keeps about 5 million characters.
     expect(saved.length).toBeLessThan(3_500_000);
+  });
+
+  it('checks every drawing that comes back', () => {
+    const saved = JSON.parse(JSON.stringify(buildSeed(today())));
+    expect(readDrawings(saved)).toEqual(saved);
+    saved.views[0].versions[0].layout.floors[0].units[0].x = null;
+    expect(() => readDrawings(saved)).toThrow('damaged at floors[0].units[0].x');
   });
 });
 

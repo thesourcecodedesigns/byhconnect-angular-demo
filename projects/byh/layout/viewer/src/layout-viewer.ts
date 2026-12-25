@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import {
   ALL_IN_SERVICE,
+  LAYOUT_VERSION,
   type Layout,
   LayoutCategories,
   type LayoutCategory,
@@ -172,6 +173,8 @@ export class LayoutViewer implements LayoutView {
   protected readonly problem = computed(() => {
     const category = this.found();
     if (!category) return `There is no layout design for “${this.categoryId()}”.`;
+    if (this.layout().schemaVersion > LAYOUT_VERSION)
+      return 'This layout was saved by a newer version of the app. Open this page again to update it.';
     if (category.viewType !== this.layout().viewType)
       return `This layout does not fit “${this.categoryId()}”.`;
     if (!this.layout().floors.length) return 'Nothing is drawn yet.';

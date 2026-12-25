@@ -3,18 +3,18 @@
 Draws table plans, hall spaces, seat maps and stadiums. It uses Angular signals, and each design is downloaded
 only when a layout needs it.
 
-| Entry point                                             | What is in it                                                               |
-| ------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `@byh/layout`                                           | The saved format, drawing checks, undo history, limits and `provideLayouts` |
-| `@byh/layout/viewer`                                    | `<byh-layout-viewer>`                                                       |
-| `@byh/layout/editor`                                    | `<byh-layout-editor>`, and the parts its tools are made of                  |
-| `@byh/layout/popover`                                   | `<byh-layout-popover>`, a native dialog beside something on the page        |
-| `@byh/layout/out-of-service`                            | `<byh-out-of-service>`, for what is broken or under repair                  |
-| `@byh/layout/categories`                                | Ready categories, with their starting templates                             |
-| `@byh/layout/tables`                                    | The design for tables and hall spaces. Loaded by the viewer                 |
-| `@byh/layout/seats`                                     | The design for rows of seats. Loaded by the viewer                          |
-| `@byh/layout/stadium`                                   | The design for stands around a pitch. Loaded by the viewer                  |
-| `@byh/layout/tables/edit`, `seats/edit`, `stadium/edit` | The tools of each design. Loaded by the editor                              |
+| Entry point                                             | What is in it                                                                                |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `@byh/layout`                                           | The saved format and `readLayout`, drawing checks, undo history, limits and `provideLayouts` |
+| `@byh/layout/viewer`                                    | `<byh-layout-viewer>`                                                                        |
+| `@byh/layout/editor`                                    | `<byh-layout-editor>`, and the parts its tools are made of                                   |
+| `@byh/layout/popover`                                   | `<byh-layout-popover>`, a native dialog beside something on the page                         |
+| `@byh/layout/out-of-service`                            | `<byh-out-of-service>`, for what is broken or under repair                                   |
+| `@byh/layout/categories`                                | Ready categories, with their starting templates                                              |
+| `@byh/layout/tables`                                    | The design for tables and hall spaces. Loaded by the viewer                                  |
+| `@byh/layout/seats`                                     | The design for rows of seats. Loaded by the viewer                                           |
+| `@byh/layout/stadium`                                   | The design for stands around a pitch. Loaded by the viewer                                   |
+| `@byh/layout/tables/edit`, `seats/edit`, `stadium/edit` | The tools of each design. Loaded by the editor                                               |
 
 Import from the design entry points and their tools only inside `import()`, or they join the first download.
 
@@ -166,6 +166,29 @@ message about it has its own Undo button, and the same menu enables the item aga
 ```
 
 `anchor` is a function that returns the element it belongs to. The page behind it stays in use.
+
+## Read a saved drawing
+
+Give every drawing that comes from a server or the browser's storage to `readLayout` first. It checks the drawing, and
+upgrades one that an older version of the library saved:
+
+```ts
+const read = readLayout(await response.json());
+if (read.ok) layout.set(read.layout);
+else console.error(`The layout is ${read.reason} at ${read.at}`);
+```
+
+- `upgraded` is true when the drawing was older. The app can then save it again.
+- The reason `newer` means that a newer app saved it. The viewer and the editor say so too, and the editor does not
+  change such a drawing. Reload the page, or update the library.
+- The reason `damaged` means that a value is missing or of the wrong kind, and `at` names the first one, such as
+  `floors[0].units[3].x`.
+- Fields the library does not know stay in the drawing.
+- What a partner can correct, such as a table without a number, is not damage. `checkLayout` finds that.
+
+To change the format, raise `schemaVersion` and add a step to `UPGRADES` in `src/lib/read-layout.ts`. A step turns a
+drawing into the next version, and drawings go through every step since they were saved. Do this for any change that an
+older app would draw wrongly, such as a new shape.
 
 ## Take something out of service
 

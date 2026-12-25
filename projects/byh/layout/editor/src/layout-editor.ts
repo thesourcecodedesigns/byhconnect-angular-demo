@@ -19,6 +19,7 @@ import {
 } from '@angular/core';
 import {
   ALL_IN_SERVICE,
+  LAYOUT_VERSION,
   type Layout,
   LayoutCategories,
   type LayoutCategory,
@@ -190,6 +191,9 @@ export class LayoutEditor implements Omit<LayoutEditing, 'layout'> {
     const category = this.found();
     if (!category?.design.edit) return `There is no layout editor for “${this.categoryId()}”.`;
     const layout = this.layout();
+    // Saving it here would lose what is new in it.
+    if (layout && layout.schemaVersion > LAYOUT_VERSION)
+      return 'This layout was saved by a newer version of the app. Open this page again to update it.';
     if (layout && (layout.viewType !== category.viewType || !layout.floors.length))
       return `This layout does not fit “${this.categoryId()}”.`;
     return this.state() === 'failed'
