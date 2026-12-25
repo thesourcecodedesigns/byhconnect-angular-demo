@@ -131,6 +131,18 @@ export const adminRoutes: Routes = [
         loadComponent: () => import('./theme.page').then((m) => m.ThemePage),
       },
       {
+        path: 'plans',
+        title: 'Vendor plans',
+        canActivate: [areaGuard('plans')],
+        loadComponent: () => import('./plans.page').then((m) => m.PlansPage),
+      },
+      {
+        path: 'homepage',
+        title: 'Homepage and coupons',
+        canActivate: [areaGuard('homepage')],
+        loadComponent: () => import('./homepage.page').then((m) => m.HomepagePage),
+      },
+      {
         path: 'commission',
         title: 'Commission and tax',
         canActivate: [areaGuard('commission')],

@@ -15,6 +15,11 @@ export const AREAS: Area[] = [
     name: 'Vendors and registrations',
     change: 'Approve, suspend and remove vendors, and switch their features',
   },
+  {
+    id: 'plans',
+    name: 'Vendor plans',
+    change: 'Change plans and their prices, and move vendors between them',
+  },
   { id: 'listings', name: 'Listing reviews', change: 'Approve, send back and suspend listings' },
   {
     id: 'documents',
@@ -38,6 +43,11 @@ export const AREAS: Area[] = [
     id: 'announcements',
     name: 'Announcements',
     change: 'Send notices to vendors and withdraw them',
+  },
+  {
+    id: 'homepage',
+    name: 'Homepage and coupons',
+    change: 'Change banners and featured listings, and create coupons',
   },
   { id: 'payments', name: 'Payments', change: 'Record payouts to vendors' },
   { id: 'commission', name: 'Commission and tax', change: 'Change the commission and GST rates' },
@@ -84,7 +94,12 @@ export const PRESETS: Preset[] = [
       disputes: 'see',
       bookings: 'see',
       reports: 'see',
+      plans: 'see',
     },
+  },
+  {
+    name: 'Marketing',
+    access: { homepage: 'change', announcements: 'change', reports: 'see' },
   },
 ];
 
