@@ -20,18 +20,17 @@ export const DEMO_ACCOUNTS = [
   {
     email: 'anjali@marina.example',
     name: 'Anjali Nair',
-    summary:
-      'Owner of a hotel, a homestay, two restaurants, a hall, a cinema, a seminar hall and a stadium',
+    summary: $localize`Owner of a hotel, a homestay, two restaurants, a hall, a cinema, a seminar hall and a stadium`,
   },
   {
     email: 'rahul@marina.example',
     name: 'Rahul Das',
-    summary: 'Front desk at a hotel, a restaurant, a hall, a cinema, a seminar hall and a stadium',
+    summary: $localize`Front desk at a hotel, a restaurant, a hall, a cinema, a seminar hall and a stadium`,
   },
   {
     email: 'meera@bookyourhour.example',
     name: 'Meera Thomas',
-    summary: 'Book Your Hour staff: listings, bookings and disputes',
+    summary: $localize`Book Your Hour staff: listings, bookings and disputes`,
   },
 ];
 

@@ -14,14 +14,22 @@ import { ACTIVITY_LABELS } from './admin-labels';
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Activity log</h1>
-          <p>Who signed in and what they changed, newest first. The last 500 entries are kept.</p>
+          <h1 i18n>Activity log</h1>
+          <p i18n>
+            Who signed in and what they changed, newest first. The last 500 entries are kept.
+          </p>
         </div>
       </div>
       <section class="panel panel--flush">
         <div class="panel-head">
           <div class="row">
-            <button type="button" class="chip" [attr.aria-pressed]="!type()" (click)="show(null)">
+            <button
+              type="button"
+              class="chip"
+              [attr.aria-pressed]="!type()"
+              (click)="show(null)"
+              i18n
+            >
               All
             </button>
             @for (t of types; track t) {
@@ -36,7 +44,7 @@ import { ACTIVITY_LABELS } from './admin-labels';
             }
           </div>
           <mat-form-field class="search">
-            <mat-label>Search by person or action</mat-label>
+            <mat-label i18n>Search by person or action</mat-label>
             <input
               matInput
               type="search"
@@ -45,10 +53,10 @@ import { ACTIVITY_LABELS } from './admin-labels';
             />
           </mat-form-field>
         </div>
-        <app-activity-list [entries]="rows()" empty="No activity matches." />
+        <app-activity-list [entries]="rows()" empty="No activity matches." i18n-empty />
         @if (found().length > rows().length) {
           <div class="row" style="padding: 1rem 1.25rem">
-            <button type="button" class="btn btn--outline" (click)="limit.set(limit() + 25)">
+            <button type="button" class="btn btn--outline" (click)="limit.set(limit() + 25)" i18n>
               Show more ({{ found().length - rows().length }} left)
             </button>
           </div>

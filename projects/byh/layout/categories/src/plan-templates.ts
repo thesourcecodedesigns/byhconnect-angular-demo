@@ -55,9 +55,11 @@ const layout = (floors: LayoutFloor[], viewType: ViewType = 'tablePlan'): Layout
   floors,
 });
 
-const SECTIONS = [
-  { id: 'premium', label: 'Premium section' },
-  { id: 'standard', label: 'Standard section' },
+const entrance = () => $localize`:@@layout.name.entrance:Entrance`;
+const ground = () => $localize`:@@layout.name.ground:Ground`;
+const sections = () => [
+  { id: 'premium', label: $localize`:@@layout.name.premium-section:Premium section` },
+  { id: 'standard', label: $localize`:@@layout.name.standard-section:Standard section` },
 ];
 
 /** A dining room: a landmark at the back, four premium tables and eight standard ones. */
@@ -70,8 +72,8 @@ export const diningFloor = (prefix: string, floor: number, back: Landmark): Layo
     label: id,
     width: 24,
     height: 34,
-    landmarks: [back, mark(`${id}-entrance`, 'entrance', 'Entrance', 9, 32, 6, 1)],
-    sections: SECTIONS,
+    landmarks: [back, mark(`${id}-entrance`, 'entrance', entrance(), 9, 32, 6, 1)],
+    sections: sections(),
     units: [
       ...columns.map((x, i) => unit(prefix, no(i + 1), 'premium', i % 3 === 0 ? 4 : 2, x, 9)),
       ...columns.map((x, i) =>
@@ -84,11 +86,11 @@ export const diningFloor = (prefix: string, floor: number, back: Landmark): Layo
   };
 };
 
-export const TABLE_TEMPLATES: LayoutTemplate[] = [
+export const tableTemplates = (): LayoutTemplate[] => [
   {
     id: 'cafe',
-    name: 'Small café',
-    hint: '8 tables on one floor',
+    name: $localize`:@@layout.template.cafe:Small café`,
+    hint: $localize`:@@layout.template.cafe.hint:8 tables on one floor`,
     build: (p) =>
       layout([
         {
@@ -97,10 +99,10 @@ export const TABLE_TEMPLATES: LayoutTemplate[] = [
           width: 24,
           height: 26,
           landmarks: [
-            mark('counter', 'bar', 'Counter', 1, 1, 14, 3),
-            mark('entrance', 'entrance', 'Entrance', 9, 24, 6, 1),
+            mark('counter', 'bar', $localize`:@@layout.name.counter:Counter`, 1, 1, 14, 3),
+            mark('entrance', 'entrance', entrance(), 9, 24, 6, 1),
           ],
-          sections: [{ id: 'standard', label: 'Main room' }],
+          sections: [{ id: 'standard', label: $localize`:@@layout.name.main-room:Main room` }],
           units: [0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
             unit(
               p,
@@ -117,14 +119,21 @@ export const TABLE_TEMPLATES: LayoutTemplate[] = [
   },
   {
     id: 'two-sections',
-    name: 'Dining room',
-    hint: 'Premium and standard sections, 12 tables',
-    build: (p) => layout([diningFloor(p, 1, mark('1F-window', 'window', 'Windows', 1, 1, 22, 2))]),
+    name: $localize`:@@layout.template.two-sections:Dining room`,
+    hint: $localize`:@@layout.template.two-sections.hint:Premium and standard sections, 12 tables`,
+    build: (p) =>
+      layout([
+        diningFloor(
+          p,
+          1,
+          mark('1F-window', 'window', $localize`:@@layout.name.windows:Windows`, 1, 1, 22, 2),
+        ),
+      ]),
   },
   {
     id: 'stage',
-    name: 'Hall with stage',
-    hint: '6 long tables facing a stage',
+    name: $localize`:@@layout.template.stage:Hall with stage`,
+    hint: $localize`:@@layout.template.stage.hint:6 long tables facing a stage`,
     build: (p) =>
       layout([
         {
@@ -133,10 +142,12 @@ export const TABLE_TEMPLATES: LayoutTemplate[] = [
           width: 24,
           height: 32,
           landmarks: [
-            mark('stage', 'stage', 'Stage', 4, 1, 16, 5),
-            mark('entrance', 'entrance', 'Entrance', 9, 30, 6, 1),
+            mark('stage', 'stage', $localize`:@@layout.name.stage:Stage`, 4, 1, 16, 5),
+            mark('entrance', 'entrance', entrance(), 9, 30, 6, 1),
           ],
-          sections: [{ id: 'standard', label: 'Main hall' }],
+          sections: [
+            { id: 'standard', label: $localize`:@@layout.name.main-hall-section:Main hall` },
+          ],
           units: [0, 1, 2, 3, 4, 5].map((i) =>
             unit(
               p,
@@ -179,8 +190,8 @@ export const layoutFromCounts = (
       label: '1F',
       width: 24,
       height: 5 + rows * 6 + 4,
-      landmarks: [mark('entrance', 'entrance', 'Entrance', 9, 5 + rows * 6 + 2, 6, 1)],
-      sections: [{ id: 'standard', label: 'Main room' }],
+      landmarks: [mark('entrance', 'entrance', entrance(), 9, 5 + rows * 6 + 2, 6, 1)],
+      sections: [{ id: 'standard', label: $localize`:@@layout.name.main-room:Main room` }],
       units,
     },
   ]);
@@ -188,6 +199,7 @@ export const layoutFromCounts = (
 
 const space = (
   prefix: string,
+  id: string,
   label: string,
   sectionId: string,
   guests: number,
@@ -197,12 +209,12 @@ const space = (
   h: number,
 ): LayoutUnit => ({
   ...unit(prefix, label, sectionId, guests, x, y, 'space', w, h),
-  unitId: `${prefix}-${label.toLowerCase().replace(/\W+/g, '-')}`,
+  unitId: `${prefix}-${id}`,
 });
 
-const HALL_SECTIONS = [
-  { id: 'indoor', label: 'Indoor' },
-  { id: 'outdoor', label: 'Outdoor' },
+const hallSections = () => [
+  { id: 'indoor', label: $localize`:@@layout.name.indoor:Indoor` },
+  { id: 'outdoor', label: $localize`:@@layout.name.outdoor:Outdoor` },
 ];
 
 /** Four spaces around a lobby on one floor. */
@@ -211,55 +223,135 @@ export const banquetVenue = (prefix: string): Layout =>
     [
       {
         id: 'ground',
-        label: 'Ground',
+        label: ground(),
         width: 24,
         height: 28,
         landmarks: [
-          mark('lobby', 'lobby', 'Lobby', 1, 19, 14, 4),
-          mark('kitchen', 'kitchen', 'Kitchen', 16, 11, 7, 3),
-          mark('entrance', 'entrance', 'Entrance', 5, 26, 6, 1),
+          mark('lobby', 'lobby', $localize`:@@layout.name.lobby:Lobby`, 1, 19, 14, 4),
+          mark('kitchen', 'kitchen', $localize`:@@layout.name.kitchen:Kitchen`, 16, 11, 7, 3),
+          mark('entrance', 'entrance', entrance(), 5, 26, 6, 1),
         ],
-        sections: structuredClone(HALL_SECTIONS),
+        sections: structuredClone(hallSections()),
         units: [
-          space(prefix, 'Main Hall', 'indoor', 200, 1, 2, 14, 12),
-          space(prefix, 'Screening Room', 'indoor', 80, 16, 2, 7, 8),
-          space(prefix, 'Private Room', 'indoor', 40, 1, 15, 14, 3),
-          space(prefix, 'Terrace', 'outdoor', 60, 16, 16, 7, 10),
+          space(
+            prefix,
+            'main-hall',
+            $localize`:@@layout.name.main-hall:Main Hall`,
+            'indoor',
+            200,
+            1,
+            2,
+            14,
+            12,
+          ),
+          space(
+            prefix,
+            'screening-room',
+            $localize`:@@layout.name.screening-room:Screening Room`,
+            'indoor',
+            80,
+            16,
+            2,
+            7,
+            8,
+          ),
+          space(
+            prefix,
+            'private-room',
+            $localize`:@@layout.name.private-room:Private Room`,
+            'indoor',
+            40,
+            1,
+            15,
+            14,
+            3,
+          ),
+          space(
+            prefix,
+            'terrace',
+            $localize`:@@layout.name.terrace:Terrace`,
+            'outdoor',
+            60,
+            16,
+            16,
+            7,
+            10,
+          ),
         ],
       },
     ],
     'spacePlan',
   );
 
-export const SPACE_TEMPLATES: LayoutTemplate[] = [
+export const spaceTemplates = (): LayoutTemplate[] => [
   {
     id: 'banquet',
-    name: 'Banquet venue',
-    hint: 'Main hall, screening room, private room and terrace',
+    name: $localize`:@@layout.template.banquet:Banquet venue`,
+    hint: $localize`:@@layout.template.banquet.hint:Main hall, screening room, private room and terrace`,
     build: banquetVenue,
   },
   {
     id: 'conference',
-    name: 'Meeting centre',
-    hint: 'A conference room and three meeting rooms',
+    name: $localize`:@@layout.template.conference:Meeting centre`,
+    hint: $localize`:@@layout.template.conference.hint:A conference room and three meeting rooms`,
     build: (p) =>
       layout(
         [
           {
             id: 'ground',
-            label: 'Ground',
+            label: ground(),
             width: 24,
             height: 24,
             landmarks: [
-              mark('lobby', 'lobby', 'Reception', 1, 17, 22, 3),
-              mark('entrance', 'entrance', 'Entrance', 9, 22, 6, 1),
+              mark('lobby', 'lobby', $localize`:@@layout.name.reception:Reception`, 1, 17, 22, 3),
+              mark('entrance', 'entrance', entrance(), 9, 22, 6, 1),
             ],
-            sections: [{ id: 'indoor', label: 'Rooms' }],
+            sections: [{ id: 'indoor', label: $localize`:@@layout.name.rooms:Rooms` }],
             units: [
-              space(p, 'Conference Room', 'indoor', 80, 1, 2, 22, 8),
-              space(p, 'Meeting Room 1', 'indoor', 12, 1, 11, 7, 5),
-              space(p, 'Meeting Room 2', 'indoor', 12, 9, 11, 6, 5),
-              space(p, 'Meeting Room 3', 'indoor', 20, 16, 11, 7, 5),
+              space(
+                p,
+                'conference-room',
+                $localize`:@@layout.name.conference-room:Conference Room`,
+                'indoor',
+                80,
+                1,
+                2,
+                22,
+                8,
+              ),
+              space(
+                p,
+                'meeting-room-1',
+                $localize`:@@layout.name.meeting-room-1:Meeting Room 1`,
+                'indoor',
+                12,
+                1,
+                11,
+                7,
+                5,
+              ),
+              space(
+                p,
+                'meeting-room-2',
+                $localize`:@@layout.name.meeting-room-2:Meeting Room 2`,
+                'indoor',
+                12,
+                9,
+                11,
+                6,
+                5,
+              ),
+              space(
+                p,
+                'meeting-room-3',
+                $localize`:@@layout.name.meeting-room-3:Meeting Room 3`,
+                'indoor',
+                20,
+                16,
+                11,
+                7,
+                5,
+              ),
             ],
           },
         ],
@@ -268,21 +360,21 @@ export const SPACE_TEMPLATES: LayoutTemplate[] = [
   },
   {
     id: 'lawn',
-    name: 'Hall and lawn',
-    hint: 'One hall that opens onto a lawn',
+    name: $localize`:@@layout.template.lawn:Hall and lawn`,
+    hint: $localize`:@@layout.template.lawn.hint:One hall that opens onto a lawn`,
     build: (p) =>
       layout(
         [
           {
             id: 'ground',
-            label: 'Ground',
+            label: ground(),
             width: 24,
             height: 26,
-            landmarks: [mark('entrance', 'entrance', 'Entrance', 9, 24, 6, 1)],
-            sections: structuredClone(HALL_SECTIONS),
+            landmarks: [mark('entrance', 'entrance', entrance(), 9, 24, 6, 1)],
+            sections: structuredClone(hallSections()),
             units: [
-              space(p, 'Lawn', 'outdoor', 300, 1, 2, 22, 10),
-              space(p, 'Hall', 'indoor', 150, 1, 13, 22, 10),
+              space(p, 'lawn', $localize`:@@layout.name.lawn:Lawn`, 'outdoor', 300, 1, 2, 22, 10),
+              space(p, 'hall', $localize`:@@layout.name.hall:Hall`, 'indoor', 150, 1, 13, 22, 10),
             ],
           },
         ],

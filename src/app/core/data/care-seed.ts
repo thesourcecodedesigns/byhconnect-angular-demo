@@ -53,7 +53,7 @@ export const buildTokens = (
         at: b.createdAt,
         kind: 'spent',
         tokens: b.price.tokens,
-        text: `Used on booking ${b.code}`,
+        text: $localize`Used on booking ${b.code}:code:`,
         from: [{ batchId: id, tokens: b.price.tokens }],
       });
     }

@@ -18,10 +18,12 @@ import { SettingsService } from '../../../core/services/settings.service';
 import { ChipPickerComponent } from '../../../ui/chip-picker.component';
 import { IconComponent } from '../../../ui/icon.component';
 import { ListingStep } from '../listing-step';
+import { TermPipe } from '../../../ui/term.pipe';
 
 @Component({
   selector: 'app-amenities-step',
   imports: [
+    TermPipe,
     ChipPickerComponent,
     IconComponent,
     MatFormFieldModule,
@@ -32,32 +34,32 @@ import { ListingStep } from '../listing-step';
   template: `
     @if (property().kind === 'restaurant') {
       <div class="panel">
-        <h3>Style</h3>
-        <p class="small muted">Guests look for places by these words. Choose all that fit.</p>
-        <app-chip-picker label="Style" [options]="styles" [(chosen)]="style" />
+        <h3 i18n>Style</h3>
+        <p class="small muted" i18n>Guests look for places by these words. Choose all that fit.</p>
+        <app-chip-picker label="Style" i18n-label [options]="styles" [(chosen)]="style" />
       </div>
       <div class="panel">
-        <h3>Dining spaces</h3>
-        <p class="small muted">
+        <h3 i18n>Dining spaces</h3>
+        <p class="small muted" i18n>
           Areas guests can read about, such as a terrace or a private room. The tables they book are
           in your table plan.
         </p>
         @for (g of spaces.controls; track g.controls.id.value; let i = $index) {
           <div class="space" [formGroup]="g">
             <mat-form-field>
-              <mat-label>Name</mat-label>
+              <mat-label i18n>Name</mat-label>
               <input matInput formControlName="name" maxlength="40" />
-              <mat-error>Name the space</mat-error>
+              <mat-error i18n>Name the space</mat-error>
             </mat-form-field>
             <mat-form-field>
-              <mat-label>Seats</mat-label>
+              <mat-label i18n>Seats</mat-label>
               <input matInput type="number" formControlName="seats" min="1" />
-              <mat-error>Enter 1 to 1000</mat-error>
+              <mat-error i18n>Enter 1 to 1000</mat-error>
             </mat-form-field>
             <button
               type="button"
               class="btn btn--danger btn--icon"
-              [attr.aria-label]="'Remove ' + (g.controls.name.value || 'dining space')"
+              [attr.aria-label]="texts.remove(g.controls.name.value || texts.diningSpace)"
               (click)="spaces.removeAt(i)"
             >
               <app-icon name="trash-2" />
@@ -65,22 +67,27 @@ import { ListingStep } from '../listing-step';
           </div>
         }
         <div>
-          <button type="button" class="btn btn--outline" (click)="add()">
+          <button type="button" class="btn btn--outline" (click)="add()" i18n>
             <app-icon name="plus" />Add a dining space
           </button>
         </div>
       </div>
     } @else if (property().kind === 'hall') {
       <div class="panel">
-        <h3>Events you accept</h3>
-        <p class="small muted">Guests can book a space only for these.</p>
-        <app-chip-picker label="Events you accept" [options]="events" [(chosen)]="accepted" />
+        <h3 i18n>Events you accept</h3>
+        <p class="small muted" i18n>Guests can book a space only for these.</p>
+        <app-chip-picker
+          label="Events you accept"
+          i18n-label
+          [options]="events"
+          [(chosen)]="accepted"
+        />
       </div>
     }
     @for (g of groups(); track g.group) {
       <div class="panel">
-        <h3>{{ g.group }}</h3>
-        <app-chip-picker [label]="g.group" [options]="g.items" [(chosen)]="chosen" />
+        <h3>{{ g.group | term }}</h3>
+        <app-chip-picker [label]="g.group | term" [options]="g.items" [(chosen)]="chosen" />
       </div>
     }
   `,
@@ -99,6 +106,12 @@ import { ListingStep } from '../listing-step';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AmenitiesStepComponent extends ListingStep implements OnInit {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    remove: (controls: unknown) => $localize`Remove ${controls}:controls:`,
+    diningSpace: $localize`dining space`,
+  };
+
   readonly property = input.required<Property>();
   private readonly settings = inject(SettingsService);
   protected readonly groups = computed(() => {
@@ -107,7 +120,7 @@ export class AmenitiesStepComponent extends ListingStep implements OnInit {
       .amenities[this.property().kind].filter((g) => g.items.length);
     const offered = groups.flatMap((g) => g.items);
     const old = this.property().amenities.filter((a) => !offered.includes(a));
-    return old.length ? [...groups, { group: 'No longer offered', items: old }] : groups;
+    return old.length ? [...groups, { group: $localize`No longer offered`, items: old }] : groups;
   });
   protected readonly styles = RESTAURANT_STYLES;
   protected readonly events: string[] = EVENT_TYPES;

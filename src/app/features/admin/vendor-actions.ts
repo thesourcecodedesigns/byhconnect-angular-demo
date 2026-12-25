@@ -20,58 +20,60 @@ export class VendorActions {
   approve(v: Vendor): void {
     const problem = v.status === 'declined' ? this.vendors.emailProblem(v.ownerEmail) : null;
     if (problem) {
-      this.toast.show(`${problem}, so this registration cannot be approved.`);
+      this.toast.show($localize`${problem}:problem:, so this registration cannot be approved.`);
       return;
     }
     this.vendors.approve(v.id);
-    this.toast.show(`${v.businessName} approved. ${v.ownerName} can sign in now.`);
+    this.toast.show(
+      $localize`${v.businessName}:businessName: approved. ${v.ownerName}:ownerName: can sign in now.`,
+    );
   }
 
   async decline(v: Vendor): Promise<void> {
     const reason = await this.confirm.ask({
-      title: `Decline ${v.businessName}?`,
-      body: 'They cannot sign in. You can still approve them later.',
-      action: 'Decline registration',
+      title: $localize`Decline ${v.businessName}:businessName:?`,
+      body: $localize`They cannot sign in. You can still approve them later.`,
+      action: $localize`Decline registration`,
       danger: true,
-      reasonLabel: 'Reason, shown to the owner',
+      reasonLabel: $localize`Reason, shown to the owner`,
     });
     if (!reason) return;
     this.vendors.decline(v.id, reason);
-    this.toast.show(`${v.businessName} declined`);
+    this.toast.show($localize`${v.businessName}:businessName: declined`);
   }
 
   async suspend(v: Vendor): Promise<void> {
     const reason = await this.confirm.ask({
-      title: `Suspend ${v.businessName}?`,
-      body: 'All their live listings go offline. Their team can still sign in to look after open bookings.',
-      action: 'Suspend vendor',
+      title: $localize`Suspend ${v.businessName}:businessName:?`,
+      body: $localize`All their live listings go offline. Their team can still sign in to look after open bookings.`,
+      action: $localize`Suspend vendor`,
       danger: true,
-      reasonLabel: 'Reason, shown to the vendor',
+      reasonLabel: $localize`Reason, shown to the vendor`,
     });
     if (!reason) return;
     this.vendors.suspend(v.id, reason);
-    this.toast.show(`${v.businessName} is suspended`);
+    this.toast.show($localize`${v.businessName}:businessName: is suspended`);
   }
 
   async remove(v: Vendor): Promise<void> {
     const reason = await this.confirm.ask({
-      title: `Remove ${v.businessName}?`,
-      body: 'Their listings go offline and their team can no longer sign in. Payment records stay, and you can restore the vendor later.',
-      action: 'Remove vendor',
+      title: $localize`Remove ${v.businessName}:businessName:?`,
+      body: $localize`Their listings go offline and their team can no longer sign in. Payment records stay, and you can restore the vendor later.`,
+      action: $localize`Remove vendor`,
       danger: true,
-      reasonLabel: 'Reason, kept in the activity log',
+      reasonLabel: $localize`Reason, kept in the activity log`,
     });
     if (!reason) return;
     const open = this.vendors.remove(v.id, reason);
     this.toast.show(
       open
-        ? `${v.businessName} has ${open} open bookings, so it cannot be removed yet.`
-        : `${v.businessName} is removed`,
+        ? $localize`${v.businessName}:businessName: has ${open}:open: open bookings, so it cannot be removed yet.`
+        : $localize`${v.businessName}:businessName: is removed`,
     );
   }
 
   restore(v: Vendor): void {
     this.vendors.restore(v.id);
-    this.toast.show(`${v.businessName} is active again`);
+    this.toast.show($localize`${v.businessName}:businessName: is active again`);
   }
 }

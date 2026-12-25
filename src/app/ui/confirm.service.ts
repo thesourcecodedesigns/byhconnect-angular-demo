@@ -10,6 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { firstValueFrom } from 'rxjs';
 
+import { TermPipe } from './term.pipe';
 export interface ConfirmOptions {
   title: string;
   body: string;
@@ -25,17 +26,17 @@ export interface ConfirmOptions {
 
 @Component({
   selector: 'app-confirm-dialog',
-  imports: [MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [TermPipe, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   template: `
     <h2 mat-dialog-title>{{ data.title }}</h2>
     <mat-dialog-content>
       <p class="body">{{ data.body }}</p>
       @if (data.reasons) {
         <mat-form-field appearance="outline">
-          <mat-label>{{ data.reasonLabel ?? 'Reason' }}</mat-label>
+          <mat-label>{{ data.reasonLabel ?? texts.reason }}</mat-label>
           <mat-select [value]="reason()" (valueChange)="reason.set($event)">
             @for (r of data.reasons; track r) {
-              <mat-option [value]="r">{{ r }}</mat-option>
+              <mat-option [value]="r">{{ r | term }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
@@ -53,7 +54,7 @@ export interface ConfirmOptions {
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button type="button" class="btn btn--text" mat-dialog-close>
-        {{ data.keep ?? 'Go back' }}
+        {{ data.keep ?? texts.goBack }}
       </button>
       <button
         type="button"
@@ -78,6 +79,12 @@ export interface ConfirmOptions {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class ConfirmDialogComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    reason: $localize`Reason`,
+    goBack: $localize`Go back`,
+  };
+
   protected readonly data = inject<ConfirmOptions>(MAT_DIALOG_DATA);
   protected readonly ref = inject<MatDialogRef<ConfirmDialogComponent, string>>(MatDialogRef);
   protected readonly reason = signal('');

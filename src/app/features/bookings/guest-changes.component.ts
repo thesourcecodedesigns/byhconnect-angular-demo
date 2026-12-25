@@ -19,8 +19,8 @@ import { IconComponent } from '../../ui/icon.component';
       <div class="notice notice--wait">
         <app-icon name="clock" />
         <div>
-          <strong>The guest wants to stay longer</strong>
-          <p>
+          <strong i18n>The guest wants to stay longer</strong>
+          <p i18n>
             Until {{ wanted() }}, not {{ current() }}. {{ service.extendPays(b) }} Asked
             {{ e.at | date: 'd MMM, h:mm a' }}.
           </p>
@@ -30,18 +30,24 @@ import { IconComponent } from '../../ui/icon.component';
         </div>
       </div>
       <div class="row">
-        <button type="button" class="btn btn--accent" [disabled]="!!problem()" (click)="accept()">
+        <button
+          type="button"
+          class="btn btn--accent"
+          [disabled]="!!problem()"
+          (click)="accept()"
+          i18n
+        >
           Accept longer visit
         </button>
-        <button type="button" class="btn btn--outline" (click)="decline()">Decline</button>
+        <button type="button" class="btn btn--outline" (click)="decline()" i18n>Decline</button>
       </div>
     }
     @if (before(); as old) {
       <p class="notice">
         <app-icon name="history" />
-        <span
+        <span i18n
           >The guest changed this booking. It was {{ when(old) }}, for {{ old.guests }}
-          {{ old.guests === 1 ? 'guest' : 'guests' }}.
+          {{ old.guests === 1 ? texts.guest : texts.guests }}.
           <a class="link" [routerLink]="['/bookings', old.id]"
             >Open the earlier booking {{ old.code }}</a
           ></span
@@ -51,9 +57,9 @@ import { IconComponent } from '../../ui/icon.component';
     @if (after(); as next) {
       <p class="notice">
         <app-icon name="history" />
-        <span
+        <span i18n
           >The guest changed this to {{ when(next) }}, for {{ next.guests }}
-          {{ next.guests === 1 ? 'guest' : 'guests' }}. The payment moved with it.
+          {{ next.guests === 1 ? texts.guest : texts.guests }}. The payment moved with it.
           <a class="link" [routerLink]="['/bookings', next.id]"
             >Open the new booking {{ next.code }}</a
           ></span
@@ -69,6 +75,12 @@ import { IconComponent } from '../../ui/icon.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GuestChangesComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    guest: $localize`guest`,
+    guests: $localize`guests`,
+  };
+
   readonly booking = input.required<Booking>();
   protected readonly service = inject(GuestChangesService);
   private readonly confirm = inject(ConfirmService);
@@ -87,19 +99,23 @@ export class GuestChangesComponent {
 
   protected accept(): void {
     this.toast.show(
-      this.service.acceptLonger(this.booking().id) ?? 'Extended. The guest has been told.',
+      this.service.acceptLonger(this.booking().id) ?? $localize`Extended. The guest has been told.`,
     );
   }
 
   protected async decline(): Promise<void> {
     const reason = await this.confirm.ask({
-      title: `Decline ${this.booking().guestName}’s longer visit?`,
-      body: 'The booking stays as it is, and the guest is told.',
-      action: 'Decline',
-      reasons: ['Already booked by someone else', 'Closed at that time', 'Maintenance is planned'],
+      title: $localize`Decline ${this.booking().guestName}:guestName:’s longer visit?`,
+      body: $localize`The booking stays as it is, and the guest is told.`,
+      action: $localize`Decline`,
+      reasons: [
+        $localize`Already booked by someone else`,
+        $localize`Closed at that time`,
+        $localize`Maintenance is planned`,
+      ],
     });
     if (!reason) return;
     this.service.declineLonger(this.booking().id, reason);
-    this.toast.show('Declined. The booking stays as it is.');
+    this.toast.show($localize`Declined. The booking stays as it is.`);
   }
 }

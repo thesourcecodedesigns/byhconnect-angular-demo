@@ -17,15 +17,15 @@ import { ToastService } from '../../core/services/toast.service';
           <div class="grow">
             <strong>{{ d.quantity }} × {{ d.name }}</strong>
             @if (d.alcoholic) {
-              <span class="tag tag--wait">Alcoholic</span>
+              <span class="tag tag--wait" i18n>Alcoholic</span>
             }
             <p class="small muted">
               {{
                 left === 0
-                  ? 'All collected'
+                  ? texts.allCollected
                   : d.collected
-                    ? d.collected + ' collected, ' + left + ' to go'
-                    : 'Not collected yet'
+                    ? texts.collectedToGo(d.collected, left)
+                    : texts.notCollectedYet
               }}
             </p>
           </div>
@@ -34,8 +34,9 @@ import { ToastService } from '../../core/services/toast.service';
               <button
                 type="button"
                 class="btn btn--text btn--sm"
-                [attr.aria-label]="'Put back one ' + d.name"
+                [attr.aria-label]="texts.putBackOne(d.name)"
                 (click)="give(d.drinkId, -1)"
+                i18n
               >
                 Put back 1
               </button>
@@ -44,8 +45,9 @@ import { ToastService } from '../../core/services/toast.service';
               <button
                 type="button"
                 class="btn btn--outline btn--sm"
-                [attr.aria-label]="'Hand over one ' + d.name"
+                [attr.aria-label]="texts.handOverOne(d.name)"
                 (click)="give(d.drinkId, 1)"
+                i18n
               >
                 Hand over 1
               </button>
@@ -54,10 +56,10 @@ import { ToastService } from '../../core/services/toast.service';
               <button
                 type="button"
                 class="btn btn--sm"
-                [attr.aria-label]="'Hand over ' + left + ' ' + d.name"
+                [attr.aria-label]="texts.handOver(left, d.name)"
                 (click)="give(d.drinkId, left)"
               >
-                {{ left > 1 ? 'Hand over all ' + left : 'Hand over' }}
+                {{ left > 1 ? texts.handOverAll(left) : texts.handOver2 }}
               </button>
             }
           }
@@ -69,11 +71,11 @@ import { ToastService } from '../../core/services/toast.service';
         <p class="small muted">{{ why }}</p>
       } @else {
         @if (alcohol()) {
-          <p class="small">Check the age of whoever collects an alcoholic drink.</p>
+          <p class="small" i18n>Check the age of whoever collects an alcoholic drink.</p>
         }
         @if (b.drinks.length > 1) {
           <div>
-            <button type="button" class="btn btn--accent" (click)="giveAll()">
+            <button type="button" class="btn btn--accent" (click)="giveAll()" i18n>
               Mark everything collected
             </button>
           </div>
@@ -109,6 +111,19 @@ import { ToastService } from '../../core/services/toast.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DrinksOrderComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    allCollected: $localize`All collected`,
+    collectedToGo: (collected: unknown, left: unknown) =>
+      $localize`${collected}:collected: collected, ${left}:left: to go`,
+    notCollectedYet: $localize`Not collected yet`,
+    putBackOne: (name: unknown) => $localize`Put back one ${name}:name:`,
+    handOverOne: (name: unknown) => $localize`Hand over one ${name}:name:`,
+    handOver: (left: unknown, name: unknown) => $localize`Hand over ${left}:left: ${name}:name:`,
+    handOverAll: (left: unknown) => $localize`Hand over all ${left}:left:`,
+    handOver2: $localize`Hand over`,
+  };
+
   readonly booking = input.required<Booking>();
 
   private readonly service = inject(BookingsService);
@@ -126,6 +141,6 @@ export class DrinksOrderComponent {
   }
 
   protected giveAll(): void {
-    this.toast.show(this.service.handOverAll(this.booking().id) ?? 'All drinks collected');
+    this.toast.show(this.service.handOverAll(this.booking().id) ?? $localize`All drinks collected`);
   }
 }

@@ -10,14 +10,15 @@ import { SettingsService } from '../../core/services/settings.service';
 import { IconComponent } from '../../ui/icon.component';
 import { type ImportChoice, ImportCheckComponent } from './import-check.component';
 import { ImportPanelComponent } from './import-panel.component';
+import { TermPipe } from '../../ui/term.pipe';
 
 const HEADINGS: { kind: PropertyKind; title: string }[] = [
-  { kind: 'stay', title: 'Places to stay' },
-  { kind: 'restaurant', title: 'Places to eat and drink' },
-  { kind: 'hall', title: 'Halls and meeting venues' },
-  { kind: 'cinema', title: 'Movie theatres' },
-  { kind: 'seminar', title: 'Seminar halls' },
-  { kind: 'stadium', title: 'Stadiums' },
+  { kind: 'stay', title: $localize`Places to stay` },
+  { kind: 'restaurant', title: $localize`Places to eat and drink` },
+  { kind: 'hall', title: $localize`Halls and meeting venues` },
+  { kind: 'cinema', title: $localize`Movie theatres` },
+  { kind: 'seminar', title: $localize`Seminar halls` },
+  { kind: 'stadium', title: $localize`Stadiums` },
 ];
 
 type Question = 'type' | 'space' | 'rooms' | 'check';
@@ -25,11 +26,17 @@ type Question = 'type' | 'space' | 'rooms' | 'check';
 /** The questions before the eight listing steps. Only stays other than hotels answer more than the first; the rest skip the ones that do not apply. */
 @Component({
   selector: 'app-start-page',
-  imports: [IconComponent, ImportCheckComponent, ImportPanelComponent],
+  imports: [TermPipe, IconComponent, ImportCheckComponent, ImportPanelComponent],
   templateUrl: './start.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StartPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    whatDoYouWant: $localize`What do you want to list?`,
+    orStartFreshWhat: $localize`Or start fresh: what do you want to list?`,
+  };
+
   private readonly properties = inject(PropertiesService);
   protected readonly sites = inject(PartnerSitesService);
   private readonly router = inject(Router);

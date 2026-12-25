@@ -7,17 +7,18 @@ import type { Booking } from '../../core/models';
 import { BookingsService } from '../../core/services/bookings.service';
 import { InrPipe } from '../../ui/inr.pipe';
 import { CollectService } from '../bookings/collect.service';
+import { TermPipe } from '../../ui/term.pipe';
 
 type Filter = 'pending' | 'paid';
 
 /** The bill of every booking that goes ahead: what it comes to, what is paid and what is not. */
 @Component({
   selector: 'app-bills',
-  imports: [DatePipe, InrPipe, RouterLink],
+  imports: [TermPipe, DatePipe, InrPipe, RouterLink],
   template: `
     <section class="panel panel--flush">
       <div class="panel-head">
-        <div class="row" role="group" aria-label="Bills">
+        <div class="row" role="group" aria-label="Bills" i18n-aria-label>
           @for (f of filters(); track f.id) {
             <button
               type="button"
@@ -30,7 +31,7 @@ type Filter = 'pending' | 'paid';
           }
         </div>
         @if (filter() === 'pending') {
-          <p class="small">
+          <p class="small" i18n>
             <strong class="num">{{ due() | inr }}</strong> to collect from visits that have started
             or ended
           </p>
@@ -39,13 +40,13 @@ type Filter = 'pending' | 'paid';
       <table class="table table--cards">
         <thead>
           <tr>
-            <th scope="col">Booking</th>
-            <th scope="col">Visit</th>
-            <th scope="col" class="end">Bill</th>
-            <th scope="col" class="end">Paid in the app</th>
-            <th scope="col" class="end">Paid at the property</th>
-            <th scope="col" class="end">Pending</th>
-            <th scope="col"><span class="sr-only">Record a payment</span></th>
+            <th scope="col" i18n>Booking</th>
+            <th scope="col" i18n>Visit</th>
+            <th scope="col" class="end" i18n>Bill</th>
+            <th scope="col" class="end" i18n>Paid in the app</th>
+            <th scope="col" class="end" i18n>Paid at the property</th>
+            <th scope="col" class="end" i18n>Pending</th>
+            <th scope="col"><span class="sr-only" i18n>Record a payment</span></th>
           </tr>
         </thead>
         <tbody>
@@ -60,27 +61,27 @@ type Filter = 'pending' | 'paid';
                 <div class="small muted">{{ r.unit }}</div>
               </td>
               <td class="end num">
-                <span class="cell-label">Bill </span
-                >{{ r.bill.total === null ? 'Not entered' : (r.bill.total | inr) }}
+                <span class="cell-label" i18n>Bill </span
+                >{{ r.bill.total === null ? texts.notEntered : (r.bill.total | inr) }}
               </td>
               <td class="end num">
-                <span class="cell-label">In the app </span>{{ r.bill.inApp | inr }}
+                <span class="cell-label" i18n>In the app </span>{{ r.bill.inApp | inr }}
                 @if (r.bill.inApp && r.b.payMethod) {
-                  <div class="small muted">{{ r.b.payMethod }}</div>
+                  <div class="small muted">{{ r.b.payMethod | term }}</div>
                 }
                 @if (r.bill.refunded) {
-                  <div class="small muted">after {{ r.bill.refunded | inr }} refund</div>
+                  <div class="small muted" i18n>after {{ r.bill.refunded | inr }} refund</div>
                 }
               </td>
               <td class="end num">
-                <span class="cell-label">At the property </span>{{ r.bill.atVenue | inr }}
+                <span class="cell-label" i18n>At the property </span>{{ r.bill.atVenue | inr }}
                 @if (r.bill.atVenue) {
-                  <div class="small muted">{{ r.b.collected?.method ?? 'Not recorded' }}</div>
+                  <div class="small muted">{{ r.b.collected?.method ?? texts.notRecorded }}</div>
                 }
               </td>
               <td class="end num strong">
-                <span class="cell-label">Pending </span
-                >{{ r.bill.pending === null ? 'Food bill' : (r.bill.pending | inr) }}
+                <span class="cell-label" i18n>Pending </span
+                >{{ r.bill.pending === null ? texts.foodBill : (r.bill.pending | inr) }}
               </td>
               <td class="end">
                 @if (r.canCollect) {
@@ -89,8 +90,8 @@ type Filter = 'pending' | 'paid';
                     class="btn btn--outline btn--sm"
                     (click)="collect.record(r.b)"
                   >
-                    {{ r.b.kind === 'table' ? 'Enter bill' : 'Record payment'
-                    }}<span class="sr-only"> of {{ r.b.guestName }}</span>
+                    {{ r.b.kind === 'table' ? texts.enterBill : texts.recordPayment
+                    }}<span class="sr-only" i18n> of {{ r.b.guestName }}</span>
                   </button>
                 }
               </td>
@@ -100,12 +101,12 @@ type Filter = 'pending' | 'paid';
       </table>
       @if (!rows().length) {
         <p class="empty">
-          {{ filter() === 'pending' ? 'No bill is pending.' : 'No bill is paid yet.' }}
+          {{ filter() === 'pending' ? texts.noBillIsPending : texts.noBillIsPaid }}
         </p>
       }
       @if (found().length > rows().length) {
         <div class="row" style="padding: 1rem 1.25rem">
-          <button type="button" class="btn btn--outline" (click)="limit.set(limit() + 25)">
+          <button type="button" class="btn btn--outline" (click)="limit.set(limit() + 25)" i18n>
             Show more ({{ found().length - rows().length }} left)
           </button>
         </div>
@@ -127,6 +128,17 @@ type Filter = 'pending' | 'paid';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BillsComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    notEntered: $localize`Not entered`,
+    notRecorded: $localize`Not recorded`,
+    foodBill: $localize`Food bill`,
+    enterBill: $localize`Enter bill`,
+    recordPayment: $localize`Record payment`,
+    noBillIsPending: $localize`No bill is pending.`,
+    noBillIsPaid: $localize`No bill is paid yet.`,
+  };
+
   private readonly bookings = inject(BookingsService);
   protected readonly collect = inject(CollectService);
 
@@ -145,8 +157,8 @@ export class BillsComponent {
     };
   });
   protected readonly filters = computed(() => [
-    { id: 'pending' as const, label: 'Pending', count: this.byFilter().pending.length },
-    { id: 'paid' as const, label: 'Paid', count: this.byFilter().paid.length },
+    { id: 'pending' as const, label: $localize`Pending`, count: this.byFilter().pending.length },
+    { id: 'paid' as const, label: $localize`Paid`, count: this.byFilter().paid.length },
   ]);
   protected readonly found = computed(() => this.byFilter()[this.filter()]);
   protected readonly rows = computed(() =>

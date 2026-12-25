@@ -7,24 +7,33 @@
           <h1>{{ e.title }}</h1>
           <p>
             @if (cinema()) {
-              {{ e.performer }}. {{ e.certificate }}, {{ e.genre }}, {{ e.language }},
-              {{ e.durationMinutes }} minutes.
+              <ng-container i18n
+                >{{ e.performer }}. {{ e.certificate }}, {{ e.genre | term }},
+                {{ e.language | term }}, {{ e.durationMinutes }} minutes.</ng-container
+              >
             } @else {
-              {{ e.performer }}.
-              {{ e.match ? e.match.format + ' ' + e.category.toLowerCase() : e.category }},
-              {{ e.language ? e.language + ',' : '' }}
-              {{ e.durationMinutes }} minutes, {{ e.minAge ? e.minAge + ' and over' : 'all ages' }}.
+              <ng-container i18n
+                >{{ e.performer }}.
+                {{
+                  e.match
+                    ? e.match.format + ' ' + (e.category | term).toLowerCase()
+                    : (e.category | term)
+                }},
+                {{ e.language ? e.language + ',' : '' }}
+                {{ e.durationMinutes }} minutes,
+                {{ e.minAge ? texts.andOver(e.minAge) : texts.allAges }}.</ng-container
+              >
             }
           </p>
           @if (e.tags.length) {
-            <ul class="row tags" aria-label="Tags">
+            <ul class="row tags" aria-label="Tags" i18n-aria-label>
               @for (tag of e.tags; track tag) {
                 <li class="tag">{{ tag }}</li>
               }
             </ul>
           }
           @if (e.organiserPhone) {
-            <p class="small">
+            <p class="small" i18n>
               Organiser:
               <a class="link num" [href]="'tel:' + e.organiserPhone">{{ e.organiserPhone }}</a>
             </p>
@@ -33,13 +42,13 @@
       </div>
       <div class="row">
         @if (session.canManage()) {
-          <a class="btn btn--outline" [routerLink]="['/events', e.id, 'edit']"
+          <a class="btn btn--outline" [routerLink]="['/events', e.id, 'edit']" i18n
             ><app-icon name="pencil" />Edit</a
           >
         }
         @if (current(); as s) {
           @if (upcoming() && s.status !== 'cancelled') {
-            <button type="button" class="btn btn--outline" (click)="preview()">
+            <button type="button" class="btn btn--outline" (click)="preview()" i18n>
               <app-icon name="eye" />Guest preview
             </button>
           }
@@ -48,7 +57,7 @@
     </div>
 
     @if (days().length) {
-      <div class="row" role="group" aria-label="Day">
+      <div class="row" role="group" aria-label="Day" i18n-aria-label>
         @for (d of days(); track d) {
           <button
             type="button"
@@ -56,12 +65,12 @@
             [attr.aria-pressed]="d === current()?.date"
             (click)="openDay(d)"
           >
-            {{ d === day ? 'Today' : (d | date: 'EEE, d MMM') }}
+            {{ d === day ? texts.today : (d | date: 'EEE, d MMM') }}
           </button>
         }
       </div>
     }
-    <div class="row" role="group" [attr.aria-label]="cinema() ? 'Showtimes' : 'Shows'">
+    <div class="row" role="group" [attr.aria-label]="cinema() ? texts.showtimes : texts.shows">
       @for (s of choices(); track s.id) {
         <button
           type="button"
@@ -78,12 +87,16 @@
       }
       @if (cinema()) {
         @if (session.canManage()) {
-          <a class="btn btn--text btn--sm" routerLink="/showtimes" [queryParams]="{ movie: e.id }"
+          <a
+            class="btn btn--text btn--sm"
+            routerLink="/showtimes"
+            [queryParams]="{ movie: e.id }"
+            i18n
             ><app-icon name="plus" [size]="16" />Add showtimes</a
           >
         }
       } @else if (session.canManage() && !adding()) {
-        <button type="button" class="btn btn--text btn--sm" (click)="startAdding()">
+        <button type="button" class="btn btn--text btn--sm" (click)="startAdding()" i18n>
           <app-icon name="plus" [size]="16" />Add {{ word() }}
         </button>
       }
@@ -91,10 +104,10 @@
 
     @if (adding(); as a) {
       <form class="panel" (submit)="$event.preventDefault(); add()">
-        <h2>Add a {{ word() }}</h2>
+        <h2 i18n>Add a {{ word() }}</h2>
         <div class="form-grid">
           <mat-form-field>
-            <mat-label>Date</mat-label>
+            <mat-label i18n>Date</mat-label>
             <input
               matInput
               type="date"
@@ -104,7 +117,7 @@
             />
           </mat-form-field>
           <mat-form-field>
-            <mat-label>{{ seated() && !stadium() ? 'Doors open' : 'Gates open' }}</mat-label>
+            <mat-label>{{ seated() && !stadium() ? texts.doorsOpen : texts.gatesOpen }}</mat-label>
             <input
               matInput
               type="time"
@@ -113,7 +126,7 @@
             />
           </mat-form-field>
           <mat-form-field>
-            <mat-label>{{ seated() ? 'Starts' : 'Show starts' }}</mat-label>
+            <mat-label>{{ seated() ? texts.starts : texts.showStarts }}</mat-label>
             <input
               matInput
               type="time"
@@ -128,8 +141,12 @@
           </p>
         }
         <div class="row">
-          <button type="submit" class="btn" [disabled]="!!addProblem()">Add {{ word() }}</button>
-          <button type="button" class="btn btn--text" (click)="adding.set(null)">Go back</button>
+          <button type="submit" class="btn" [disabled]="!!addProblem()" i18n>
+            Add {{ word() }}
+          </button>
+          <button type="button" class="btn btn--text" (click)="adding.set(null)" i18n>
+            Go back
+          </button>
         </div>
       </form>
     }
@@ -140,14 +157,9 @@
         <div class="notice notice--wait">
           <app-icon name="ticket" />
           <div>
-            <strong>Guests cannot buy tickets for this {{ word() }} yet.</strong>
+            <strong i18n>Guests cannot buy tickets for this {{ word() }} yet.</strong>
             <p>
-              {{
-                saleProblem() ??
-                  (seated()
-                    ? 'When tickets go on sale, the seats stay as they are drawn now.'
-                    : 'When tickets go on sale, the show takes its space and keeps this seat map.')
-              }}
+              {{ saleProblem() ?? (seated() ? texts.whenTicketsGoOn : texts.whenTicketsGoOn2) }}
             </p>
           </div>
           @if (session.canManage()) {
@@ -156,6 +168,7 @@
               class="btn btn--accent btn--sm"
               [disabled]="!!saleProblem()"
               (click)="putOnSale()"
+              i18n
             >
               Put on sale
             </button>
@@ -164,40 +177,40 @@
       }
       <dl class="stats">
         <div>
-          <dt>Tickets sold</dt>
+          <dt i18n>Tickets sold</dt>
           <dd class="num">{{ t.sold }}</dd>
-          <p>of {{ t.seats }} seats</p>
+          <p i18n>of {{ t.seats }} seats</p>
         </div>
         @if (session.canManage()) {
           <div>
-            <dt>Ticket money</dt>
+            <dt i18n>Ticket money</dt>
             <dd class="num">{{ t.takings | inr }}</dd>
-            <p>before tax and commission</p>
+            <p i18n>before tax and commission</p>
           </div>
           @if (t.drinkMoney) {
             <div>
-              <dt>Drinks money</dt>
+              <dt i18n>Drinks money</dt>
               <dd class="num">{{ t.drinkMoney | inr }}</dd>
-              <p>taxes included</p>
+              <p i18n>taxes included</p>
             </div>
           }
         }
         <div>
-          <dt>Admitted</dt>
+          <dt i18n>Admitted</dt>
           <dd class="num">{{ t.admitted }}</dd>
-          <p>{{ t.left ? t.left + ' have left' : 'guests' }}</p>
+          <p>{{ t.left ? texts.haveLeft(t.left) : texts.guests }}</p>
         </div>
         <div>
-          <dt>Held back</dt>
+          <dt i18n>Held back</dt>
           <dd class="num">{{ t.held }}</dd>
-          <p>{{ t.out ? t.out + ' more out of service' : 'not on sale' }}</p>
+          <p>{{ t.out ? texts.moreOutOfService(t.out) : texts.notOnSale }}</p>
         </div>
       </dl>
 
       <div class="cols-main">
         <section class="panel">
           <div class="panel-head">
-            <h2>Seats</h2>
+            <h2 i18n>Seats</h2>
             <span class="tag {{ s.state.tone }}">{{ s.state.label }}</span>
           </div>
           @if (stands().length) {
@@ -216,9 +229,9 @@
             @if (openedStand(); as x) {
               <div class="seat-info">
                 <h3>{{ x.name }}</h3>
-                <span class="small muted"
-                  >{{ x.sold }} of {{ x.seats }} sold{{ x.held ? ', ' + x.held + ' held back' : ''
-                  }}{{ x.out ? ', ' + x.out + ' out of service' : '' }}</span
+                <span class="small muted" i18n
+                  >{{ x.sold }} of {{ x.seats }} sold{{ x.held ? texts.heldBack(x.held) : ''
+                  }}{{ x.out ? texts.outOfService(x.out) : '' }}</span
                 >
                 @if (session.canManage() && upcoming() && s.status !== 'cancelled') {
                   @if (x.free) {
@@ -226,6 +239,7 @@
                       type="button"
                       class="btn btn--outline btn--sm"
                       (click)="holdStand(true)"
+                      i18n
                     >
                       Hold back the {{ x.free }} free seats
                     </button>
@@ -235,6 +249,7 @@
                       type="button"
                       class="btn btn--outline btn--sm"
                       (click)="holdStand(false)"
+                      i18n
                     >
                       Put {{ x.held }} back on sale
                     </button>
@@ -243,7 +258,7 @@
               </div>
             }
           } @else if (layout()!.floors.length > 1) {
-            <div class="row" role="group" aria-label="Levels">
+            <div class="row" role="group" aria-label="Levels" i18n-aria-label>
               @for (f of layout()!.floors; track f.id) {
                 <button
                   type="button"
@@ -256,39 +271,39 @@
               }
             </div>
           }
-          <div class="row small">
+          <div class="row small" i18n>
             <span class="dot sold"></span>Sold <span class="dot held"></span>Held back
           </div>
           <div class="seat-info" aria-live="polite">
             @if (seat(); as p) {
               <strong>{{ p.label }}, {{ p.tier }}</strong>
               @if (p.order; as o) {
-                <span
+                <span i18n
                   >Sold to
                   <a class="link" [routerLink]="['/bookings', o.id]">{{ o.guestName }}</a></span
                 >
                 @if (p.out) {
-                  <span class="tag tag--bad">Out of service, find another seat</span>
+                  <span class="tag tag--bad" i18n>Out of service, find another seat</span>
                 }
               } @else if (p.out) {
-                <span>Out of service</span>
+                <span i18n>Out of service</span>
               } @else {
-                <span>{{ p.held ? 'Held back' : 'Free' }}</span>
+                <span>{{ p.held ? texts.heldBack2 : texts.free }}</span>
                 @if (session.canManage() && upcoming() && s.status !== 'cancelled') {
                   <button type="button" class="btn btn--outline btn--sm" (click)="toggleHeld()">
-                    {{ p.held ? 'Put back on sale' : 'Hold back' }}
+                    {{ p.held ? texts.putBackOnSale : texts.holdBack }}
                   </button>
                 }
               }
             } @else {
-              <span class="muted">Choose a seat to see who has it.</span>
+              <span class="muted" i18n>Choose a seat to see who has it.</span>
             }
           </div>
-          <div class="seats" tabindex="0" role="region" aria-label="Seat map">
+          <div class="seats" tabindex="0" role="region" aria-label="Seat map" i18n-aria-label>
             <byh-layout-viewer
               part="floor"
               [category]="service.category()"
-              [config]="{ words: { status: { closed: 'held back' } } }"
+              [config]="{ words: { status: { closed: texts.heldBack3 } } }"
               [layout]="layout()!"
               [floorId]="floor()!.id"
               [statuses]="statuses()"
@@ -302,17 +317,17 @@
 
         <div class="stack">
           <section class="panel">
-            <h2>Prices</h2>
+            <h2 i18n>Prices</h2>
             @for (x of t.tiers; track x.id) {
               <div class="tier">
                 <span class="dot" [attr.data-tier]="tierIndex(x.id)"></span>
                 <div>
                   <strong>{{ x.label }}</strong>
-                  <p class="small muted">{{ x.sold }} of {{ x.seats }} sold</p>
+                  <p class="small muted" i18n>{{ x.sold }} of {{ x.seats }} sold</p>
                 </div>
                 @if (session.canManage() && upcoming() && s.status !== 'cancelled') {
                   <mat-form-field subscriptSizing="dynamic">
-                    <mat-label>{{ x.label }} price</mat-label>
+                    <mat-label i18n>{{ x.label }} price</mat-label>
                     <span matTextPrefix>₹&nbsp;</span>
                     <input
                       matInput
@@ -323,56 +338,61 @@
                     />
                   </mat-form-field>
                 } @else {
-                  <strong class="num">{{ x.price ? (x.price | inr) : 'Not set' }}</strong>
+                  <strong class="num">{{ x.price ? (x.price | inr) : texts.notSet }}</strong>
                 }
               </div>
             }
-            <p class="muted small">
+            <p class="muted small" i18n>
               Prices are before tax. {{ refunds() }}. Guests buy up to {{ max() }} seats at once.
             </p>
           </section>
           @if (t.drinks.length) {
             <section class="panel">
-              <h2>Drinks ordered</h2>
+              <h2 i18n>Drinks ordered</h2>
               <dl class="facts">
                 @for (d of t.drinks; track d.name) {
                   <dt>{{ d.name }}</dt>
-                  <dd class="num">{{ d.ordered }} ordered, {{ d.collected }} collected</dd>
+                  <dd class="num" i18n>{{ d.ordered }} ordered, {{ d.collected }} collected</dd>
                 }
               </dl>
             </section>
           }
           <section class="panel">
-            <h2>This {{ word() }}</h2>
+            <h2 i18n>This {{ word() }}</h2>
             <dl class="facts">
               @if (seated()) {
-                <dt>{{ cinema() ? 'Screen' : stadium() ? 'Ground' : 'Room' }}</dt>
+                <dt>{{ cinema() ? texts.screen : stadium() ? texts.ground : texts.room }}</dt>
                 <dd>{{ s.room }}</dd>
               }
               @if (cinema()) {
-                <dt>Version</dt>
-                <dd>{{ s.language }}, {{ s.format }}</dd>
+                <dt i18n>Version</dt>
+                <dd>{{ s.language | term }}, {{ s.format }}</dd>
               }
-              <dt>{{ seated() && !stadium() ? 'Doors open' : 'Gates open' }}</dt>
+              <dt>{{ seated() && !stadium() ? texts.doorsOpen : texts.gatesOpen }}</dt>
               <dd>{{ s.gatesOpen | clock }}</dd>
-              <dt>Starts</dt>
+              <dt i18n>Starts</dt>
               <dd>{{ s.time | clock }}</dd>
               @if (s.mapVersion) {
-                <dt>{{ seated() ? 'Seats' : 'Seat map' }}</dt>
-                <dd>Version {{ s.mapVersion }}, fixed for this {{ word() }}</dd>
+                <dt>{{ seated() ? texts.seats : texts.seatMap }}</dt>
+                <dd i18n>Version {{ s.mapVersion }}, fixed for this {{ word() }}</dd>
               }
             </dl>
             <div class="row">
               @if (s.status === 'on-sale' && s.date === day) {
-                <a class="btn btn--sm" routerLink="/check-in">Check in guests</a>
+                <a class="btn btn--sm" routerLink="/check-in" i18n>Check in guests</a>
               }
               @if (session.canManage() && upcoming()) {
                 @if (s.status === 'on-sale') {
-                  <button type="button" class="btn btn--danger btn--sm" (click)="cancel()">
+                  <button type="button" class="btn btn--danger btn--sm" (click)="cancel()" i18n>
                     Cancel {{ word() }}
                   </button>
                 } @else if (s.status === 'draft') {
-                  <button type="button" class="btn btn--danger btn--sm" (click)="removeDraft()">
+                  <button
+                    type="button"
+                    class="btn btn--danger btn--sm"
+                    (click)="removeDraft()"
+                    i18n
+                  >
                     Remove {{ word() }}
                   </button>
                 }
@@ -384,18 +404,14 @@
     } @else if (!adding()) {
       <section class="panel">
         <p class="empty">
-          {{
-            cinema()
-              ? 'No showtimes yet. Add them for one screen and several days at once.'
-              : 'No ' + word() + 's yet. Add a date and time, set prices, then put tickets on sale.'
-          }}
+          {{ cinema() ? texts.noShowtimesYetAdd : texts.noSYetAdd(word()) }}
         </p>
       </section>
     }
   } @else {
-    <p class="empty">
-      This {{ cinema() ? 'movie' : stadium() ? 'match' : 'event' }} is not part of the property that
-      is open now.
+    <p class="empty" i18n>
+      This {{ cinema() ? texts.movie : stadium() ? texts.match : texts.event }} is not part of the
+      property that is open now.
     </p>
   }
 </div>

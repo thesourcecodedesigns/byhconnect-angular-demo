@@ -22,6 +22,7 @@ import { VendorsService } from '../../core/services/vendors.service';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
 import { KIND_NAMES } from './admin-labels';
+import { term } from '../../core/data/terms';
 
 /** Notices to all vendors, one kind of vendor, or a few chosen ones. */
 @Component({
@@ -38,14 +39,14 @@ import { KIND_NAMES } from './admin-labels';
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Announcements</h1>
-          <p>
+          <h1 i18n>Announcements</h1>
+          <p i18n>
             Notices that vendors and their teams read in the partner app. The demo does not send
             email or SMS.
           </p>
         </div>
         @if (!writing() && canChange()) {
-          <button type="button" class="btn btn--accent" (click)="writing.set(true)">
+          <button type="button" class="btn btn--accent" (click)="writing.set(true)" i18n>
             <app-icon name="plus" />Write a notice
           </button>
         }
@@ -53,9 +54,9 @@ import { KIND_NAMES } from './admin-labels';
 
       @if (writing() && canChange()) {
         <form class="panel" (submit)="$event.preventDefault(); send()">
-          <h2>Write a notice</h2>
+          <h2 i18n>Write a notice</h2>
           <mat-form-field>
-            <mat-label>Title</mat-label>
+            <mat-label i18n>Title</mat-label>
             <input
               matInput
               maxlength="80"
@@ -65,7 +66,7 @@ import { KIND_NAMES } from './admin-labels';
             />
           </mat-form-field>
           <mat-form-field>
-            <mat-label>Message</mat-label>
+            <mat-label i18n>Message</mat-label>
             <textarea
               matInput
               rows="4"
@@ -75,18 +76,18 @@ import { KIND_NAMES } from './admin-labels';
             ></textarea>
           </mat-form-field>
           <mat-form-field>
-            <mat-label>Send to</mat-label>
+            <mat-label i18n>Send to</mat-label>
             <mat-select [value]="to()" (valueChange)="to.set($event)">
-              <mat-option value="all">All vendors</mat-option>
+              <mat-option value="all" i18n>All vendors</mat-option>
               @for (k of kinds; track k) {
-                <mat-option [value]="k">Vendors with {{ names[k].toLowerCase() }}</mat-option>
+                <mat-option [value]="k" i18n>Vendors with {{ names[k].toLowerCase() }}</mat-option>
               }
-              <mat-option value="chosen">Vendors I choose</mat-option>
+              <mat-option value="chosen" i18n>Vendors I choose</mat-option>
             </mat-select>
           </mat-form-field>
           @if (to() === 'chosen') {
             <fieldset>
-              <legend>Vendors</legend>
+              <legend i18n>Vendors</legend>
               @for (v of service.reachable(); track v.id) {
                 <mat-checkbox
                   [checked]="chosen().includes(v.id)"
@@ -96,21 +97,23 @@ import { KIND_NAMES } from './admin-labels';
               }
             </fieldset>
           }
-          <mat-checkbox [checked]="important()" (change)="important.set($event.checked)"
+          <mat-checkbox [checked]="important()" (change)="important.set($event.checked)" i18n
             >Important: keep it at the top of their first screen until they read it</mat-checkbox
           >
           <div class="row">
-            <button type="submit" class="btn" [disabled]="!ready()">
+            <button type="submit" class="btn" [disabled]="!ready()" i18n>
               <app-icon name="send" [size]="18" />Send to
-              {{ count(recipients().length, 'vendor') }}
+              {{ count(recipients().length, texts.vendor) }}
             </button>
-            <button type="button" class="btn btn--text" (click)="writing.set(false)">Close</button>
+            <button type="button" class="btn btn--text" (click)="writing.set(false)" i18n>
+              Close
+            </button>
           </div>
         </form>
       }
 
       <section class="panel panel--flush">
-        <h2>Sent</h2>
+        <h2 i18n>Sent</h2>
         <ul class="list">
           @for (a of service.all(); track a.id) {
             <li>
@@ -118,7 +121,7 @@ import { KIND_NAMES } from './admin-labels';
                 <p class="row">
                   <strong>{{ a.title }}</strong>
                   @if (a.important) {
-                    <span class="tag tag--wait">Important</span>
+                    <span class="tag tag--wait" i18n>Important</span>
                   }
                 </p>
                 <p class="body">{{ a.text }}</p>
@@ -127,29 +130,30 @@ import { KIND_NAMES } from './admin-labels';
                 </p>
                 @if (service.readCount(a) < a.vendorIds.length) {
                   <details class="small">
-                    <summary>
+                    <summary i18n>
                       Read by {{ service.readCount(a) }} of
-                      {{ count(a.vendorIds.length, 'vendor') }}
+                      {{ count(a.vendorIds.length, texts.vendor) }}
                     </summary>
-                    <p class="muted">Not read yet: {{ notRead(a) }}</p>
+                    <p class="muted" i18n>Not read yet: {{ notRead(a) }}</p>
                   </details>
                 } @else {
-                  <p class="small">Read by {{ everyone(a) }}</p>
+                  <p class="small" i18n>Read by {{ everyone(a) }}</p>
                 }
               </div>
               @if (canChange()) {
                 <button
                   type="button"
                   class="btn btn--danger btn--sm"
-                  [attr.aria-label]="'Withdraw ' + a.title"
+                  [attr.aria-label]="texts.withdraw(a.title)"
                   (click)="withdraw(a)"
+                  i18n
                 >
                   Withdraw
                 </button>
               }
             </li>
           } @empty {
-            <li class="empty">No notices sent yet.</li>
+            <li class="empty" i18n>No notices sent yet.</li>
           }
         </ul>
       </section>
@@ -182,6 +186,12 @@ import { KIND_NAMES } from './admin-labels';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AnnouncementsPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    vendor: $localize`vendor`,
+    withdraw: (title: unknown) => $localize`Withdraw ${title}:title:`,
+  };
+
   /** Set by the link on a vendor's page. */
   readonly vendor = input<string>();
 
@@ -221,20 +231,22 @@ export class AnnouncementsPage {
 
   protected audience(a: Announcement): string {
     return a.vendorIds.length === 1
-      ? (this.vendors.byId(a.vendorIds[0])?.businessName ?? a.audience)
-      : a.audience;
+      ? (this.vendors.byId(a.vendorIds[0])?.businessName ?? term(a.audience))
+      : term(a.audience);
   }
 
   protected notRead(a: Announcement): string {
     const read = new Set(a.readBy.map((r) => r.vendorId));
     return a.vendorIds
       .filter((id) => !read.has(id))
-      .map((id) => this.vendors.byId(id)?.businessName ?? 'A vendor')
+      .map((id) => this.vendors.byId(id)?.businessName ?? $localize`A vendor`)
       .join(', ');
   }
 
   protected everyone(a: Announcement): string {
-    return a.vendorIds.length === 1 ? 'the vendor' : `all ${a.vendorIds.length} vendors`;
+    return a.vendorIds.length === 1
+      ? $localize`the vendor`
+      : $localize`all ${a.vendorIds.length}:count: vendors`;
   }
 
   protected send(): void {
@@ -247,18 +259,18 @@ export class AnnouncementsPage {
     this.text.set('');
     this.important.set(false);
     this.writing.set(false);
-    this.toast.show(`Sent to ${countOf(sent, 'vendor')}`);
+    this.toast.show($localize`Sent to ${countOf(sent, $localize`vendor`)}:sent:`);
   }
 
   protected async withdraw(a: Announcement): Promise<void> {
     const ok = await this.confirm.ask({
-      title: `Withdraw “${a.title}”?`,
-      body: 'It disappears for every vendor, including those who have read it. This cannot be undone.',
-      action: 'Withdraw notice',
+      title: $localize`Withdraw “${a.title}:title:”?`,
+      body: $localize`It disappears for every vendor, including those who have read it. This cannot be undone.`,
+      action: $localize`Withdraw notice`,
       danger: true,
     });
     if (!ok) return;
     this.service.withdraw(a.id);
-    this.toast.show('Notice withdrawn');
+    this.toast.show($localize`Notice withdrawn`);
   }
 }

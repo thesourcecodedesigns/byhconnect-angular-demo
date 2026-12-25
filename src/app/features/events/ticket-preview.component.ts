@@ -15,11 +15,13 @@ import { IconComponent } from '../../ui/icon.component';
 import { PriceBreakdownComponent } from '../../ui/price-breakdown.component';
 import { InrPipe } from '../../ui/inr.pipe';
 import { ClockPipe } from '../../ui/time.pipe';
+import { TermPipe } from '../../ui/term.pipe';
 
 /** The guest's seat picker at phone size, and then the drinks to order with the tickets. */
 @Component({
   selector: 'app-ticket-preview',
   imports: [
+    TermPipe,
     ClockPipe,
     DatePipe,
     IconComponent,
@@ -34,9 +36,13 @@ import { ClockPipe } from '../../ui/time.pipe';
       <header>
         <h2>{{ data.event.title }}</h2>
         <p class="wide small">
-          {{ s.date | date: 'EEE, d MMM' }} at {{ s.time | clock }}
+          <ng-container i18n
+            >{{ s.date | date: 'EEE, d MMM' }} at {{ s.time | clock }}</ng-container
+          >
           @if (s.seatMapId) {
-            in {{ screen() }}. {{ s.language }}, {{ s.format }}
+            <ng-container i18n
+              >in {{ screen() }}. {{ s.language | term }}, {{ s.format }}</ng-container
+            >
           }
         </p>
         <p class="wide small">
@@ -46,21 +52,21 @@ import { ClockPipe } from '../../ui/time.pipe';
           }
         </p>
         @if (data.event.organiserPhone) {
-          <a class="wide small link" [href]="'tel:' + data.event.organiserPhone"
+          <a class="wide small link" [href]="'tel:' + data.event.organiserPhone" i18n
             >Call the organiser, {{ data.event.organiserPhone }}</a
           >
         }
       </header>
       @if (step() === 'seats') {
         @if (together) {
-          <div class="row" role="group" aria-label="How many seats?">
-            <span class="small">How many seats?</span>
+          <div class="row" role="group" aria-label="How many seats?" i18n-aria-label>
+            <span class="small" i18n>How many seats?</span>
             @for (n of counts; track n) {
               <button
                 type="button"
                 class="count num"
                 [attr.aria-pressed]="n === count()"
-                [attr.aria-label]="n + (n === 1 ? ' seat' : ' seats')"
+                [attr.aria-label]="n + (n === 1 ? texts.seat : texts.seats)"
                 (click)="setCount(n)"
               >
                 {{ n }}
@@ -70,11 +76,11 @@ import { ClockPipe } from '../../ui/time.pipe';
         }
         @if (stands().length && opened(); as o) {
           <div class="row stand-bar">
-            <button type="button" class="btn btn--outline btn--sm" (click)="levelId.set('')">
+            <button type="button" class="btn btn--outline btn--sm" (click)="levelId.set('')" i18n>
               <app-icon name="arrow-left" [size]="14" />All stands
             </button>
             <strong class="small">{{ o.name }}</strong>
-            <span class="small muted">{{ o.free }} seats left</span>
+            <span class="small muted" i18n>{{ o.free }} seats left</span>
           </div>
         } @else if (!stands().length && layout().floors.length > 1) {
           <div class="row">
@@ -94,7 +100,7 @@ import { ClockPipe } from '../../ui/time.pipe';
           @for (t of prices(); track t.id) {
             <span class="row key">
               <span class="dot" [attr.data-tier]="tierIndex(t.id)"></span>{{ t.label }}
-              {{ t.price ? (t.price | inr) : 'not set' }}
+              {{ t.price ? (t.price | inr) : texts.notSet }}
             </span>
           }
         </div>
@@ -112,8 +118,8 @@ import { ClockPipe } from '../../ui/time.pipe';
         </div>
       } @else {
         <div class="plan stack">
-          <h3>Add drinks</h3>
-          <p class="small">
+          <h3 i18n>Add drinks</h3>
+          <p class="small" i18n>
             Skip the bar queue. Show your ticket’s QR code at the drinks counter and collect your
             order any time during the show.
           </p>
@@ -123,7 +129,7 @@ import { ClockPipe } from '../../ui/time.pipe';
                 <div>
                   <strong>{{ d.name }}</strong>
                   @if (d.alcoholic) {
-                    <span class="tag tag--wait">Alcoholic</span>
+                    <span class="tag tag--wait" i18n>Alcoholic</span>
                   }
                   <p class="small muted">{{ d.description }}</p>
                   <p class="small num">{{ d.price | inr }}</p>
@@ -131,7 +137,7 @@ import { ClockPipe } from '../../ui/time.pipe';
                 <button
                   type="button"
                   class="count"
-                  [attr.aria-label]="'One less ' + d.name"
+                  [attr.aria-label]="texts.oneLess(d.name)"
                   [disabled]="!order()[d.id]"
                   (click)="add(d.id, -1)"
                 >
@@ -141,7 +147,7 @@ import { ClockPipe } from '../../ui/time.pipe';
                 <button
                   type="button"
                   class="count"
-                  [attr.aria-label]="'One more ' + d.name"
+                  [attr.aria-label]="texts.oneMore(d.name)"
                   [disabled]="(order()[d.id] ?? 0) >= maxDrinks"
                   (click)="add(d.id, 1)"
                 >
@@ -150,7 +156,7 @@ import { ClockPipe } from '../../ui/time.pipe';
               </li>
             }
           </ul>
-          <p class="small muted">Prices include taxes.</p>
+          <p class="small muted" i18n>Prices include taxes.</p>
         </div>
       }
       <footer aria-live="polite">
@@ -161,7 +167,7 @@ import { ClockPipe } from '../../ui/time.pipe';
             kind="ticket"
             [parts]="quote().parts"
             [drinks]="quoteDrinks()"
-            [detail]="picked().length + (picked().length === 1 ? ' seat' : ' seats')"
+            [detail]="picked().length + (picked().length === 1 ? texts.seat : texts.seats)"
           />
           @if (tokens()) {
             <label class="tokens small"
@@ -170,17 +176,17 @@ import { ClockPipe } from '../../ui/time.pipe';
                 [checked]="useTokens()"
                 (change)="useTokens.set($any($event.target).checked)"
               />
-              Use {{ tokens() }} tokens</label
+              <ng-container i18n>Use {{ tokens() }} tokens</ng-container></label
             >
           }
         } @else {
           <p>
             {{
               stands().length && !opened()
-                ? 'Tap a stand to see its seats.'
+                ? texts.tapAStandTo
                 : together
-                  ? 'Tap a seat. The ones next to it are chosen with it.'
-                  : 'Choose up to ' + max + ' seats'
+                  ? texts.tapASeatThe
+                  : texts.chooseUpToSeats(max)
             }}
           </p>
         }
@@ -188,7 +194,7 @@ import { ClockPipe } from '../../ui/time.pipe';
     </div>
     <mat-dialog-actions align="end">
       @if (step() === 'drinks') {
-        <button type="button" class="btn btn--text" (click)="step.set('seats')">
+        <button type="button" class="btn btn--text" (click)="step.set('seats')" i18n>
           Change seats
         </button>
       }
@@ -198,6 +204,7 @@ import { ClockPipe } from '../../ui/time.pipe';
           class="btn"
           [disabled]="!picked().length || (together && picked().length < count())"
           (click)="step.set('drinks')"
+          i18n
         >
           Continue
         </button>
@@ -207,11 +214,12 @@ import { ClockPipe } from '../../ui/time.pipe';
           class="btn"
           [disabled]="!picked().length || (together && picked().length < count())"
           (click)="buy()"
+          i18n
         >
           Demo: buy as a guest
         </button>
       }
-      <button type="button" class="btn btn--outline" mat-dialog-close>Close preview</button>
+      <button type="button" class="btn btn--outline" mat-dialog-close i18n>Close preview</button>
     </mat-dialog-actions>
   `,
   styleUrls: ['../spaces/guest-phone.scss', './tier-dot.scss'],
@@ -275,6 +283,18 @@ import { ClockPipe } from '../../ui/time.pipe';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TicketPreviewComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    seat: $localize` seat`,
+    seats: $localize` seats`,
+    notSet: $localize`not set`,
+    oneLess: (name: unknown) => $localize`One less ${name}:name:`,
+    oneMore: (name: unknown) => $localize`One more ${name}:name:`,
+    tapAStandTo: $localize`Tap a stand to see its seats.`,
+    tapASeatThe: $localize`Tap a seat. The ones next to it are chosen with it.`,
+    chooseUpToSeats: (max: unknown) => $localize`Choose up to ${max}:max: seats`,
+  };
+
   protected readonly data = inject<{ event: VenueEvent; showId: string }>(MAT_DIALOG_DATA);
   protected readonly service = inject(EventsService);
   private readonly wallet = inject(TokensService);
@@ -322,7 +342,7 @@ export class TicketPreviewComponent {
   protected openStand(id: string): void {
     const stand = this.stands().find((s) => s.id === id)!;
     if (stand.free) this.levelId.set(id);
-    else this.toast.show(`${stand.label} is full. Choose another stand.`);
+    else this.toast.show($localize`${stand.label}:label: is full. Choose another stand.`);
   }
 
   /** Seats that somebody else takes drop out by themselves. */
@@ -372,7 +392,7 @@ export class TicketPreviewComponent {
     }
     if (now.includes(id)) this.chosen.set(now.filter((x) => x !== id));
     else if (now.length < this.max) this.chosen.set([...now, id]);
-    else this.toast.show(`One booking takes up to ${this.max} seats`);
+    else this.toast.show($localize`One booking takes up to ${this.max}:max: seats`);
   }
 
   protected buy(): void {
@@ -390,6 +410,6 @@ export class TicketPreviewComponent {
     }
     this.order.set({});
     this.step.set('seats');
-    this.toast.show(`${seats} sold. See it under Bookings.`);
+    this.toast.show($localize`${seats}:seats: sold. See it under Bookings.`);
   }
 }

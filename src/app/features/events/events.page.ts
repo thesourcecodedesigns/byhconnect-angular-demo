@@ -11,49 +11,50 @@ import { SessionService } from '../../core/services/session.service';
 import { IconComponent } from '../../ui/icon.component';
 import { ClockPipe } from '../../ui/time.pipe';
 import { showState } from './show-state';
+import { TermPipe } from '../../ui/term.pipe';
 
 const WORDS = {
   hall: {
-    title: 'Events and tickets',
-    intro: 'Sell numbered seats for shows in your spaces.',
-    add: 'New event',
-    list: 'Events',
-    rooms: 'Seat maps',
-    addRoom: 'Seat map',
-    empty: 'No events yet. Draw a seat map, then create an event and put tickets on sale.',
+    title: $localize`Events and tickets`,
+    intro: $localize`Sell numbered seats for shows in your spaces.`,
+    add: $localize`New event`,
+    list: $localize`Events`,
+    rooms: $localize`Seat maps`,
+    addRoom: $localize`Seat map`,
+    empty: $localize`No events yet. Draw a seat map, then create an event and put tickets on sale.`,
   },
   cinema: {
-    title: 'Movies and screens',
-    intro: 'The movies you show, and the seats of each screen.',
-    add: 'Add a movie',
-    list: 'Movies',
-    rooms: 'Screens',
-    addRoom: 'Screen',
-    empty: 'No movies yet. Draw a screen, add a movie, then add its showtimes.',
+    title: $localize`Movies and screens`,
+    intro: $localize`The movies you show, and the seats of each screen.`,
+    add: $localize`Add a movie`,
+    list: $localize`Movies`,
+    rooms: $localize`Screens`,
+    addRoom: $localize`Screen`,
+    empty: $localize`No movies yet. Draw a screen, add a movie, then add its showtimes.`,
   },
   seminar: {
-    title: 'Seminars and tickets',
-    intro: 'Sell numbered seats for seminars, workshops and talks.',
-    add: 'New seminar',
-    list: 'Seminars',
-    rooms: 'Rooms',
-    addRoom: 'Room',
-    empty: 'No seminars yet. Draw a room, then create a seminar and put tickets on sale.',
+    title: $localize`Seminars and tickets`,
+    intro: $localize`Sell numbered seats for seminars, workshops and talks.`,
+    add: $localize`New seminar`,
+    list: $localize`Seminars`,
+    rooms: $localize`Rooms`,
+    addRoom: $localize`Room`,
+    empty: $localize`No seminars yet. Draw a room, then create a seminar and put tickets on sale.`,
   },
   stadium: {
-    title: 'Matches and stands',
-    intro: 'Sell seats for each match, stand by stand.',
-    add: 'New match',
-    list: 'Matches',
-    rooms: 'Grounds',
-    addRoom: 'Ground',
-    empty: 'No matches yet. Draw a ground, then add a match and put tickets on sale.',
+    title: $localize`Matches and stands`,
+    intro: $localize`Sell seats for each match, stand by stand.`,
+    add: $localize`New match`,
+    list: $localize`Matches`,
+    rooms: $localize`Grounds`,
+    addRoom: $localize`Ground`,
+    empty: $localize`No matches yet. Draw a ground, then add a match and put tickets on sale.`,
   },
 };
 
 @Component({
   selector: 'app-events-page',
-  imports: [ClockPipe, DatePipe, IconComponent, RouterLink],
+  imports: [TermPipe, ClockPipe, DatePipe, IconComponent, RouterLink],
   template: `
     <div class="page">
       <div class="page-head">
@@ -78,18 +79,20 @@ const WORDS = {
                   <a class="link" [routerLink]="['/events', e.id]">{{ e.title }}</a>
                   <p class="small muted">
                     @if (cinema()) {
-                      {{ e.certificate }}, {{ e.genre }}, {{ e.language }}.
+                      {{ e.certificate }}, {{ e.genre | term }}, {{ e.language | term }}.
                     } @else {
                       {{ e.match ? e.match.format + ' ' : ''
-                      }}{{ e.match ? e.category.toLowerCase() : e.category }}.
+                      }}{{ e.match ? (e.category | term).toLowerCase() : (e.category | term) }}.
                     }
                     @if (e.next; as s) {
-                      {{ s.date | date: 'EEE, d MMM' }} at {{ s.time | clock }}.
+                      <ng-container i18n
+                        >{{ s.date | date: 'EEE, d MMM' }} at {{ s.time | clock }}.</ng-container
+                      >
                       @if (s.status === 'on-sale') {
-                        {{ e.sold }} of {{ e.seats }} seats sold.
+                        <ng-container i18n>{{ e.sold }} of {{ e.seats }} seats sold.</ng-container>
                       }
                     } @else {
-                      No upcoming shows.
+                      <ng-container i18n>No upcoming shows.</ng-container>
                     }
                   </p>
                 </div>
@@ -122,18 +125,18 @@ const WORDS = {
                   } @else {
                     <strong>{{ m.name }}</strong>
                   }
-                  <p class="small muted">
+                  <p class="small muted" i18n>
                     {{ m.seats }} seats{{
-                      m.stands ? ' in ' + m.stands + ' stands' : seated() ? '' : ' in ' + m.space
+                      m.stands ? texts.inStands(m.stands) : seated() ? '' : texts.inText(m.space)
                     }}
                   </p>
                 </div>
                 @if (!m.published) {
-                  <span class="tag tag--wait">Draft</span>
+                  <span class="tag tag--wait" i18n>Draft</span>
                 }
               </li>
             } @empty {
-              <li class="muted">No {{ words().rooms.toLowerCase() }} yet.</li>
+              <li class="muted" i18n>No {{ words().rooms.toLowerCase() }} yet.</li>
             }
           </ul>
         </section>
@@ -149,6 +152,12 @@ const WORDS = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventsPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    inStands: (stands: unknown) => $localize` in ${stands}:stands: stands`,
+    inText: (space: unknown) => $localize` in ${space}:space:`,
+  };
+
   protected readonly session = inject(SessionService);
   private readonly service = inject(EventsService);
 
@@ -193,7 +202,7 @@ export class EventsPage {
       published: m.versions.length > 0,
       space:
         this.service.spaces().find((s) => s.unitId === m.spaceId)?.label ??
-        'a space that was removed',
+        $localize`a space that was removed`,
     })),
   );
 }

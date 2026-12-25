@@ -25,15 +25,17 @@ type Choice = AccessLevel | 'none';
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Staff permissions</h1>
-          <p>Choose what each member of staff can see and do. Super admins can do everything.</p>
+          <h1 i18n>Staff permissions</h1>
+          <p i18n>
+            Choose what each member of staff can see and do. Super admins can do everything.
+          </p>
         </div>
-        <a class="btn btn--accent" routerLink="/admin/users" [queryParams]="{ add: 'staff' }"
+        <a class="btn btn--accent" routerLink="/admin/users" [queryParams]="{ add: 'staff' }" i18n
           ><app-icon name="plus" />Add staff</a
         >
       </div>
       @if (person(); as p) {
-        <div class="row" role="group" aria-label="Member of staff">
+        <div class="row" role="group" aria-label="Member of staff" i18n-aria-label>
           @for (s of staff(); track s.email) {
             <button
               type="button"
@@ -56,7 +58,7 @@ type Choice = AccessLevel | 'none';
             }}</span>
           </div>
           <div class="presets row">
-            <span class="small muted" id="presets">Start from a job</span>
+            <span class="small muted" id="presets" i18n>Start from a job</span>
             <div class="row" role="group" aria-labelledby="presets">
               @for (preset of presets; track preset.name) {
                 <button
@@ -96,13 +98,13 @@ type Choice = AccessLevel | 'none';
             }
           </ul>
         </section>
-        <p class="small muted">
+        <p class="small muted" i18n>
           Changes are saved at once. Only a super admin can change permissions, or add and remove
           staff.
         </p>
       } @else {
         <section class="panel">
-          <p class="empty">No staff yet. Add someone to choose what they can do.</p>
+          <p class="empty" i18n>No staff yet. Add someone to choose what they can do.</p>
         </section>
       }
     </div>
@@ -185,9 +187,9 @@ export class AccessPage {
 
   protected choices(a: Area): { id: Choice; label: string }[] {
     return [
-      { id: 'none', label: 'Hidden' },
-      { id: 'see', label: 'Can see' },
-      ...(a.seeOnly ? [] : [{ id: 'change' as const, label: 'Can change' }]),
+      { id: 'none', label: $localize`Hidden` },
+      { id: 'see', label: $localize`Can see` },
+      ...(a.seeOnly ? [] : [{ id: 'change' as const, label: $localize`Can change` }]),
     ];
   }
 
@@ -207,6 +209,8 @@ export class AccessPage {
   protected use(preset: Preset): void {
     const p = this.person()!;
     this.users.setAccess(p, preset.access);
-    this.toast.show(`${p.name} now has the ${preset.name.toLowerCase()} permissions`);
+    this.toast.show(
+      $localize`${p.name}:name: now has the ${preset.name.toLowerCase()}:name2: permissions`,
+    );
   }
 }

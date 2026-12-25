@@ -26,12 +26,12 @@ import { StatusTagComponent } from '../../ui/status-tag.component';
 type When = 'all' | 'today' | 'next' | 'past';
 
 const GROUPS: { id: string; label: string; statuses: Booking['status'][] }[] = [
-  { id: 'waiting', label: 'Waiting', statuses: ['awaiting', 'awaiting-payment'] },
-  { id: 'confirmed', label: 'Confirmed', statuses: ['confirmed'] },
-  { id: 'arrived', label: 'Guest is there', statuses: ['checked-in'] },
-  { id: 'finished', label: 'Finished', statuses: ['completed'] },
-  { id: 'no-show', label: 'No-show', statuses: ['no-show'] },
-  { id: 'off', label: 'Cancelled', statuses: ['cancelled', 'declined', 'expired'] },
+  { id: 'waiting', label: $localize`Waiting`, statuses: ['awaiting', 'awaiting-payment'] },
+  { id: 'confirmed', label: $localize`Confirmed`, statuses: ['confirmed'] },
+  { id: 'arrived', label: $localize`Guest is there`, statuses: ['checked-in'] },
+  { id: 'finished', label: $localize`Finished`, statuses: ['completed'] },
+  { id: 'no-show', label: $localize`No-show`, statuses: ['no-show'] },
+  { id: 'off', label: $localize`Cancelled`, statuses: ['cancelled', 'declined', 'expired'] },
 ];
 
 @Component({
@@ -49,8 +49,8 @@ const GROUPS: { id: string; label: string; statuses: Booking['status'][] }[] = [
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>All bookings</h1>
-          <p>
+          <h1 i18n>All bookings</h1>
+          <p i18n>
             Rooms, tables, spaces and tickets across every vendor. Open one to correct or cancel it.
           </p>
         </div>
@@ -59,7 +59,7 @@ const GROUPS: { id: string; label: string; statuses: Booking['status'][] }[] = [
         <div class="panel-head">
           <div class="filters">
             <mat-form-field class="search">
-              <mat-label>Search by guest, mobile, code or property</mat-label>
+              <mat-label i18n>Search by guest, mobile, code or property</mat-label>
               <input
                 matInput
                 type="search"
@@ -68,35 +68,41 @@ const GROUPS: { id: string; label: string; statuses: Booking['status'][] }[] = [
               />
             </mat-form-field>
             <mat-form-field>
-              <mat-label>Vendor</mat-label>
+              <mat-label i18n>Vendor</mat-label>
               <mat-select [value]="vendorId()" (valueChange)="vendorId.set($event); limit.set(25)">
-                <mat-option value="">All vendors</mat-option>
+                <mat-option value="" i18n>All vendors</mat-option>
                 @for (v of vendorList(); track v.id) {
                   <mat-option [value]="v.id">{{ v.businessName }}</mat-option>
                 }
               </mat-select>
             </mat-form-field>
             <mat-form-field>
-              <mat-label>What was booked</mat-label>
+              <mat-label i18n>What was booked</mat-label>
               <mat-select [value]="kind()" (valueChange)="kind.set($event); limit.set(25)">
-                <mat-option value="">Everything</mat-option>
+                <mat-option value="" i18n>Everything</mat-option>
                 @for (k of kinds; track k.id) {
                   <mat-option [value]="k.id">{{ k.label }}</mat-option>
                 }
               </mat-select>
             </mat-form-field>
             <mat-form-field>
-              <mat-label>When</mat-label>
+              <mat-label i18n>When</mat-label>
               <mat-select [value]="when()" (valueChange)="when.set($event); limit.set(25)">
-                <mat-option value="all">Any date</mat-option>
-                <mat-option value="today">Today</mat-option>
-                <mat-option value="next">Later than today</mat-option>
-                <mat-option value="past">Before today</mat-option>
+                <mat-option value="all" i18n>Any date</mat-option>
+                <mat-option value="today" i18n>Today</mat-option>
+                <mat-option value="next" i18n>Later than today</mat-option>
+                <mat-option value="past" i18n>Before today</mat-option>
               </mat-select>
             </mat-form-field>
           </div>
-          <div class="row" role="group" aria-label="Status">
-            <button type="button" class="chip" [attr.aria-pressed]="!group()" (click)="show('')">
+          <div class="row" role="group" aria-label="Status" i18n-aria-label>
+            <button
+              type="button"
+              class="chip"
+              [attr.aria-pressed]="!group()"
+              (click)="show('')"
+              i18n
+            >
               All <span class="num">{{ matches().length }}</span>
             </button>
             @for (g of groups(); track g.id) {
@@ -114,11 +120,11 @@ const GROUPS: { id: string; label: string; statuses: Booking['status'][] }[] = [
         <table class="table table--cards">
           <thead>
             <tr>
-              <th scope="col">Guest</th>
-              <th scope="col">Property</th>
-              <th scope="col">Visit</th>
-              <th scope="col">Status</th>
-              <th scope="col" class="end">Amount</th>
+              <th scope="col" i18n>Guest</th>
+              <th scope="col" i18n>Property</th>
+              <th scope="col" i18n>Visit</th>
+              <th scope="col" i18n>Status</th>
+              <th scope="col" class="end" i18n>Amount</th>
             </tr>
           </thead>
           <tbody>
@@ -145,7 +151,7 @@ const GROUPS: { id: string; label: string; statuses: Booking['status'][] }[] = [
                     viewer="platform"
                   />
                   @if (openCases().has(r.booking.id)) {
-                    <span class="tag tag--bad">Open case</span>
+                    <span class="tag tag--bad" i18n>Open case</span>
                   }
                 </td>
                 <td class="end num strong">{{ r.booking.amount | inr }}</td>
@@ -154,11 +160,11 @@ const GROUPS: { id: string; label: string; statuses: Booking['status'][] }[] = [
           </tbody>
         </table>
         @if (!rows().length) {
-          <p class="empty">No bookings match.</p>
+          <p class="empty" i18n>No bookings match.</p>
         }
         @if (found().length > rows().length) {
           <div class="row" style="padding: 1rem 1.25rem">
-            <button type="button" class="btn btn--outline" (click)="limit.set(limit() + 25)">
+            <button type="button" class="btn btn--outline" (click)="limit.set(limit() + 25)" i18n>
               Show more ({{ found().length - rows().length }} left)
             </button>
           </div>
@@ -192,10 +198,10 @@ export class AdminBookingsPage {
   protected readonly bookings = inject(BookingsService);
 
   protected readonly kinds: { id: BookingKind; label: string }[] = [
-    { id: 'stay', label: 'Rooms' },
-    { id: 'table', label: 'Tables' },
-    { id: 'space', label: 'Hall spaces' },
-    { id: 'ticket', label: 'Tickets' },
+    { id: 'stay', label: $localize`Rooms` },
+    { id: 'table', label: $localize`Tables` },
+    { id: 'space', label: $localize`Hall spaces` },
+    { id: 'ticket', label: $localize`Tickets` },
   ];
   protected readonly search = signal('');
   protected readonly vendorId = linkedSignal(() => this.vendor() ?? '');

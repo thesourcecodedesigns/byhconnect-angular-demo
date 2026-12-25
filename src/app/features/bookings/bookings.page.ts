@@ -48,6 +48,16 @@ type Filter = 'reply' | 'changed' | 'upcoming' | 'now' | 'past' | 'cancelled';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BookingsPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    dates: $localize`Dates`,
+    dateAndTime: $localize`Date and time`,
+    guest: $localize`guest`,
+    guests: $localize`guests`,
+    noBookingMatches: (search: unknown) => $localize`No booking matches “${search}:search:”.`,
+    noBookingsHere: $localize`No bookings here.`,
+  };
+
   protected readonly session = inject(SessionService);
   private readonly service = inject(BookingsService);
   private readonly properties = inject(PropertiesService);
@@ -69,20 +79,22 @@ export class BookingsPage {
     computation: () => null,
   });
   protected readonly billFilters: { id: BillFilter | null; label: string }[] = [
-    { id: null, label: 'All bills' },
-    { id: 'pending', label: 'Pending' },
-    { id: 'paid', label: 'Paid' },
+    { id: null, label: $localize`All bills` },
+    { id: 'pending', label: $localize`Pending` },
+    { id: 'paid', label: $localize`Paid` },
   ];
   protected readonly hallKinds: { id: BookingKind | null; label: string }[] = [
-    { id: null, label: 'Spaces and tickets' },
-    { id: 'space', label: 'Spaces' },
-    { id: 'ticket', label: 'Tickets' },
+    { id: null, label: $localize`Spaces and tickets` },
+    { id: 'space', label: $localize`Spaces` },
+    { id: 'ticket', label: $localize`Tickets` },
   ];
   private readonly settings = inject(SettingsService);
   protected readonly words = computed(() => {
     const kind = this.session.property()?.kind;
     if (kind === 'hall')
-      return this.only() ? KIND_TEXT[this.only()!] : { unit: 'Space or seats', amount: 'Total' };
+      return this.only()
+        ? KIND_TEXT[this.only()!]
+        : { unit: $localize`Space or seats`, amount: $localize`Total` };
     if (isSeated(kind)) return KIND_TEXT.ticket;
     return KIND_TEXT[kind === 'restaurant' ? 'table' : 'stay'];
   });
@@ -122,12 +134,12 @@ export class BookingsPage {
   protected readonly filters = computed(() =>
     (
       [
-        ['reply', 'Needs a reply'],
-        ['upcoming', 'Upcoming'],
+        ['reply', $localize`Needs a reply`],
+        ['upcoming', $localize`Upcoming`],
         ['now', this.nowLabel()],
-        ['past', 'Past'],
-        ['changed', 'Changed by guests'],
-        ['cancelled', 'Cancelled'],
+        ['past', $localize`Past`],
+        ['changed', $localize`Changed by guests`],
+        ['cancelled', $localize`Cancelled`],
       ] as [Filter, string][]
     )
       .map(([id, label]) => ({ id, label, count: this.byFilter()[id].length }))
@@ -139,7 +151,9 @@ export class BookingsPage {
       ),
   );
 
-  protected readonly acceptTime = computed(() => countOf(this.settings.all().acceptHours, 'hour'));
+  protected readonly acceptTime = computed(() =>
+    countOf(this.settings.all().acceptHours, $localize`hour`),
+  );
   protected readonly filter = computed<Filter>(
     () => this.chosen() ?? (this.byFilter().reply.length ? 'reply' : 'upcoming'),
   );
@@ -147,12 +161,12 @@ export class BookingsPage {
   private nowLabel(): string {
     const kind = this.session.property()?.kind ?? 'stay';
     return {
-      stay: 'Staying now',
-      restaurant: 'Seated now',
-      hall: 'Here now',
-      cinema: 'Admitted',
-      seminar: 'Admitted',
-      stadium: 'Admitted',
+      stay: $localize`Staying now`,
+      restaurant: $localize`Seated now`,
+      hall: $localize`Here now`,
+      cinema: $localize`Admitted`,
+      seminar: $localize`Admitted`,
+      stadium: $localize`Admitted`,
     }[kind];
   }
 
@@ -179,8 +193,10 @@ export class BookingsPage {
   protected pending(b: Booking): string {
     const { pending, state } = billOf(b);
     if (state === 'pending')
-      return pending === null ? 'Food bill pending' : `${inr(pending)} pending`;
-    return { paid: 'Paid', refunded: 'Refunded', none: '' }[state];
+      return pending === null
+        ? $localize`Food bill pending`
+        : $localize`${inr(pending)}:amount: pending`;
+    return { paid: $localize`Paid`, refunded: $localize`Refunded`, none: '' }[state];
   }
 
   protected unit(b: Booking): string {
@@ -190,7 +206,9 @@ export class BookingsPage {
   protected setAcceptFirst(on: boolean): void {
     this.properties.setAcceptFirst(this.session.property()!.id, on);
     this.toast.show(
-      on ? 'New bookings now wait for you to accept them' : 'New bookings now confirm at once',
+      on
+        ? $localize`New bookings now wait for you to accept them`
+        : $localize`New bookings now confirm at once`,
     );
   }
 }

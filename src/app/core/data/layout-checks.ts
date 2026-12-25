@@ -18,8 +18,8 @@ export const bookingProblems = (
 ): LayoutProblem[] => {
   const problems: LayoutProblem[] = [];
   const spaces = draft.viewType === 'spacePlan';
-  const word = spaces ? 'space' : 'table';
-  const called = (label: string) => (spaces ? label : `Table ${label}`);
+  const word = spaces ? $localize`space` : $localize`table`;
+  const called = (label: string) => (spaces ? label : $localize`Table ${label}:label:`);
   if (published) {
     const current = new Map(allUnits(draft).map((u) => [u.unitId, u]));
     for (const before of allUnits(published)) {
@@ -37,7 +37,7 @@ export const bookingProblems = (
         problems.push({
           floorId: draft.floors[0]?.id ?? '',
           itemId: null,
-          message: `${called(before.label)} has upcoming bookings (${codes}). Cancel them or put the ${word} back.`,
+          message: $localize`${called(before.label)}:label: has upcoming bookings (${codes}:codes:). Cancel them or put the ${word}:word: back.`,
         });
       } else {
         const tooBig = upcoming.filter((b) => b.guests > now.seats);
@@ -45,7 +45,7 @@ export const bookingProblems = (
           problems.push({
             floorId: floorOf(draft, now.unitId) ?? '',
             itemId: now.unitId,
-            message: `${called(now.label)} is too small for ${tooBig.map((b) => `${b.code} (${b.guests} guests)`).join(', ')}.`,
+            message: $localize`${called(now.label)}:label: is too small for ${tooBig.map((b) => $localize`${b.code}:code: (${b.guests}:guests: guests)`).join(', ')}:tooBig:.`,
           });
         }
       }

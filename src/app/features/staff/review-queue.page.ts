@@ -6,18 +6,19 @@ import type { Property, PropertyStatus } from '../../core/models';
 import { PropertiesService } from '../../core/services/properties.service';
 import { VendorsService } from '../../core/services/vendors.service';
 import { StatusTagComponent } from '../../ui/status-tag.component';
+import { TermPipe } from '../../ui/term.pipe';
 
 type Filter = 'waiting' | Exclude<PropertyStatus, 'in-review'>;
 
 @Component({
   selector: 'app-review-queue-page',
-  imports: [DatePipe, RouterLink, StatusTagComponent],
+  imports: [TermPipe, DatePipe, RouterLink, StatusTagComponent],
   template: `
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Property reviews</h1>
-          <p>Check new listings and edits before guests see them. The oldest are first.</p>
+          <h1 i18n>Property reviews</h1>
+          <p i18n>Check new listings and edits before guests see them. The oldest are first.</p>
         </div>
       </div>
       <section class="panel panel--flush">
@@ -45,28 +46,26 @@ type Filter = 'waiting' | Exclude<PropertyStatus, 'in-review'>;
               }
               <div class="grow">
                 <a class="link" [routerLink]="['/admin/listings/properties', p.id]">{{
-                  p.name || 'Untitled ' + p.type.toLowerCase()
+                  p.name || texts.untitled((p.type | term).toLowerCase())
                 }}</a>
                 <p class="small muted">
-                  {{ p.type }}{{ p.location.city ? ', ' + p.location.city : '' }}.
+                  {{ p.type | term }}{{ p.location.city ? ', ' + p.location.city : '' }}.
                   {{ vendorName(p) }}.
                   @if (waitingSince(p); as since) {
-                    {{ p.pendingEdit && p.status === 'live' ? 'Edit sent' : 'Sent' }}
+                    {{ p.pendingEdit && p.status === 'live' ? texts.editSent : texts.sent }}
                     {{ since | date: 'd MMM, h:mm a' }}.
                   }
                 </p>
               </div>
               @if (p.pendingEdit && p.status === 'live') {
-                <span class="tag tag--info">Listing edit</span>
+                <span class="tag tag--info" i18n>Listing edit</span>
               } @else {
                 <app-status-tag [status]="p.status" />
               }
             </li>
           } @empty {
             <li class="empty">
-              {{
-                filter() === 'waiting' ? 'Nothing is waiting for review.' : 'No properties here.'
-              }}
+              {{ filter() === 'waiting' ? texts.nothingIsWaitingFor : texts.noPropertiesHere }}
             </li>
           }
         </ul>
@@ -76,6 +75,15 @@ type Filter = 'waiting' | Exclude<PropertyStatus, 'in-review'>;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReviewQueuePage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    untitled: (type: unknown) => $localize`Untitled ${type}:type:`,
+    editSent: $localize`Edit sent`,
+    sent: $localize`Sent`,
+    nothingIsWaitingFor: $localize`Nothing is waiting for review.`,
+    noPropertiesHere: $localize`No properties here.`,
+  };
+
   private readonly service = inject(PropertiesService);
   private readonly vendors = inject(VendorsService);
   protected readonly filter = signal<Filter>('waiting');
@@ -95,17 +103,17 @@ export class ReviewQueuePage {
   protected readonly filters = computed(() =>
     (
       [
-        ['waiting', 'To review'],
-        ['changes-requested', 'With the partner'],
-        ['live', 'Live'],
-        ['suspended', 'Suspended'],
-        ['draft', 'Drafts'],
+        ['waiting', $localize`To review`],
+        ['changes-requested', $localize`With the partner`],
+        ['live', $localize`Live`],
+        ['suspended', $localize`Suspended`],
+        ['draft', $localize`Drafts`],
       ] as [Filter, string][]
     ).map(([id, label]) => ({ id, label, count: this.groups()[id].length })),
   );
 
   protected vendorName(p: Property): string {
-    return this.vendors.byId(p.vendorId)?.businessName ?? 'No vendor';
+    return this.vendors.byId(p.vendorId)?.businessName ?? $localize`No vendor`;
   }
 
   protected waitingSince(p: Property): string | null {

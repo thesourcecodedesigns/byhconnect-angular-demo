@@ -31,11 +31,11 @@ import { ActivityListComponent } from './activity-list.component';
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Overview</h1>
-          <p>{{ day | date: 'EEEE, d MMMM' }}, across every vendor.</p>
+          <h1 i18n>Overview</h1>
+          <p i18n>{{ day | date: 'EEEE, d MMMM' }}, across every vendor.</p>
         </div>
         @if (session.can('vendors')) {
-          <a class="btn btn--accent" routerLink="/admin/vendors/new"
+          <a class="btn btn--accent" routerLink="/admin/vendors/new" i18n
             ><app-icon name="plus" />Add a vendor</a
           >
         }
@@ -53,21 +53,21 @@ import { ActivityListComponent } from './activity-list.component';
       } @else {
         <p class="notice">
           <app-icon name="lock" />
-          <span>Nothing is open to you yet. Ask a super admin to give you permissions.</span>
+          <span i18n>Nothing is open to you yet. Ask a super admin to give you permissions.</span>
         </p>
       }
       <div [class.cols-main]="session.can('activity', 'see')">
         @if (session.can('activity', 'see')) {
           <section class="panel panel--flush">
             <div class="panel-head">
-              <h2>Latest activity</h2>
-              <a class="link small" routerLink="/admin/activity">See all</a>
+              <h2 i18n>Latest activity</h2>
+              <a class="link small" routerLink="/admin/activity" i18n>See all</a>
             </div>
             <app-activity-list [entries]="latest()" />
           </section>
         }
         <section class="panel panel--flush">
-          <h2>Waiting for you</h2>
+          <h2 i18n>Waiting for you</h2>
           <ul class="list">
             @for (t of tasks(); track t.text) {
               <li>
@@ -77,7 +77,7 @@ import { ActivityListComponent } from './activity-list.component';
                 }}</a>
               </li>
             } @empty {
-              <li class="muted">Nothing is waiting for you.</li>
+              <li class="muted" i18n>Nothing is waiting for you.</li>
             }
           </ul>
         </section>
@@ -121,33 +121,33 @@ export class OverviewPage {
     const all: { area: AreaId; label: string; value: string | number; hint: string }[] = [
       {
         area: 'vendors',
-        label: 'Active vendors',
+        label: $localize`Active vendors`,
         value: vendors.filter((v) => v.status === 'active').length,
-        hint: `${this.pending()} waiting for approval`,
+        hint: $localize`${this.pending()}:pending: waiting for approval`,
       },
       {
         area: 'listings',
-        label: 'Live listings',
+        label: $localize`Live listings`,
         value: listings.filter((p) => p.status === 'live').length,
-        hint: `${this.properties.waiting().length} to review`,
+        hint: $localize`${this.properties.waiting().length}:count: to review`,
       },
       {
         area: 'bookings',
-        label: 'Arrivals today',
+        label: $localize`Arrivals today`,
         value: made.length,
-        hint: 'rooms, tables, spaces and tickets',
+        hint: $localize`rooms, tables, spaces and tickets`,
       },
       {
         area: 'commission',
-        label: 'Commission earned',
+        label: $localize`Commission earned`,
         value: inr(money.earned),
-        hint: `${inr(money.expected)} still to come`,
+        hint: $localize`${inr(money.expected)}:amount: still to come`,
       },
       {
         area: 'payments',
-        label: 'Owed to vendors',
+        label: $localize`Owed to vendors`,
         value: inr(money.toPay),
-        hint: 'after commission and GST',
+        hint: $localize`after commission and GST`,
       },
     ];
     return all.filter((s) => this.session.can(s.area, 'see'));
@@ -172,40 +172,40 @@ export class OverviewPage {
       this.pending(),
       'circle-check',
       '/admin/registrations',
-      'new registration to check',
-      'new registrations to check',
+      $localize`new registration to check`,
+      $localize`new registrations to check`,
     );
     add(
       'plans',
       this.plans.requests().length,
       'sparkles',
       '/admin/plans',
-      'plan request to answer',
-      'plan requests to answer',
+      $localize`plan request to answer`,
+      $localize`plan requests to answer`,
     );
     add(
       'disputes',
       this.disputes.open().length,
       'flag',
       '/admin/disputes',
-      'refund or dispute to decide',
-      'refunds and disputes to decide',
+      $localize`refund or dispute to decide`,
+      $localize`refunds and disputes to decide`,
     );
     add(
       'support',
       this.support.toAnswer().length,
       'message-square',
       '/admin/tickets',
-      'support ticket to answer',
-      'support tickets to answer',
+      $localize`support ticket to answer`,
+      $localize`support tickets to answer`,
     );
     add(
       'payments',
       this.refunds.toCheck().length,
       'triangle-alert',
       '/admin/payments',
-      'refund stuck at the bank',
-      'refunds stuck at the bank',
+      $localize`refund stuck at the bank`,
+      $localize`refunds stuck at the bank`,
       'refunds',
     );
     add(
@@ -213,8 +213,8 @@ export class OverviewPage {
       this.attempts.pending().length,
       'clock',
       '/admin/payments',
-      'payment waiting for the bank',
-      'payments waiting for the bank',
+      $localize`payment waiting for the bank`,
+      $localize`payments waiting for the bank`,
       'attempts',
     );
     add(
@@ -222,48 +222,48 @@ export class OverviewPage {
       this.privacy.requests().length,
       'contact',
       '/admin/account-requests',
-      'account to delete',
-      'accounts to delete',
+      $localize`account to delete`,
+      $localize`accounts to delete`,
     );
     add(
       'listings',
       this.properties.waiting().length,
       'shield-check',
       '/admin/listings',
-      'listing to review',
-      'listings to review',
+      $localize`listing to review`,
+      $localize`listings to review`,
     );
     add(
       'reviews',
       this.reviews.reported().length,
       'star',
       '/admin/reviews',
-      'reported review to check',
-      'reported reviews to check',
+      $localize`reported review to check`,
+      $localize`reported reviews to check`,
     );
     add(
       'documents',
       this.documents.alerts().length,
       'file-text',
       '/admin/documents',
-      'licence or lease to follow up',
-      'licences and leases to follow up',
+      $localize`licence or lease to follow up`,
+      $localize`licences and leases to follow up`,
     );
     add(
       'payments',
       this.toPay(),
       'indian-rupee',
       '/admin/payments',
-      'property to pay out',
-      'properties to pay out',
+      $localize`property to pay out`,
+      $localize`properties to pay out`,
     );
     add(
       'translations',
       this.translations.waiting().length,
       'languages',
       '/admin/translations',
-      'translation to approve',
-      'translations to approve',
+      $localize`translation to approve`,
+      $localize`translations to approve`,
     );
     return out;
   });

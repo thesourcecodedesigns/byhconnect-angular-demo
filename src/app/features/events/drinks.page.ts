@@ -27,14 +27,14 @@ import { InrPipe } from '../../ui/inr.pipe';
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Drinks menu</h1>
-          <p>
+          <h1 i18n>Drinks menu</h1>
+          <p i18n>
             Guests order these when they buy tickets, up to {{ max }} of each, and collect them with
             their QR code.
           </p>
         </div>
         @if (!editing()) {
-          <button type="button" class="btn btn--accent" (click)="edit(null)">
+          <button type="button" class="btn btn--accent" (click)="edit(null)" i18n>
             <app-icon name="plus" />Add a drink
           </button>
         }
@@ -42,41 +42,43 @@ import { InrPipe } from '../../ui/inr.pipe';
 
       @if (editing(); as e) {
         <form class="panel" [formGroup]="form" (ngSubmit)="save()">
-          <h2>{{ e.id ? 'Edit drink' : 'New drink' }}</h2>
+          <h2>{{ e.id ? texts.editDrink : texts.newDrink }}</h2>
           <div class="form-grid">
             <mat-form-field>
-              <mat-label>Name</mat-label>
+              <mat-label i18n>Name</mat-label>
               <input matInput formControlName="name" maxlength="40" />
-              <mat-error>Name the drink</mat-error>
+              <mat-error i18n>Name the drink</mat-error>
             </mat-form-field>
             <mat-form-field>
-              <mat-label>Price, taxes included</mat-label>
+              <mat-label i18n>Price, taxes included</mat-label>
               <span matTextPrefix>₹&nbsp;</span>
               <input matInput type="number" min="1" max="10000" formControlName="price" />
-              <mat-error>Enter whole rupees, up to ₹10,000</mat-error>
+              <mat-error i18n>Enter whole rupees, up to ₹10,000</mat-error>
             </mat-form-field>
           </div>
           <mat-form-field>
-            <mat-label>Description</mat-label>
+            <mat-label i18n>Description</mat-label>
             <input
               matInput
               formControlName="description"
               maxlength="80"
               placeholder="Sweet, salted or plain"
+              i18n-placeholder
             />
           </mat-form-field>
           <div>
             <mat-button-toggle-group
               formControlName="alcoholic"
               aria-label="Type of drink"
+              i18n-aria-label
               hideSingleSelectionIndicator
             >
-              <mat-button-toggle [value]="false">Non-alcoholic</mat-button-toggle>
-              <mat-button-toggle [value]="true">Alcoholic</mat-button-toggle>
+              <mat-button-toggle [value]="false" i18n>Non-alcoholic</mat-button-toggle>
+              <mat-button-toggle [value]="true" i18n>Alcoholic</mat-button-toggle>
             </mat-button-toggle-group>
           </div>
           @if (form.controls.alcoholic.value) {
-            <p class="small muted">
+            <p class="small muted" i18n>
               Add alcoholic drinks only if your licence allows you to sell them at this venue.
             </p>
           }
@@ -86,8 +88,10 @@ import { InrPipe } from '../../ui/inr.pipe';
             </p>
           }
           <div class="row">
-            <button type="submit" class="btn">{{ e.id ? 'Save drink' : 'Add drink' }}</button>
-            <button type="button" class="btn btn--text" (click)="editing.set(null)">Close</button>
+            <button type="submit" class="btn">{{ e.id ? texts.saveDrink : texts.addDrink }}</button>
+            <button type="button" class="btn btn--text" (click)="editing.set(null)" i18n>
+              Close
+            </button>
           </div>
         </form>
       }
@@ -102,21 +106,23 @@ import { InrPipe } from '../../ui/inr.pipe';
               </div>
               <strong class="num">{{ d.price | inr }}</strong>
               <span class="tag" [class.tag--wait]="d.alcoholic">{{
-                d.alcoholic ? 'Alcoholic' : 'Non-alcoholic'
+                d.alcoholic ? texts.alcoholic : texts.nonAlcoholic
               }}</span>
-              <span class="tag" [class.tag--good]="d.on">{{ d.on ? 'On' : 'Off' }}</span>
+              <span class="tag" [class.tag--good]="d.on">{{
+                d.on ? texts.onText : texts.off
+              }}</span>
               <button
                 type="button"
                 class="btn btn--outline btn--sm"
-                [attr.aria-label]="(d.on ? 'Switch off ' : 'Switch on ') + d.name"
+                [attr.aria-label]="(d.on ? texts.switchOff : texts.switchOn) + d.name"
                 (click)="toggle(d)"
               >
-                {{ d.on ? 'Switch off' : 'Switch on' }}
+                {{ d.on ? texts.switchOff2 : texts.switchOn2 }}
               </button>
               <button
                 type="button"
                 class="btn btn--outline btn--sm btn--icon"
-                [attr.aria-label]="'Edit ' + d.name"
+                [attr.aria-label]="texts.edit(d.name)"
                 (click)="edit(d)"
               >
                 <app-icon name="pencil" [size]="16" />
@@ -124,14 +130,16 @@ import { InrPipe } from '../../ui/inr.pipe';
               <button
                 type="button"
                 class="btn btn--danger btn--sm btn--icon"
-                [attr.aria-label]="'Delete ' + d.name"
+                [attr.aria-label]="texts.deleteText(d.name)"
                 (click)="remove(d)"
               >
                 <app-icon name="trash-2" [size]="16" />
               </button>
             </li>
           } @empty {
-            <li class="empty">No drinks yet. Without a menu, guests go straight to payment.</li>
+            <li class="empty" i18n>
+              No drinks yet. Without a menu, guests go straight to payment.
+            </li>
           }
         </ul>
       </section>
@@ -140,6 +148,24 @@ import { InrPipe } from '../../ui/inr.pipe';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DrinksPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    editDrink: $localize`Edit drink`,
+    newDrink: $localize`New drink`,
+    saveDrink: $localize`Save drink`,
+    addDrink: $localize`Add drink`,
+    alcoholic: $localize`Alcoholic`,
+    nonAlcoholic: $localize`Non-alcoholic`,
+    onText: $localize`On`,
+    off: $localize`Off`,
+    switchOff: $localize`Switch off `,
+    switchOn: $localize`Switch on `,
+    switchOff2: $localize`Switch off`,
+    switchOn2: $localize`Switch on`,
+    edit: (name: unknown) => $localize`Edit ${name}:name:`,
+    deleteText: (name: unknown) => $localize`Delete ${name}:name:`,
+  };
+
   protected readonly service = inject(DrinksService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
@@ -190,24 +216,30 @@ export class DrinksPage {
     if (id) this.service.save(id, drink);
     else this.service.add(drink);
     this.editing.set(null);
-    this.toast.show(id ? `${drink.name} saved` : `${drink.name} is on the menu`);
+    this.toast.show(
+      id ? $localize`${drink.name}:name: saved` : $localize`${drink.name}:name: is on the menu`,
+    );
   }
 
   protected toggle(d: Drink): void {
     this.service.toggle(d);
-    this.toast.show(d.on ? `${d.name} is off. Guests no longer see it.` : `${d.name} is on again`);
+    this.toast.show(
+      d.on
+        ? $localize`${d.name}:name: is off. Guests no longer see it.`
+        : $localize`${d.name}:name: is on again`,
+    );
   }
 
   protected async remove(d: Drink): Promise<void> {
     const ok = await this.confirm.ask({
-      title: `Delete “${d.name}”?`,
-      body: 'Guests who have ordered it still get it. To hide it for a while, switch it off instead.',
-      action: 'Delete drink',
+      title: $localize`Delete “${d.name}:name:”?`,
+      body: $localize`Guests who have ordered it still get it. To hide it for a while, switch it off instead.`,
+      action: $localize`Delete drink`,
       danger: true,
     });
     if (!ok) return;
     if (this.editing()?.id === d.id) this.editing.set(null);
     this.service.remove(d);
-    this.toast.show(`${d.name} deleted`);
+    this.toast.show($localize`${d.name}:name: deleted`);
   }
 }

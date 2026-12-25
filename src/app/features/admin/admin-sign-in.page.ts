@@ -6,50 +6,61 @@ import { Router, RouterLink } from '@angular/router';
 
 import { DEMO_ADMIN } from '../../core/data/admin-seed';
 import { SessionService } from '../../core/services/session.service';
+import { LanguageMenuComponent } from '../../shell/language-menu.component';
 import { IconComponent } from '../../ui/icon.component';
 
 @Component({
   selector: 'app-admin-sign-in-page',
-  imports: [IconComponent, MatFormFieldModule, MatInputModule, ReactiveFormsModule, RouterLink],
+  imports: [
+    IconComponent,
+    LanguageMenuComponent,
+    MatFormFieldModule,
+    MatInputModule,
+    ReactiveFormsModule,
+    RouterLink,
+  ],
   template: `
     <main>
       <section class="panel">
-        <img src="/logo/logo-mark.svg" alt="Book Your Hour" width="50" height="50" />
+        <img src="/logo/logo-mark.svg" alt="Book Your Hour" i18n-alt width="50" height="50" />
         <div>
-          <h1>Super admin sign-in</h1>
-          <p class="muted">Manage vendors, users and payments across Book Your Hour.</p>
+          <h1 i18n>Super admin sign-in</h1>
+          <p class="muted" i18n>Manage vendors, users and payments across Book Your Hour.</p>
         </div>
         <form class="stack" style="gap: 1rem" [formGroup]="form" (ngSubmit)="signIn()">
           <mat-form-field>
-            <mat-label>Email</mat-label>
+            <mat-label i18n>Email</mat-label>
             <input matInput type="email" formControlName="email" autocomplete="username" />
-            <mat-error>Enter your email</mat-error>
+            <mat-error i18n>Enter your email</mat-error>
           </mat-form-field>
           <mat-form-field>
-            <mat-label>Password</mat-label>
+            <mat-label i18n>Password</mat-label>
             <input
               matInput
               type="password"
               formControlName="password"
               autocomplete="current-password"
             />
-            <mat-error>Enter your password</mat-error>
+            <mat-error i18n>Enter your password</mat-error>
           </mat-form-field>
           @if (problem()) {
             <p class="notice notice--bad" role="alert">
               <app-icon name="circle-alert" /><span>{{ problem() }}</span>
             </p>
           }
-          <button type="submit" class="btn">Sign in</button>
+          <button type="submit" class="btn" i18n>Sign in</button>
         </form>
         <div class="notice">
           <app-icon name="info" />
           <div>
-            <p>Demo login: {{ demo.email }}, password {{ demo.password }}</p>
-            <button type="button" class="link" (click)="form.setValue(demo)">Fill it in</button>
+            <p i18n>Demo login: {{ demo.email }}, password {{ demo.password }}</p>
+            <button type="button" class="link" (click)="form.setValue(demo)" i18n>
+              Fill it in
+            </button>
           </div>
         </div>
-        <a class="link small" routerLink="/sign-in">Partner and staff sign-in</a>
+        <app-language-menu />
+        <a class="link small" routerLink="/sign-in" i18n>Partner and staff sign-in</a>
       </section>
     </main>
   `,

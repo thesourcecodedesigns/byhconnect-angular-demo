@@ -11,6 +11,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 
+import { term } from '../../../core/data/terms';
 import { BATHROOM_FEATURES, BEDROOM_FEATURES } from '../../../core/data/reference.data';
 import { newId } from '../../../core/ids';
 import type { Property, RoomType } from '../../../core/models';
@@ -19,6 +20,7 @@ import { SettingsService } from '../../../core/services/settings.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { IconComponent } from '../../../ui/icon.component';
 import { ListingStep } from '../listing-step';
+import { TermPipe } from '../../../ui/term.pipe';
 
 const whole = (value: number, min: number, max: number) =>
   new FormControl(value, {
@@ -34,6 +36,7 @@ const whole = (value: number, min: number, max: number) =>
 @Component({
   selector: 'app-rooms-step',
   imports: [
+    TermPipe,
     IconComponent,
     MatFormFieldModule,
     MatInputModule,
@@ -43,25 +46,29 @@ const whole = (value: number, min: number, max: number) =>
   providers: [{ provide: ListingStep, useExisting: RoomsStepComponent }],
   template: `
     <mat-form-field class="stars">
-      <mat-label>Star rating</mat-label>
+      <mat-label i18n>Star rating</mat-label>
       <mat-select [formControl]="stars">
-        <mat-option [value]="null">Not rated</mat-option>
+        <mat-option [value]="null" i18n>Not rated</mat-option>
         @for (n of [1, 2, 3, 4, 5]; track n) {
-          <mat-option [value]="n">{{ n }} {{ n === 1 ? 'star' : 'stars' }}</mat-option>
+          <mat-option [value]="n">{{ n }} {{ n === 1 ? texts.star : texts.stars }}</mat-option>
         }
       </mat-select>
-      <mat-hint>The official class of the property, not the guest score</mat-hint>
+      <mat-hint i18n>The official class of the property, not the guest score</mat-hint>
     </mat-form-field>
     <p class="muted">
       @switch (property().listingChoice) {
         @case ('entire') {
-          Guests book the whole property, so there is one entry.
+          <ng-container i18n>Guests book the whole property, so there is one entry.</ng-container>
         }
         @case ('individual') {
-          Add each room by its own name. Every room is booked separately.
+          <ng-container i18n
+            >Add each room by its own name. Every room is booked separately.</ng-container
+          >
         }
         @default {
-          Add one entry for each group of similar rooms, with how many you have.
+          <ng-container i18n
+            >Add one entry for each group of similar rooms, with how many you have.</ng-container
+          >
         }
       }
     </p>
@@ -70,40 +77,44 @@ const whole = (value: number, min: number, max: number) =>
         <div class="form-grid">
           <mat-form-field>
             <mat-label>{{
-              property().listingChoice === 'grouped' ? 'Category name' : 'Name'
+              property().listingChoice === 'grouped' ? texts.categoryName : texts.name
             }}</mat-label>
             <input matInput formControlName="name" maxlength="50" />
-            <mat-error>Give it a name</mat-error>
+            <mat-error i18n>Give it a name</mat-error>
           </mat-form-field>
           @if (property().listingChoice === 'grouped') {
             <mat-form-field>
-              <mat-label>Rooms of this type</mat-label>
+              <mat-label i18n>Rooms of this type</mat-label>
               <input matInput type="number" formControlName="units" min="1" />
               <mat-error>
                 {{
-                  g.controls.units.hasError('sold')
-                    ? 'Up to ' +
-                      g.controls.units.getError('sold') +
-                      ' are already sold on one night'
-                    : 'Enter 1 to 500'
+                  g.controls.units.hasError(texts.sold)
+                    ? texts.upToAreAlready(g.controls.units.getError(texts.sold))
+                    : texts.enter1To500
                 }}
               </mat-error>
             </mat-form-field>
           }
           <mat-form-field>
-            <mat-label>Beds</mat-label>
-            <input matInput formControlName="beds" maxlength="60" placeholder="1 king bed" />
+            <mat-label i18n>Beds</mat-label>
+            <input
+              matInput
+              formControlName="beds"
+              maxlength="60"
+              placeholder="1 king bed"
+              i18n-placeholder
+            />
           </mat-form-field>
           <mat-form-field>
-            <mat-label>Size</mat-label>
+            <mat-label i18n>Size</mat-label>
             <input matInput type="number" formControlName="sizeSqft" min="0" />
-            <span matTextSuffix>&nbsp;sq&nbsp;ft</span>
-            <mat-error>Enter a whole number</mat-error>
+            <span matTextSuffix i18n>&nbsp;sq&nbsp;ft</span>
+            <mat-error i18n>Enter a whole number</mat-error>
           </mat-form-field>
           <mat-form-field>
-            <mat-label>Most guests</mat-label>
+            <mat-label i18n>Most guests</mat-label>
             <input matInput type="number" formControlName="maxGuests" min="1" />
-            <mat-error>Enter 1 to 30</mat-error>
+            <mat-error i18n>Enter 1 to 30</mat-error>
           </mat-form-field>
         </div>
         @for (f of features(); track f.control) {
@@ -111,28 +122,28 @@ const whole = (value: number, min: number, max: number) =>
             <mat-label>{{ f.label }}</mat-label>
             <mat-select multiple [formControlName]="f.control">
               @for (o of f.options; track o) {
-                <mat-option [value]="o">{{ o }}</mat-option>
+                <mat-option [value]="o">{{ o | term }}</mat-option>
               }
             </mat-select>
           </mat-form-field>
         }
         @if (rooms.length > 1) {
           <div>
-            <button type="button" class="btn btn--danger btn--sm" (click)="remove(i)">
-              Remove {{ g.controls.name.value || 'this entry' }}
+            <button type="button" class="btn btn--danger btn--sm" (click)="remove(i)" i18n>
+              Remove {{ g.controls.name.value || texts.thisEntry }}
             </button>
           </div>
         }
       </div>
     }
-    <p class="small muted">
+    <p class="small muted" i18n>
       Add photos and a room plan for each room in the Photos step, and choose which room they show.
     </p>
     @if (canAdd()) {
       <div>
         <button type="button" class="btn btn--outline" (click)="add()">
           <app-icon name="plus" />{{
-            property().listingChoice === 'grouped' ? 'Add a room category' : 'Add a room'
+            property().listingChoice === 'grouped' ? texts.addARoomCategory : texts.addARoom
           }}
         </button>
       </div>
@@ -150,6 +161,21 @@ const whole = (value: number, min: number, max: number) =>
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RoomsStepComponent extends ListingStep implements OnInit {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    star: $localize`star`,
+    stars: $localize`stars`,
+    categoryName: $localize`Category name`,
+    name: $localize`Name`,
+    sold: $localize`sold`,
+    upToAreAlready: (getError: unknown) =>
+      $localize`Up to ${getError}:getError: are already sold on one night`,
+    enter1To500: $localize`Enter 1 to 500`,
+    thisEntry: $localize`this entry`,
+    addARoomCategory: $localize`Add a room category`,
+    addARoom: $localize`Add a room`,
+  };
+
   readonly property = input.required<Property>();
   private readonly bookings = inject(BookingsService);
   private readonly toast = inject(ToastService);
@@ -163,7 +189,7 @@ export class RoomsStepComponent extends ListingStep implements OnInit {
     return [
       {
         control: 'bedroom',
-        label: 'Bedroom',
+        label: $localize`Bedroom`,
         options: all(
           BEDROOM_FEATURES,
           rooms.flatMap((r) => r.bedroom),
@@ -171,7 +197,7 @@ export class RoomsStepComponent extends ListingStep implements OnInit {
       },
       {
         control: 'bathroom',
-        label: 'Bathroom',
+        label: $localize`Bathroom`,
         options: all(
           BATHROOM_FEATURES,
           rooms.flatMap((r) => r.bathroom),
@@ -179,7 +205,7 @@ export class RoomsStepComponent extends ListingStep implements OnInit {
       },
       {
         control: 'amenities',
-        label: 'Amenities in this room',
+        label: $localize`Amenities in this room`,
         options: all(
           this.settings.offered('stay'),
           rooms.flatMap((r) => r.amenities),
@@ -202,7 +228,7 @@ export class RoomsStepComponent extends ListingStep implements OnInit {
     this.rooms.push(
       this.group({
         id: newId('room'),
-        name: entire ? `Entire ${this.property().type.toLowerCase()}` : '',
+        name: entire ? $localize`Entire ${term(this.property().type).toLowerCase()}:type:` : '',
         units: 1,
         beds: '',
         sizeSqft: 0,
@@ -220,7 +246,9 @@ export class RoomsStepComponent extends ListingStep implements OnInit {
   protected remove(index: number): void {
     const room = this.rooms.at(index).getRawValue();
     if (this.bookings.peakSold(room.id)) {
-      this.toast.show(`${room.name} has upcoming bookings, so it cannot be removed yet`);
+      this.toast.show(
+        $localize`${room.name}:name: has upcoming bookings, so it cannot be removed yet`,
+      );
       return;
     }
     this.rooms.removeAt(index);

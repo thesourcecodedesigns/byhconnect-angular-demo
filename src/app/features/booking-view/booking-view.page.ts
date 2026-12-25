@@ -15,6 +15,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { type OutOfService, sectionKey } from '@byh/layout';
 
+import { countOf } from '../../core/language';
 import { today } from '../../core/dates';
 import { planCategory } from '../../core/data/layout-category';
 import { bookedLayout } from '../../core/data/out-of-service';
@@ -34,9 +35,9 @@ import { SpaceRatesComponent } from '../spaces/space-rates.component';
 import { PlanEditorComponent } from './plan-editor.component';
 
 const FILTERS: { id: TableFilter; label: string }[] = [
-  { id: 'section', label: 'Section, such as the terrace' },
-  { id: 'size', label: 'Table size' },
-  { id: 'number', label: 'Table number' },
+  { id: 'section', label: $localize`Section, such as the terrace` },
+  { id: 'size', label: $localize`Table size` },
+  { id: 'number', label: $localize`Table number` },
 ];
 
 const NO_CLOSING = () => ({
@@ -82,6 +83,22 @@ type Tab = 'plan' | 'rates' | 'options' | 'closures' | 'service' | 'versions';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BookingViewPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    drawYourSpacesGuests: $localize`Draw your spaces. Guests book each one on its own.`,
+    drawYourFloorsAnd: $localize`Draw your floors and tables. Guests pick a table from this plan.`,
+    yourProperty: $localize`your property`,
+    fixToPublish: (problemCount: unknown) =>
+      $localize`Fix ${problemCount}:problemCount: to publish`,
+    publish: $localize`Publish`,
+    to: (date: unknown) => $localize` to ${date}:date:`,
+    to2: (clock: unknown, clock2: unknown) => $localize`${clock}:clock: to ${clock2}:clock2:`,
+    allDay: $localize`all day`,
+    floor: (label: unknown) => $localize`Floor ${label}:label:`,
+    floor2: $localize`floor`,
+    floors: $localize`floors`,
+  };
+
   protected readonly session = inject(SessionService);
   private readonly service = inject(BookingViewService);
   private readonly toast = inject(ToastService);
@@ -107,20 +124,21 @@ export class BookingViewPage {
     return this.view() && this.chosenTab() === 'service' ? 'service' : 'closures';
   });
   protected readonly isHall = computed(() => this.property()?.kind === 'hall');
-  protected readonly word = computed(() => (this.isHall() ? 'space' : 'table'));
+  protected readonly count = countOf;
+  protected readonly word = computed(() => (this.isHall() ? $localize`space` : $localize`table`));
   protected readonly tabs = computed<{ id: Tab; label: string }[]>(() => {
     const daily: { id: Tab; label: string }[] = [
-      { id: 'closures', label: 'Closures' },
-      { id: 'service', label: 'Out of service' },
+      { id: 'closures', label: $localize`Closures` },
+      { id: 'service', label: $localize`Out of service` },
     ];
     if (!this.session.canManage()) return daily;
     return [
-      { id: 'plan', label: this.isHall() ? 'Space plan' : 'Table plan' },
+      { id: 'plan', label: this.isHall() ? $localize`Space plan` : $localize`Table plan` },
       this.isHall()
-        ? { id: 'rates', label: 'Space rates' }
-        : { id: 'options', label: 'Booking options' },
+        ? { id: 'rates', label: $localize`Space rates` }
+        : { id: 'options', label: $localize`Booking options` },
       ...daily,
-      { id: 'versions', label: 'Versions' },
+      { id: 'versions', label: $localize`Versions` },
     ];
   });
 
@@ -142,10 +160,10 @@ export class BookingViewPage {
     const o = this.options();
     if (!o) return null;
     if (!o.firstSlot || !o.lastSlot || o.firstSlot >= o.lastSlot)
-      return 'The last slot must be after the first slot.';
+      return $localize`The last slot must be after the first slot.`;
     if (o.minParty < 1 || o.maxParty < o.minParty)
-      return 'The largest party must be at least as big as the smallest.';
-    if (o.maxParty > 8) return 'One booking takes up to 8 people.';
+      return $localize`The largest party must be at least as big as the smallest.`;
+    if (o.maxParty > 8) return $localize`One booking takes up to 8 people.`;
     return null;
   });
 
@@ -162,12 +180,12 @@ export class BookingViewPage {
         })),
       units: f.units.map((u) => ({
         value: `unit:${u.unitId}`,
-        label: this.isHall() ? u.label : `Table ${u.label}`,
+        label: this.isHall() ? u.label : $localize`Table ${u.label}:label:`,
       })),
     }));
   });
   protected readonly filterChoices = FILTERS;
-  protected readonly wholePlace = computed(() => `All of ${this.property()?.name}`);
+  protected readonly wholePlace = computed(() => $localize`All of ${this.property()?.name}:name:`);
   protected readonly closing = signal(NO_CLOSING());
   private readonly closure = computed<Omit<UnitClosure, 'id'>>(() => {
     const { target, from, to, allDay, start, end, reason } = this.closing();
@@ -209,7 +227,7 @@ export class BookingViewPage {
 
   protected publish(): void {
     const n = this.service.publish(this.property()!.id);
-    this.toast.show(`Version ${n} is live. Guests see the new plan now.`);
+    this.toast.show($localize`Version ${n}:count: is live. Guests see the new plan now.`);
   }
 
   protected setOption(patch: Partial<ViewOptions>): void {
@@ -231,7 +249,7 @@ export class BookingViewPage {
 
   protected saveOptions(): void {
     this.service.saveOptions(this.property()!.id, this.options()!);
-    this.toast.show('Booking options saved');
+    this.toast.show($localize`Booking options saved`);
   }
 
   protected setClosing(patch: Partial<ReturnType<typeof this.closing>>): void {
@@ -243,12 +261,12 @@ export class BookingViewPage {
     const closure = this.closure();
     this.service.close(this.property()!.id, closure);
     this.closing.set(NO_CLOSING());
-    this.toast.show(`${closure.label} closed. Existing bookings are not changed.`);
+    this.toast.show($localize`${closure.label}:label: closed. Existing bookings are not changed.`);
   }
 
   protected reopen(id: string, label: string): void {
     this.service.reopen(this.property()!.id, id);
-    this.toast.show(`${label} is open again`);
+    this.toast.show($localize`${label}:label: is open again`);
   }
 
   protected setOutOfService(out: OutOfService): void {
@@ -261,13 +279,13 @@ export class BookingViewPage {
 
   protected async restore(v: ViewVersion): Promise<void> {
     const ok = await this.confirm.ask({
-      title: `Copy version ${v.number} into the draft?`,
-      body: 'Your current draft is replaced. Guests see no change until you publish.',
-      action: 'Replace draft',
+      title: $localize`Copy version ${v.number}:number: into the draft?`,
+      body: $localize`Your current draft is replaced. Guests see no change until you publish.`,
+      action: $localize`Replace draft`,
     });
     if (!ok) return;
     this.service.saveDraft(this.property()!.id, structuredClone(v.layout));
     this.chosenTab.set('plan');
-    this.toast.show(`Version ${v.number} is now your draft`);
+    this.toast.show($localize`Version ${v.number}:number: is now your draft`);
   }
 }

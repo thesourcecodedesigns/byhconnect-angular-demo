@@ -6,12 +6,13 @@ import { daysBetween } from '../core/dates';
 import type { Booking } from '../core/models';
 import { InrPipe } from './inr.pipe';
 import { PriceBreakdownComponent, type PriceViewer } from './price-breakdown.component';
+import { term } from '../core/data/terms';
 
 const PAY_WAYS: Record<Booking['payment'], string> = {
-  prepaid: 'Pay now, in the app',
-  'at-property': 'Pay at the property',
-  hold: 'Table hold in the app, meal at the restaurant',
-  advance: 'Advance in the app, balance at the venue',
+  prepaid: $localize`Pay now, in the app`,
+  'at-property': $localize`Pay at the property`,
+  hold: $localize`Table hold in the app, meal at the restaurant`,
+  advance: $localize`Advance in the app, balance at the venue`,
 };
 
 /** The price of one booking, what has been paid and what is still to pay. The same for everyone. */
@@ -29,38 +30,38 @@ const PAY_WAYS: Record<Booking['payment'], string> = {
       [drinks]="b.drinks"
     />
     @if (b.kind === 'table' && b.price.promotion; as offer) {
-      <p class="small">
+      <p class="small" i18n>
         {{ offer.name }}: {{ offer.percent }}% off the food bill, taken off at the restaurant.
       </p>
     }
     <dl class="facts">
-      <dt>How the guest pays</dt>
+      <dt i18n>How the guest pays</dt>
       <dd>{{ ways[b.payment] }}</dd>
       @if (b.kind === 'table') {
-        <dt>Food bill</dt>
+        <dt i18n>Food bill</dt>
         <dd class="num">
-          {{ b.bill === null ? (over() ? 'None' : 'Not entered yet') : (b.bill | inr) }}
+          {{ b.bill === null ? (over() ? texts.none : texts.notEnteredYet) : (b.bill | inr) }}
         </dd>
       }
       @if (b.payment !== 'at-property') {
-        <dt>Paid in the app</dt>
+        <dt i18n>Paid in the app</dt>
         <dd class="num">
-          {{ m.inApp + m.refunded | inr }}{{ b.payMethod ? ' by ' + b.payMethod : '' }}
+          {{ m.inApp + m.refunded | inr }}{{ b.payMethod ? texts.by(b.payMethod) : '' }}
         </dd>
       }
       @if (m.refunded) {
-        <dt>Refunded</dt>
+        <dt i18n>Refunded</dt>
         <dd class="num">{{ m.refunded | inr }}</dd>
       }
       @if (b.collected; as c) {
-        <dt>Paid at the property</dt>
+        <dt i18n>Paid at the property</dt>
         <dd class="num">
           {{ c.amount | inr
-          }}{{ c.amount ? (c.method ? ' by ' + c.method : ', method not recorded') : '' }}
+          }}{{ c.amount ? (c.method ? texts.by2(c.method) : texts.methodNotRecorded) : '' }}
         </dd>
       }
-      <dt>Still to pay</dt>
-      <dd class="num strong">{{ m.pending === null ? 'The food bill' : (m.pending | inr) }}</dd>
+      <dt i18n>Still to pay</dt>
+      <dd class="num strong">{{ m.pending === null ? texts.theFoodBill : (m.pending | inr) }}</dd>
     </dl>
   `,
   styles: `
@@ -72,6 +73,16 @@ const PAY_WAYS: Record<Booking['payment'], string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BookingMoneyComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    none: $localize`None`,
+    notEnteredYet: $localize`Not entered yet`,
+    by: (payMethod: unknown) => $localize` by ${payMethod}:payMethod:`,
+    by2: (method: string) => $localize` by ${term(method)}:method:`,
+    methodNotRecorded: $localize`, method not recorded`,
+    theFoodBill: $localize`The food bill`,
+  };
+
   readonly booking = input.required<Booking>();
   readonly viewer = input.required<PriceViewer>();
 
@@ -83,9 +94,9 @@ export class BookingMoneyComponent {
   );
   protected readonly detail = computed(() => {
     const b = this.booking();
-    if (b.kind === 'ticket') return countOf(b.seatIds.length, 'seat');
+    if (b.kind === 'ticket') return countOf(b.seatIds.length, $localize`seat`);
     if (b.kind !== 'stay') return '';
-    const nights = countOf(daysBetween(b.start, b.end), 'night');
-    return b.units > 1 ? `${nights}, ${countOf(b.units, 'room')}` : nights;
+    const nights = countOf(daysBetween(b.start, b.end), $localize`night`);
+    return b.units > 1 ? `${nights}, ${countOf(b.units, $localize`room`)}` : nights;
   });
 }

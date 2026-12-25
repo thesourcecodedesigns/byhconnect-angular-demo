@@ -14,18 +14,18 @@ import { InrPipe } from './inr.pipe';
         <li [class.now]="s === now()" [attr.aria-current]="s === now() ? 'step' : null">
           <span>{{
             s.until
-              ? 'Until ' + (s.until | date: 'EEE, d MMM, h:mm a')
+              ? texts.until(s.until | date: 'EEE, d MMM, h:mm a')
               : steps().length > 1
-                ? 'After that'
-                : 'From the time of booking'
+                ? texts.afterThat
+                : texts.fromTheTimeOf
           }}</span>
           <span class="num">
             @if (!s.charge) {
-              {{ paid() ? 'all back, ' + (s.back | inr) : 'free' }}
+              {{ paid() ? texts.allBack(s.back | inr) : texts.free }}
             } @else if (paid()) {
-              {{ s.back ? (s.back | inr) + ' back' : 'nothing back' }}
+              {{ s.back ? texts.back(s.back | inr) : texts.nothingBack }}
             } @else {
-              {{ s.charge | inr }} charge
+              <ng-container i18n>{{ s.charge | inr }} charge</ng-container>
             }
           </span>
         </li>
@@ -56,6 +56,17 @@ import { InrPipe } from './inr.pipe';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CancelStepsComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    until: (date: unknown) => $localize`Until ${date}:date:`,
+    afterThat: $localize`After that`,
+    fromTheTimeOf: $localize`From the time of booking`,
+    allBack: (amount: unknown) => $localize`all back, ${amount}:amount:`,
+    free: $localize`free`,
+    back: (amount: unknown) => $localize`${amount}:amount: back`,
+    nothingBack: $localize`nothing back`,
+  };
+
   readonly steps = input.required<CancelStep[]>();
   /** What can still go back to the guest. 0 when nothing was paid in the app. */
   readonly paid = input.required<number>();

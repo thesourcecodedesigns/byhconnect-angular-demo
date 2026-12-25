@@ -16,10 +16,12 @@ import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
 import { InrPipe } from '../../ui/inr.pipe';
+import { TermPipe } from '../../ui/term.pipe';
 
 @Component({
   selector: 'app-promotions-page',
   imports: [
+    TermPipe,
     DatePipe,
     IconComponent,
     InrPipe,
@@ -32,6 +34,15 @@ import { InrPipe } from '../../ui/inr.pipe';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PromotionsPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    booking: $localize`booking`,
+    bookings: $localize`bookings`,
+    resume: $localize`Resume`,
+    pause: $localize`Pause`,
+    deleteText: (name: unknown) => $localize`Delete ${name}:name:`,
+  };
+
   protected readonly session = inject(SessionService);
   protected readonly service = inject(EngagementService);
   private readonly views = inject(BookingViewService);
@@ -75,15 +86,15 @@ export class PromotionsPage {
 
   protected readonly rule = computed(() =>
     this.session.property()?.kind === 'restaurant'
-      ? 'Guests who book a table for a date in this period get the discount on their food bill.'
-      : 'It comes off the price before tax, for visits that start in this period. When two offers run on the same day, guests get the larger one.',
+      ? $localize`Guests who book a table for a date in this period get the discount on their food bill.`
+      : $localize`It comes off the price before tax, for visits that start in this period. When two offers run on the same day, guests get the larger one.`,
   );
 
   protected state(p: Promotion): { label: string; tone: string } {
-    if (p.to < this.day) return { label: 'Ended', tone: '' };
-    if (p.paused) return { label: 'Paused', tone: 'tag--wait' };
-    if (p.from > this.day) return { label: 'Scheduled', tone: 'tag--info' };
-    return { label: 'Running', tone: 'tag--good' };
+    if (p.to < this.day) return { label: $localize`Ended`, tone: '' };
+    if (p.paused) return { label: $localize`Paused`, tone: 'tag--wait' };
+    if (p.from > this.day) return { label: $localize`Scheduled`, tone: 'tag--info' };
+    return { label: $localize`Running`, tone: 'tag--good' };
   }
 
   protected save(): void {
@@ -95,23 +106,25 @@ export class PromotionsPage {
     this.service.addPromotion({ ...value, name: value.name.trim() });
     this.form.reset();
     this.creating.set(false);
-    this.toast.show(`${value.name.trim()} created`);
+    this.toast.show($localize`${value.name.trim()}:name: created`);
   }
 
   protected toggle(p: Promotion): void {
     this.service.togglePromotion(p.id);
-    this.toast.show(`${p.name} ${p.paused ? 'is running again' : 'paused'}`);
+    this.toast.show(
+      p.paused ? $localize`${p.name}:name: is running again` : $localize`${p.name}:name: paused`,
+    );
   }
 
   protected async remove(p: Promotion): Promise<void> {
     const ok = await this.confirm.ask({
-      title: `Delete “${p.name}”?`,
-      body: 'Bookings already made with it keep their price.',
-      action: 'Delete promotion',
+      title: $localize`Delete “${p.name}:name:”?`,
+      body: $localize`Bookings already made with it keep their price.`,
+      action: $localize`Delete promotion`,
       danger: true,
     });
     if (!ok) return;
     this.service.removePromotion(p.id);
-    this.toast.show(`${p.name} deleted`);
+    this.toast.show($localize`${p.name}:name: deleted`);
   }
 }

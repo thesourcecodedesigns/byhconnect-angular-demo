@@ -19,8 +19,8 @@ import { ThemePreviewComponent } from './theme-preview.component';
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Theme</h1>
-          <p>
+          <h1 i18n>Theme</h1>
+          <p i18n>
             The colours everyone sees in this app. Each person chooses light or dark for themselves,
             in the top bar.
           </p>
@@ -28,14 +28,14 @@ import { ThemePreviewComponent } from './theme-preview.component';
       </div>
       @if (!canChange()) {
         <p class="notice">
-          <app-icon name="lock" /><span>You can see the theme but not change it.</span>
+          <app-icon name="lock" /><span i18n>You can see the theme but not change it.</span>
         </p>
       }
       <div class="cols-main">
         <div class="stack">
           <section class="panel">
-            <h2>Colours</h2>
-            <div class="choices" role="group" aria-label="Ready-made colours">
+            <h2 i18n>Colours</h2>
+            <div class="choices" role="group" aria-label="Ready-made colours" i18n-aria-label>
               @for (p of presets; track p.name) {
                 <button
                   type="button"
@@ -50,7 +50,7 @@ import { ThemePreviewComponent } from './theme-preview.component';
               }
             </div>
             @if (canChange()) {
-              <h3>Or choose your own</h3>
+              <h3 i18n>Or choose your own</h3>
               <div class="form-grid">
                 @for (f of fields; track f.key) {
                   <div>
@@ -58,7 +58,7 @@ import { ThemePreviewComponent } from './theme-preview.component';
                       <input
                         type="color"
                         [value]="draft()[f.key]"
-                        [attr.aria-label]="'Pick the ' + f.label.toLowerCase()"
+                        [attr.aria-label]="texts.pickThe(f.label.toLowerCase())"
                         (input)="set(f.key, $any($event.target).value)"
                       />
                       <mat-form-field>
@@ -77,9 +77,11 @@ import { ThemePreviewComponent } from './theme-preview.component';
                     </div>
                     <p class="small" [id]="'about-' + f.key" [class.bad]="!valid(f.key)">
                       @if (!valid(f.key)) {
-                        Enter a colour code such as #14284b.
+                        <ng-container i18n>Enter a colour code such as #14284b.</ng-container>
                       } @else if (darkened()[f.key]) {
-                        Shown darker than this, so the text on it can be read.
+                        <ng-container i18n
+                          >Shown darker than this, so the text on it can be read.</ng-container
+                        >
                       } @else {
                         {{ f.hint }}
                       }
@@ -93,27 +95,28 @@ import { ThemePreviewComponent } from './theme-preview.component';
                   class="btn"
                   [disabled]="!changed() || !allValid()"
                   (click)="save()"
+                  i18n
                 >
                   Use these colours
                 </button>
                 @if (changed()) {
-                  <button type="button" class="btn btn--text" (click)="pick(service.theme())">
+                  <button type="button" class="btn btn--text" (click)="pick(service.theme())" i18n>
                     Undo changes
                   </button>
                 }
               </div>
             }
-            <p class="small muted">
+            <p class="small muted" i18n>
               Green, yellow and red labels keep their colours in every theme, so they always mean
               the same.
             </p>
           </section>
         </div>
         <section class="stack">
-          <h2>Preview</h2>
-          <p class="small muted">Light</p>
+          <h2 i18n>Preview</h2>
+          <p class="small muted" i18n>Light</p>
           <app-theme-preview [theme]="draft()" mode="light" />
-          <p class="small muted">Dark</p>
+          <p class="small muted" i18n>Dark</p>
           <app-theme-preview [theme]="draft()" mode="dark" />
         </section>
       </div>
@@ -162,6 +165,11 @@ import { ThemePreviewComponent } from './theme-preview.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ThemePage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    pickThe: (label: unknown) => $localize`Pick the ${label}:label:`,
+  };
+
   protected readonly service = inject(ThemeService);
   private readonly session = inject(SessionService);
   private readonly toast = inject(ToastService);
@@ -169,8 +177,16 @@ export class ThemePage {
   protected readonly presets = THEME_PRESETS;
   protected readonly same = sameTheme;
   protected readonly fields: { key: keyof ThemeColours; label: string; hint: string }[] = [
-    { key: 'main', label: 'Main colour', hint: 'The sidebar, buttons, links and background tint' },
-    { key: 'accent', label: 'Accent colour', hint: 'The strongest button and the counters' },
+    {
+      key: 'main',
+      label: $localize`Main colour`,
+      hint: $localize`The sidebar, buttons, links and background tint`,
+    },
+    {
+      key: 'accent',
+      label: $localize`Accent colour`,
+      hint: $localize`The strongest button and the counters`,
+    },
   ];
 
   protected readonly canChange = computed(() => this.session.can('settings'));
@@ -200,6 +216,6 @@ export class ThemePage {
   protected save(): void {
     if (!this.changed() || !this.allValid()) return;
     this.service.save(this.draft());
-    this.toast.show('Colours changed for everyone');
+    this.toast.show($localize`Colours changed for everyone`);
   }
 }

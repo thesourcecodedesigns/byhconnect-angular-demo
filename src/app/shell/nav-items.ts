@@ -20,34 +20,40 @@ export interface NavItem {
 
 export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
-    label: 'Every day',
+    label: $localize`Every day`,
     items: [
-      { path: '/today', label: 'Today', icon: 'sun', always: true, primary: true },
+      { path: '/today', label: $localize`Today`, icon: 'sun', always: true, primary: true },
       {
         path: '/bookings',
-        label: 'Bookings',
+        label: $localize`Bookings`,
         icon: 'calendar-days',
         liveOnly: true,
         primary: true,
       },
-      { path: '/check-in', label: 'Check-in', icon: 'scan-line', liveOnly: true, primary: true },
+      {
+        path: '/check-in',
+        label: $localize`Check-in`,
+        icon: 'scan-line',
+        liveOnly: true,
+        primary: true,
+      },
       {
         path: '/messages',
-        label: 'Messages',
+        label: $localize`Messages`,
         icon: 'message-square',
         feature: 'messages',
         liveOnly: true,
         primary: true,
       },
-      { path: '/notices', label: 'Notices', icon: 'megaphone', always: true },
+      { path: '/notices', label: $localize`Notices`, icon: 'megaphone', always: true },
     ],
   },
   {
-    label: 'Selling',
+    label: $localize`Selling`,
     items: [
       {
         path: '/rates',
-        label: 'Rates and availability',
+        label: $localize`Rates and availability`,
         icon: 'indian-rupee',
         managerOnly: true,
         liveOnly: true,
@@ -55,46 +61,46 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       },
       {
         path: '/booking-view',
-        label: 'Booking view',
+        label: $localize`Booking view`,
         icon: 'layout-grid',
         kinds: ['restaurant', 'hall'],
       },
       {
         path: '/space-calendar',
-        label: 'Space calendar',
+        label: $localize`Space calendar`,
         icon: 'calendar-days',
         liveOnly: true,
         kinds: ['hall'],
       },
       {
         path: '/events',
-        label: 'Events and tickets',
+        label: $localize`Events and tickets`,
         icon: 'ticket',
         kinds: ['hall'],
         feature: 'events',
       },
-      { path: '/showtimes', label: 'Showtimes', icon: 'calendar-days', kinds: ['cinema'] },
+      { path: '/showtimes', label: $localize`Showtimes`, icon: 'calendar-days', kinds: ['cinema'] },
       {
         path: '/events',
-        label: 'Movies and screens',
+        label: $localize`Movies and screens`,
         icon: 'clapperboard',
         kinds: ['cinema'],
       },
       {
         path: '/events',
-        label: 'Seminars and tickets',
+        label: $localize`Seminars and tickets`,
         icon: 'graduation-cap',
         kinds: ['seminar'],
       },
       {
         path: '/events',
-        label: 'Matches and stands',
+        label: $localize`Matches and stands`,
         icon: 'trophy',
         kinds: ['stadium'],
       },
       {
         path: '/drinks',
-        label: 'Drinks menu',
+        label: $localize`Drinks menu`,
         icon: 'wine',
         managerOnly: true,
         kinds: ['hall', 'cinema', 'seminar', 'stadium'],
@@ -102,7 +108,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       },
       {
         path: '/promotions',
-        label: 'Promotions',
+        label: $localize`Promotions`,
         icon: 'tag',
         managerOnly: true,
         liveOnly: true,
@@ -110,7 +116,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       },
       {
         path: '/calendar-sync',
-        label: 'Calendar sync',
+        label: $localize`Calendar sync`,
         icon: 'refresh-cw',
         feature: 'calendar-sync',
         managerOnly: true,
@@ -120,19 +126,25 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     ],
   },
   {
-    label: 'Results',
+    label: $localize`Results`,
     items: [
       {
         path: '/payments',
-        label: 'Payments',
+        label: $localize`Payments`,
         icon: 'file-text',
         managerOnly: true,
         liveOnly: true,
       },
-      { path: '/reviews', label: 'Reviews', icon: 'star', liveOnly: true, feature: 'reviews' },
+      {
+        path: '/reviews',
+        label: $localize`Reviews`,
+        icon: 'star',
+        liveOnly: true,
+        feature: 'reviews',
+      },
       {
         path: '/performance',
-        label: 'Performance',
+        label: $localize`Performance`,
         icon: 'chart-column',
         feature: 'performance',
         managerOnly: true,
@@ -141,11 +153,11 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     ],
   },
   {
-    label: 'Setup',
+    label: $localize`Setup`,
     items: [
-      { path: '/properties', label: 'Properties', icon: 'building-2', always: true },
-      { path: '/plan', label: 'Plan', icon: 'sparkles', managerOnly: true },
-      { path: '/team', label: 'Team', icon: 'users', managerOnly: true },
+      { path: '/properties', label: $localize`Properties`, icon: 'building-2', always: true },
+      { path: '/plan', label: $localize`Plan`, icon: 'sparkles', managerOnly: true },
+      { path: '/team', label: $localize`Team`, icon: 'users', managerOnly: true },
     ],
   },
 ];

@@ -47,7 +47,7 @@ export interface ChartPoint {
         </div>
       </div>
       <details>
-        <summary>Show as a table</summary>
+        <summary i18n>Show as a table</summary>
         <table class="table">
           <thead>
             <tr>
@@ -138,7 +138,7 @@ export class BarChartComponent {
   readonly name = input.required<string>();
   readonly hint = input('');
   /** What one bar stands for. */
-  readonly unit = input('Month');
+  readonly unit = input($localize`Month`);
   readonly points = input.required<ChartPoint[]>();
   readonly format = input.required<(value: number) => string>();
   /** Fixes the top of the scale, for example 100 for a percentage. */

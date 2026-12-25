@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
+import { countOf } from '../core/language';
 import { offerName, tokensOff, totalOf } from '../core/data/price';
 import type { BookingKind, OrderedDrink, PriceParts } from '../core/models';
 import { inr } from './inr.pipe';
@@ -14,10 +15,10 @@ interface Line {
 }
 
 const BASE: Record<BookingKind, string> = {
-  stay: 'Room',
-  table: 'Table hold',
-  space: 'Space rental',
-  ticket: 'Tickets',
+  stay: $localize`Room`,
+  table: $localize`Table hold`,
+  space: $localize`Space rental`,
+  ticket: $localize`Tickets`,
 };
 
 /** How one price was worked out, line by line. The same lines for the guest, the vendor and us. */
@@ -37,7 +38,7 @@ const BASE: Record<BookingKind, string> = {
         </div>
       }
       <div class="total">
-        <dt>Total</dt>
+        <dt i18n>Total</dt>
         <dd>{{ total() }}</dd>
       </div>
     </dl>
@@ -86,11 +87,15 @@ export class PriceBreakdownComponent {
   protected readonly lines = computed<Line[]>(() => {
     const p = this.parts();
     const less = (n: number) => `−${inr(n)}`;
-    const byVendor = { guest: '', vendor: 'Paid for by you', platform: 'Paid for by the vendor' };
+    const byVendor = {
+      guest: '',
+      vendor: $localize`Paid for by you`,
+      platform: $localize`Paid for by the vendor`,
+    };
     const byUs = {
       guest: '',
-      vendor: 'Paid for by Book Your Hour',
-      platform: 'Paid for by Book Your Hour',
+      vendor: $localize`Paid for by Book Your Hour`,
+      platform: $localize`Paid for by Book Your Hour`,
     };
     const vendor = byVendor[this.viewer()];
     const us = byUs[this.viewer()];
@@ -108,22 +113,29 @@ export class PriceBreakdownComponent {
       });
     if (p.taxRate)
       out.push({
-        label: this.kind() === 'ticket' ? `GST (${p.taxRate}%)` : `Taxes (${p.taxRate}%)`,
+        label:
+          this.kind() === 'ticket'
+            ? $localize`GST (${p.taxRate}:taxRate:%)`
+            : $localize`Taxes (${p.taxRate}:taxRate:%)`,
         value: inr(p.tax),
       });
     for (const d of this.drinks())
       out.push({ label: `${d.name} × ${d.quantity}`, value: inr(d.price * d.quantity) });
     if (p.payNow?.off)
       out.push({
-        label: `Pay-now discount (${p.payNow.percent}%)`,
+        label: $localize`Pay-now discount (${p.payNow.percent}:percent:%)`,
         value: less(p.payNow.off),
         hint: us,
       });
     if (p.coupon)
-      out.push({ label: `Coupon ${p.coupon.code}`, value: less(p.coupon.off), hint: us });
+      out.push({
+        label: $localize`Coupon ${p.coupon.code}:code:`,
+        value: less(p.coupon.off),
+        hint: us,
+      });
     if (p.tokens)
       out.push({
-        label: `${p.tokens} ${p.tokens === 1 ? 'token' : 'tokens'}`,
+        label: countOf(p.tokens, $localize`token`),
         value: less(tokensOff(p)),
         hint: us,
       });

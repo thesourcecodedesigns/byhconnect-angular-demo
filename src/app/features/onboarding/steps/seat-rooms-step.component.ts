@@ -14,7 +14,7 @@ import { ListingStep } from '../listing-step';
   imports: [IconComponent, LayoutViewer, RouterLink],
   providers: [{ provide: ListingStep, useExisting: SeatRoomsStepComponent }],
   template: `
-    <p class="muted">
+    <p class="muted" i18n>
       Draw the seats of each {{ word().one }}. Guests choose their seats from this drawing.
     </p>
     <div class="rooms">
@@ -22,12 +22,12 @@ import { ListingStep } from '../listing-step';
         <section class="panel">
           <div class="panel-head">
             <h3>{{ m.name }}</h3>
-            <a class="btn btn--outline btn--sm" [routerLink]="['/events/seat-maps', m.id]"
+            <a class="btn btn--outline btn--sm" [routerLink]="['/events/seat-maps', m.id]" i18n
               >Edit seats</a
             >
           </div>
-          <p class="small muted">
-            {{ m.seats }} seats{{ m.stands.length ? ' in ' + m.stands.length + ' stands' : '' }}
+          <p class="small muted" i18n>
+            {{ m.seats }} seats{{ m.stands.length ? texts.inStands(m.stands.length) : '' }}
           </p>
           @if (m.problem) {
             <p class="notice notice--wait">
@@ -41,11 +41,11 @@ import { ListingStep } from '../listing-step';
           />
         </section>
       } @empty {
-        <p class="empty">No {{ word().many }} yet.</p>
+        <p class="empty" i18n>No {{ word().many }} yet.</p>
       }
     </div>
     <div>
-      <a class="btn btn--outline" routerLink="/events/seat-maps/new"
+      <a class="btn btn--outline" routerLink="/events/seat-maps/new" i18n
         ><app-icon name="plus" />Add a {{ word().one }}</a
       >
     </div>
@@ -65,6 +65,11 @@ import { ListingStep } from '../listing-step';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SeatRoomsStepComponent extends ListingStep {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    inStands: (count: unknown) => $localize` in ${count}:count: stands`,
+  };
+
   readonly property = input.required<Property>();
   protected readonly service = inject(EventsService);
 

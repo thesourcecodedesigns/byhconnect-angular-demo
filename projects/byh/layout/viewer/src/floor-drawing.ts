@@ -17,7 +17,7 @@ import {
 } from '@byh/layout';
 
 import { type Stop, focusItem, itemOf, stopAfter } from './arrows';
-import { VIEWER_ENGLISH } from './english';
+import { viewerEnglish } from './english';
 import { LAYOUT_VIEW, isRightClick } from './layout-view';
 
 interface Point {
@@ -54,7 +54,7 @@ const SMALLEST_BOX = 0.3;
 @Directive()
 export abstract class FloorDrawing {
   protected readonly view = inject(LAYOUT_VIEW);
-  private readonly keys = layoutText('viewer', VIEWER_ENGLISH);
+  private readonly keys = layoutText('viewer', viewerEnglish);
   protected readonly floor = this.view.floor;
   protected readonly editable = this.view.editable;
   protected readonly selectedId = this.view.selectedId;

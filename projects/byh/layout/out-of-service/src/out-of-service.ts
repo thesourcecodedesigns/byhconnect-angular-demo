@@ -26,13 +26,13 @@ import {
 } from '@byh/layout';
 import { LayoutViewer } from '@byh/layout/viewer';
 
-import { OUT_OF_SERVICE_ENGLISH } from './english';
+import { outOfServiceEnglish } from './english';
 
-const PLAIN_WORDS: Pick<LayoutWords, 'one' | 'many' | 'outOfService'> = {
-  one: 'place',
-  many: 'places',
-  outOfService: 'out of service',
-};
+const plainWords = (): Pick<LayoutWords, 'one' | 'many' | 'outOfService'> => ({
+  one: $localize`:@@layout.outOfService.place.one:place`,
+  many: $localize`:@@layout.outOfService.place.many:places`,
+  outOfService: $localize`:@@layout.words.outOfService:out of service`,
+});
 
 interface Group {
   key: string;
@@ -57,7 +57,7 @@ interface Group {
 })
 export class OutOfServiceEditor {
   private readonly categories = inject(LayoutCategories);
-  protected readonly text = layoutText('outOfService', OUT_OF_SERVICE_ENGLISH);
+  protected readonly text = layoutText('outOfService', outOfServiceEnglish);
 
   /** The ID of a category the app listed with `provideLayouts`. */
   readonly categoryId = input.required<string>({ alias: 'category' });
@@ -68,7 +68,7 @@ export class OutOfServiceEditor {
 
   protected readonly words = computed(() => {
     const base = this.categories.get(this.categoryId());
-    return base ? withOverrides(base, this.config()).words : PLAIN_WORDS;
+    return base ? withOverrides(base, this.config()).words : plainWords();
   });
 
   protected readonly openId = signal('');

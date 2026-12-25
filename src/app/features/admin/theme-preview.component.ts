@@ -8,22 +8,22 @@ import type { ThemeColours } from '../../core/models';
   selector: 'app-theme-preview',
   template: `
     <div class="side">
-      <strong>BYHConnect</strong>
-      <span class="on">Today</span>
-      <span>Bookings <b>3</b></span>
-      <span>Rates</span>
+      <strong i18n>BYHConnect</strong>
+      <span class="on" i18n>Today</span>
+      <span i18n>Bookings <b>3</b></span>
+      <span i18n>Rates</span>
     </div>
     <div class="body">
-      <strong>Today</strong>
+      <strong i18n>Today</strong>
       <div class="card">
-        <span>Room 204, two nights</span>
-        <span class="tag tag--good">Confirmed</span>
-        <span class="link">Open booking</span>
+        <span i18n>Room 204, two nights</span>
+        <span class="tag tag--good" i18n>Confirmed</span>
+        <span class="link" i18n>Open booking</span>
       </div>
       <div class="row">
-        <span class="btn btn--accent btn--sm">Accept</span>
-        <span class="btn btn--sm">Check in</span>
-        <span class="btn btn--outline btn--sm">Message</span>
+        <span class="btn btn--accent btn--sm" i18n>Accept</span>
+        <span class="btn btn--sm" i18n>Check in</span>
+        <span class="btn btn--outline btn--sm" i18n>Message</span>
       </div>
     </div>
   `,

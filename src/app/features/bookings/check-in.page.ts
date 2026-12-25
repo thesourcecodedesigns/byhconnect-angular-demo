@@ -32,6 +32,7 @@ import { CollectService } from './collect.service';
 import { DrinksOrderComponent } from './drinks-order.component';
 import { MoveTableService } from './move-table.service';
 import { QrScannerComponent } from './qr-scanner.component';
+import { TermPipe } from '../../ui/term.pipe';
 
 /** What the last scan did, shown large enough to read at a busy gate. */
 interface Outcome {
@@ -45,6 +46,7 @@ interface Outcome {
 @Component({
   selector: 'app-check-in-page',
   imports: [
+    TermPipe,
     BookingWhenPipe,
     ClockPipe,
     DrinksOrderComponent,
@@ -60,6 +62,24 @@ interface Outcome {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CheckInPage implements OnInit {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    scanTheTicketTo: $localize`Scan the ticket to see the drinks ordered with it. This does not check anyone in or out.`,
+    scanTheQrCode: $localize`Scan the QR code on the guest’s phone, or type the code under it.`,
+    dates: $localize`Dates`,
+    time: $localize`Time`,
+    toCollect: (drinks: unknown) => $localize`${drinks}:drinks: to collect`,
+    allCollected: $localize`All collected`,
+    matchTheSharedId: $localize`Match the shared ID with the original.`,
+    checkTheGovernmentPhoto: $localize`Check the government photo ID of the person who booked.`,
+    matchTheSharedId2: $localize`Match the shared ID with the original, and check a photo ID for every other adult.`,
+    checkAGovernmentPhoto: $localize`Check a government photo ID for every adult.`,
+    drinksStillToCollect: $localize`Drinks still to collect`,
+    expectedToday: $localize`Expected today`,
+    nobodyInsideIsWaiting: $localize`Nobody inside is waiting for drinks.`,
+    everyoneExpectedTodayHas: $localize`Everyone expected today has arrived.`,
+  };
+
   /** From the address bar, so other pages can open a booking here. */
   readonly code = input<string>();
   /** Demo only: treat that code as if the camera had just read it. */
@@ -139,8 +159,8 @@ export class CheckInPage implements OnInit {
       this.find('');
       this.outcome.set({
         tone: 'bad',
-        title: 'Not a booking code',
-        text: 'This QR code does not come from the Book Your Hour app.',
+        title: $localize`Not a booking code`,
+        text: $localize`This QR code does not come from the Book Your Hour app.`,
       });
       return;
     }
@@ -148,31 +168,35 @@ export class CheckInPage implements OnInit {
     const b = this.booking();
     if (b?.kind !== 'ticket' || this.atCounter()) return;
     const scan = this.service.scanTicket(b.id);
-    const group = countOf(b.guests, 'guest');
+    const group = countOf(b.guests, $localize`guest`);
     if (scan === 'enter') {
       const drinks = drinksLeft(b.drinks);
       this.outcome.set({
         tone: 'good',
-        title: `Checked in: ${group}`,
+        title: $localize`Checked in: ${group}:group:`,
         text: drinks
-          ? `Let the whole group in. ${countOf(drinks, 'drink')} to collect at the counter.`
-          : 'Let the whole group in.',
+          ? $localize`Let the whole group in. ${countOf(drinks, $localize`drink`)}:drinks: to collect at the counter.`
+          : $localize`Let the whole group in.`,
       });
     } else if (scan === 'leave') {
       this.outcome.set({
         tone: 'good',
-        title: `Checked out: ${group}`,
-        text: 'This ticket is used up. The group cannot come back in with it.',
+        title: $localize`Checked out: ${group}:group:`,
+        text: $localize`This ticket is used up. The group cannot come back in with it.`,
       });
     } else if (scan === 'ask') {
       this.outcome.set({
         tone: 'wait',
-        title: 'Checked in a moment ago',
-        text: 'Is the group leaving already? After check-out, this ticket cannot be used again.',
+        title: $localize`Checked in a moment ago`,
+        text: $localize`Is the group leaving already? After check-out, this ticket cannot be used again.`,
         ask: true,
       });
     } else {
-      this.outcome.set({ tone: 'bad', title: 'Do not let this group in', text: scan.problem });
+      this.outcome.set({
+        tone: 'bad',
+        title: $localize`Do not let this group in`,
+        text: scan.problem,
+      });
     }
   }
 
@@ -194,18 +218,18 @@ export class CheckInPage implements OnInit {
 
   protected async noShow(b: Booking): Promise<void> {
     const ok = await this.confirm.ask({
-      title: `Mark ${b.guestName} as a no-show?`,
+      title: $localize`Mark ${b.guestName}:guestName: as a no-show?`,
       body: {
-        stay: 'The room goes back on sale and the cancellation policy applies.',
-        table: `The table becomes free and the ${inr(b.amount)} hold is kept.`,
-        space: 'The space becomes free and the advance is kept.',
-        ticket: 'The tickets are not refunded and the seats stay sold.',
+        stay: $localize`The room goes back on sale and the cancellation policy applies.`,
+        table: $localize`The table becomes free and the ${inr(b.amount)}:amount: hold is kept.`,
+        space: $localize`The space becomes free and the advance is kept.`,
+        ticket: $localize`The tickets are not refunded and the seats stay sold.`,
       }[b.kind],
-      action: 'Mark as no-show',
+      action: $localize`Mark as no-show`,
       danger: true,
     });
     if (!ok) return;
     this.service.noShow(b.id);
-    this.toast.show('Marked as a no-show');
+    this.toast.show($localize`Marked as a no-show`);
   }
 }

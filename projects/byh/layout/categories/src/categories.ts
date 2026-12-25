@@ -1,19 +1,19 @@
 import {
   DEFAULT_LIMITS,
-  LANDMARKS,
   type LayoutCategory,
   type LayoutDesign,
   type LayoutOverrides,
   type LayoutWords,
+  landmarks,
   withOverrides,
 } from '@byh/layout';
 
-import { SPACE_TEMPLATES, TABLE_TEMPLATES, layoutFromCounts } from './plan-templates';
+import { layoutFromCounts, spaceTemplates, tableTemplates } from './plan-templates';
 import {
-  CINEMA_TEMPLATES,
-  HALL_EVENT_TEMPLATES,
-  SEMINAR_TEMPLATES,
-  STADIUM_TEMPLATES,
+  cinemaTemplates,
+  hallEventTemplates,
+  seminarTemplates,
+  stadiumTemplates,
 } from './seat-templates';
 
 export const TABLES_DESIGN: LayoutDesign = {
@@ -32,29 +32,30 @@ export const STADIUM_DESIGN: LayoutDesign = {
   edit: () => import('@byh/layout/stadium/edit').then((m) => m.StadiumEditor),
 };
 
-const PLAN_STATUS: LayoutWords['status'] = {
-  available: 'free',
-  selected: 'selected',
-  booked: 'booked',
-  closed: 'closed',
-};
-const OUT = 'out of service';
-const SEAT_WORDS: LayoutWords = {
-  one: 'seat',
-  many: 'seats',
-  status: { ...PLAN_STATUS, booked: 'sold' },
-  outOfService: OUT,
-};
+const planStatus = (): LayoutWords['status'] => ({
+  available: $localize`:@@layout.words.free:free`,
+  selected: $localize`:@@layout.words.selected:selected`,
+  booked: $localize`:@@layout.words.booked:booked`,
+  closed: $localize`:@@layout.words.closed:closed`,
+});
+const out = () => $localize`:@@layout.words.outOfService:out of service`;
+const seatWords = (): LayoutWords => ({
+  one: $localize`:@@layout.words.seat:seat`,
+  many: $localize`:@@layout.words.seats:seats`,
+  status: { ...planStatus(), booked: $localize`:@@layout.words.sold:sold` },
+  outOfService: out(),
+});
 
-const SEATS = {
-  viewType: 'seatMap',
-  design: SEATS_DESIGN,
-  words: SEAT_WORDS,
-  limits: DEFAULT_LIMITS.seatMap,
-  landmarks: LANDMARKS,
-  features: { floors: true, trace: false },
-  pitch: 'field',
-} as const;
+const seatCategory = () =>
+  ({
+    viewType: 'seatMap',
+    design: SEATS_DESIGN,
+    words: seatWords(),
+    limits: DEFAULT_LIMITS.seatMap,
+    landmarks: landmarks(),
+    features: { floors: true, trace: false },
+    pitch: 'field',
+  }) as const;
 
 /** Tables in a restaurant, café or bar. */
 export const restaurant = (changes: LayoutOverrides = {}): LayoutCategory =>
@@ -63,11 +64,16 @@ export const restaurant = (changes: LayoutOverrides = {}): LayoutCategory =>
       id: 'restaurant',
       viewType: 'tablePlan',
       design: TABLES_DESIGN,
-      words: { one: 'table', many: 'tables', status: PLAN_STATUS, outOfService: OUT },
+      words: {
+        one: $localize`:@@layout.words.table:table`,
+        many: $localize`:@@layout.words.tables:tables`,
+        status: planStatus(),
+        outOfService: out(),
+      },
       limits: DEFAULT_LIMITS.tablePlan,
-      landmarks: LANDMARKS,
+      landmarks: landmarks(),
       features: { floors: true, trace: true },
-      templates: TABLE_TEMPLATES,
+      templates: tableTemplates(),
       fromCounts: layoutFromCounts,
       pitch: 'field',
     },
@@ -81,11 +87,16 @@ export const hallSpaces = (changes: LayoutOverrides = {}): LayoutCategory =>
       id: 'hall-spaces',
       viewType: 'spacePlan',
       design: TABLES_DESIGN,
-      words: { one: 'space', many: 'spaces', status: PLAN_STATUS, outOfService: OUT },
+      words: {
+        one: $localize`:@@layout.words.space:space`,
+        many: $localize`:@@layout.words.spaces:spaces`,
+        status: planStatus(),
+        outOfService: out(),
+      },
       limits: DEFAULT_LIMITS.spacePlan,
-      landmarks: LANDMARKS,
+      landmarks: landmarks(),
       features: { floors: true, trace: true },
-      templates: SPACE_TEMPLATES,
+      templates: spaceTemplates(),
       pitch: 'field',
     },
     changes,
@@ -93,24 +104,24 @@ export const hallSpaces = (changes: LayoutOverrides = {}): LayoutCategory =>
 
 /** Numbered seats for a show in an event hall. */
 export const hallEvents = (changes: LayoutOverrides = {}): LayoutCategory =>
-  withOverrides({ id: 'hall-events', ...SEATS, templates: HALL_EVENT_TEMPLATES }, changes);
+  withOverrides({ id: 'hall-events', ...seatCategory(), templates: hallEventTemplates() }, changes);
 
 /** One screen of a movie theatre. */
 export const cinema = (changes: LayoutOverrides = {}): LayoutCategory =>
-  withOverrides({ id: 'cinema', ...SEATS, templates: CINEMA_TEMPLATES }, changes);
+  withOverrides({ id: 'cinema', ...seatCategory(), templates: cinemaTemplates() }, changes);
 
 /** One room of a seminar hall. */
 export const seminar = (changes: LayoutOverrides = {}): LayoutCategory =>
-  withOverrides({ id: 'seminar', ...SEATS, templates: SEMINAR_TEMPLATES }, changes);
+  withOverrides({ id: 'seminar', ...seatCategory(), templates: seminarTemplates() }, changes);
 
 /** A sports ground: guests choose a stand on a map, then their seats. */
 export const stadium = (changes: LayoutOverrides = {}): LayoutCategory =>
   withOverrides(
     {
       id: 'stadium',
-      ...SEATS,
+      ...seatCategory(),
       design: STADIUM_DESIGN,
-      templates: STADIUM_TEMPLATES,
+      templates: stadiumTemplates(),
       pitch: 'cricket',
     },
     changes,

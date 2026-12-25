@@ -52,8 +52,8 @@ export const featureGuard =
       .get(ToastService)
       .show(
         session.vendor()?.featureOverrides[id] === false
-          ? `${featureName(id)} is turned off for your account. Contact Book Your Hour to turn it on.`
-          : `${featureName(id)} is not part of your plan. The business owner can ask for another plan.`,
+          ? $localize`${featureName(id)}:id: is turned off for your account. Contact Book Your Hour to turn it on.`
+          : $localize`${featureName(id)}:id: is not part of your plan. The business owner can ask for another plan.`,
       );
     return today;
   };

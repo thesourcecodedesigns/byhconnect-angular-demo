@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { allUnits, layoutText, newId } from '@byh/layout';
 import { AddName, Icon, LAYOUT_EDITING, TextField } from '@byh/layout/editor';
 
-import { SEATS_EDITOR_ENGLISH } from './english';
+import { seatsEditorEnglish } from './english';
 
 /** The price tiers. Every level and stand shares them. */
 @Component({
@@ -48,7 +48,7 @@ import { SEATS_EDITOR_ENGLISH } from './english';
 })
 export class Tiers {
   protected readonly editing = inject(LAYOUT_EDITING);
-  protected readonly text = layoutText('seatsEditor', SEATS_EDITOR_ENGLISH);
+  protected readonly text = layoutText('seatsEditor', seatsEditorEnglish);
   protected readonly words = computed(() =>
     this.editing.floor().stand
       ? {

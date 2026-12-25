@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
 
+import { TermPipe } from './term.pipe';
 /** Chips that switch on and off, for choosing several short words. */
 @Component({
   selector: 'app-chip-picker',
+  imports: [TermPipe],
   template: `
     <div class="row" role="group" [attr.aria-label]="label()">
       @for (o of options(); track o) {
@@ -12,7 +14,7 @@ import { ChangeDetectionStrategy, Component, input, model } from '@angular/core'
           [attr.aria-pressed]="chosen().includes(o)"
           (click)="toggle(o)"
         >
-          {{ o }}
+          {{ o | term }}
         </button>
       }
     </div>

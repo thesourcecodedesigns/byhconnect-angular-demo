@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { layoutText, standsOf } from '@byh/layout';
 import { LAYOUT_VIEW, focusItem, isRightClick, itemOf } from '@byh/layout/viewer';
 
-import { STADIUM_ENGLISH } from './english';
+import { stadiumEnglish } from './english';
 
 const TIER_COLOURS = 6;
 /** The drawing is a little wider than it is high. */
@@ -101,7 +101,7 @@ const wedge = (inner: number, outer: number, from: number, to: number): string =
 })
 export class StadiumMap {
   protected readonly view = inject(LAYOUT_VIEW);
-  protected readonly text = layoutText('stadium', STADIUM_ENGLISH);
+  protected readonly text = layoutText('stadium', stadiumEnglish);
   /** With statuses, the map shows how many seats are free. Without them, it shows all the seats. */
   private readonly sales = computed(() => !!this.view.statuses());
   private readonly stands = computed(() =>
@@ -135,8 +135,8 @@ export class StadiumMap {
           : s.free
             ? this.text.left(s.free)
             : this.text.full;
-      const label = room < 9 ? this.text.short(s.label) : s.label;
       const most = Math.max(2, Math.floor((room * FIT) / SMALLEST));
+      const label = room < 9 || s.label.length > most ? this.text.short(s.label) : s.label;
       const name = label.length > most ? `${label.slice(0, most - 1).trimEnd()}…` : label;
       return {
         ...s,

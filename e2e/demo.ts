@@ -15,3 +15,9 @@ export const placeOf = async (item: Locator): Promise<number[]> => {
   const moved = (await item.getAttribute('transform'))!.match(/translate\(([-\d.]+) ([-\d.]+)\)/)!;
   return [Number(moved[1]), Number(moved[2])];
 };
+
+/** Changes the language of the app, which loads the page again. */
+export const chooseLanguage = async (page: Page, now: string, next: string) => {
+  await page.getByRole('button', { name: now }).click();
+  await page.getByRole('menuitemradio', { name: next }).click();
+};

@@ -5,7 +5,7 @@
       @if (b.time) {
         {{ b.time | clock }},
       }
-      {{ unit(b) }}, {{ b.guests }} {{ b.guests === 1 ? 'guest' : 'guests' }}
+      {{ unit(b) }}, {{ b.guests }} {{ b.guests === 1 ? texts.guest : texts.guests }}
     </p>
     @if (b.note) {
       <p class="small">“{{ b.note }}”</p>
@@ -19,42 +19,48 @@
       <app-icon name="megaphone" />
       <span>
         <strong>{{ a.title }}</strong><br />
-        <a class="link" routerLink="/notices">Read the notice from Book Your Hour</a>
+        <a class="link" routerLink="/notices" i18n>Read the notice from Book Your Hour</a>
       </span>
     </p>
   }
   @if (!property() && !session.vendorForNew()) {
     <div class="page-head">
       <div>
-        <h1>No property yet</h1>
-        <p>Ask the owner of the property to add you to their team.</p>
+        <h1 i18n>No property yet</h1>
+        <p i18n>Ask the owner of the property to add you to their team.</p>
       </div>
     </div>
   } @else if (!property()) {
     <div class="page-head">
       <div>
-        <h1>Add your first property</h1>
-        <p>
+        <h1 i18n>Add your first property</h1>
+        <p i18n>
           List a stay, a place to eat, a hall, a movie theatre, a seminar hall or a stadium. You can
           save a draft at any point.
         </p>
       </div>
-      <a class="btn btn--accent" routerLink="/properties/new">Add a property</a>
+      <a class="btn btn--accent" routerLink="/properties/new" i18n>Add a property</a>
     </div>
   } @else if (!takesBookings()) {
     <div class="page-head">
       <div>
-        <h1>{{ property()!.name || 'Your new ' + property()!.type.toLowerCase() }}</h1>
+        <h1>{{ property()!.name || texts.yourNew((property()!.type | term).toLowerCase()) }}</h1>
         <p>
           @switch (property()!.status) {
             @case ('in-review') {
-              Our team is checking your listing. It goes live as soon as it is approved.
+              <ng-container i18n
+                >Our team is checking your listing. It goes live as soon as it is
+                approved.</ng-container
+              >
             }
             @case ('changes-requested') {
-              Our team asked for a few changes. Fix them and send the listing again.
+              <ng-container i18n
+                >Our team asked for a few changes. Fix them and send the listing
+                again.</ng-container
+              >
             }
             @default {
-              Finish the listing steps, then send it for review.
+              <ng-container i18n>Finish the listing steps, then send it for review.</ng-container>
             }
           }
         </p>
@@ -66,7 +72,7 @@
       <div class="cols-main">
         <section class="panel panel--flush">
           @if (property()!.status === 'changes-requested') {
-            <h2>Changes requested</h2>
+            <h2 i18n>Changes requested</h2>
             <ul class="list">
               @for (c of property()!.comments; track $index) {
                 <li>
@@ -77,42 +83,52 @@
                   <a
                     class="btn btn--outline btn--sm"
                     [routerLink]="['/properties', property()!.id, 'listing', c.step]"
+                    i18n
                     >Fix this</a
                   >
                 </li>
               }
             </ul>
           } @else {
-            <h2>{{ quality()!.missing.length ? 'Still to do' : 'Everything is filled in' }}</h2>
+            <h2>{{ quality()!.missing.length ? texts.stillToDo : texts.everythingIsFilledIn }}</h2>
             <ul class="list">
               @for (m of quality()!.missing; track m.text) {
                 <li>
                   <div class="grow">
                     <strong>{{ m.text }}</strong>
                     <p class="small muted">
-                      {{ stepTitle(m.step, property()!.kind) }}{{ m.required ? '' : ', optional' }}
+                      {{ stepTitle(m.step, property()!.kind)
+                      }}{{ m.required ? '' : texts.optional }}
                     </p>
                   </div>
                   <a
                     class="btn btn--outline btn--sm"
                     [routerLink]="['/properties', property()!.id, 'listing', m.step]"
+                    i18n
                     >Open step</a
                   >
                 </li>
               } @empty {
-                <li class="muted">Nothing is missing from this listing.</li>
+                <li class="muted" i18n>Nothing is missing from this listing.</li>
               }
             </ul>
           }
         </section>
         <section class="panel">
-          <h2>Listing quality</h2>
-          <p>
+          <h2 i18n>Listing quality</h2>
+          <p i18n>
             <span class="score">{{ quality()!.score }}</span> out of 100
           </p>
-          <progress max="100" [value]="quality()!.score" aria-label="Listing quality"></progress>
+          <progress
+            max="100"
+            [value]="quality()!.score"
+            aria-label="Listing quality"
+            i18n-aria-label
+          ></progress>
           <a class="btn" [routerLink]="['/properties', property()!.id, 'listing', 'basic']">
-            {{ property()!.status === 'in-review' ? 'See the listing' : 'Continue the listing' }}
+            {{
+              property()!.status === 'in-review' ? texts.seeTheListing : texts.continueTheListing
+            }}
           </a>
         </section>
       </div>
@@ -123,7 +139,7 @@
         <h1>{{ day | date: 'EEEE, d MMMM' }}</h1>
         <p>{{ property()!.name }}</p>
       </div>
-      <a class="btn btn--accent" routerLink="/check-in"
+      <a class="btn btn--accent" routerLink="/check-in" i18n
         ><app-icon name="scan-line" />Check in a guest</a
       >
     </div>
@@ -131,7 +147,7 @@
     @if (property()!.status === 'suspended' && session.vendor()?.status !== 'suspended') {
       <p class="notice notice--bad">
         <app-icon name="triangle-alert" />
-        <span
+        <span i18n
           >This listing is suspended, so guests cannot find it. Existing bookings still stand.</span
         >
       </p>
@@ -166,31 +182,37 @@
                     } @else {
                       <strong>{{ s.event.title }}</strong>
                     }
-                    <p class="small muted">
+                    <p class="small muted" i18n>
                       {{ s.time | clock }},
                       {{
                         s.room
-                          ? s.room + ', ' + (property()!.kind === 'stadium' ? 'gates' : 'doors')
-                          : 'gates'
+                          ? s.room +
+                            ', ' +
+                            (property()!.kind === 'stadium' ? texts.gates : texts.doors)
+                          : texts.gates
                       }}
                       open
                       {{ s.gatesOpen | clock }}
                     </p>
                   </div>
-                  <span class="small num"
+                  <span class="small num" i18n
                     >{{ s.sales.admitted }} of {{ s.sales.sold }} admitted</span
                   >
-                  <a class="btn btn--sm" routerLink="/check-in">Admit guests</a>
+                  <a class="btn btn--sm" routerLink="/check-in" i18n>Admit guests</a>
                 </li>
               } @empty {
-                <li class="muted">Nothing is on sale for today.</li>
+                <li class="muted" i18n>Nothing is on sale for today.</li>
               }
             </ul>
           </section>
         }
         @if (!isSeated()) {
           <section class="panel panel--flush">
-            <h2>{{ isStay() ? 'Arriving today' : isHall() ? 'Spaces today' : 'Tables today' }}</h2>
+            <h2>
+              {{
+                isStay() ? texts.arrivingToday : isHall() ? texts.spacesToday : texts.tablesToday
+              }}
+            </h2>
             <ul class="list">
               @for (b of arrivalList(); track b.id) {
                 <li>
@@ -205,7 +227,7 @@
                     </button>
                   } @else if (b.status === 'checked-in' && !isStay()) {
                     <button type="button" class="btn btn--outline btn--sm" (click)="checkOut(b)">
-                      {{ isHall() ? 'Finish and collect' : 'Free table' }}
+                      {{ isHall() ? texts.finishAndCollect : texts.freeTable }}
                     </button>
                   }
                 </li>
@@ -213,10 +235,10 @@
                 <li class="muted">
                   {{
                     isStay()
-                      ? 'No arrivals today.'
+                      ? texts.noArrivalsToday
                       : isHall()
-                        ? 'No space bookings today.'
-                        : 'No table bookings today.'
+                        ? texts.noSpaceBookingsToday
+                        : texts.noTableBookingsToday
                   }}
                 </li>
               }
@@ -226,7 +248,7 @@
 
         @if (isStay()) {
           <section class="panel panel--flush">
-            <h2>Leaving today</h2>
+            <h2 i18n>Leaving today</h2>
             <ul class="list">
               @for (b of departures(); track b.id) {
                 <li>
@@ -235,18 +257,18 @@
                     [ngTemplateOutletContext]="{ $implicit: b }"
                   />
                   @if (b.paymentStatus === 'due') {
-                    <span class="tag tag--wait">Payment due</span>
+                    <span class="tag tag--wait" i18n>Payment due</span>
                   }
                   @if (b.status === 'checked-in') {
                     <button type="button" class="btn btn--outline btn--sm" (click)="checkOut(b)">
-                      {{ b.paymentStatus === 'due' ? 'Take payment and check out' : 'Check out' }}
+                      {{ b.paymentStatus === 'due' ? texts.takePaymentAndCheck : texts.checkOut }}
                     </button>
                   } @else {
                     <app-status-tag [status]="b.status" />
                   }
                 </li>
               } @empty {
-                <li class="muted">No departures today.</li>
+                <li class="muted" i18n>No departures today.</li>
               }
             </ul>
           </section>
@@ -254,7 +276,7 @@
       </div>
 
       <section class="panel panel--flush">
-        <h2>To do</h2>
+        <h2 i18n>To do</h2>
         <ul class="list">
           @for (t of tasks(); track t.text) {
             <li>
@@ -262,7 +284,7 @@
               <a class="link grow" [routerLink]="t.link">{{ t.text }}</a>
             </li>
           } @empty {
-            <li class="muted">Nothing is waiting for you.</li>
+            <li class="muted" i18n>Nothing is waiting for you.</li>
           }
         </ul>
       </section>

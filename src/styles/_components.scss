@@ -553,3 +553,17 @@ progress {
     background: var(--byh-text-success);
   }
 }
+
+// Hindi and Malayalam words are longer, so what stays on one line in English may take two.
+:lang(hi),
+:lang(ml) {
+  .btn,
+  .tag {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .btn {
+    text-align: center;
+  }
+}

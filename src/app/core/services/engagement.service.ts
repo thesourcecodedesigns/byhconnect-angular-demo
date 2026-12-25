@@ -86,12 +86,14 @@ export class EngagementService {
       { ...p, id: newId('pr'), propertyId, paused: false, bookings: 0 },
       ...list,
     ]);
-    this.log(`Added the promotion “${p.name}” at {name}`);
+    this.log($localize`Added the promotion “${p.name}:name:” at {name}`);
   }
 
   togglePromotion(id: string): void {
     const p = this.promotions().find((x) => x.id === id)!;
-    this.log(`${p.paused ? 'Resumed' : 'Paused'} the promotion “${p.name}” at {name}`);
+    this.log(
+      $localize`${p.paused ? $localize`Resumed` : $localize`Paused`}:word: the promotion “${p.name}:name:” at {name}`,
+    );
     this.store.update('promotions', (list) =>
       list.map((p) => (p.id === id ? { ...p, paused: !p.paused } : p)),
     );
@@ -99,7 +101,7 @@ export class EngagementService {
 
   removePromotion(id: string): void {
     const p = this.promotions().find((x) => x.id === id)!;
-    this.log(`Removed the promotion “${p.name}” at {name}`);
+    this.log($localize`Removed the promotion “${p.name}:name:” at {name}`);
     this.store.update('promotions', (list) => list.filter((p) => p.id !== id));
   }
 
@@ -111,7 +113,7 @@ export class EngagementService {
 
   /** A review takes one reply, which cannot be changed afterwards. */
   replyToReview(id: string, text: string): void {
-    this.log('Replied to a review of {name}');
+    this.log($localize`Replied to a review of {name}`);
     this.store.update('reviews', (list) =>
       list.map((r) =>
         r.id === id && !r.reply && !r.hidden
@@ -123,7 +125,7 @@ export class EngagementService {
 
   /** Asks Book Your Hour to check a review. Each review can be reported once. */
   reportReview(id: string, reason: string): void {
-    const by = this.session.account()?.name ?? 'Unknown';
+    const by = this.session.account()?.name ?? $localize`Unknown`;
     this.store.update('reviews', (list) =>
       list.map((r) =>
         r.id === id && !r.report && !r.hidden
@@ -131,7 +133,7 @@ export class EngagementService {
           : r,
       ),
     );
-    this.log(`Reported a review of {name}: ${reason}`);
+    this.log($localize`Reported a review of {name}: ${reason}:reason:`);
   }
 
   private log(text: string): void {

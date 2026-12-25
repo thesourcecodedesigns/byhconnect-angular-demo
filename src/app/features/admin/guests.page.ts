@@ -17,8 +17,8 @@ type Tab = 'all' | 'check' | 'blocked';
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Guests</h1>
-          <p>
+          <h1 i18n>Guests</h1>
+          <p i18n>
             People who book in the guest app. “Worth a look” lists guests with more than one
             no-show, a complaint from a vendor, or a review that was reported or hidden.
           </p>
@@ -26,7 +26,7 @@ type Tab = 'all' | 'check' | 'blocked';
       </div>
       <section class="panel panel--flush">
         <div class="panel-head">
-          <div class="row" role="group" aria-label="Show">
+          <div class="row" role="group" aria-label="Show" i18n-aria-label>
             @for (t of tabs(); track t.id) {
               <button
                 type="button"
@@ -39,7 +39,7 @@ type Tab = 'all' | 'check' | 'blocked';
             }
           </div>
           <mat-form-field class="search">
-            <mat-label>Search by name, mobile or email</mat-label>
+            <mat-label i18n>Search by name, mobile or email</mat-label>
             <input
               matInput
               type="search"
@@ -51,11 +51,11 @@ type Tab = 'all' | 'check' | 'blocked';
         <table class="table table--cards">
           <thead>
             <tr>
-              <th scope="col">Guest</th>
-              <th scope="col">Joined</th>
-              <th scope="col" class="end">Bookings</th>
-              <th scope="col" class="end">Paid in the app</th>
-              <th scope="col">Account</th>
+              <th scope="col" i18n>Guest</th>
+              <th scope="col" i18n>Joined</th>
+              <th scope="col" class="end" i18n>Bookings</th>
+              <th scope="col" class="end" i18n>Paid in the app</th>
+              <th scope="col" i18n>Account</th>
             </tr>
           </thead>
           <tbody>
@@ -69,16 +69,16 @@ type Tab = 'all' | 'check' | 'blocked';
                 </td>
                 <td class="num">{{ r.guest.joinedAt | date: 'd MMM y' }}</td>
                 <td class="end num">
-                  {{ r.bookings.length }}<span class="phone-only"> bookings</span>
+                  {{ r.bookings.length }}<span class="phone-only" i18n> bookings</span>
                 </td>
                 <td class="end num">{{ r.spent | inr }}</td>
                 <td>
                   @if (r.guest.blocked) {
-                    <span class="tag tag--bad">Blocked</span>
+                    <span class="tag tag--bad" i18n>Blocked</span>
                   } @else if (r.signs.length) {
                     <span class="tag tag--wait">{{ r.signs.join(', ') }}</span>
                   } @else {
-                    <span class="muted">Active</span>
+                    <span class="muted" i18n>Active</span>
                   }
                 </td>
               </tr>
@@ -86,11 +86,11 @@ type Tab = 'all' | 'check' | 'blocked';
           </tbody>
         </table>
         @if (!found().length) {
-          <p class="empty">No guests match.</p>
+          <p class="empty" i18n>No guests match.</p>
         }
         @if (found().length > rows().length) {
           <div class="row" style="padding: 1rem 1.25rem">
-            <button type="button" class="btn btn--outline" (click)="limit.set(limit() + 25)">
+            <button type="button" class="btn btn--outline" (click)="limit.set(limit() + 25)" i18n>
               Show more ({{ found().length - rows().length }} left)
             </button>
           </div>
@@ -124,9 +124,9 @@ export class GuestsPage {
   protected readonly tabs = computed(() =>
     (
       [
-        ['all', 'All guests'],
-        ['check', 'Worth a look'],
-        ['blocked', 'Blocked'],
+        ['all', $localize`All guests`],
+        ['check', $localize`Worth a look`],
+        ['blocked', $localize`Blocked`],
       ] as [Tab, string][]
     ).map(([id, label]) => ({ id, label, count: this.lists()[id].length })),
   );

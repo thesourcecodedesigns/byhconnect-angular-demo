@@ -77,25 +77,26 @@ export class AdminBookingsService {
 
   /** Why this correction cannot be saved, or null when it can. */
   correctionProblem(b: Booking, c: Correction): string | null {
-    if (!c.guestName.trim()) return 'Enter the guest’s name.';
+    if (!c.guestName.trim()) return $localize`Enter the guest’s name.`;
     if (!/^\+?(\s?\d){10,14}$/.test(c.guestPhone.trim()))
-      return 'Enter a mobile number of 10 digits or more.';
-    if (!Number.isInteger(c.guests) || c.guests < 1) return 'Enter the number of guests.';
+      return $localize`Enter a mobile number of 10 digits or more.`;
+    if (!Number.isInteger(c.guests) || c.guests < 1) return $localize`Enter the number of guests.`;
     if (c.guests !== b.guests) {
-      if (b.kind === 'ticket') return 'Each ticket is for one guest, so the number cannot change.';
+      if (b.kind === 'ticket')
+        return $localize`Each ticket is for one guest, so the number cannot change.`;
       const most = this.bookings.capacity(b);
       if (most !== null && c.guests > most)
-        return `${this.bookings.unitName(b)} holds up to ${most} guests.`;
+        return $localize`${this.bookings.unitName(b)}:b: holds up to ${most}:most: guests.`;
     }
     if (!this.moved(b, c)) return null;
-    if (!this.canMove(b)) return 'The date of this booking can no longer change.';
+    if (!this.canMove(b)) return $localize`The date of this booking can no longer change.`;
     return this.bookings.changeProblem({ ...b, guests: c.guests }, c.start, c.end, c.time);
   }
 
   /** Saves at once, without asking the guest or the vendor. Returns the reason when it cannot. */
   correct(id: string, c: Correction): string | null {
     const b = this.byId(id)?.booking;
-    if (!b) return 'This booking no longer exists.';
+    if (!b) return $localize`This booking no longer exists.`;
     const problem = this.correctionProblem(b, c);
     if (problem) return problem;
     const next: Booking = {
@@ -105,23 +106,26 @@ export class AdminBookingsService {
       guestPhone: c.guestPhone.trim(),
     };
     const changes = [
-      next.guestName !== b.guestName && `name to ${next.guestName}`,
-      next.guestPhone !== b.guestPhone && 'mobile number',
-      next.guests !== b.guests && `guests to ${next.guests}`,
-      this.moved(b, c) && `date to ${bookingWhen(next)}`,
+      next.guestName !== b.guestName && $localize`name to ${next.guestName}:guestName:`,
+      next.guestPhone !== b.guestPhone && $localize`mobile number`,
+      next.guests !== b.guests && $localize`guests to ${next.guests}:guests:`,
+      this.moved(b, c) && $localize`date to ${bookingWhen(next)}:next:`,
     ].filter(Boolean);
     if (!changes.length) return null;
     const change = this.moved(b, c) ? null : b.change;
     const extend = this.moved(b, c) ? null : b.extend;
-    this.save({ ...next, change, extend }, `${this.me()} corrected the ${changes.join(', ')}`);
-    this.log(b, 'Corrected');
+    this.save(
+      { ...next, change, extend },
+      $localize`${this.me()}:me: corrected the ${changes.join(', ')}:changes:`,
+    );
+    this.log(b, $localize`Corrected`);
     return null;
   }
 
   /** Cancels for the guest or the vendor. What is not refunded stays with the vendor. */
   cancel(id: string, refund: number, reason: string): string | null {
     const b = this.byId(id)?.booking;
-    if (!b || !this.canCancel(b)) return 'This booking can no longer be cancelled.';
+    if (!b || !this.canCancel(b)) return $localize`This booking can no longer be cancelled.`;
     const problem = refund ? this.refundProblem(b, refund) : null;
     if (problem) return problem;
     this.save(
@@ -134,9 +138,9 @@ export class AdminBookingsService {
         change: null,
         extend: null,
       },
-      `Cancelled by ${this.me()}: ${reason}`,
+      $localize`Cancelled by ${this.me()}:me:: ${reason}:reason:`,
     );
-    this.log(b, 'Cancelled');
+    this.log(b, $localize`Cancelled`);
     if (refund) this.refund(id, refund, reason);
     return null;
   }
@@ -158,23 +162,28 @@ export class AdminBookingsService {
         bill: null,
         paymentStatus: atProperty ? (status === 'completed' ? 'paid' : 'none') : b.paymentStatus,
       },
-      `${this.me()} changed this to ${status === 'completed' ? 'a finished visit' : 'a no-show'}`,
+      $localize`${this.me()}:me: changed this to ${status === 'completed' ? $localize`a finished visit` : $localize`a no-show`}:word:`,
     );
-    this.log(b, status === 'completed' ? 'Changed to a finished visit' : 'Changed to a no-show');
+    this.log(
+      b,
+      status === 'completed'
+        ? $localize`Changed to a finished visit`
+        : $localize`Changed to a no-show`,
+    );
   }
 
   refundProblem(b: Booking, amount: number): string | null {
     const most = refundable(b);
-    if (!most) return 'There is no app payment left to refund.';
+    if (!most) return $localize`There is no app payment left to refund.`;
     return Number.isInteger(amount) && amount >= 1 && amount <= most
       ? null
-      : `Enter a whole amount from ₹1 to ${inr(most)}.`;
+      : $localize`Enter a whole amount from ₹1 to ${inr(most)}:amount:.`;
   }
 
   /** Returns money to the guest. If the vendor already has it, it comes off their next payout. */
   refund(id: string, amount: number, reason: string): string | null {
     const row = this.byId(id);
-    if (!row) return 'This booking no longer exists.';
+    if (!row) return $localize`This booking no longer exists.`;
     const b = row.booking;
     const problem = this.refundProblem(b, amount);
     if (problem) return problem;
@@ -197,12 +206,15 @@ export class AdminBookingsService {
       takeBack: b.payoutId ? net(b) - net(next) : 0,
       takenBackIn: null,
     };
-    this.save(next, `${inr(amount)} refunded by ${this.me()}: ${reason}`);
+    this.save(
+      next,
+      $localize`${inr(amount)}:amount: refunded by ${this.me()}:me:: ${reason}:reason:`,
+    );
     this.store.update('refunds', (list) => [...list, refund]);
     this.activity.logFor(
       b.propertyId,
       'disputes',
-      `Refunded ${inr(amount)} on booking ${b.code} at {name}`,
+      $localize`Refunded ${inr(amount)}:amount: on booking ${b.code}:code: at {name}`,
     );
     return null;
   }
@@ -212,11 +224,15 @@ export class AdminBookingsService {
   }
 
   private log(b: Booking, verb: string): void {
-    this.activity.logFor(b.propertyId, 'bookings', `${verb}: booking ${b.code} at {name}`);
+    this.activity.logFor(
+      b.propertyId,
+      'bookings',
+      $localize`${verb}:verb:: booking ${b.code}:code: at {name}`,
+    );
   }
 
   private me(): string {
-    return this.session.account()?.name ?? 'Unknown';
+    return this.session.account()?.name ?? $localize`Unknown`;
   }
 
   private save(b: Booking, text: string): void {

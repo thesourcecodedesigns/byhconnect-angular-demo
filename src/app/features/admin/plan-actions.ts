@@ -26,15 +26,17 @@ export class PlanActions {
     if (!plan) return [];
     const { on, off } = planChange(v, this.plans.all(), plan);
     return [
-      ...(on.length ? [`Turns on: ${names(on)}.`] : []),
-      ...(off.length ? [`Turns off: ${names(off)}.`] : []),
-      ...(on.length || off.length ? [] : ['No features change.']),
+      ...(on.length ? [$localize`Turns on: ${names(on)}:on:.`] : []),
+      ...(off.length ? [$localize`Turns off: ${names(off)}:off:.`] : []),
+      ...(on.length || off.length ? [] : [$localize`No features change.`]),
     ];
   }
 
   assign(v: Vendor, planId: string): void {
     this.plans.assign(v.id, planId);
-    this.toast.show(`${v.businessName} is on the ${this.plans.byId(planId)!.name} plan`);
+    this.toast.show(
+      $localize`${v.businessName}:businessName: is on the ${this.plans.byId(planId)!.name}:name: plan`,
+    );
   }
 
   approve(v: Vendor): void {
@@ -43,14 +45,14 @@ export class PlanActions {
 
   async decline(v: Vendor): Promise<void> {
     const reason = await this.confirm.ask({
-      title: `Decline the plan request of ${v.businessName}?`,
-      body: `They stay on the ${this.plans.of(v).name} plan and get a notice with your reason.`,
-      action: 'Decline request',
+      title: $localize`Decline the plan request of ${v.businessName}:businessName:?`,
+      body: $localize`They stay on the ${this.plans.of(v).name}:name: plan and get a notice with your reason.`,
+      action: $localize`Decline request`,
       danger: true,
-      reasonLabel: 'Reason, shown to the vendor',
+      reasonLabel: $localize`Reason, shown to the vendor`,
     });
     if (!reason) return;
     this.plans.decline(v.id, reason);
-    this.toast.show('Request declined');
+    this.toast.show($localize`Request declined`);
   }
 }

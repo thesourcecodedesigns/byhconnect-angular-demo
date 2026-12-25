@@ -40,6 +40,17 @@ const pattern = (p: RegExp) =>
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DocumentsStepComponent extends ListingStep implements OnInit {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    addTheRenewedOne: $localize`Add the renewed one and its new end date.`,
+    addTheDate: $localize`Add the date.`,
+    notRegistered: $localize`Not registered`,
+    notAdded: $localize`Not added`,
+    replaceProof: $localize`Replace proof`,
+    addProofOfOwnership: $localize`Add proof of ownership or lease`,
+    theDemoKeepsThe: $localize`The demo keeps the file name only`,
+  };
+
   readonly property = input.required<Property>();
   private readonly session = inject(SessionService);
   private readonly properties = inject(PropertiesService);

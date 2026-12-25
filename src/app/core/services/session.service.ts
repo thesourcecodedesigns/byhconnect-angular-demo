@@ -135,16 +135,16 @@ export class SessionService {
   signIn(email: string): string | null {
     const wanted = email.trim().toLowerCase();
     const user = this.users().find((u) => u.email === wanted);
-    if (user?.kind === 'admin') return 'Super admins sign in on their own page.';
+    if (user?.kind === 'admin') return $localize`Super admins sign in on their own page.`;
     if (!user) {
       const vendor = this.vendors()
         .filter((v) => v.ownerEmail === wanted)
         .at(-1);
       if (vendor?.status === 'pending')
-        return 'Your registration is waiting for approval. You can sign in once it is approved.';
+        return $localize`Your registration is waiting for approval. You can sign in once it is approved.`;
       if (vendor?.status === 'declined')
-        return `Your registration was not approved. ${vendor.reason}`;
-      return this.refuse(wanted, null, 'No account uses this email.');
+        return $localize`Your registration was not approved. ${vendor.reason}:reason:`;
+      return this.refuse(wanted, null, $localize`No account uses this email.`);
     }
     return this.enter(user);
   }
@@ -154,14 +154,14 @@ export class SessionService {
     const user = this.users().find((u) => u.email === wanted) ?? null;
     if (user?.kind !== 'admin' || password !== DEMO_ADMIN.password) {
       this.refuse(wanted, user, '');
-      return 'The email or password is not right.';
+      return $localize`The email or password is not right.`;
     }
     return this.enter(user);
   }
 
   signOut(): void {
     const user = this.account();
-    if (user) this.logSignIn(user, 'Signed out');
+    if (user) this.logSignIn(user, $localize`Signed out`);
     this.email.set(null);
     this.propertyId.set(null);
     write(ACCOUNT_KEY, null);
@@ -178,7 +178,7 @@ export class SessionService {
       return this.refuse(
         user.email,
         user,
-        'This account is turned off. Contact Book Your Hour for help.',
+        $localize`This account is turned off. Contact Book Your Hour for help.`,
       );
     this.store.update('users', (list) =>
       list.map((u) =>
@@ -193,7 +193,7 @@ export class SessionService {
       );
     this.email.set(user.email);
     write(ACCOUNT_KEY, user.email);
-    this.logSignIn(user, 'Signed in');
+    this.logSignIn(user, $localize`Signed in`);
     return null;
   }
 
@@ -217,7 +217,11 @@ export class SessionService {
   }
 
   private refuse(email: string, user: User | null, message: string): string {
-    this.logSignIn(user, user ? 'Could not sign in' : `Unknown email tried: ${email}`, true);
+    this.logSignIn(
+      user,
+      user ? $localize`Could not sign in` : $localize`Unknown email tried: ${email}:email:`,
+      true,
+    );
     return message;
   }
 

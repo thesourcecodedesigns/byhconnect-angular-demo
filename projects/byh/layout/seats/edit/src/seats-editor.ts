@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { layoutText, newId, newLevel } from '@byh/layout';
 import { EditorFrame, FloorLength, FloorTabs, LAYOUT_EDITING, TextField } from '@byh/layout/editor';
 
-import { SEATS_EDITOR_ENGLISH } from './english';
+import { seatsEditorEnglish } from './english';
 import { AddRows, RowActions, RowEditing, RowForm, RowList, RowShapeField } from './rows';
 import { Tiers } from './tiers';
 
@@ -69,7 +69,7 @@ import { Tiers } from './tiers';
 })
 export class SeatsEditor {
   protected readonly editing = inject(LAYOUT_EDITING);
-  protected readonly text = layoutText('seatsEditor', SEATS_EDITOR_ENGLISH);
+  protected readonly text = layoutText('seatsEditor', seatsEditorEnglish);
   protected readonly rows = inject(RowEditing);
 
   protected addLevel(): void {

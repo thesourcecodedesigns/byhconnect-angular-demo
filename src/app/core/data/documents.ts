@@ -18,8 +18,8 @@ export interface ExpiringDocument {
 }
 
 export const DOCUMENT_NAMES: Record<DocumentType, string> = {
-  fssai: 'FSSAI licence',
-  lease: 'Lease',
+  fssai: $localize`FSSAI licence`,
+  lease: $localize`Lease`,
 };
 
 /** The papers of one property that run out: the food licence, and the lease when it is rented. */
@@ -43,7 +43,9 @@ export const expiringDocuments = (
 
 /** For example "ends in 12 days". */
 export const expiryText = ({ days }: ExpiringDocument): string => {
-  if (days === null) return 'has no end date';
-  if (days < 0) return `ended ${countOf(-days, 'day')} ago`;
-  return days === 0 ? 'ends today' : `ends in ${countOf(days, 'day')}`;
+  if (days === null) return $localize`has no end date`;
+  if (days < 0) return $localize`ended ${countOf(-days, $localize`day`)}:days: ago`;
+  return days === 0
+    ? $localize`ends today`
+    : $localize`ends in ${countOf(days, $localize`day`)}:days:`;
 };

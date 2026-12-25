@@ -26,12 +26,14 @@ import { RefundTrackComponent } from '../../ui/refund-track.component';
 import { StatusTagComponent } from '../../ui/status-tag.component';
 import { ATTEMPT_LABELS, DISPUTE_TOPICS, MONEY_LABELS } from './admin-labels';
 import { RefundFieldComponent } from './refund-field.component';
+import { TermPipe } from '../../ui/term.pipe';
 
 type Panel = 'correct' | 'cancel' | 'refund' | 'case';
 
 @Component({
   selector: 'app-admin-booking-page',
   imports: [
+    TermPipe,
     BookingMoneyComponent,
     BookingWhenPipe,
     CancelStepsComponent,
@@ -50,6 +52,20 @@ type Panel = 'correct' | 'cancel' | 'refund' | 'case';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminBookingPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    settled: $localize`Settled`,
+    open: $localize`Open`,
+    theGuestChangedThis: $localize`The guest changed this from an earlier booking.`,
+    theGuestChangedThis2: $localize`The guest changed this to a new booking, and the payment moved with it.`,
+    earlier: $localize`earlier`,
+    newText: $localize`new`,
+    checkIn: $localize`Check-in`,
+    date: $localize`Date`,
+    declined: $localize`Declined`,
+    cancelled: $localize`Cancelled`,
+  };
+
   readonly id = input.required<string>();
 
   protected readonly service = inject(AdminBookingsService);
@@ -84,8 +100,8 @@ export class AdminBookingPage {
   protected readonly policy = computed(() => {
     const { booking, property } = this.row()!;
     const policy = this.settings.policyOf(property, booking);
-    if (booking.kind === 'ticket') return `Ticket rules: ${policy.text}.`;
-    return `The property’s policy is ${policy.name.toLowerCase()}: ${policy.text}.`;
+    if (booking.kind === 'ticket') return $localize`Ticket rules: ${policy.text}:policy:.`;
+    return $localize`The property’s policy is ${policy.name.toLowerCase()}:name:: ${policy.text}:policy:.`;
   });
 
   protected readonly steps = computed(() =>
@@ -130,14 +146,16 @@ export class AdminBookingPage {
   }
 
   protected saveCorrection(): void {
-    this.done(this.service.correct(this.id(), this.draft()), 'Booking corrected');
+    this.done(this.service.correct(this.id(), this.draft()), $localize`Booking corrected`);
   }
 
   protected cancel(): void {
     const amount = this.amount();
     this.done(
       this.service.cancel(this.id(), amount, this.reason().trim()),
-      amount ? `Booking cancelled and ${inr(amount)} refunded` : 'Booking cancelled',
+      amount
+        ? $localize`Booking cancelled and ${inr(amount)}:amount: refunded`
+        : $localize`Booking cancelled`,
     );
   }
 
@@ -145,7 +163,7 @@ export class AdminBookingPage {
     const amount = this.amount();
     this.done(
       this.service.refund(this.id(), amount, this.reason().trim()),
-      `${inr(amount)} refunded to ${this.booking().guestName}`,
+      $localize`${inr(amount)}:amount: refunded to ${this.booking().guestName}:guestName:`,
     );
   }
 
@@ -163,7 +181,9 @@ export class AdminBookingPage {
   protected setVisit(status: 'completed' | 'no-show'): void {
     this.service.setVisit(this.id(), status);
     this.toast.show(
-      status === 'completed' ? 'Changed to a finished visit' : 'Changed to a no-show',
+      status === 'completed'
+        ? $localize`Changed to a finished visit`
+        : $localize`Changed to a no-show`,
     );
   }
 

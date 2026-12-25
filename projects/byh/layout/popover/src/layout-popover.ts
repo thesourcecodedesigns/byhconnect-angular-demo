@@ -45,7 +45,9 @@ let count = 0;
 })
 export class LayoutPopover {
   private readonly document = inject(DOCUMENT);
-  protected readonly text = layoutText('popover', { close: 'Close' });
+  protected readonly text = layoutText('popover', () => ({
+    close: $localize`:@@layout.popover.close:Close`,
+  }));
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
   private readonly body = viewChild.required<ElementRef<HTMLElement>>('body');

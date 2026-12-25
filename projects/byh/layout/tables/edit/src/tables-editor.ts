@@ -28,7 +28,7 @@ import {
 } from '@byh/layout/editor';
 import type { ItemMove } from '@byh/layout/viewer';
 
-import { TABLES_EDITOR_ENGLISH } from './english';
+import { tablesEditorEnglish } from './english';
 
 const SHAPES = ['square', 'round', 'long'] as const;
 
@@ -63,7 +63,7 @@ const sizeOf = (shape: UnitShape) => (shape === 'long' ? { w: 8, h: 4 } : { w: 4
 })
 export class TablesEditor {
   protected readonly editing = inject(LAYOUT_EDITING);
-  protected readonly text = layoutText('tablesEditor', TABLES_EDITOR_ENGLISH);
+  protected readonly text = layoutText('tablesEditor', tablesEditorEnglish);
   protected readonly shapes = SHAPES.map((id) => ({ id, label: this.text.shapes[id] }));
   protected readonly grids = GRIDS.map(({ id, count, seats, shape }) => ({
     id,

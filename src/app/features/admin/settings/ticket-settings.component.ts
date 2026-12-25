@@ -18,8 +18,8 @@ const toNumber = (text: string): number => (text.trim() ? Number(text) : NaN);
   template: `
     <form class="panel" (submit)="$event.preventDefault(); save()">
       <div>
-        <h2>Ticket rules</h2>
-        <p class="small muted">
+        <h2 i18n>Ticket rules</h2>
+        <p class="small muted" i18n>
           The same for every movie theatre, seminar hall, stadium and event.
         </p>
       </div>
@@ -49,20 +49,22 @@ const toNumber = (text: string): number => (text.trim() ? Number(text) : NaN);
         </p>
       } @else {
         <dl class="facts small">
-          <dt>Movies</dt>
+          <dt i18n>Movies</dt>
           <dd>{{ text('cinema') }}</dd>
-          <dt>Events and matches</dt>
+          <dt i18n>Events and matches</dt>
           <dd>{{ text('hall') }}</dd>
         </dl>
       }
       @if (canChange()) {
         <div>
-          <button type="submit" class="btn" [disabled]="!changed() || !!problem()">
+          <button type="submit" class="btn" [disabled]="!changed() || !!problem()" i18n>
             Save ticket rules
           </button>
         </div>
       }
-      <p class="small muted">Tickets already sold keep the refund steps they were bought with.</p>
+      <p class="small muted" i18n>
+        Tickets already sold keep the refund steps they were bought with.
+      </p>
     </form>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -82,40 +84,40 @@ export class TicketSettingsComponent {
     }[];
   }[] = [
     {
-      title: 'Refunds',
+      title: $localize`Refunds`,
       fields: [
         {
-          label: 'Movies: all back until',
-          unit: 'hours',
+          label: $localize`Movies: all back until`,
+          unit: $localize`hours`,
           get: (t) => t.movieHours,
           set: (t, n) => ({ ...t, movieHours: n }),
         },
         {
-          label: 'Events, seminars and matches: all back until',
-          unit: 'days',
+          label: $localize`Events, seminars and matches: all back until`,
+          unit: $localize`days`,
           get: (t) => t.fullDays,
           set: (t, n) => ({ ...t, fullDays: n }),
         },
         {
-          label: 'Then half back until',
-          unit: 'days',
+          label: $localize`Then half back until`,
+          unit: $localize`days`,
           get: (t) => t.halfDays,
           set: (t, n) => ({ ...t, halfDays: n }),
         },
       ],
     },
     {
-      title: 'Seats in one order',
+      title: $localize`Seats in one order`,
       fields: (
         [
-          ['cinema', 'Movies'],
-          ['seminar', 'Seminars'],
-          ['stadium', 'Matches'],
-          ['hall', 'Events'],
+          ['cinema', $localize`Movies`],
+          ['seminar', $localize`Seminars`],
+          ['stadium', $localize`Matches`],
+          ['hall', $localize`Events`],
         ] as const
       ).map(([kind, label]) => ({
         label,
-        unit: 'seats',
+        unit: $localize`seats`,
         get: (t: TicketRules) => t.maxSeats[kind],
         set: (t: TicketRules, n: number) => ({ ...t, maxSeats: { ...t.maxSeats, [kind]: n } }),
       })),
@@ -137,6 +139,6 @@ export class TicketSettingsComponent {
 
   protected save(): void {
     if (!this.changed() || this.service.saveTickets(this.draft())) return;
-    this.toast.show('Saved. The new rules apply to orders made from now on.');
+    this.toast.show($localize`Saved. The new rules apply to orders made from now on.`);
   }
 }

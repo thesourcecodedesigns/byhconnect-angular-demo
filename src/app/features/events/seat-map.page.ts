@@ -37,22 +37,23 @@ import { SeatPricesComponent } from './seat-prices.component';
               <input
                 class="name"
                 maxlength="40"
-                [attr.aria-label]="service.seated() ? 'Name' : 'Seat map name'"
+                [attr.aria-label]="service.seated() ? texts.name : texts.seatMapName"
                 [value]="m.name"
                 (change)="rename(m, $any($event.target))"
               />
             </h1>
             <p>
               @if (!m.versions.length) {
-                {{
-                  service.seated()
-                    ? 'Publish these seats to sell tickets for them.'
-                    : 'Publish this map to sell tickets with it.'
-                }}
+                {{ service.seated() ? texts.publishTheseSeatsTo : texts.publishThisMapTo }}
               } @else if (service.mapChanged(m)) {
-                Your draft has changes. Shows already on sale keep the map they were sold with.
+                <ng-container i18n
+                  >Your draft has changes. Shows already on sale keep the map they were sold
+                  with.</ng-container
+                >
               } @else {
-                Version {{ m.versions[0].number }} is used for new shows.
+                <ng-container i18n
+                  >Version {{ m.versions[0].number }} is used for new shows.</ng-container
+                >
               }
             </p>
           </div>
@@ -62,13 +63,13 @@ import { SeatPricesComponent } from './seat-prices.component';
             [disabled]="!service.mapChanged(m) || !!problemCount()"
             (click)="publish(m)"
           >
-            {{ problemCount() ? 'Fix ' + problemCount() + ' to publish' : 'Publish' }}
+            {{ problemCount() ? texts.fixToPublish(problemCount()) : texts.publish }}
           </button>
         </div>
         @if (listing(); as p) {
           <p class="notice">
             <app-icon name="info" />
-            <span
+            <span i18n
               >Your drawing is saved as you go.
               <a class="link" [routerLink]="['/properties', p, 'listing', 'units']"
                 >Back to the listing</a
@@ -76,14 +77,20 @@ import { SeatPricesComponent } from './seat-prices.component';
             >
           </p>
         }
-        <div class="row" role="group" aria-label="Seat map">
+        <div class="row" role="group" aria-label="Seat map" i18n-aria-label>
           <button
             type="button"
             class="chip"
             [attr.aria-pressed]="tab() === 'map'"
             (click)="tab.set('map')"
           >
-            {{ service.isStadium() ? 'Stands and seats' : service.seated() ? 'Seats' : 'Seat map' }}
+            {{
+              service.isStadium()
+                ? texts.standsAndSeats
+                : service.seated()
+                  ? texts.seats
+                  : texts.seatMap
+            }}
           </button>
           @if (service.seated()) {
             <button
@@ -91,6 +98,7 @@ import { SeatPricesComponent } from './seat-prices.component';
               class="chip"
               [attr.aria-pressed]="tab() === 'prices'"
               (click)="tab.set('prices')"
+              i18n
             >
               Usual prices
             </button>
@@ -100,6 +108,7 @@ import { SeatPricesComponent } from './seat-prices.component';
             class="chip"
             [attr.aria-pressed]="tab() === 'service'"
             (click)="tab.set('service')"
+            i18n
           >
             Out of service
           </button>
@@ -108,6 +117,7 @@ import { SeatPricesComponent } from './seat-prices.component';
             class="chip"
             [attr.aria-pressed]="tab() === 'versions'"
             (click)="tab.set('versions')"
+            i18n
           >
             Versions
           </button>
@@ -121,30 +131,32 @@ import { SeatPricesComponent } from './seat-prices.component';
             (layoutChange)="service.saveMapDraft(m.id, $event!)"
             (outOfServiceChange)="service.setOutOfService(m.id, $event)"
           >
-            <span editorStatus class="small muted"
+            <span editorStatus class="small muted" i18n
               >Draft saved {{ m.draftSavedAt | date: 'd MMM, h:mm a' }}</span
             >
             @if (service.outOrders(m.id).length; as n) {
-              <p class="small">
-                {{ n }} upcoming {{ n === 1 ? 'order has' : 'orders have' }} a seat that is out of
-                service. The “Out of service” tab lists them.
+              <p class="small" i18n>
+                {{ n }} upcoming {{ n === 1 ? texts.orderHas : texts.ordersHave }} a seat that is
+                out of service. The “Out of service” tab lists them.
               </p>
             }
             @if (!service.seated()) {
               <mat-form-field>
-                <mat-label>Set up in</mat-label>
+                <mat-label i18n>Set up in</mat-label>
                 <mat-select
                   [value]="m.spaceId"
                   [disabled]="service.mapSpaceFixed(m.id)"
                   (valueChange)="service.setMapSpace(m.id, $event)"
                 >
                   @for (s of service.spaces(); track s.unitId) {
-                    <mat-option [value]="s.unitId">{{ s.label }}, up to {{ s.seats }}</mat-option>
+                    <mat-option [value]="s.unitId" i18n
+                      >{{ s.label }}, up to {{ s.seats }}</mat-option
+                    >
                   }
                 </mat-select>
               </mat-form-field>
               @if (service.mapSpaceFixed(m.id)) {
-                <p class="small">The space cannot change while tickets are on sale.</p>
+                <p class="small" i18n>The space cannot change while tickets are on sale.</p>
               }
             }
           </byh-layout-editor>
@@ -160,32 +172,37 @@ import { SeatPricesComponent } from './seat-prices.component';
           />
         } @else {
           <section class="panel panel--flush">
-            <h2>Published versions</h2>
+            <h2 i18n>Published versions</h2>
             <ul class="list">
               @for (v of m.versions; track v.number; let first = $first) {
                 <li>
                   <div class="grow">
-                    <strong>Version {{ v.number }}</strong>
-                    <p class="small muted">
+                    <strong i18n>Version {{ v.number }}</strong>
+                    <p class="small muted" i18n>
                       {{ v.publishedAt | date: 'd MMM y, h:mm a' }} by {{ v.publishedBy }}.
                       {{ seats(v) }} seats.
                     </p>
                   </div>
                   @if (first) {
-                    <span class="tag tag--good">Used for new shows</span>
+                    <span class="tag tag--good" i18n>Used for new shows</span>
                   }
-                  <button type="button" class="btn btn--outline btn--sm" (click)="restore(m, v)">
+                  <button
+                    type="button"
+                    class="btn btn--outline btn--sm"
+                    (click)="restore(m, v)"
+                    i18n
+                  >
                     Copy to draft
                   </button>
                 </li>
               } @empty {
-                <li class="muted">Nothing published yet.</li>
+                <li class="muted" i18n>Nothing published yet.</li>
               }
             </ul>
           </section>
         }
       } @else {
-        <p class="empty">This seat map is not part of the property that is open now.</p>
+        <p class="empty" i18n>This seat map is not part of the property that is open now.</p>
       }
     </div>
   `,
@@ -213,6 +230,22 @@ import { SeatPricesComponent } from './seat-prices.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SeatMapPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    name: $localize`Name`,
+    seatMapName: $localize`Seat map name`,
+    publishTheseSeatsTo: $localize`Publish these seats to sell tickets for them.`,
+    publishThisMapTo: $localize`Publish this map to sell tickets with it.`,
+    fixToPublish: (problemCount: unknown) =>
+      $localize`Fix ${problemCount}:problemCount: to publish`,
+    publish: $localize`Publish`,
+    standsAndSeats: $localize`Stands and seats`,
+    seats: $localize`Seats`,
+    seatMap: $localize`Seat map`,
+    orderHas: $localize`order has`,
+    ordersHave: $localize`orders have`,
+  };
+
   readonly id = input.required<string>();
 
   protected readonly service = inject(EventsService);
@@ -244,7 +277,7 @@ export class SeatMapPage {
 
   protected publish(map: SeatMap): void {
     const n = this.service.publishMap(map.id);
-    this.toast.show(`Version ${n} published. Shows you put on sale now use it.`);
+    this.toast.show($localize`Version ${n}:count: published. Shows you put on sale now use it.`);
   }
 
   protected seats(v: ViewVersion): number {
@@ -253,13 +286,13 @@ export class SeatMapPage {
 
   protected async restore(map: SeatMap, v: ViewVersion): Promise<void> {
     const ok = await this.confirm.ask({
-      title: `Copy version ${v.number} into the draft?`,
-      body: 'Your current draft is replaced. Nothing changes for guests until you publish.',
-      action: 'Replace draft',
+      title: $localize`Copy version ${v.number}:number: into the draft?`,
+      body: $localize`Your current draft is replaced. Nothing changes for guests until you publish.`,
+      action: $localize`Replace draft`,
     });
     if (!ok) return;
     this.service.saveMapDraft(map.id, structuredClone(v.layout));
     this.tab.set('map');
-    this.toast.show(`Version ${v.number} is now your draft`);
+    this.toast.show($localize`Version ${v.number}:number: is now your draft`);
   }
 }

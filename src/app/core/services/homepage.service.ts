@@ -34,9 +34,9 @@ const move = <T extends { id: string }>(list: T[], id: string, by: 1 | -1): T[] 
 
 const datesProblem = (s: Schedule): string | null =>
   !s.from
-    ? 'Choose the first day.'
+    ? $localize`Choose the first day.`
     : s.to && s.to < s.from
-      ? 'The last day must be on or after the first day.'
+      ? $localize`The last day must be on or after the first day.`
       : null;
 
 const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -117,15 +117,16 @@ export class HomepageService {
   }
 
   private ruleProblem(rule: SearchRule): string | null {
-    return ruleInfo(rule.by).value && !rule.value ? 'Choose what it should find.' : null;
+    return ruleInfo(rule.by).value && !rule.value ? $localize`Choose what it should find.` : null;
   }
 
   tileProblem(t: CategoryTile): string | null {
-    if (!t.label.trim()) return 'Give the tile a name.';
+    if (!t.label.trim()) return $localize`Give the tile a name.`;
     const others = this.tiles().filter((x) => x.tab === t.tab && x.id !== t.id);
-    if (others.some((x) => same(x.label, t.label))) return 'This tab already has that name.';
+    if (others.some((x) => same(x.label, t.label)))
+      return $localize`This tab already has that name.`;
     if (t.on && others.filter((x) => x.on).length >= TILES_PER_TAB)
-      return `Guests see ${TILES_PER_TAB} tiles under each tab. Switch another one off first.`;
+      return $localize`Guests see ${TILES_PER_TAB}:TILES_PER_TAB: tiles under each tab. Switch another one off first.`;
     return this.ruleProblem(t.rule);
   }
 
@@ -134,14 +135,16 @@ export class HomepageService {
     const problem = this.tileProblem(t);
     if (problem) return problem;
     this.changeList('tiles', { ...t, label: t.label.trim() }, 'tile');
-    this.log(`${t.id ? 'Changed' : 'Added'} the search tile “${t.label.trim()}”`);
+    this.log(
+      $localize`${t.id ? $localize`Changed` : $localize`Added`}:word: the search tile “${t.label.trim()}:label:”`,
+    );
     return null;
   }
 
   tagProblem(t: QuickTag): string | null {
-    if (!t.label.trim()) return 'Give the tag a name.';
+    if (!t.label.trim()) return $localize`Give the tag a name.`;
     if (this.tags().some((x) => x.id !== t.id && same(x.label, t.label)))
-      return 'Another tag has that name.';
+      return $localize`Another tag has that name.`;
     return this.ruleProblem(t.rule);
   }
 
@@ -149,14 +152,16 @@ export class HomepageService {
     const problem = this.tagProblem(t);
     if (problem) return problem;
     this.changeList('tags', { ...t, label: t.label.trim() }, 'tag');
-    this.log(`${t.id ? 'Changed' : 'Added'} the quick tag “${t.label.trim()}”`);
+    this.log(
+      $localize`${t.id ? $localize`Changed` : $localize`Added`}:word: the quick tag “${t.label.trim()}:label:”`,
+    );
     return null;
   }
 
   areaProblem(a: PopularArea): string | null {
-    if (!a.area.trim() || !a.city) return 'Enter the area and choose its city.';
+    if (!a.area.trim() || !a.city) return $localize`Enter the area and choose its city.`;
     return this.areas().some((x) => x.id !== a.id && x.city === a.city && same(x.area, a.area))
-      ? 'This area is already on the list.'
+      ? $localize`This area is already on the list.`
       : null;
   }
 
@@ -164,7 +169,9 @@ export class HomepageService {
     const problem = this.areaProblem(a);
     if (problem) return problem;
     this.changeList('areas', { ...a, area: a.area.trim() }, 'area');
-    this.log(`${a.id ? 'Changed' : 'Added'} the popular area ${a.area.trim()}, ${a.city}`);
+    this.log(
+      $localize`${a.id ? $localize`Changed` : $localize`Added`}:word: the popular area ${a.area.trim()}:area:, ${a.city}:city:`,
+    );
     return null;
   }
 
@@ -187,7 +194,7 @@ export class HomepageService {
       ...h,
       [list]: (h[list] as { id: string }[]).filter((x) => x.id !== id),
     }));
-    this.log(`Deleted “${name}” from the app’s search`);
+    this.log($localize`Deleted “${name}:name:” from the app’s search`);
   }
 
   private changeList<T extends { id: string }>(list: SearchList, item: T, prefix: string): void {
@@ -208,10 +215,14 @@ export class HomepageService {
   targetProblem(b: Banner, day: string): string | null {
     const t = b.target;
     if (t.to === 'listing')
-      return this.listing(t.propertyId)?.status === 'live' ? null : 'its listing is offline';
+      return this.listing(t.propertyId)?.status === 'live'
+        ? null
+        : $localize`its listing is offline`;
     if (t.to === 'coupon') {
       const coupon = this.coupons().find((c) => c.id === t.couponId);
-      return coupon && couponState(coupon, day) === 'running' ? null : 'its coupon is not running';
+      return coupon && couponState(coupon, day) === 'running'
+        ? null
+        : $localize`its coupon is not running`;
     }
     return null;
   }
@@ -231,11 +242,11 @@ export class HomepageService {
   }
 
   bannerProblem(b: Banner): string | null {
-    if (!b.title.trim()) return 'Give the banner a title.';
+    if (!b.title.trim()) return $localize`Give the banner a title.`;
     if (b.target.to === 'listing' && !b.target.propertyId)
-      return 'Choose the listing that the banner opens.';
+      return $localize`Choose the listing that the banner opens.`;
     if (b.target.to === 'coupon' && !b.target.couponId)
-      return 'Choose the coupon that the banner shows.';
+      return $localize`Choose the coupon that the banner shows.`;
     return datesProblem(b);
   }
 
@@ -248,12 +259,16 @@ export class HomepageService {
         ? list.map((x) => (x.id === b.id ? banner : x))
         : [...list, { ...banner, id: newId('bn') }],
     );
-    this.log(`${b.id ? 'Changed' : 'Added'} the banner “${banner.title}”`);
+    this.log(
+      $localize`${b.id ? $localize`Changed` : $localize`Added`}:word: the banner “${banner.title}:title:”`,
+    );
   }
 
   pauseBanner(b: Banner, paused: boolean): void {
     this.changeBanners((list) => list.map((x) => (x.id === b.id ? { ...x, paused } : x)));
-    this.log(`${paused ? 'Paused' : 'Resumed'} the banner “${b.title}”`);
+    this.log(
+      $localize`${paused ? $localize`Paused` : $localize`Resumed`}:word: the banner “${b.title}:title:”`,
+    );
   }
 
   moveBanner(id: string, by: 1 | -1): void {
@@ -262,22 +277,22 @@ export class HomepageService {
 
   removeBanner(b: Banner): void {
     this.changeBanners((list) => list.filter((x) => x.id !== b.id));
-    this.log(`Deleted the banner “${b.title}”`);
+    this.log($localize`Deleted the banner “${b.title}:title:”`);
   }
 
   // Featured listings -------------------------------------------------
 
   featureProblem(f: Omit<FeaturedListing, 'id'>): string | null {
-    if (this.listing(f.propertyId)?.status !== 'live') return 'Choose a live listing.';
+    if (this.listing(f.propertyId)?.status !== 'live') return $localize`Choose a live listing.`;
     if (this.featured().some((x) => x.propertyId === f.propertyId))
-      return 'This listing is already on the list.';
+      return $localize`This listing is already on the list.`;
     return datesProblem(f);
   }
 
   addFeatured(f: Omit<FeaturedListing, 'id'>): void {
     if (this.featureProblem(f)) return;
     this.changeFeatured((list) => [...list, { ...f, id: newId('ft') }]);
-    this.activity.logFor(f.propertyId, 'homepage', 'Featured {name} on the homepage');
+    this.activity.logFor(f.propertyId, 'homepage', $localize`Featured {name} on the homepage`);
   }
 
   moveFeatured(id: string, by: 1 | -1): void {
@@ -286,7 +301,7 @@ export class HomepageService {
 
   removeFeatured(f: FeaturedListing): void {
     this.changeFeatured((list) => list.filter((x) => x.id !== f.id));
-    this.activity.logFor(f.propertyId, 'homepage', 'Took {name} off the homepage');
+    this.activity.logFor(f.propertyId, 'homepage', $localize`Took {name} off the homepage`);
   }
 
   // Coupons -----------------------------------------------------------
@@ -315,20 +330,21 @@ export class HomepageService {
 
   couponProblem(c: Coupon): string | null {
     const code = c.code.trim().toUpperCase();
-    if (!/^[A-Z0-9]{4,20}$/.test(code)) return 'Enter a code of 4 to 20 letters and numbers.';
+    if (!/^[A-Z0-9]{4,20}$/.test(code))
+      return $localize`Enter a code of 4 to 20 letters and numbers.`;
     if (this.coupons().some((x) => x.id !== c.id && x.code === code))
-      return 'Another coupon has this code.';
-    if (!c.title.trim()) return 'Give the coupon a title.';
-    if (!whole(c.value, 1)) return 'Enter the discount as a whole number.';
-    if (c.type === 'percent' && c.value > 90) return 'The discount can be 90% at most.';
+      return $localize`Another coupon has this code.`;
+    if (!c.title.trim()) return $localize`Give the coupon a title.`;
+    if (!whole(c.value, 1)) return $localize`Enter the discount as a whole number.`;
+    if (c.type === 'percent' && c.value > 90) return $localize`The discount can be 90% at most.`;
     if (c.type === 'percent' && c.maxDiscount !== null && !whole(c.maxDiscount, 1))
-      return 'Enter the most it can take off, in whole rupees, or leave it empty.';
-    if (!whole(c.minSpend, 0)) return 'Enter the smallest booking in whole rupees, or 0.';
-    if (!whole(c.usesPerGuest, 1)) return 'Each guest needs at least one use.';
+      return $localize`Enter the most it can take off, in whole rupees, or leave it empty.`;
+    if (!whole(c.minSpend, 0)) return $localize`Enter the smallest booking in whole rupees, or 0.`;
+    if (!whole(c.usesPerGuest, 1)) return $localize`Each guest needs at least one use.`;
     if (c.totalUses !== null && !whole(c.totalUses, Math.max(1, c.used)))
       return c.used
-        ? `It has been used ${c.used} times already, so the limit cannot be lower.`
-        : 'Enter the total uses as a whole number, or leave it empty.';
+        ? $localize`It has been used ${c.used}:used: times already, so the limit cannot be lower.`
+        : $localize`Enter the total uses as a whole number, or leave it empty.`;
     return datesProblem(c);
   }
 
@@ -349,38 +365,42 @@ export class HomepageService {
         ? list.map((x) => (x.id === c.id ? coupon : x))
         : [{ ...coupon, id: newId('cp') }, ...list],
     );
-    this.log(`${old ? 'Changed' : 'Created'} the coupon ${coupon.code}`);
+    this.log(
+      $localize`${old ? $localize`Changed` : $localize`Created`}:word: the coupon ${coupon.code}:code:`,
+    );
   }
 
   pauseCoupon(c: Coupon, paused: boolean): void {
     this.store.update('coupons', (list) => list.map((x) => (x.id === c.id ? { ...x, paused } : x)));
-    this.log(`${paused ? 'Paused' : 'Resumed'} the coupon ${c.code}`);
+    this.log(
+      $localize`${paused ? $localize`Paused` : $localize`Resumed`}:word: the coupon ${c.code}:code:`,
+    );
   }
 
   /** Only a coupon nobody has used. The others stay for the records and can be paused. */
   removeCoupon(c: Coupon): void {
     if (c.used) return;
     this.store.update('coupons', (list) => list.filter((x) => x.id !== c.id));
-    this.log(`Deleted the coupon ${c.code}`);
+    this.log($localize`Deleted the coupon ${c.code}:code:`);
   }
 
   /** The lowest usual price, or null when none is set yet. */
   private priceFrom(p: Property): { amount: number; per: string } | null {
     const [list, per] =
       p.kind === 'stay'
-        ? [p.roomTypes.map((r) => r.basePrice), 'a night']
+        ? [p.roomTypes.map((r) => r.basePrice), $localize`a night`]
         : p.kind === 'restaurant'
-          ? [[p.dining.pricePerPerson], 'a person']
+          ? [[p.dining.pricePerPerson], $localize`a person`]
           : isSeated(p.kind)
             ? [
                 this.seatMaps()
                   .filter((m) => m.propertyId === p.id)
                   .flatMap((m) => Object.values(m.prices ?? {})),
-                'a ticket',
+                $localize`a ticket`,
               ]
             : [
                 Object.values(this.views().find((v) => v.propertyId === p.id)?.dayRates ?? {}),
-                'a day',
+                $localize`a day`,
               ];
     const prices = list.filter((n) => n > 0);
     // Today's offer, as on the listing. For a restaurant this is a guide price and stays as it is.

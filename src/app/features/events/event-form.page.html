@@ -1,43 +1,43 @@
 <div class="page page--narrow">
-  <h1>{{ id() ? 'Edit ' + word().one : word().add }}</h1>
+  <h1>{{ id() ? texts.edit(word().one) : word().add }}</h1>
   @if (id() && !event()) {
-    <p class="empty">This {{ word().one }} is not part of the property that is open now.</p>
+    <p class="empty" i18n>This {{ word().one }} is not part of the property that is open now.</p>
   } @else if (!cinema() && !service.maps().length) {
     <section class="panel">
       <p>
         {{
           service.seated()
-            ? 'Tickets are sold for the seats of a ' + service.roomWord().one + '. Draw one first.'
-            : 'Tickets are sold from a seat map. Draw one first.'
+            ? texts.ticketsAreSoldFor(service.roomWord().one)
+            : texts.ticketsAreSoldFrom
         }}
       </p>
       <div>
-        <a class="btn" routerLink="/events/seat-maps/new">New {{ service.roomWord().one }}</a>
+        <a class="btn" routerLink="/events/seat-maps/new" i18n>New {{ service.roomWord().one }}</a>
       </div>
     </section>
   } @else {
     <form class="stack" [formGroup]="form" (ngSubmit)="save()">
       <section class="panel">
-        <h2>Details</h2>
+        <h2 i18n>Details</h2>
         <div class="form-grid">
           @if (stadium()) {
             <mat-form-field>
-              <mat-label>Home team</mat-label>
+              <mat-label i18n>Home team</mat-label>
               <input matInput formControlName="home" maxlength="28" />
-              <mat-error>Enter the home team</mat-error>
+              <mat-error i18n>Enter the home team</mat-error>
             </mat-form-field>
             <mat-form-field>
-              <mat-label>Away team</mat-label>
+              <mat-label i18n>Away team</mat-label>
               <input matInput formControlName="away" maxlength="28" />
-              <mat-error>Enter the away team</mat-error>
+              <mat-error i18n>Enter the away team</mat-error>
             </mat-form-field>
           } @else {
             <mat-form-field>
               <mat-label>{{
-                cinema() ? 'Title' : service.seated() ? 'Name' : 'Event name'
+                cinema() ? texts.title : service.seated() ? texts.name : texts.eventName
               }}</mat-label>
               <input matInput formControlName="title" maxlength="60" />
-              <mat-error>Enter a name</mat-error>
+              <mat-error i18n>Enter a name</mat-error>
             </mat-form-field>
           }
           <mat-form-field>
@@ -47,12 +47,18 @@
           </mat-form-field>
           @if (cinema()) {
             <mat-form-field>
-              <mat-label>Genre</mat-label>
-              <input matInput formControlName="genre" maxlength="30" placeholder="Drama" />
-              <mat-error>Enter a genre</mat-error>
+              <mat-label i18n>Genre</mat-label>
+              <input
+                matInput
+                formControlName="genre"
+                maxlength="30"
+                placeholder="Drama"
+                i18n-placeholder
+              />
+              <mat-error i18n>Enter a genre</mat-error>
             </mat-form-field>
             <mat-form-field>
-              <mat-label>Certificate</mat-label>
+              <mat-label i18n>Certificate</mat-label>
               <mat-select formControlName="certificate">
                 @for (c of certificates; track c.id) {
                   <mat-option [value]="c.id">{{ c.id }}, {{ c.text }}</mat-option>
@@ -61,58 +67,58 @@
             </mat-form-field>
           } @else {
             <mat-form-field>
-              <mat-label>{{ stadium() ? 'Sport' : 'Type' }}</mat-label>
+              <mat-label>{{ stadium() ? texts.sport : texts.type }}</mat-label>
               <mat-select formControlName="category" (valueChange)="chooseCategory()">
                 @for (c of categories(); track c) {
-                  <mat-option [value]="c">{{ c }}</mat-option>
+                  <mat-option [value]="c">{{ c | term }}</mat-option>
                 }
               </mat-select>
             </mat-form-field>
           }
           @if (stadium()) {
             <mat-form-field>
-              <mat-label>Format</mat-label>
+              <mat-label i18n>Format</mat-label>
               <mat-select formControlName="format">
                 @for (x of formats(); track x) {
-                  <mat-option [value]="x">{{ x }}</mat-option>
+                  <mat-option [value]="x">{{ x | term }}</mat-option>
                 }
               </mat-select>
             </mat-form-field>
           } @else {
             <mat-form-field>
-              <mat-label>{{ cinema() ? 'Languages' : 'Language' }}</mat-label>
+              <mat-label>{{ cinema() ? texts.languages : texts.language }}</mat-label>
               <input
                 matInput
                 formControlName="language"
                 maxlength="30"
-                [placeholder]="cinema() ? 'Malayalam, English' : ''"
+                [placeholder]="cinema() ? texts.malayalamEnglish : ''"
               />
-              <mat-error>Enter a language</mat-error>
+              <mat-error i18n>Enter a language</mat-error>
             </mat-form-field>
           }
           @if (!cinema()) {
             <mat-form-field>
-              <mat-label>Ages</mat-label>
+              <mat-label i18n>Ages</mat-label>
               <mat-select formControlName="minAge">
                 @for (a of ages; track a) {
-                  <mat-option [value]="a">{{ a ? a + ' and over' : 'All ages' }}</mat-option>
+                  <mat-option [value]="a">{{ a ? texts.andOver(a) : texts.allAges }}</mat-option>
                 }
               </mat-select>
             </mat-form-field>
           }
           @if (cinema()) {
             <mat-form-field>
-              <mat-label>Running time with the interval</mat-label>
+              <mat-label i18n>Running time with the interval</mat-label>
               <input matInput type="number" min="1" max="360" formControlName="durationMinutes" />
-              <span matTextSuffix>&nbsp;minutes</span>
-              <mat-error>Enter whole minutes, up to 360</mat-error>
+              <span matTextSuffix i18n>&nbsp;minutes</span>
+              <mat-error i18n>Enter whole minutes, up to 360</mat-error>
             </mat-form-field>
           } @else {
             <mat-form-field>
-              <mat-label>Running time</mat-label>
+              <mat-label i18n>Running time</mat-label>
               <mat-select formControlName="durationMinutes">
                 @for (m of lengths(); track m) {
-                  <mat-option [value]="m">{{ m }} minutes</mat-option>
+                  <mat-option [value]="m" i18n>{{ m }} minutes</mat-option>
                 }
               </mat-select>
             </mat-form-field>
@@ -121,60 +127,60 @@
         @if (!cinema()) {
           <div class="form-grid">
             <mat-form-field>
-              <mat-label>Organiser’s phone</mat-label>
+              <mat-label i18n>Organiser’s phone</mat-label>
               <input matInput type="tel" formControlName="organiserPhone" maxlength="16" />
-              <mat-hint>Guests can call this number</mat-hint>
-              <mat-error>Enter a phone number of 10 digits or more</mat-error>
+              <mat-hint i18n>Guests can call this number</mat-hint>
+              <mat-error i18n>Enter a phone number of 10 digits or more</mat-error>
             </mat-form-field>
             <mat-form-field>
-              <mat-label>Tags</mat-label>
+              <mat-label i18n>Tags</mat-label>
               <input
                 matInput
                 formControlName="tags"
                 maxlength="120"
-                [placeholder]="stadium() ? 'Under lights, Final' : 'Malayalam, Indie, Folk'"
+                [placeholder]="stadium() ? texts.underLightsFinal : texts.malayalamIndieFolk"
               />
-              <mat-hint>Up to {{ maxTags }}, with commas between them</mat-hint>
+              <mat-hint i18n>Up to {{ maxTags }}, with commas between them</mat-hint>
               <mat-error>{{ tagsProblem(form.controls.tags.value) }}</mat-error>
             </mat-form-field>
           </div>
         }
         <mat-form-field>
-          <mat-label>About the {{ word().one }}</mat-label>
+          <mat-label i18n>About the {{ word().one }}</mat-label>
           <textarea matInput rows="4" formControlName="description" maxlength="500"></textarea>
-          <mat-error>Tell guests what to expect</mat-error>
+          <mat-error i18n>Tell guests what to expect</mat-error>
         </mat-form-field>
       </section>
       @if (!cinema()) {
         <section class="panel">
-          <h2>{{ stadium() ? 'Ground' : service.seated() ? 'Room' : 'Seat map' }}</h2>
+          <h2>{{ stadium() ? texts.ground : service.seated() ? texts.room : texts.seatMap }}</h2>
           <mat-form-field>
             <mat-label>{{
-              stadium() ? 'Ground' : service.seated() ? 'Room' : 'Seat map'
+              stadium() ? texts.ground : service.seated() ? texts.room : texts.seatMap
             }}</mat-label>
             <mat-select formControlName="seatMapId">
               @for (m of service.maps(); track m.id) {
                 <mat-option [value]="m.id">{{ m.name }}</mat-option>
               }
             </mat-select>
-            <mat-error>Choose a {{ service.roomWord().one }}</mat-error>
+            <mat-error i18n>Choose a {{ service.roomWord().one }}</mat-error>
           </mat-form-field>
           @if (event()) {
-            <p class="muted small">
+            <p class="muted small" i18n>
               The {{ service.roomWord().one }} cannot change once the {{ word().one }} exists.
             </p>
           }
         </section>
       }
       <section class="panel">
-        <h2>{{ cinema() ? 'Poster' : 'Photo' }}</h2>
+        <h2>{{ cinema() ? texts.poster : texts.photo }}</h2>
         <div class="photos" [class.posters]="cinema()">
           @for (p of photos(); track p; let i = $index) {
             <button
               type="button"
               class="photo"
               [attr.aria-pressed]="p === image()"
-              [attr.aria-label]="'Photo ' + (i + 1)"
+              [attr.aria-label]="texts.photo2(i + 1)"
               (click)="image.set(p)"
             >
               <img [src]="p" alt="" />
@@ -184,7 +190,7 @@
         @if (service.seated()) {
           <div>
             <label class="btn btn--outline file">
-              <app-icon name="upload" />{{ cinema() ? 'Upload a poster' : 'Upload a photo' }}
+              <app-icon name="upload" />{{ cinema() ? texts.uploadAPoster : texts.uploadAPhoto }}
               <input class="sr-only" type="file" accept="image/*" (change)="upload($event)" />
             </label>
           </div>
@@ -192,7 +198,7 @@
       </section>
       <div>
         <button type="submit" class="btn">
-          {{ event() ? 'Save ' + word().one : word().create }}
+          {{ event() ? texts.save(word().one) : word().create }}
         </button>
       </div>
     </form>

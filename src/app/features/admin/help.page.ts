@@ -16,11 +16,11 @@ type Tab = 'answers' | 'topics' | 'legal';
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Help and legal pages</h1>
-          <p>What guests read in the Book Your Hour app. Changes show at once.</p>
+          <h1 i18n>Help and legal pages</h1>
+          <p i18n>What guests read in the Book Your Hour app. Changes show at once.</p>
         </div>
       </div>
-      <div class="row" role="group" aria-label="Parts">
+      <div class="row" role="group" aria-label="Parts" i18n-aria-label>
         @for (t of tabs; track t.id) {
           <button
             type="button"
@@ -34,7 +34,7 @@ type Tab = 'answers' | 'topics' | 'legal';
       </div>
       @if (!session.can('help')) {
         <p class="notice">
-          <app-icon name="lock" /><span>You can see these pages but not change them.</span>
+          <app-icon name="lock" /><span i18n>You can see these pages but not change them.</span>
         </p>
       }
       @switch (tab()) {
@@ -56,8 +56,8 @@ export class HelpPage {
   protected readonly session = inject(SessionService);
   protected readonly tab = signal<Tab>('answers');
   protected readonly tabs: { id: Tab; label: string }[] = [
-    { id: 'answers', label: 'Help answers' },
-    { id: 'topics', label: 'Topics and contact' },
-    { id: 'legal', label: 'Legal pages' },
+    { id: 'answers', label: $localize`Help answers` },
+    { id: 'topics', label: $localize`Topics and contact` },
+    { id: 'legal', label: $localize`Legal pages` },
   ];
 }

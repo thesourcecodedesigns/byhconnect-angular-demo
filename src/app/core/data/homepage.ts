@@ -1,3 +1,4 @@
+import { locale } from '../language';
 import { inr } from '../../ui/inr.pipe';
 import type { Coupon, PropertyKind, Schedule } from '../models';
 import { isSeated } from './reference.data';
@@ -18,31 +19,32 @@ export const couponState = (c: Coupon, day: string): ShowState => {
 };
 
 const PLACES: Record<PropertyKind, string> = {
-  stay: 'stays',
-  restaurant: 'restaurants and cafés',
-  hall: 'halls',
-  cinema: 'movie theatres',
-  seminar: 'seminar halls',
-  stadium: 'stadiums',
+  stay: $localize`stays`,
+  restaurant: $localize`restaurants and cafés`,
+  hall: $localize`halls`,
+  cinema: $localize`movie theatres`,
+  seminar: $localize`seminar halls`,
+  stadium: $localize`stadiums`,
 };
 
 const placesOf = (kinds: PropertyKind[]): string =>
   kinds.length
-    ? kinds
-        .map((k) => PLACES[k])
-        .join(', ')
-        .replace(/, ([^,]*)$/, ' and $1')
-    : 'every room, table and hall booking';
+    ? new Intl.ListFormat(locale()).format(kinds.map((k) => PLACES[k]))
+    : $localize`every room, table and hall booking`;
 
 /** For example "15% off, up to ₹750". */
-export const discountText = (c: Pick<Coupon, 'type' | 'value' | 'maxDiscount'>): string =>
-  c.type === 'amount'
-    ? `${inr(c.value)} off`
-    : `${c.value}% off${c.maxDiscount === null ? '' : `, up to ${inr(c.maxDiscount)}`}`;
+export const discountText = (c: Pick<Coupon, 'type' | 'value' | 'maxDiscount'>): string => {
+  if (c.type === 'amount') return $localize`${inr(c.value)}:amount: off`;
+  return c.maxDiscount === null
+    ? $localize`${c.value}:percent:% off`
+    : $localize`${c.value}:percent:% off, up to ${inr(c.maxDiscount)}:amount:`;
+};
 
 /** The conditions as guests read them. */
 export const conditionText = (c: Pick<Coupon, 'kinds' | 'minSpend'>): string =>
-  `On ${placesOf(c.kinds)}${c.minSpend ? ` from ${inr(c.minSpend)}` : ''}`;
+  c.minSpend
+    ? $localize`On ${placesOf(c.kinds)}:places: from ${inr(c.minSpend)}:amount:`
+    : $localize`On ${placesOf(c.kinds)}:places:`;
 
 export interface CouponOrder {
   kind: PropertyKind;
@@ -54,10 +56,10 @@ export interface CouponOrder {
 }
 
 const NOT_RUNNING: Record<Exclude<ShowState, 'running'>, string> = {
-  ended: 'This code has ended.',
-  paused: 'This code is paused.',
-  scheduled: 'This code has not started yet.',
-  'used-up': 'This code has been used up.',
+  ended: $localize`This code has ended.`,
+  paused: $localize`This code is paused.`,
+  scheduled: $localize`This code has not started yet.`,
+  'used-up': $localize`This code has been used up.`,
 };
 
 /**
@@ -67,12 +69,13 @@ const NOT_RUNNING: Record<Exclude<ShowState, 'running'>, string> = {
 export const tryCoupon = (c: Coupon, o: CouponOrder): { off: number } | { problem: string } => {
   const state = couponState(c, o.day);
   if (state !== 'running') return { problem: NOT_RUNNING[state] };
-  if (isSeated(o.kind)) return { problem: 'Codes do not work on tickets.' };
+  if (isSeated(o.kind)) return { problem: $localize`Codes do not work on tickets.` };
   if (c.kinds.length && !c.kinds.includes(o.kind))
-    return { problem: `This code works only on ${placesOf(c.kinds)}.` };
-  if (o.amount < c.minSpend) return { problem: `Spend at least ${inr(c.minSpend)} to use it.` };
+    return { problem: $localize`This code works only on ${placesOf(c.kinds)}:places:.` };
+  if (o.amount < c.minSpend)
+    return { problem: $localize`Spend at least ${inr(c.minSpend)}:amount: to use it.` };
   if (o.usedByGuest >= c.usesPerGuest)
-    return { problem: 'This guest has used the code as often as allowed.' };
+    return { problem: $localize`This guest has used the code as often as allowed.` };
   const off = c.type === 'amount' ? c.value : Math.round((o.amount * c.value) / 100);
   return { off: Math.min(off, c.maxDiscount ?? off, o.amount) };
 };

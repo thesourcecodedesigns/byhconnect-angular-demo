@@ -12,90 +12,106 @@ export interface Area {
 export const AREAS: Area[] = [
   {
     id: 'vendors',
-    name: 'Vendors and registrations',
-    change: 'Approve, suspend and remove vendors, and switch their features',
+    name: $localize`Vendors and registrations`,
+    change: $localize`Approve, suspend and remove vendors, and switch their features`,
   },
   {
     id: 'plans',
-    name: 'Vendor plans',
-    change: 'Change plans and their prices, and move vendors between them',
+    name: $localize`Vendor plans`,
+    change: $localize`Change plans and their prices, and move vendors between them`,
   },
-  { id: 'listings', name: 'Listing reviews', change: 'Approve, send back and suspend listings' },
+  {
+    id: 'listings',
+    name: $localize`Listing reviews`,
+    change: $localize`Approve, send back and suspend listings`,
+  },
   {
     id: 'documents',
-    name: 'Document expiry',
-    change: 'Remind vendors about licences and leases',
+    name: $localize`Document expiry`,
+    change: $localize`Remind vendors about licences and leases`,
   },
-  { id: 'websites', name: 'Partner websites', change: 'Add, remove and switch import websites' },
+  {
+    id: 'websites',
+    name: $localize`Partner websites`,
+    change: $localize`Add, remove and switch import websites`,
+  },
   {
     id: 'bookings',
-    name: 'All bookings',
-    change: 'Correct a booking, or cancel it and choose the refund',
+    name: $localize`All bookings`,
+    change: $localize`Correct a booking, or cancel it and choose the refund`,
   },
   {
     id: 'disputes',
-    name: 'Refunds and disputes',
-    change: 'Refund guests, open cases and settle them',
+    name: $localize`Refunds and disputes`,
+    change: $localize`Refund guests, open cases and settle them`,
   },
-  { id: 'reviews', name: 'Guest reviews', change: 'Hide reviews and put them back' },
+  {
+    id: 'reviews',
+    name: $localize`Guest reviews`,
+    change: $localize`Hide reviews and put them back`,
+  },
   {
     id: 'guests',
-    name: 'Guest accounts',
-    change: 'Block and unblock guests, delete accounts and set how long IDs are kept',
+    name: $localize`Guest accounts`,
+    change: $localize`Block and unblock guests, delete accounts and set how long IDs are kept`,
   },
   {
     id: 'support',
-    name: 'Support tickets',
-    change: 'Answer guests, and open and resolve tickets',
+    name: $localize`Support tickets`,
+    change: $localize`Answer guests, and open and resolve tickets`,
   },
   {
     id: 'announcements',
-    name: 'Announcements',
-    change: 'Send notices to vendors and withdraw them',
+    name: $localize`Announcements`,
+    change: $localize`Send notices to vendors and withdraw them`,
   },
   {
     id: 'homepage',
-    name: 'Homepage and coupons',
-    change: 'Change the search tiles, banners and featured listings, and create coupons',
+    name: $localize`Homepage and coupons`,
+    change: $localize`Change the search tiles, banners and featured listings, and create coupons`,
   },
   {
     id: 'tokens',
-    name: 'Tokens and scratch cards',
-    change: 'Change the token rules, and add or remove a guest’s tokens',
+    name: $localize`Tokens and scratch cards`,
+    change: $localize`Change the token rules, and add or remove a guest’s tokens`,
   },
   {
     id: 'notifications',
-    name: 'Guest notifications',
-    change: 'Choose what guests are told, how, and in which words',
+    name: $localize`Guest notifications`,
+    change: $localize`Choose what guests are told, how, and in which words`,
   },
   {
     id: 'help',
-    name: 'Help and legal pages',
-    change: 'Write help answers, the support contact and the legal pages',
+    name: $localize`Help and legal pages`,
+    change: $localize`Write help answers, the support contact and the legal pages`,
   },
   {
     id: 'translations',
-    name: 'Translations',
-    change: 'Write and approve the Hindi and Malayalam texts',
+    name: $localize`Translations`,
+    change: $localize`Write and approve the Hindi and Malayalam texts`,
   },
   {
     id: 'payments',
-    name: 'Payments',
-    change: 'Record payouts to vendors, check failed payments and follow refunds',
+    name: $localize`Payments`,
+    change: $localize`Record payouts to vendors, check failed payments and follow refunds`,
   },
-  { id: 'commission', name: 'Commission and tax', change: 'Change the commission and GST rates' },
-  { id: 'reports', name: 'Reports', change: '', seeOnly: true },
+  {
+    id: 'commission',
+    name: $localize`Commission and tax`,
+    change: $localize`Change the commission and GST rates`,
+  },
+  { id: 'reports', name: $localize`Reports`, change: '', seeOnly: true },
   {
     id: 'users',
-    name: 'Partner users',
-    change: 'Add, remove and switch off people who work for vendors',
+    name: $localize`Partner users`,
+    change: $localize`Add, remove and switch off people who work for vendors`,
   },
   {
     id: 'settings',
-    name: 'App settings',
-    change: 'Change policies, limits, amenities, cities, property categories and the app colours',
+    name: $localize`App settings`,
+    change: $localize`Change policies, limits, amenities, cities, property categories and the app colours`,
   },
-  { id: 'activity', name: 'Activity log', change: '', seeOnly: true },
+  { id: 'activity', name: $localize`Activity log`, change: '', seeOnly: true },
 ];
 
 export const areaName = (id: AreaId): string => AREAS.find((a) => a.id === id)!.name;
@@ -107,9 +123,12 @@ export interface Preset {
 
 /** Starting points for common jobs. */
 export const PRESETS: Preset[] = [
-  { name: 'Listing reviewer', access: { listings: 'change', documents: 'change', vendors: 'see' } },
   {
-    name: 'Guest support',
+    name: $localize`Listing reviewer`,
+    access: { listings: 'change', documents: 'change', vendors: 'see' },
+  },
+  {
+    name: $localize`Guest support`,
     access: {
       bookings: 'change',
       disputes: 'change',
@@ -123,7 +142,7 @@ export const PRESETS: Preset[] = [
     },
   },
   {
-    name: 'Finance',
+    name: $localize`Finance`,
     access: {
       payments: 'change',
       commission: 'see',
@@ -134,7 +153,7 @@ export const PRESETS: Preset[] = [
     },
   },
   {
-    name: 'Marketing',
+    name: $localize`Marketing`,
     access: {
       homepage: 'change',
       announcements: 'change',

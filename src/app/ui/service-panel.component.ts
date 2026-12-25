@@ -16,7 +16,7 @@ const SHOWN = 5;
   template: `
     <p class="notice">
       <app-icon name="info" />
-      <span
+      <span i18n
         >For something broken or under repair. It counts at once, without publishing, until you put
         it back.</span
       >
@@ -31,9 +31,9 @@ const SHOWN = 5;
         <div class="notice notice--wait" role="status">
           <app-icon name="triangle-alert" />
           <div>
-            <p>
-              {{ n }} upcoming {{ n === 1 ? 'booking needs' : 'bookings need' }} another place. They
-              are not cancelled, so tell the {{ n === 1 ? 'guest' : 'guests' }}.
+            <p i18n>
+              {{ n }} upcoming {{ n === 1 ? texts.bookingNeeds : texts.bookingsNeed }} another
+              place. They are not cancelled, so tell the {{ n === 1 ? texts.guest : texts.guests }}.
             </p>
             @for (b of shown(); track b.id) {
               <p>
@@ -43,7 +43,7 @@ const SHOWN = 5;
               </p>
             }
             @if (n > shown().length) {
-              <p>And {{ n - shown().length }} more.</p>
+              <p i18n>And {{ n - shown().length }} more.</p>
             }
           </div>
         </div>
@@ -60,6 +60,14 @@ const SHOWN = 5;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ServicePanelComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    bookingNeeds: $localize`booking needs`,
+    bookingsNeed: $localize`bookings need`,
+    guest: $localize`guest`,
+    guests: $localize`guests`,
+  };
+
   readonly category = input.required<string>();
   readonly layout = input.required<Layout>();
   readonly outOfService = input<OutOfService>();

@@ -67,7 +67,9 @@ export const offerPrice = (price: number, promotion: { percent: number } | null)
 
 /** An offer with its percentage, unless the vendor put that in the name. */
 export const offerName = (o: { name: string; percent: number }): string =>
-  o.name.includes(`${o.percent}%`) ? o.name : `${o.name} (${o.percent}% off)`;
+  o.name.includes(`${o.percent}%`)
+    ? o.name
+    : $localize`${o.name}:name: (${o.percent}:percent:% off)`;
 
 export interface PriceOrder {
   base: number;
@@ -152,9 +154,9 @@ export const spaceAdvance = (total: number, rules: PriceRules): number =>
   Math.min(total, Math.ceil(total / rules.advancePart / rules.advanceStep) * rules.advanceStep);
 
 export const ADVANCE_PARTS: Record<PriceRules['advancePart'], string> = {
-  1: 'the whole amount',
-  2: 'half',
-  3: 'a third',
-  4: 'a quarter',
-  5: 'a fifth',
+  1: $localize`the whole amount`,
+  2: $localize`half`,
+  3: $localize`a third`,
+  4: $localize`a quarter`,
+  5: $localize`a fifth`,
 };

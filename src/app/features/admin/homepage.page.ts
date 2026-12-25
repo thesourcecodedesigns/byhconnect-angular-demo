@@ -27,11 +27,11 @@ type Tab = 'banners' | 'featured' | 'coupons' | 'tiles' | 'search';
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Homepage and coupons</h1>
-          <p>What guests see first in the Book Your Hour app, and the codes they can use.</p>
+          <h1 i18n>Homepage and coupons</h1>
+          <p i18n>What guests see first in the Book Your Hour app, and the codes they can use.</p>
         </div>
       </div>
-      <div class="row" role="group" aria-label="Parts of the homepage">
+      <div class="row" role="group" aria-label="Parts of the homepage" i18n-aria-label>
         @for (t of tabs; track t.id) {
           <button
             type="button"
@@ -45,7 +45,7 @@ type Tab = 'banners' | 'featured' | 'coupons' | 'tiles' | 'search';
       </div>
       @if (!session.can('homepage')) {
         <p class="notice">
-          <app-icon name="lock" /><span>You can see the homepage but not change it.</span>
+          <app-icon name="lock" /><span i18n>You can see the homepage but not change it.</span>
         </p>
       }
       <div class="cols-main">
@@ -76,10 +76,10 @@ export class HomepagePage {
   protected readonly session = inject(SessionService);
   protected readonly tab = signal<Tab>('banners');
   protected readonly tabs: { id: Tab; label: string }[] = [
-    { id: 'banners', label: 'Banners' },
-    { id: 'featured', label: 'Featured listings' },
-    { id: 'coupons', label: 'Coupons' },
-    { id: 'tiles', label: 'Category tiles' },
-    { id: 'search', label: 'Search tags and areas' },
+    { id: 'banners', label: $localize`Banners` },
+    { id: 'featured', label: $localize`Featured listings` },
+    { id: 'coupons', label: $localize`Coupons` },
+    { id: 'tiles', label: $localize`Category tiles` },
+    { id: 'search', label: $localize`Search tags and areas` },
   ];
 }

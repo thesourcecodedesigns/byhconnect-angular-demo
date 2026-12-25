@@ -1,5 +1,6 @@
 import type { Params } from '@angular/router';
 
+import { term } from '../core/data/terms';
 import type { MockStore } from '../core/data/mock-store';
 import type { Property } from '../core/models';
 import type { Crumb, CrumbTrail } from './breadcrumbs.service';
@@ -13,7 +14,7 @@ const under =
   };
 
 const propertyName = (p?: Property): string | undefined =>
-  p && (p.name || `Untitled ${p.type.toLowerCase()}`);
+  p && (p.name || $localize`Untitled ${term(p.type).toLowerCase()}:type:`);
 const property = (params: Params, store: MockStore): string | undefined =>
   propertyName(
     store
@@ -36,17 +37,17 @@ const eventsList = (store: MockStore, propertyId?: string): Crumb => {
     .find((p) => p.id === propertyId)?.kind;
   const label =
     kind === 'cinema'
-      ? 'Movies and screens'
+      ? $localize`Movies and screens`
       : kind === 'seminar'
-        ? 'Seminars and tickets'
+        ? $localize`Seminars and tickets`
         : kind === 'stadium'
-          ? 'Matches and stands'
-          : 'Events and tickets';
+          ? $localize`Matches and stands`
+          : $localize`Events and tickets`;
   return { label, link: '/events' };
 };
-const PROPERTIES: Crumb = { label: 'Properties', link: '/properties' };
+const PROPERTIES: Crumb = { label: $localize`Properties`, link: '/properties' };
 
-export const bookingCrumbs = under({ label: 'Bookings', link: '/bookings' }, booking);
+export const bookingCrumbs = under({ label: $localize`Bookings`, link: '/bookings' }, booking);
 export const eventCrumbs: CrumbTrail = (params, store) => {
   const e = event(params, store);
   return e ? [eventsList(store, e.propertyId), { label: e.title }] : null;
@@ -63,7 +64,7 @@ export const eventEditCrumbs: CrumbTrail = (params, store) => {
     ? [
         eventsList(store, e.propertyId),
         { label: e.title, link: `/events/${e.id}` },
-        { label: 'Edit' },
+        { label: $localize`Edit` },
       ]
     : null;
 };
@@ -75,8 +76,8 @@ const listing =
     const label = property(params, store);
     return label ? [PROPERTIES, { label }, { label: page }] : null;
   };
-export const listingCrumbs = listing('Listing');
-export const previewCrumbs = listing('Guest preview');
+export const listingCrumbs = listing($localize`Listing`);
+export const previewCrumbs = listing($localize`Guest preview`);
 
 // Admin area ------------------------------------------------------------
 
@@ -88,43 +89,46 @@ export const vendorCrumbs: CrumbTrail = (params, store) => {
   const joined = vendor.status !== 'pending' && vendor.status !== 'declined';
   return [
     joined
-      ? { label: 'Vendors', link: '/admin/vendors' }
-      : { label: 'New registrations', link: '/admin/registrations' },
+      ? { label: $localize`Vendors`, link: '/admin/vendors' }
+      : { label: $localize`New registrations`, link: '/admin/registrations' },
     { label: vendor.businessName },
   ];
 };
-export const reviewCrumbs = under({ label: 'Listing reviews', link: '/admin/listings' }, property);
+export const reviewCrumbs = under(
+  { label: $localize`Listing reviews`, link: '/admin/listings' },
+  property,
+);
 export const adminBookingCrumbs = under(
-  { label: 'All bookings', link: '/admin/bookings' },
+  { label: $localize`All bookings`, link: '/admin/bookings' },
   booking,
 );
 export const disputeCrumbs = under(
-  { label: 'Refunds & disputes', link: '/admin/disputes' },
+  { label: $localize`Refunds & disputes`, link: '/admin/disputes' },
   (params, store) => {
     const code = store
       .select('disputes')()
       .find((d) => d.id === params['id'])?.code;
-    return code && `Case ${code}`;
+    return code && $localize`Case ${code}:code:`;
   },
 );
 export const ticketCrumbs = under(
-  { label: 'Support tickets', link: '/admin/tickets' },
+  { label: $localize`Support tickets`, link: '/admin/tickets' },
   (params, store) => {
     const code = store
       .select('tickets')()
       .find((t) => t.id === params['id'])?.code;
-    return code && `Ticket ${code}`;
+    return code && $localize`Ticket ${code}:code:`;
   },
 );
 export const guestCrumbs = under(
-  { label: 'Guests', link: '/admin/guests' },
+  { label: $localize`Guests`, link: '/admin/guests' },
   (params, store) =>
     store
       .select('guests')()
       .find((g) => g.id === params['id'])?.name,
 );
 export const userCrumbs = under(
-  { label: 'Users', link: '/admin/users' },
+  { label: $localize`Users`, link: '/admin/users' },
   (params, store) =>
     store
       .select('users')()

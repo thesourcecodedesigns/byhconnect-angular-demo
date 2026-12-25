@@ -12,12 +12,14 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
 
+import { term } from '../../../core/data/terms';
 import { policyText } from '../../../core/data/app-settings';
 import { ticketRules } from '../../../core/data/event-rules';
 import { isSeated } from '../../../core/data/reference.data';
 import type { CancellationPolicyId, PaymentChoice, Property } from '../../../core/models';
 import { SettingsService } from '../../../core/services/settings.service';
 import { ListingStep } from '../listing-step';
+import { TermPipe } from '../../../ui/term.pipe';
 
 const text = (max: number) =>
   new FormControl('', { nonNullable: true, validators: Validators.maxLength(max) });
@@ -25,6 +27,7 @@ const text = (max: number) =>
 @Component({
   selector: 'app-policies-step',
   imports: [
+    TermPipe,
     MatCheckboxModule,
     MatFormFieldModule,
     MatInputModule,
@@ -38,63 +41,64 @@ const text = (max: number) =>
         @if (property().kind === 'stay') {
           <div class="form-grid">
             <mat-form-field>
-              <mat-label>Check-in from</mat-label>
+              <mat-label i18n>Check-in from</mat-label>
               <input matInput type="time" formControlName="checkIn" />
             </mat-form-field>
             <mat-form-field>
-              <mat-label>Check-out by</mat-label>
+              <mat-label i18n>Check-out by</mat-label>
               <input matInput type="time" formControlName="checkOut" />
             </mat-form-field>
           </div>
           <mat-form-field>
-            <mat-label>House rules</mat-label>
+            <mat-label i18n>House rules</mat-label>
             <textarea matInput formControlName="houseRules" rows="3" maxlength="400"></textarea>
           </mat-form-field>
           <mat-form-field>
-            <mat-label>ID rules</mat-label>
+            <mat-label i18n>ID rules</mat-label>
             <textarea matInput formControlName="idRules" rows="2" maxlength="300"></textarea>
           </mat-form-field>
           <div>
-            <mat-checkbox formControlName="petsAllowed">Pets are allowed</mat-checkbox>
-            <mat-checkbox formControlName="coupleFriendly">Couple friendly</mat-checkbox>
+            <mat-checkbox formControlName="petsAllowed" i18n>Pets are allowed</mat-checkbox>
+            <mat-checkbox formControlName="coupleFriendly" i18n>Couple friendly</mat-checkbox>
           </div>
         } @else {
           <div class="form-grid">
             <mat-form-field>
-              <mat-label>Opens</mat-label>
+              <mat-label i18n>Opens</mat-label>
               <input matInput type="time" formControlName="opens" />
             </mat-form-field>
             <mat-form-field>
-              <mat-label>Closes</mat-label>
+              <mat-label i18n>Closes</mat-label>
               <input matInput type="time" formControlName="closes" />
             </mat-form-field>
           </div>
           @if (property().kind === 'hall' || seated()) {
             <mat-form-field>
-              <mat-label>Venue rules</mat-label>
+              <mat-label i18n>Venue rules</mat-label>
               <textarea matInput formControlName="houseRules" rows="3" maxlength="400"></textarea>
             </mat-form-field>
           } @else {
             <mat-form-field>
-              <mat-label>Cuisines</mat-label>
+              <mat-label i18n>Cuisines</mat-label>
               <input
                 matInput
                 formControlName="cuisines"
                 maxlength="120"
                 placeholder="Kerala, Seafood"
+                i18n-placeholder
               />
             </mat-form-field>
             <mat-form-field>
-              <mat-label>Dress or age rules (optional)</mat-label>
+              <mat-label i18n>Dress or age rules (optional)</mat-label>
               <input matInput formControlName="dressCode" maxlength="120" />
             </mat-form-field>
-            <mat-checkbox formControlName="coupleFriendly">Couple friendly</mat-checkbox>
+            <mat-checkbox formControlName="coupleFriendly" i18n>Couple friendly</mat-checkbox>
           }
         }
       </div>
       @if (property().kind === 'stay') {
         <div class="panel">
-          <h3 id="payment-label">How guests pay for a room</h3>
+          <h3 id="payment-label" i18n>How guests pay for a room</h3>
           <mat-radio-group formControlName="payment" aria-labelledby="payment-label" class="stack">
             @for (c of payments(); track c.id) {
               <mat-radio-button [value]="c.id">
@@ -107,18 +111,18 @@ const text = (max: number) =>
       } @else {
         <div class="panel">
           <mat-form-field style="max-width: 16rem">
-            <mat-label>Take bookings from</mat-label>
+            <mat-label i18n>Take bookings from</mat-label>
             <input matInput type="date" [formControl]="opensOn" />
           </mat-form-field>
-          <p class="small muted">Guests cannot book a date before this one.</p>
+          <p class="small muted" i18n>Guests cannot book a date before this one.</p>
         </div>
       }
       <div class="panel">
-        <h3 id="cancel-label">Cancellation policy</h3>
+        <h3 id="cancel-label" i18n>Cancellation policy</h3>
         @if (seated()) {
           <p>{{ ticketRules() }}.</p>
-          <p class="muted small">
-            Every {{ property().type.toLowerCase() }} has this rule for tickets.
+          <p class="muted small" i18n>
+            Every {{ (property().type | term).toLowerCase() }} has this rule for tickets.
           </p>
         } @else {
           <mat-radio-group
@@ -145,19 +149,23 @@ export class PoliciesStepComponent extends ListingStep implements OnInit {
   protected readonly payments = computed(() => {
     const off = this.settings.prices().payNowOff;
     const saving = off
-      ? ` Guests who pay now get ${off}% off, and Book Your Hour pays for it.`
+      ? $localize` Guests who pay now get ${off}:off:% off, and Book Your Hour pays for it.`
       : '';
     return [
       {
         id: 'either',
-        name: 'Guests choose',
-        text: `They pay in the app when booking, or at the property.${saving}`,
+        name: $localize`Guests choose`,
+        text: $localize`They pay in the app when booking, or at the property.${saving}:saving:`,
       },
-      { id: 'now', name: 'Pay now', text: `Every guest pays in the app when booking.${saving}` },
+      {
+        id: 'now',
+        name: $localize`Pay now`,
+        text: $localize`Every guest pays in the app when booking.${saving}:saving:`,
+      },
       {
         id: 'property',
-        name: 'No prepayment',
-        text: 'Every guest pays at the property. The listing shows “No prepayment needed”.',
+        name: $localize`No prepayment`,
+        text: $localize`Every guest pays at the property. The listing shows “No prepayment needed”.`,
       },
     ] satisfies { id: PaymentChoice; name: string; text: string }[];
   });
@@ -173,7 +181,7 @@ export class PoliciesStepComponent extends ListingStep implements OnInit {
       .filter((p) => p.on || p.id === policies.cancellation)
       .map((p) => ({
         id: p.id,
-        name: p.on ? p.name : `${p.name} (no longer offered)`,
+        name: p.on ? term(p.name) : $localize`${term(p.name)}:name: (no longer offered)`,
         text: policyText(p, kind, this.settings.all().tableHold, this.settings.tickets()),
       }));
   });

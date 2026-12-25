@@ -7,9 +7,9 @@ import { ActivityService } from './activity.service';
 import { SessionService } from './session.service';
 
 export const LEGAL_NAMES: Record<LegalPageId, string> = {
-  terms: 'Terms of use',
-  privacy: 'Privacy policy',
-  about: 'About',
+  terms: $localize`Terms of use`,
+  privacy: $localize`Privacy policy`,
+  about: $localize`About`,
 };
 
 const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -47,11 +47,11 @@ export class HelpService {
 
   articleProblem(a: HelpArticle): string | null {
     const topic = this.topics().find((t) => t.id === a.topicId);
-    if (!topic?.groups.includes(a.group)) return 'Choose a topic and a group.';
-    if (!a.question.trim()) return 'Write the question.';
-    if (!a.answer.trim()) return 'Write the answer.';
+    if (!topic?.groups.includes(a.group)) return $localize`Choose a topic and a group.`;
+    if (!a.question.trim()) return $localize`Write the question.`;
+    if (!a.answer.trim()) return $localize`Write the answer.`;
     return this.articles().some((x) => x.id !== a.id && same(x.question, a.question))
-      ? 'Another answer has this question.'
+      ? $localize`Another answer has this question.`
       : null;
   }
 
@@ -68,13 +68,15 @@ export class HelpService {
       answer,
       ...(old && old.answer !== answer ? { yes: 0, no: 0 } : {}),
       updatedAt: new Date().toISOString(),
-      updatedBy: this.session.account()?.name ?? 'Unknown',
+      updatedBy: this.session.account()?.name ?? $localize`Unknown`,
     };
     this.change((h) => ({
       ...h,
       articles: old ? h.articles.map((x) => (x.id === a.id ? next : x)) : [...h.articles, next],
     }));
-    this.log(`${old ? 'Changed' : 'Added'} the help answer “${next.question}”`);
+    this.log(
+      $localize`${old ? $localize`Changed` : $localize`Added`}:word: the help answer “${next.question}:question:”`,
+    );
     return null;
   }
 
@@ -83,12 +85,14 @@ export class HelpService {
       ...h,
       articles: h.articles.map((x) => (x.id === a.id ? { ...x, on } : x)),
     }));
-    this.log(`${on ? 'Showed' : 'Hid'} the help answer “${a.question}”`);
+    this.log(
+      $localize`${on ? $localize`Showed` : $localize`Hid`}:word: the help answer “${a.question}:question:”`,
+    );
   }
 
   removeArticle(a: HelpArticle): void {
     this.change((h) => ({ ...h, articles: h.articles.filter((x) => x.id !== a.id) }));
-    this.log(`Deleted the help answer “${a.question}”`);
+    this.log($localize`Deleted the help answer “${a.question}:question:”`);
   }
 
   // Topics ------------------------------------------------------------
@@ -100,16 +104,16 @@ export class HelpService {
   }
 
   topicProblem(t: HelpTopic): string | null {
-    if (!t.name.trim()) return 'Write a name.';
+    if (!t.name.trim()) return $localize`Write a name.`;
     if (this.topics().some((x) => x.id !== t.id && same(x.name, t.name)))
-      return 'Another topic has this name.';
-    if (!t.groups.length) return 'Add at least one group.';
+      return $localize`Another topic has this name.`;
+    if (!t.groups.length) return $localize`Add at least one group.`;
     if (t.groups.some((g, i) => t.groups.findIndex((x) => same(x, g)) !== i))
-      return 'Two groups have the same name.';
+      return $localize`Two groups have the same name.`;
     const used = this.topics()
       .find((x) => x.id === t.id)
       ?.groups.find((g) => !t.groups.includes(g) && this.count(t.id, g));
-    return used ? `Move the answers of “${used}” to another group first.` : null;
+    return used ? $localize`Move the answers of “${used}:used:” to another group first.` : null;
   }
 
   saveTopic(t: HelpTopic): string | null {
@@ -120,22 +124,25 @@ export class HelpService {
       ...h,
       topics: t.id ? h.topics.map((x) => (x.id === t.id ? next : x)) : [...h.topics, next],
     }));
-    this.log(`${t.id ? 'Changed' : 'Added'} the help topic “${next.name}”`);
+    this.log(
+      $localize`${t.id ? $localize`Changed` : $localize`Added`}:word: the help topic “${next.name}:name:”`,
+    );
     return null;
   }
 
   removeTopic(t: HelpTopic): string | null {
-    if (this.count(t.id)) return 'Move or delete the answers of this topic first.';
+    if (this.count(t.id)) return $localize`Move or delete the answers of this topic first.`;
     this.change((h) => ({ ...h, topics: h.topics.filter((x) => x.id !== t.id) }));
-    this.log(`Deleted the help topic “${t.name}”`);
+    this.log($localize`Deleted the help topic “${t.name}:name:”`);
     return null;
   }
 
   // Contact -----------------------------------------------------------
 
   contactProblem(c: SupportContact): string | null {
-    if (!/^\+?[\d\s]{8,18}$/.test(c.phone.trim())) return 'Enter a phone number.';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email.trim())) return 'Enter an email address.';
+    if (!/^\+?[\d\s]{8,18}$/.test(c.phone.trim())) return $localize`Enter a phone number.`;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email.trim()))
+      return $localize`Enter an email address.`;
     return null;
   }
 
@@ -149,7 +156,7 @@ export class HelpService {
       emailReply: c.emailReply.trim(),
     };
     this.change((h) => ({ ...h, contact }));
-    this.log('Changed the support phone and email');
+    this.log($localize`Changed the support phone and email`);
     return null;
   }
 
@@ -166,12 +173,12 @@ export class HelpService {
   /** Guests see it at once. Older versions are kept. */
   publish(id: LegalPageId, note: string): string | null {
     const page = this.pages().find((p) => p.id === id);
-    if (!page || page.draft === null) return 'There is nothing new to publish.';
-    if (!page.draft.trim()) return 'Write the text first.';
-    if (!note.trim()) return 'Say what changed.';
+    if (!page || page.draft === null) return $localize`There is nothing new to publish.`;
+    if (!page.draft.trim()) return $localize`Write the text first.`;
+    if (!note.trim()) return $localize`Say what changed.`;
     const version = {
       at: new Date().toISOString(),
-      by: this.session.account()?.name ?? 'Unknown',
+      by: this.session.account()?.name ?? $localize`Unknown`,
       note: note.trim(),
       text: page.draft.trim(),
     };
@@ -180,7 +187,7 @@ export class HelpService {
         p.id === id ? { ...p, draft: null, versions: [...p.versions, version] } : p,
       ),
     );
-    this.log(`Published ${LEGAL_NAMES[id]}: ${version.note}`);
+    this.log($localize`Published ${LEGAL_NAMES[id]}:id:: ${version.note}:note:`);
     return null;
   }
 

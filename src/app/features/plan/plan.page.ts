@@ -19,8 +19,8 @@ import { InrPipe } from '../../ui/inr.pipe';
       <div class="page">
         <div class="page-head">
           <div>
-            <h1>Plan</h1>
-            <p>
+            <h1 i18n>Plan</h1>
+            <p i18n>
               {{ v.businessName }} is on the {{ plan()!.name }} plan. It covers all your properties.
             </p>
           </div>
@@ -29,12 +29,12 @@ import { InrPipe } from '../../ui/inr.pipe';
           <div class="notice notice--wait">
             <app-icon name="clock" />
             <div class="row row--between">
-              <span
+              <span i18n
                 >{{ v.planRequest!.by }} asked for the {{ p.name }} plan. Book Your Hour will answer
                 in Notices.</span
               >
               @if (mayAsk()) {
-                <button type="button" class="btn btn--outline btn--sm" (click)="withdraw()">
+                <button type="button" class="btn btn--outline btn--sm" (click)="withdraw()" i18n>
                   Withdraw request
                 </button>
               }
@@ -43,12 +43,10 @@ import { InrPipe } from '../../ui/inr.pipe';
         }
         @if (changed().length) {
           <section class="panel">
-            <h2>Changed for you by Book Your Hour</h2>
+            <h2 i18n>Changed for you by Book Your Hour</h2>
             <ul class="stack">
               @for (c of changed(); track c.name) {
-                <li>
-                  {{ c.name }} is {{ c.on ? 'on, although your plan does not include it' : 'off' }}.
-                </li>
+                <li i18n>{{ c.name }} is {{ c.on ? texts.onAlthoughYourPlan : texts.off }}.</li>
               }
             </ul>
           </section>
@@ -59,13 +57,13 @@ import { InrPipe } from '../../ui/inr.pipe';
               <div class="row row--between">
                 <h2>{{ p.name }}</h2>
                 @if (p.id === plan()!.id) {
-                  <span class="tag tag--good">Your plan</span>
+                  <span class="tag tag--good" i18n>Your plan</span>
                 }
               </div>
               <p>
-                <strong class="price num">{{ p.price ? (p.price | inr) : 'Free' }}</strong>
+                <strong class="price num">{{ p.price ? (p.price | inr) : texts.free }}</strong>
                 @if (p.price) {
-                  <span class="small muted"> a month, plus GST</span>
+                  <span class="small muted" i18n> a month, plus GST</span>
                 }
               </p>
               <p class="muted">{{ p.summary }}</p>
@@ -76,14 +74,14 @@ import { InrPipe } from '../../ui/inr.pipe';
                     <span
                       >{{ f.name
                       }}<span class="sr-only">{{
-                        p.features.includes(f.id) ? ', included' : ', not included'
+                        p.features.includes(f.id) ? texts.included : texts.notIncluded
                       }}</span></span
                     >
                   </li>
                 }
               </ul>
               @if (mayAsk() && !asked() && p.id !== plan()!.id) {
-                <button type="button" class="btn btn--outline" (click)="ask(p)">
+                <button type="button" class="btn btn--outline" (click)="ask(p)" i18n>
                   Ask for {{ p.name }}
                 </button>
               }
@@ -92,9 +90,12 @@ import { InrPipe } from '../../ui/inr.pipe';
         </div>
         <p class="small muted">
           @if (mayAsk()) {
-            Nothing changes until Book Your Hour agrees.
+            <ng-container i18n>Nothing changes until Book Your Hour agrees.</ng-container>
           } @else {
-            Only the owner of the business, {{ v.ownerName }}, can ask for another plan.
+            <ng-container i18n
+              >Only the owner of the business, {{ v.ownerName }}, can ask for another
+              plan.</ng-container
+            >
           }
         </p>
       </div>
@@ -125,6 +126,15 @@ import { InrPipe } from '../../ui/inr.pipe';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlanPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    onAlthoughYourPlan: $localize`on, although your plan does not include it`,
+    off: $localize`off`,
+    free: $localize`Free`,
+    included: $localize`, included`,
+    notIncluded: $localize`, not included`,
+  };
+
   protected readonly service = inject(PlansService);
   private readonly session = inject(SessionService);
   private readonly vendors = inject(VendorsService);
@@ -166,18 +176,18 @@ export class PlanPage {
     );
     if (lost.length) {
       const ok = await this.confirm.ask({
-        title: `Ask for the ${p.name} plan?`,
-        body: `Once Book Your Hour agrees, you lose ${lost.map((f) => f.name).join(', ')}.`,
-        action: `Ask for ${p.name}`,
+        title: $localize`Ask for the ${p.name}:name: plan?`,
+        body: $localize`Once Book Your Hour agrees, you lose ${lost.map((f) => f.name).join(', ')}:lost:.`,
+        action: $localize`Ask for ${p.name}:name:`,
       });
       if (!ok) return;
     }
     this.service.request(p.id);
-    this.toast.show('Request sent to Book Your Hour');
+    this.toast.show($localize`Request sent to Book Your Hour`);
   }
 
   protected withdraw(): void {
     this.service.withdrawRequest();
-    this.toast.show('Request withdrawn');
+    this.toast.show($localize`Request withdrawn`);
   }
 }

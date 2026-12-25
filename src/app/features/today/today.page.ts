@@ -26,6 +26,7 @@ import { IconComponent } from '../../ui/icon.component';
 import { CollectService } from '../bookings/collect.service';
 import { StatusTagComponent } from '../../ui/status-tag.component';
 import { ClockPipe } from '../../ui/time.pipe';
+import { TermPipe } from '../../ui/term.pipe';
 
 interface Task {
   icon: IconName;
@@ -35,11 +36,43 @@ interface Task {
 
 @Component({
   selector: 'app-today-page',
-  imports: [ClockPipe, DatePipe, IconComponent, NgTemplateOutlet, RouterLink, StatusTagComponent],
+  imports: [
+    TermPipe,
+    ClockPipe,
+    DatePipe,
+    IconComponent,
+    NgTemplateOutlet,
+    RouterLink,
+    StatusTagComponent,
+  ],
   templateUrl: './today.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TodayPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    guest: $localize`guest`,
+    guests: $localize`guests`,
+    yourNew: (type: unknown) => $localize`Your new ${type}:type:`,
+    stillToDo: $localize`Still to do`,
+    everythingIsFilledIn: $localize`Everything is filled in`,
+    optional: $localize`, optional`,
+    seeTheListing: $localize`See the listing`,
+    continueTheListing: $localize`Continue the listing`,
+    gates: $localize`gates`,
+    doors: $localize`doors`,
+    arrivingToday: $localize`Arriving today`,
+    spacesToday: $localize`Spaces today`,
+    tablesToday: $localize`Tables today`,
+    finishAndCollect: $localize`Finish and collect`,
+    freeTable: $localize`Free table`,
+    noArrivalsToday: $localize`No arrivals today.`,
+    noSpaceBookingsToday: $localize`No space bookings today.`,
+    noTableBookingsToday: $localize`No table bookings today.`,
+    takePaymentAndCheck: $localize`Take payment and check out`,
+    checkOut: $localize`Check out`,
+  };
+
   protected readonly session = inject(SessionService);
   private readonly store = inject(MockStore);
   private readonly bookings = inject(BookingsService);
@@ -67,10 +100,10 @@ export class TodayPage {
   protected readonly showsToday = computed(() => {
     const kind = this.property()?.kind;
     return kind === 'seminar'
-      ? 'Seminars today'
+      ? $localize`Seminars today`
       : kind === 'stadium'
-        ? 'Matches today'
-        : 'Shows today';
+        ? $localize`Matches today`
+        : $localize`Shows today`;
   });
   protected readonly takesBookings = computed(() =>
     ['live', 'suspended'].includes(this.property()?.status ?? ''),
@@ -130,16 +163,24 @@ export class TodayPage {
       const sold = nights.reduce((sum, n) => sum + n.sold, 0);
       return [
         {
-          label: 'Arriving',
+          label: $localize`Arriving`,
           value: this.arrivals().length,
-          hint: `${this.waiting(this.arrivals())} still to check in`,
+          hint: $localize`${this.waiting(this.arrivals())}:arrivals: still to check in`,
         },
-        { label: 'Leaving', value: this.departures().length, hint: 'due out today' },
-        { label: 'Staying on', value: this.staying().length, hint: 'no action needed' },
         {
-          label: 'Rooms sold tonight',
-          value: `${sold} of ${units}`,
-          hint: `${nights.reduce((s, n) => s + n.free, 0)} still free`,
+          label: $localize`Leaving`,
+          value: this.departures().length,
+          hint: $localize`due out today`,
+        },
+        {
+          label: $localize`Staying on`,
+          value: this.staying().length,
+          hint: $localize`no action needed`,
+        },
+        {
+          label: $localize`Rooms sold tonight`,
+          value: $localize`${sold}:sold: of ${units}:units:`,
+          hint: $localize`${nights.reduce((s, n) => s + n.free, 0)}:nights: still free`,
         },
       ];
     }
@@ -158,15 +199,19 @@ export class TodayPage {
         {
           label: this.showsToday(),
           value: shows.length,
-          hint: `in ${rooms} ${rooms === 1 ? one : many}`,
+          hint: $localize`in ${rooms}:rooms: ${rooms === 1 ? one : many}:many:`,
         },
-        { label: 'Tickets sold', value: sold, hint: 'for today' },
+        { label: $localize`Tickets sold`, value: sold, hint: $localize`for today` },
         {
-          label: 'Seats filled',
+          label: $localize`Seats filled`,
           value: `${seats ? Math.round((sold / seats) * 100) : 0}%`,
-          hint: `${seats - sold} not sold`,
+          hint: $localize`${seats - sold}:sold: not sold`,
         },
-        { label: 'Admitted', value: admitted, hint: `${sold - admitted} still to arrive` },
+        {
+          label: $localize`Admitted`,
+          value: admitted,
+          hint: $localize`${sold - admitted}:admitted: still to arrive`,
+        },
       ];
     }
     const list = this.arrivals().filter((b) => b.status !== 'no-show');
@@ -177,34 +222,42 @@ export class TodayPage {
       const admitted = shows.reduce((sum, s) => sum + s.sales.admitted, 0);
       return [
         {
-          label: 'Space bookings',
+          label: $localize`Space bookings`,
           value: spaces.length,
-          hint: `${this.waiting(spaces)} still to start`,
+          hint: $localize`${this.waiting(spaces)}:spaces: still to start`,
         },
         {
-          label: 'Spaces in use today',
-          value: `${this.spacesToday()} of ${this.events.spaces().length}`,
-          hint: 'bookings and shows',
+          label: $localize`Spaces in use today`,
+          value: $localize`${this.spacesToday()}:date: of ${this.events.spaces().length}:count:`,
+          hint: $localize`bookings and shows`,
         },
-        { label: 'Shows', value: shows.length, hint: `${sold} tickets sold` },
-        { label: 'Admitted', value: admitted, hint: `${sold - admitted} still to arrive` },
+        {
+          label: $localize`Shows`,
+          value: shows.length,
+          hint: $localize`${sold}:sold: tickets sold`,
+        },
+        {
+          label: $localize`Admitted`,
+          value: admitted,
+          hint: $localize`${sold - admitted}:admitted: still to arrive`,
+        },
       ];
     }
     return [
       {
-        label: 'Table bookings',
+        label: $localize`Table bookings`,
         value: list.length,
-        hint: `${this.waiting(list)} still to arrive`,
+        hint: $localize`${this.waiting(list)}:list: still to arrive`,
       },
       {
-        label: 'Covers',
+        label: $localize`Covers`,
         value: list.reduce((sum, b) => sum + b.guests, 0),
-        hint: 'guests booked today',
+        hint: $localize`guests booked today`,
       },
       {
-        label: 'Seated now',
+        label: $localize`Seated now`,
         value: list.filter((b) => b.status === 'checked-in').length,
-        hint: 'tables in use',
+        hint: $localize`tables in use`,
       },
     ];
   });
@@ -218,31 +271,31 @@ export class TodayPage {
       this.bookings.awaiting().length,
       'clock',
       '/bookings',
-      'booking request to answer',
-      'booking requests to answer',
+      $localize`booking request to answer`,
+      $localize`booking requests to answer`,
     );
     add(
       this.changes.waiting().length,
       'clock',
       '/bookings',
-      'guest wants to stay longer',
-      'guests want to stay longer',
+      $localize`guest wants to stay longer`,
+      $localize`guests want to stay longer`,
     );
     if (this.session.canManage() && this.session.hasFeature('calendar-sync'))
       add(
         this.calendars.clashes().length,
         'triangle-alert',
         '/calendar-sync',
-        'room sold twice on two calendars',
-        'rooms sold twice on two calendars',
+        $localize`room sold twice on two calendars`,
+        $localize`rooms sold twice on two calendars`,
       );
     if (this.session.hasFeature('messages'))
       add(
         this.engagement.unread(),
         'message-square',
         '/messages',
-        'unread message',
-        'unread messages',
+        $localize`unread message`,
+        $localize`unread messages`,
       );
     const property = this.property();
     if (this.session.canManage() && property)
@@ -256,7 +309,13 @@ export class TodayPage {
     if (this.session.canManage()) {
       const open = this.engagement.reviews().filter((r) => !r.reply && !r.hidden).length;
       if (this.session.hasFeature('reviews'))
-        add(open, 'star', '/reviews', 'review without a reply', 'reviews without a reply');
+        add(
+          open,
+          'star',
+          '/reviews',
+          $localize`review without a reply`,
+          $localize`reviews without a reply`,
+        );
       const view = this.views.current();
       if (
         view?.versions.length &&
@@ -265,7 +324,7 @@ export class TodayPage {
         out.push({
           icon: 'layout-grid',
           link: '/booking-view',
-          text: `${this.isHall() ? 'Space' : 'Table'} plan changes not published yet`,
+          text: $localize`${this.isHall() ? $localize`Space` : $localize`Table`}:word: plan changes not published yet`,
         });
       }
     }
@@ -275,7 +334,13 @@ export class TodayPage {
       this.session.hasFeature('events')
     ) {
       const drafts = this.events.shows().filter((s) => s.status === 'draft' && s.date >= this.day);
-      add(drafts.length, 'ticket', '/events', 'show not on sale yet', 'shows not on sale yet');
+      add(
+        drafts.length,
+        'ticket',
+        '/events',
+        $localize`show not on sale yet`,
+        $localize`shows not on sale yet`,
+      );
     }
     return out;
   });

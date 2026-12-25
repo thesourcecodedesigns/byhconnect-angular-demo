@@ -1,5 +1,7 @@
-import { bootstrapApplication } from '@angular/platform-browser';
-import { appConfig } from './app/app.config';
-import { App } from './app/app';
+import { loadLanguage } from './app/core/language';
 
-bootstrapApplication(App, appConfig).catch((err) => console.error(err));
+// The app loads after its language, because many texts are read as soon as their file loads.
+loadLanguage()
+  .then(() => import('./app/start'))
+  .then(({ start }) => start())
+  .catch((err) => console.error(err));

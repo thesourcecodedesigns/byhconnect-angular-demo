@@ -1,40 +1,40 @@
 import {
+  SEAT_FLOOR_WIDTH,
   type Aisles,
   type Layout,
   type LayoutFloor,
   type LayoutSection,
   type LayoutTemplate,
   type LayoutUnit,
-  SEAT_FLOOR_WIDTH,
   type StandRing,
   rowName,
   seatRow,
 } from '@byh/layout';
 
-export const DEFAULT_TIERS: LayoutSection[] = [
-  { id: 'vip', label: 'VIP' },
-  { id: 'gold', label: 'Gold' },
-  { id: 'silver', label: 'Silver' },
+export const defaultTiers = (): LayoutSection[] => [
+  { id: 'vip', label: $localize`:@@layout.name.vip:VIP` },
+  { id: 'gold', label: $localize`:@@layout.name.gold:Gold` },
+  { id: 'silver', label: $localize`:@@layout.name.silver:Silver` },
 ];
 
 /** Cheapest first, because the front rows of a cinema are the cheap ones. */
-export const CINEMA_TIERS: LayoutSection[] = [
-  { id: 'classic', label: 'Classic' },
-  { id: 'prime', label: 'Prime' },
-  { id: 'recliner', label: 'Recliner' },
+export const cinemaTiers = (): LayoutSection[] => [
+  { id: 'classic', label: $localize`:@@layout.name.classic:Classic` },
+  { id: 'prime', label: $localize`:@@layout.name.prime:Prime` },
+  { id: 'recliner', label: $localize`:@@layout.name.recliner:Recliner` },
 ];
 
-export const SEMINAR_TIERS: LayoutSection[] = [
-  { id: 'front', label: 'Front rows' },
-  { id: 'standard', label: 'Standard' },
+export const seminarTiers = (): LayoutSection[] => [
+  { id: 'front', label: $localize`:@@layout.name.front-rows:Front rows` },
+  { id: 'standard', label: $localize`:@@layout.name.standard:Standard` },
 ];
 
 /** The ticket categories of a stadium. Stands at the same price share one. */
-export const STADIUM_TIERS: LayoutSection[] = [
-  { id: 'pavilion', label: 'Pavilion' },
-  { id: 'premium', label: 'Premium' },
-  { id: 'general', label: 'General' },
-  { id: 'upper', label: 'Upper tier' },
+export const stadiumTiers = (): LayoutSection[] => [
+  { id: 'pavilion', label: $localize`:@@layout.name.pavilion:Pavilion` },
+  { id: 'premium', label: $localize`:@@layout.name.premium:Premium` },
+  { id: 'general', label: $localize`:@@layout.name.general:General` },
+  { id: 'upper', label: $localize`:@@layout.name.upper-tier:Upper tier` },
 ];
 
 interface Block {
@@ -48,7 +48,7 @@ const stalls = (
   blocks: Block[],
   aisles: Aisles,
   stage: string,
-  tiers = DEFAULT_TIERS,
+  tiers = defaultTiers(),
 ): LayoutFloor => {
   const units: LayoutUnit[] = [];
   let y = 6;
@@ -60,12 +60,20 @@ const stalls = (
   }
   return {
     id: 'stalls',
-    label: 'Stalls',
+    label: $localize`:@@layout.name.stalls:Stalls`,
     width: SEAT_FLOOR_WIDTH,
     height: y + 2,
     landmarks: [
       { id: 'stage', kind: 'stage', label: stage, x: 4, y: 1, w: 16, h: 3 },
-      { id: 'entrance', kind: 'entrance', label: 'Entrance', x: 9, y, w: 6, h: 1 },
+      {
+        id: 'entrance',
+        kind: 'entrance',
+        label: $localize`:@@layout.name.entrance:Entrance`,
+        x: 9,
+        y,
+        w: 6,
+        h: 1,
+      },
     ],
     sections: structuredClone(tiers),
     units,
@@ -83,7 +91,13 @@ interface StandPlan {
 
 /** One stand, with the pitch in front of row A and its gate behind the last row. */
 const stand = (prefix: string, s: StandPlan): LayoutFloor => ({
-  ...stalls(prefix, [{ ...s, tier: s.tier }], 2, 'Pitch', STADIUM_TIERS),
+  ...stalls(
+    prefix,
+    [{ ...s, tier: s.tier }],
+    2,
+    $localize`:@@layout.name.pitch:Pitch`,
+    stadiumTiers(),
+  ),
   id: prefix,
   label: s.label,
   stand: { ring: s.ring ?? 'lower', gate: s.gate },
@@ -93,10 +107,16 @@ const stadium = (prefix: string, stands: StandPlan[]): Layout =>
   seatMap(stands.map((s, i) => stand(`${prefix}-${i + 1}`, s)));
 
 /** Ten stands around the ground, with the pavilion behind one end, and six above them. */
-const CRICKET_GROUND: StandPlan[] = [
-  { label: 'Pavilion', tier: 'pavilion', rows: 8, seats: 16, gate: '1' },
+const cricketGround = (): StandPlan[] => [
+  {
+    label: $localize`:@@layout.name.pavilion:Pavilion`,
+    tier: 'pavilion',
+    rows: 8,
+    seats: 16,
+    gate: '1',
+  },
   ...['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'J'].map((name, i) => ({
-    label: `Stand ${name}`,
+    label: $localize`:@@layout.stadiumEditor.newStand:Stand ${name}:letter:`,
     // The stands next to the pavilion and behind the other end have the best view.
     tier: [0, 4, 8].includes(i) ? 'premium' : 'general',
     rows: 9,
@@ -104,7 +124,7 @@ const CRICKET_GROUND: StandPlan[] = [
     gate: String(2 + Math.floor(i / 3)),
   })),
   ...['A', 'B', 'C', 'D', 'E', 'F'].map((name, i) => ({
-    label: `Upper ${name}`,
+    label: $localize`:@@layout.name.upper-stand:Upper ${name}:letter:`,
     tier: 'upper',
     rows: 7,
     seats: 20,
@@ -119,11 +139,11 @@ const seatMap = (floors: LayoutFloor[]): Layout => ({
   floors,
 });
 
-export const HALL_EVENT_TEMPLATES: LayoutTemplate[] = [
+export const hallEventTemplates = (): LayoutTemplate[] => [
   {
     id: 'theatre',
-    name: 'Theatre rows',
-    hint: '124 seats in VIP, Gold and Silver',
+    name: $localize`:@@layout.template.theatre:Theatre rows`,
+    hint: $localize`:@@layout.template.theatre.hint:124 seats in VIP, Gold and Silver`,
     build: (p) =>
       seatMap([
         stalls(
@@ -134,14 +154,14 @@ export const HALL_EVENT_TEMPLATES: LayoutTemplate[] = [
             { tier: 'silver', rows: 4, seats: 14 },
           ],
           1,
-          'Stage',
+          $localize`:@@layout.name.stage:Stage`,
         ),
       ]),
   },
   {
     id: 'screening',
-    name: 'Screening room',
-    hint: '80 seats facing a screen',
+    name: $localize`:@@layout.template.screening:Screening room`,
+    hint: $localize`:@@layout.template.screening.hint:80 seats facing a screen`,
     build: (p) =>
       seatMap([
         stalls(
@@ -152,23 +172,23 @@ export const HALL_EVENT_TEMPLATES: LayoutTemplate[] = [
             { tier: 'silver', rows: 2, seats: 12 },
           ],
           2,
-          'Screen',
+          $localize`:@@layout.name.screen:Screen`,
         ),
       ]),
   },
   {
     id: 'empty',
-    name: 'Stage only',
-    hint: 'Add your own rows and tiers',
-    build: (p) => seatMap([stalls(p, [], 0, 'Stage')]),
+    name: $localize`:@@layout.template.empty:Stage only`,
+    hint: $localize`:@@layout.template.empty.hint:Add your own rows and tiers`,
+    build: (p) => seatMap([stalls(p, [], 0, $localize`:@@layout.name.stage:Stage`)]),
   },
 ];
 
-export const CINEMA_TEMPLATES: LayoutTemplate[] = [
+export const cinemaTemplates = (): LayoutTemplate[] => [
   {
     id: 'multiplex',
-    name: 'Large screen',
-    hint: '158 seats in Classic, Prime and Recliner',
+    name: $localize`:@@layout.template.multiplex:Large screen`,
+    hint: $localize`:@@layout.template.multiplex.hint:158 seats in Classic, Prime and Recliner`,
     build: (p) =>
       seatMap([
         stalls(
@@ -179,15 +199,15 @@ export const CINEMA_TEMPLATES: LayoutTemplate[] = [
             { tier: 'recliner', rows: 2, seats: 10 },
           ],
           2,
-          'Screen',
-          CINEMA_TIERS,
+          $localize`:@@layout.name.screen:Screen`,
+          cinemaTiers(),
         ),
       ]),
   },
   {
     id: 'small-screen',
-    name: 'Small screen',
-    hint: '76 seats in Classic, Prime and Recliner',
+    name: $localize`:@@layout.template.small-screen:Small screen`,
+    hint: $localize`:@@layout.template.small-screen.hint:76 seats in Classic, Prime and Recliner`,
     build: (p) =>
       seatMap([
         stalls(
@@ -198,24 +218,25 @@ export const CINEMA_TEMPLATES: LayoutTemplate[] = [
             { tier: 'recliner', rows: 1, seats: 8 },
           ],
           1,
-          'Screen',
-          CINEMA_TIERS,
+          $localize`:@@layout.name.screen:Screen`,
+          cinemaTiers(),
         ),
       ]),
   },
   {
     id: 'empty-cinema',
-    name: 'Screen only',
-    hint: 'Add your own rows and seat types',
-    build: (p) => seatMap([stalls(p, [], 0, 'Screen', CINEMA_TIERS)]),
+    name: $localize`:@@layout.template.empty-cinema:Screen only`,
+    hint: $localize`:@@layout.template.empty-cinema.hint:Add your own rows and seat types`,
+    build: (p) =>
+      seatMap([stalls(p, [], 0, $localize`:@@layout.name.screen:Screen`, cinemaTiers())]),
   },
 ];
 
-export const SEMINAR_TEMPLATES: LayoutTemplate[] = [
+export const seminarTemplates = (): LayoutTemplate[] => [
   {
     id: 'lecture',
-    name: 'Lecture hall',
-    hint: '152 seats, with two front rows',
+    name: $localize`:@@layout.template.lecture:Lecture hall`,
+    hint: $localize`:@@layout.template.lecture.hint:152 seats, with two front rows`,
     build: (p) =>
       seatMap([
         stalls(
@@ -225,44 +246,56 @@ export const SEMINAR_TEMPLATES: LayoutTemplate[] = [
             { tier: 'standard', rows: 8, seats: 16 },
           ],
           2,
-          'Podium',
-          SEMINAR_TIERS,
+          $localize`:@@layout.name.podium:Podium`,
+          seminarTiers(),
         ),
       ]),
   },
   {
     id: 'training',
-    name: 'Training room',
-    hint: '40 seats at one price',
+    name: $localize`:@@layout.template.training:Training room`,
+    hint: $localize`:@@layout.template.training.hint:40 seats at one price`,
     build: (p) =>
       seatMap([
-        stalls(p, [{ tier: 'standard', rows: 5, seats: 8 }], 1, 'Podium', SEMINAR_TIERS.slice(1)),
+        stalls(
+          p,
+          [{ tier: 'standard', rows: 5, seats: 8 }],
+          1,
+          $localize`:@@layout.name.podium:Podium`,
+          seminarTiers().slice(1),
+        ),
       ]),
   },
   {
     id: 'empty-seminar',
-    name: 'Podium only',
-    hint: 'Add your own rows and seat types',
-    build: (p) => seatMap([stalls(p, [], 0, 'Podium', SEMINAR_TIERS)]),
+    name: $localize`:@@layout.template.empty-seminar:Podium only`,
+    hint: $localize`:@@layout.template.empty-seminar.hint:Add your own rows and seat types`,
+    build: (p) =>
+      seatMap([stalls(p, [], 0, $localize`:@@layout.name.podium:Podium`, seminarTiers())]),
   },
 ];
 
-export const STADIUM_TEMPLATES: LayoutTemplate[] = [
+export const stadiumTemplates = (): LayoutTemplate[] => [
   {
     id: 'cricket-ground',
-    name: 'Cricket stadium',
-    hint: '2,588 seats in 16 stands on two tiers',
-    build: (p) => stadium(p, CRICKET_GROUND),
+    name: $localize`:@@layout.template.cricket-ground:Cricket stadium`,
+    hint: $localize`:@@layout.template.cricket-ground.hint:2,588 seats in 16 stands on two tiers`,
+    build: (p) => stadium(p, cricketGround()),
   },
   {
     id: 'club-ground',
-    name: 'Club ground',
-    hint: '640 seats in 4 stands',
+    name: $localize`:@@layout.template.club-ground:Club ground`,
+    hint: $localize`:@@layout.template.club-ground.hint:640 seats in 4 stands`,
     build: (p) =>
       stadium(
         p,
-        ['North', 'East', 'South', 'West'].map((side, i) => ({
-          label: `${side} Stand`,
+        [
+          $localize`:@@layout.name.north-stand:North Stand`,
+          $localize`:@@layout.name.east-stand:East Stand`,
+          $localize`:@@layout.name.south-stand:South Stand`,
+          $localize`:@@layout.name.west-stand:West Stand`,
+        ].map((label, i) => ({
+          label,
           tier: i ? 'general' : 'pavilion',
           rows: 8,
           seats: 20,
@@ -272,15 +305,24 @@ export const STADIUM_TEMPLATES: LayoutTemplate[] = [
   },
   {
     id: 'empty-stadium',
-    name: 'One empty stand',
-    hint: 'Add your own stands and rows',
-    build: (p) => stadium(p, [{ label: 'Stand A', tier: 'general', rows: 0, seats: 0, gate: '1' }]),
+    name: $localize`:@@layout.template.empty-stadium:One empty stand`,
+    hint: $localize`:@@layout.template.empty-stadium.hint:Add your own stands and rows`,
+    build: (p) =>
+      stadium(p, [
+        {
+          label: $localize`:@@layout.stadiumEditor.newStand:Stand ${'A'}:letter:`,
+          tier: 'general',
+          rows: 0,
+          seats: 0,
+          gate: '1',
+        },
+      ]),
   },
 ];
 /** The templates of every category with numbered seats. */
-export const SEAT_TEMPLATES: LayoutTemplate[] = [
-  ...HALL_EVENT_TEMPLATES,
-  ...CINEMA_TEMPLATES,
-  ...SEMINAR_TEMPLATES,
-  ...STADIUM_TEMPLATES,
+export const seatTemplates = (): LayoutTemplate[] => [
+  ...hallEventTemplates(),
+  ...cinemaTemplates(),
+  ...seminarTemplates(),
+  ...stadiumTemplates(),
 ];

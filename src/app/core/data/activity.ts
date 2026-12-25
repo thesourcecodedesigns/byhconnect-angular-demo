@@ -35,5 +35,5 @@ export const deviceName = (agent: string): string => {
     [/Mac OS/, 'macOS'],
     [/Linux/, 'Linux'],
   ]);
-  return `${browser ?? 'Unknown browser'} on ${system ?? 'an unknown system'}`;
+  return $localize`${browser ?? $localize`Unknown browser`}:browser: on ${system ?? $localize`an unknown system`}:system:`;
 };

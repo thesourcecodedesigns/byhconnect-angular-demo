@@ -10,10 +10,10 @@ import { NotificationsService } from './notifications.service';
 import { RefundTracksService } from './refund-tracks.service';
 
 export const FAIL_REASONS = [
-  'The bank declined the card',
-  'Not enough money in the account',
-  'The guest closed the UPI app',
-  'The bank did not answer in time',
+  $localize`The bank declined the card`,
+  $localize`Not enough money in the account`,
+  $localize`The guest closed the UPI app`,
+  $localize`The bank did not answer in time`,
 ];
 
 /** Each try to pay in the app, with the ones that failed or still wait for the bank. */
@@ -63,17 +63,17 @@ export class PaymentAttemptsService {
     if (!a || !b) return;
     const waits = !!this.waiting(b.id);
     if (!paid) {
-      this.settle(id, 'failed', 'The bank refused it');
+      this.settle(id, 'failed', $localize`The bank refused it`);
       if (waits) this.notices.sendFor('payment-failed', b, { amount: inr(a.amount) });
     } else if (waits) {
       this.settle(id, 'paid', '');
       this.confirm(b);
     } else {
-      this.settle(id, 'sent-back', 'It arrived after the booking had ended');
+      this.settle(id, 'sent-back', $localize`It arrived after the booking had ended`);
       this.refunds.start(
         { ...b, payMethod: a.method },
         a.amount,
-        'Paid after the booking had ended',
+        $localize`Paid after the booking had ended`,
       );
     }
   }
@@ -94,7 +94,7 @@ export class PaymentAttemptsService {
               paymentStatus: 'paid',
               payMethod: method,
               expiresAt: null,
-              events: [...b.events, { at, text: 'Paid by the guest' }],
+              events: [...b.events, { at, text: $localize`Paid by the guest` }],
             }
           : b,
       ),

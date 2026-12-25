@@ -29,11 +29,13 @@ import { InrPipe } from '../../ui/inr.pipe';
 import { MapPinComponent } from '../../ui/map-pin.component';
 import { ClockPipe } from '../../ui/time.pipe';
 import { StayCheckoutComponent } from './stay-checkout.component';
+import { TermPipe } from '../../ui/term.pipe';
 
 /** The listing as guests see it, at phone size. */
 @Component({
   selector: 'app-preview-page',
   imports: [
+    TermPipe,
     ClockPipe,
     DatePipe,
     DecimalPipe,
@@ -50,6 +52,34 @@ import { StayCheckoutComponent } from './stay-checkout.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PreviewPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    whatGuestsSeeNow: $localize`What guests see now in the Book Your Hour app.`,
+    whatGuestsWillSee: $localize`What guests will see once the listing is approved.`,
+    yourProperty: $localize`Your property`,
+    area: $localize`Area`,
+    city: $localize`City`,
+    onTheFoodBill: $localize`, on the food bill`,
+    description: $localize`description`,
+    yourDescriptionAppearsHere: $localize`Your description appears here.`,
+    breakfastIncluded: $localize`, breakfast included`,
+    weWillTellYou: $localize`We will tell you when it is free`,
+    demoTellMeWhen: $localize`Demo: tell me when it is free`,
+    vegetarian: $localize`, vegetarian`,
+    nonVegetarian: $localize`, non-vegetarian`,
+    upcomingShows: $localize`Upcoming shows`,
+    seminars: $localize`seminars`,
+    matches: $localize`matches`,
+    vegetarian2: $localize`Vegetarian`,
+    nonVegetarian2: $localize`Non-vegetarian`,
+    houseRules: $localize`House rules`,
+    rules: $localize`Rules`,
+    rules2: $localize`rules`,
+    mapWith: (p: unknown) => $localize`Map with ${p}:p:`,
+    yourProperty2: $localize`your property`,
+    directions: $localize`directions`,
+  };
+
   readonly id = input.required<string>();
   private readonly properties = inject(PropertiesService);
   private readonly settings = inject(SettingsService);
@@ -91,26 +121,26 @@ export class PreviewPage {
       stadium: rules.ticketTax,
       restaurant: 0,
     }[this.property().kind];
-    return rate ? `Prices are before ${rate}% tax.` : '';
+    return rate ? $localize`Prices are before ${rate}:rate:% tax.` : '';
   });
   protected readonly offerName = offerName;
   protected readonly seated = computed(() => isSeated(this.property().kind));
   protected readonly showsTitle: Partial<Record<PropertyKind, string>> = {
-    seminar: 'Upcoming seminars',
-    stadium: 'Upcoming matches',
+    seminar: $localize`Upcoming seminars`,
+    stadium: $localize`Upcoming matches`,
   };
   /** Short facts guests can look for. */
   protected readonly tags = computed(() => {
     const { kind, policies } = this.property();
     const stay = kind === 'stay';
     return [
-      (stay || kind === 'restaurant') && policies.coupleFriendly && 'Couple friendly',
-      stay && policies.petsAllowed && 'Pets allowed',
-      stay && policies.payment !== 'now' && 'Pay at the property',
-      stay && policies.payment !== 'now' && 'No prepayment needed',
+      (stay || kind === 'restaurant') && policies.coupleFriendly && $localize`Couple friendly`,
+      stay && policies.petsAllowed && $localize`Pets allowed`,
+      stay && policies.payment !== 'now' && $localize`Pay at the property`,
+      stay && policies.payment !== 'now' && $localize`No prepayment needed`,
       stay &&
         policies.payment !== 'property' &&
-        `Pay now and save ${this.settings.prices().payNowOff}%`,
+        $localize`Pay now and save ${this.settings.prices().payNowOff}:payNowOff:%`,
     ].filter((t): t is string => !!t);
   });
   protected readonly property = computed(() => this.properties.byId(this.id())!);

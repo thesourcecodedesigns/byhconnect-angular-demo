@@ -1,13 +1,13 @@
 <div class="page">
   <div class="page-head">
     <div>
-      <h1>Messages</h1>
+      <h1 i18n>Messages</h1>
       <p>{{ session.property()?.name }}</p>
     </div>
   </div>
 
   <div class="inbox" [class.has-open]="open()">
-    <section class="panel panel--flush people" aria-label="Conversations">
+    <section class="panel panel--flush people" aria-label="Conversations" i18n-aria-label>
       <ul>
         @for (c of service.conversations(); track c.id) {
           <li>
@@ -22,17 +22,17 @@
               </span>
               <span class="last small muted">{{ c.messages.at(-1)?.text }}</span>
               @if (c.unread) {
-                <span class="tag tag--bad">{{ c.unread }} new</span>
+                <span class="tag tag--bad" i18n>{{ c.unread }} new</span>
               }
             </button>
           </li>
         } @empty {
-          <li class="empty">No messages yet. You can start a chat from any booking.</li>
+          <li class="empty" i18n>No messages yet. You can start a chat from any booking.</li>
         }
       </ul>
     </section>
 
-    <section class="panel panel--flush chat" aria-label="Conversation">
+    <section class="panel panel--flush chat" aria-label="Conversation" i18n-aria-label>
       @if (open(); as c) {
         <div class="panel-head">
           <div class="row">
@@ -40,6 +40,7 @@
               type="button"
               class="btn btn--text btn--icon back"
               aria-label="All conversations"
+              i18n-aria-label
               (click)="openId.set(null)"
             >
               <app-icon name="arrow-left" />
@@ -54,11 +55,11 @@
             </div>
           </div>
         </div>
-        <ol #thread class="thread" tabindex="0" aria-label="Messages">
+        <ol #thread class="thread" tabindex="0" aria-label="Messages" i18n-aria-label>
           @for (m of c.messages; track m.id) {
             <li [class.mine]="m.from === 'partner'">
               <p>
-                <span class="sr-only">{{ m.from === 'partner' ? 'You' : c.guestName }}: </span
+                <span class="sr-only">{{ m.from === 'partner' ? texts.you : c.guestName }}: </span
                 >{{ m.text }}
               </p>
               <span class="small muted">{{ m.at | date: 'd MMM, h:mm a' }}</span>
@@ -67,7 +68,7 @@
         </ol>
         <form class="write" (submit)="$event.preventDefault(); send()">
           <mat-form-field>
-            <mat-label>Reply</mat-label>
+            <mat-label i18n>Reply</mat-label>
             <textarea
               matInput
               rows="2"
@@ -78,12 +79,12 @@
               (keydown.meta.enter)="send()"
             ></textarea>
           </mat-form-field>
-          <button type="submit" class="btn" [disabled]="!text().trim()">
+          <button type="submit" class="btn" [disabled]="!text().trim()" i18n>
             <app-icon name="send" [size]="18" />Send
           </button>
         </form>
       } @else {
-        <p class="empty">Choose a conversation to read it.</p>
+        <p class="empty" i18n>Choose a conversation to read it.</p>
       }
     </section>
   </div>
@@ -91,9 +92,14 @@
   @if (session.canManage()) {
     <section class="panel">
       <div class="panel-head">
-        <h2>Welcome note</h2>
+        <h2 i18n>Welcome note</h2>
         @if (!editingNote()) {
-          <button type="button" class="btn btn--outline btn--sm" (click)="editingNote.set(true)">
+          <button
+            type="button"
+            class="btn btn--outline btn--sm"
+            (click)="editingNote.set(true)"
+            i18n
+          >
             Edit note
           </button>
         }
@@ -101,7 +107,7 @@
       @if (editingNote()) {
         <form class="stack" (submit)="$event.preventDefault(); saveNote(note.value)">
           <mat-form-field>
-            <mat-label>Sent by itself when a booking is confirmed</mat-label>
+            <mat-label i18n>Sent by itself when a booking is confirmed</mat-label>
             <textarea
               matInput
               #note
@@ -111,15 +117,17 @@
             ></textarea>
           </mat-form-field>
           <div class="row">
-            <button type="submit" class="btn" [disabled]="!note.value.trim()">Save note</button>
-            <button type="button" class="btn btn--text" (click)="editingNote.set(false)">
+            <button type="submit" class="btn" [disabled]="!note.value.trim()" i18n>
+              Save note
+            </button>
+            <button type="button" class="btn btn--text" (click)="editingNote.set(false)" i18n>
               Keep the old one
             </button>
           </div>
         </form>
       } @else {
         <p>{{ session.property()?.welcomeNote }}</p>
-        <p class="small muted">
+        <p class="small muted" i18n>
           Every guest gets it in their chat as soon as the booking is confirmed.
         </p>
       }

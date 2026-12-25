@@ -96,8 +96,15 @@ export const withOverrides = (base: LayoutCategory, changes: LayoutOverrides): L
 const CATEGORIES = new InjectionToken<readonly LayoutCategory[]>('byh layout categories');
 
 /** Lists the categories an app can show. */
-export const provideLayouts = (...categories: LayoutCategory[]): EnvironmentProviders =>
-  makeEnvironmentProviders([{ provide: CATEGORIES, useValue: categories }]);
+export const provideLayouts = (
+  ...categories: (LayoutCategory | (() => LayoutCategory))[]
+): EnvironmentProviders =>
+  makeEnvironmentProviders([
+    {
+      provide: CATEGORIES,
+      useFactory: () => categories.map((c) => (typeof c === 'function' ? c() : c)),
+    },
+  ]);
 
 /** The categories the app listed with `provideLayouts`. */
 @Injectable({ providedIn: 'root' })

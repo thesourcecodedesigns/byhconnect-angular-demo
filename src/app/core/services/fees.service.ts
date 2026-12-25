@@ -37,19 +37,19 @@ export class FeesService {
   problem(rate: number, most = 50): string | null {
     return Number.isFinite(rate) && rate >= 0 && rate <= most
       ? null
-      : `Enter a percentage from 0 to ${most}.`;
+      : $localize`Enter a percentage from 0 to ${most}:most:.`;
   }
 
   setDefault(rate: number): void {
     if (this.problem(rate) || rate === this.defaultRate()) return;
     this.add('default', rate);
-    this.activity.log('commission', `Set the default commission to ${rate}%`);
+    this.activity.log('commission', $localize`Set the default commission to ${rate}:rate:%`);
   }
 
   setGst(rate: number): void {
     if (this.problem(rate) || rate === this.gst()) return;
     this.add('gst', rate);
-    this.activity.log('commission', `Set the GST on commission to ${rate}%`);
+    this.activity.log('commission', $localize`Set the GST on commission to ${rate}:rate:%`);
   }
 
   /** Null puts the vendor back on the default rate. */
@@ -62,8 +62,8 @@ export class FeesService {
     this.activity.log(
       'commission',
       rate === null
-        ? `Put ${name} back on the default commission`
-        : `Set the commission of ${name} to ${rate}%`,
+        ? $localize`Put ${name}:name: back on the default commission`
+        : $localize`Set the commission of ${name}:name: to ${rate}:rate:%`,
       vendorId,
     );
   }
@@ -74,7 +74,7 @@ export class FeesService {
       scope,
       rate,
       from: now(),
-      by: this.session.account()?.name ?? 'Unknown',
+      by: this.session.account()?.name ?? $localize`Unknown`,
     };
     this.store.update('fees', (list) => [...list, rule]);
   }

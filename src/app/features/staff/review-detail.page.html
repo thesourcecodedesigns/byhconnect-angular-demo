@@ -2,9 +2,9 @@
   <div class="page">
     <div class="page-head">
       <div>
-        <h1>{{ p.name || 'Untitled ' + p.type.toLowerCase() }}</h1>
-        <p>
-          {{ p.type }}{{ p.location.city ? ' in ' + p.location.city : '' }}, listed by
+        <h1>{{ p.name || texts.untitled((p.type | term).toLowerCase()) }}</h1>
+        <p i18n>
+          {{ p.type | term }}{{ p.location.city ? texts.inText(p.location.city) : '' }}, listed by
           {{ vendor()?.businessName }}
         </p>
       </div>
@@ -13,36 +13,44 @@
 
     @if (p.pendingEdit; as edit) {
       <section class="panel">
-        <h2>Edit waiting for approval</h2>
+        <h2 i18n>Edit waiting for approval</h2>
         <dl class="facts">
           @if (edit.name) {
-            <dt>Name</dt>
+            <dt i18n>Name</dt>
             <dd>
               <s class="muted">{{ p.name }}</s> {{ edit.name }}
             </dd>
           }
           @if (edit.location; as l) {
-            <dt>Address</dt>
+            <dt i18n>Address</dt>
             <dd>
               <s class="muted"
                 >{{ p.location.address }}, {{ p.location.locality }}, {{ p.location.city }}
                 {{ p.location.pincode }}</s
               >
-              {{ l.address }}, {{ l.locality }}, {{ l.city }} {{ l.pincode }}. Map position
-              {{ l.lat }}, {{ l.lng }}
+              <ng-container i18n
+                >{{ l.address }}, {{ l.locality }}, {{ l.city }} {{ l.pincode }}. Map position
+                {{ l.lat }}, {{ l.lng }}</ng-container
+              >
             </dd>
           }
         </dl>
         @if (edit.location; as l) {
-          <app-map-pin label="Map with the new address" [lat]="l.lat" [lng]="l.lng" readonly />
+          <app-map-pin
+            label="Map with the new address"
+            i18n-label
+            [lat]="l.lat"
+            [lng]="l.lng"
+            readonly
+          />
         }
         @if (edit.photos) {
           <div class="photos">
             @for (photo of edit.photos; track photo.id) {
               <figure>
-                <img [src]="photo.src" [alt]="photo.category" />
+                <img [src]="photo.src" [alt]="photo.category | term" />
                 <figcaption class="small muted">
-                  {{ photo.category }}{{ roomName(photo) }}
+                  {{ photo.category | term }}{{ roomName(photo) }}
                 </figcaption>
               </figure>
             }
@@ -50,8 +58,8 @@
         }
         @if (canChange()) {
           <div class="row">
-            <button type="button" class="btn" (click)="decideEdit(true)">Approve edit</button>
-            <button type="button" class="btn btn--outline" (click)="decideEdit(false)">
+            <button type="button" class="btn" (click)="decideEdit(true)" i18n>Approve edit</button>
+            <button type="button" class="btn btn--outline" (click)="decideEdit(false)" i18n>
               Turn down
             </button>
           </div>
@@ -66,29 +74,29 @@
             <h2>{{ stepTitle(s.id, p.kind) }}</h2>
             @switch (s.id) {
               @case ('basic') {
-                <p>{{ p.basic.description || 'No description.' }}</p>
+                <p>{{ p.basic.description || texts.noDescription }}</p>
                 <dl class="facts">
-                  <dt>Built</dt>
-                  <dd>{{ p.basic.yearBuilt ?? 'Not given' }}</dd>
-                  <dt>Bookings since</dt>
-                  <dd>{{ p.basic.bookingsSince ?? 'New' }}</dd>
-                  <dt>Run by</dt>
+                  <dt i18n>Built</dt>
+                  <dd>{{ p.basic.yearBuilt ?? texts.notGiven }}</dd>
+                  <dt i18n>Bookings since</dt>
+                  <dd>{{ p.basic.bookingsSince ?? texts.newText }}</dd>
+                  <dt i18n>Run by</dt>
                   <dd>
-                    {{ p.basic.hostType === 'business' ? 'A business' : 'An individual'
-                    }}{{ p.basic.hostLivesHere ? ' who lives there' : '' }}
+                    {{ p.basic.hostType === 'business' ? texts.aBusiness : texts.anIndividual
+                    }}{{ p.basic.hostLivesHere ? texts.whoLivesThere : '' }}
                   </dd>
-                  <dt>Email</dt>
+                  <dt i18n>Email</dt>
                   <dd>
-                    {{ p.basic.email || 'Not given'
-                    }}{{ p.basic.emailVerified ? ' (verified)' : '' }}
+                    {{ p.basic.email || texts.notGiven
+                    }}{{ p.basic.emailVerified ? texts.verified : '' }}
                   </dd>
-                  <dt>Mobile</dt>
+                  <dt i18n>Mobile</dt>
                   <dd>
-                    {{ p.basic.mobile || 'Not given'
-                    }}{{ p.basic.mobileVerified ? ' (verified)' : '' }}
+                    {{ p.basic.mobile || texts.notGiven
+                    }}{{ p.basic.mobileVerified ? texts.verified : '' }}
                   </dd>
                   @if (p.externalLink) {
-                    <dt>Existing listing</dt>
+                    <dt i18n>Existing listing</dt>
                     <dd>
                       @if (safeLink(); as href) {
                         <a class="link" [href]="href" target="_blank" rel="noopener noreferrer">{{
@@ -98,7 +106,7 @@
                         {{ p.externalLink }}
                       }
                       @if (p.importedFrom; as from) {
-                        <p class="small muted">
+                        <p class="small muted" i18n>
                           Details imported from {{ from.siteName }} on {{ from.at | date: 'd MMM' }}
                         </p>
                       }
@@ -111,11 +119,12 @@
                   {{ p.location.address }}, {{ p.location.locality }}, {{ p.location.city }}
                   {{ p.location.pincode }}
                 </p>
-                <p class="small muted num">
+                <p class="small muted num" i18n>
                   Map position {{ p.location.lat }}, {{ p.location.lng }}
                 </p>
                 <app-map-pin
                   label="Map with the address"
+                  i18n-label
                   [lat]="p.location.lat"
                   [lng]="p.location.lng"
                   readonly
@@ -128,26 +137,28 @@
                 @if (p.kind === 'stay') {
                   <p>
                     {{
-                      p.stars ? p.stars + (p.stars === 1 ? ' star' : ' stars') : 'No star rating'
+                      p.stars
+                        ? p.stars + (p.stars === 1 ? texts.star : texts.stars)
+                        : texts.noStarRating
                     }}
                   </p>
                   <ul class="stack">
                     @for (r of p.roomTypes; track r.id) {
                       <li>
                         <strong>{{ r.name }}</strong>
-                        <p class="small muted">
-                          {{ r.units }} {{ r.units === 1 ? 'unit' : 'units' }},
-                          {{ r.beds || 'beds not given' }}, {{ r.sizeSqft }} sq ft, up to
+                        <p class="small muted" i18n>
+                          {{ r.units }} {{ r.units === 1 ? texts.unit : texts.units }},
+                          {{ r.beds || texts.bedsNotGiven }}, {{ r.sizeSqft }} sq ft, up to
                           {{ r.maxGuests }} guests
                         </p>
                         @if (r.bedroom.concat(r.bathroom, r.amenities); as features) {
                           @if (features.length) {
-                            <p class="small">{{ features.join(', ') }}</p>
+                            <p class="small">{{ features | term }}</p>
                           }
                         }
                       </li>
                     } @empty {
-                      <li class="muted">No rooms yet.</li>
+                      <li class="muted" i18n>No rooms yet.</li>
                     }
                   </ul>
                 } @else if (seated()) {
@@ -160,7 +171,7 @@
                     @for (m of maps(); track m.id) {
                       @if (m.stands.length) {
                         <figure>
-                          <figcaption class="small strong">
+                          <figcaption class="small strong" i18n>
                             {{ m.name }}, {{ m.stands.length }} stands. Choose one to see its seats.
                           </figcaption>
                           <byh-layout-viewer
@@ -174,7 +185,7 @@
                       }
                       @for (f of m.floors; track f.id) {
                         <figure>
-                          <figcaption class="small strong">
+                          <figcaption class="small strong" i18n>
                             {{ m.name }}{{ m.draft.floors.length > 1 ? ', ' + f.label : '' }},
                             {{ f.units.length }} seats
                           </figcaption>
@@ -187,15 +198,15 @@
                         </figure>
                       }
                     } @empty {
-                      <p class="muted">No seats drawn yet.</p>
+                      <p class="muted" i18n>No seats drawn yet.</p>
                     }
                   </div>
                 } @else if (view()) {
                   @if (problems().length) {
                     <p class="notice notice--wait">
-                      <app-icon name="triangle-alert" /><span
+                      <app-icon name="triangle-alert" /><span i18n
                         >The plan has {{ problems().length }} unfixed
-                        {{ problems().length === 1 ? 'problem' : 'problems' }}. First:
+                        {{ problems().length === 1 ? texts.problem : texts.problems }}. First:
                         {{ problems()[0].message }}</span
                       >
                     </p>
@@ -203,9 +214,9 @@
                   <div class="floors">
                     @for (f of view()!.draft.floors; track f.id) {
                       <figure>
-                        <figcaption class="small strong">
+                        <figcaption class="small strong" i18n>
                           Floor {{ f.label }}, {{ f.units.length }}
-                          {{ p.kind === 'hall' ? 'spaces' : 'tables' }}
+                          {{ p.kind === 'hall' ? texts.spaces : texts.tables }}
                         </figcaption>
                         <byh-layout-viewer
                           [category]="planCategory(view()!.draft.viewType)"
@@ -216,34 +227,36 @@
                     }
                   </div>
                 } @else {
-                  <p class="muted">No {{ p.kind === 'hall' ? 'space' : 'table' }} plan yet.</p>
+                  <p class="muted" i18n>
+                    No {{ p.kind === 'hall' ? texts.space : texts.table }} plan yet.
+                  </p>
                 }
               }
               @case ('amenities') {
                 @if (p.kind === 'restaurant') {
                   <dl class="facts">
-                    <dt>Style</dt>
-                    <dd>{{ p.styles.join(', ') || 'Not given' }}</dd>
-                    <dt>Dining spaces</dt>
+                    <dt i18n>Style</dt>
+                    <dd>{{ (p.styles | term) || texts.notGiven }}</dd>
+                    <dt i18n>Dining spaces</dt>
                     <dd>
                       @for (s of p.diningSpaces; track s.id) {
-                        <p>{{ s.name }}, {{ s.seats }} seats</p>
+                        <p i18n>{{ s.name }}, {{ s.seats }} seats</p>
                       } @empty {
-                        Not given
+                        <ng-container i18n>Not given</ng-container>
                       }
                     </dd>
                   </dl>
                 } @else if (p.kind === 'hall') {
                   <dl class="facts">
-                    <dt>Events accepted</dt>
-                    <dd>{{ p.eventTypes.join(', ') || 'None chosen' }}</dd>
+                    <dt i18n>Events accepted</dt>
+                    <dd>{{ (p.eventTypes | term) || texts.noneChosen }}</dd>
                   </dl>
                 }
                 <div class="row">
                   @for (a of p.amenities; track a) {
-                    <span class="tag">{{ a }}</span>
+                    <span class="tag">{{ a | term }}</span>
                   } @empty {
-                    <span class="muted">None chosen.</span>
+                    <span class="muted" i18n>None chosen.</span>
                   }
                 </div>
               }
@@ -251,37 +264,37 @@
                 <div class="photos">
                   @for (photo of p.photos; track photo.id) {
                     <figure>
-                      <img [src]="photo.src" [alt]="photo.category" />
+                      <img [src]="photo.src" [alt]="photo.category | term" />
                       <figcaption class="small muted">
-                        {{ photo.category }}{{ roomName(photo) }}
+                        {{ photo.category | term }}{{ roomName(photo) }}
                       </figcaption>
                     </figure>
                   } @empty {
-                    <p class="muted">No photos yet.</p>
+                    <p class="muted" i18n>No photos yet.</p>
                   }
                 </div>
               }
               @case ('policies') {
                 <dl class="facts">
                   @if (p.kind === 'stay') {
-                    <dt>Check-in and out</dt>
+                    <dt i18n>Check-in and out</dt>
                     <dd>{{ p.policies.checkIn | clock }}, {{ p.policies.checkOut | clock }}</dd>
-                    <dt>House rules</dt>
-                    <dd>{{ p.policies.houseRules || 'None' }}</dd>
-                    <dt>Pets</dt>
-                    <dd>{{ p.policies.petsAllowed ? 'Allowed' : 'Not allowed' }}</dd>
+                    <dt i18n>House rules</dt>
+                    <dd>{{ p.policies.houseRules || texts.none }}</dd>
+                    <dt i18n>Pets</dt>
+                    <dd>{{ p.policies.petsAllowed ? texts.allowed : texts.notAllowed }}</dd>
                   } @else {
-                    <dt>Open</dt>
-                    <dd>{{ p.policies.opens | clock }} to {{ p.policies.closes | clock }}</dd>
+                    <dt i18n>Open</dt>
+                    <dd i18n>{{ p.policies.opens | clock }} to {{ p.policies.closes | clock }}</dd>
                     @if (p.kind === 'hall' || seated()) {
-                      <dt>Venue rules</dt>
-                      <dd>{{ p.policies.houseRules || 'None' }}</dd>
+                      <dt i18n>Venue rules</dt>
+                      <dd>{{ p.policies.houseRules || texts.none }}</dd>
                     } @else {
-                      <dt>Cuisines</dt>
-                      <dd>{{ p.policies.cuisines || 'Not given' }}</dd>
+                      <dt i18n>Cuisines</dt>
+                      <dd>{{ p.policies.cuisines || texts.notGiven }}</dd>
                     }
                   }
-                  <dt>Cancellation</dt>
+                  <dt i18n>Cancellation</dt>
                   <dd>{{ policy() }}</dd>
                 </dl>
               }
@@ -290,9 +303,9 @@
                   <dl class="facts">
                     @for (r of p.roomTypes; track r.id) {
                       <dt>{{ r.name }}</dt>
-                      <dd class="num">
+                      <dd class="num" i18n>
                         {{ r.basePrice | inr }} a night{{
-                          r.breakfastIncluded ? ', with breakfast' : ''
+                          r.breakfastIncluded ? texts.withBreakfast : ''
                         }}
                       </dd>
                     }
@@ -304,30 +317,30 @@
                       <dd>
                         @for (t of m.tiers; track t.id) {
                           <p class="num">
-                            {{ t.label }}: {{ t.price ? (t.price | inr) : 'No price yet' }}
+                            {{ t.label }}: {{ t.price ? (t.price | inr) : texts.noPriceYet }}
                           </p>
                         }
                       </dd>
                     } @empty {
-                      <p class="muted">No prices yet.</p>
+                      <p class="muted" i18n>No prices yet.</p>
                     }
                   </dl>
                 } @else if (p.kind === 'hall') {
                   <dl class="facts">
                     @for (s of spaces(); track s.unitId) {
                       <dt>{{ s.label }}</dt>
-                      <dd class="num">{{ s.rate ? (s.rate | inr) + ' a day' : 'No rate yet' }}</dd>
+                      <dd class="num">{{ s.rate ? texts.aDay(s.rate | inr) : texts.noRateYet }}</dd>
                     }
                   </dl>
                   @if (p.catering.length) {
-                    <h3>Catering menus</h3>
+                    <h3 i18n>Catering menus</h3>
                     <ul class="stack">
                       @for (m of p.catering; track m.id) {
                         <li>
                           <strong>{{ m.name }}</strong>
-                          <span class="num muted"> {{ m.pricePerPlate | inr }} a guest</span>
+                          <span class="num muted" i18n> {{ m.pricePerPlate | inr }} a guest</span>
                           @if (!m.on) {
-                            <span class="tag">Off</span>
+                            <span class="tag" i18n>Off</span>
                           }
                           <p class="small muted">{{ m.description }}</p>
                         </li>
@@ -335,7 +348,7 @@
                     </ul>
                   }
                 } @else {
-                  <p>
+                  <p i18n>
                     {{ p.dining.pricePerPerson | inr }} a person, minimum spend
                     {{ p.dining.minimumSpend | inr }}
                   </p>
@@ -343,11 +356,13 @@
                     @for (m of p.menu; track m.id) {
                       <li class="row">
                         <span class="veg-mark" [class.non-veg]="!m.veg"></span
-                        ><span class="sr-only">{{ m.veg ? 'Vegetarian' : 'Non-vegetarian' }}</span
+                        ><span class="sr-only">{{
+                          m.veg ? texts.vegetarian : texts.nonVegetarian
+                        }}</span
                         >{{ m.name }}
                         <span class="num muted">{{ m.price | inr }}</span>
                         @if (!m.on) {
-                          <span class="tag">Off</span>
+                          <span class="tag" i18n>Off</span>
                         }
                         @if (m.description) {
                           <span class="small muted">{{ m.description }}</span>
@@ -359,34 +374,38 @@
               }
               @case ('documents') {
                 <dl class="facts num">
-                  <dt>PAN</dt>
+                  <dt i18n>PAN</dt>
                   <dd>
-                    {{ showDocuments() ? p.documents.pan || 'Not added' : mask(p.documents.pan) }}
+                    {{
+                      showDocuments() ? p.documents.pan || texts.notAdded : mask(p.documents.pan)
+                    }}
                   </dd>
-                  <dt>GSTIN</dt>
+                  <dt i18n>GSTIN</dt>
                   <dd>
                     {{
                       !p.documents.gstRegistered
-                        ? 'Not registered'
+                        ? texts.notRegistered
                         : showDocuments()
-                          ? p.documents.gstin || 'Not added'
+                          ? p.documents.gstin || texts.notAdded
                           : mask(p.documents.gstin)
                     }}
                   </dd>
                   @if (p.kind === 'restaurant') {
-                    <dt>FSSAI licence</dt>
+                    <dt i18n>FSSAI licence</dt>
                     <dd>
                       {{
-                        showDocuments() ? p.documents.fssai || 'Not added' : mask(p.documents.fssai)
+                        showDocuments()
+                          ? p.documents.fssai || texts.notAdded
+                          : mask(p.documents.fssai)
                       }}
                     </dd>
                   }
-                  <dt>Proof of ownership</dt>
-                  <dd>{{ p.documents.ownershipProof || 'Not added' }}</dd>
+                  <dt i18n>Proof of ownership</dt>
+                  <dd>{{ p.documents.ownershipProof || texts.notAdded }}</dd>
                   @for (d of expiring(); track d.key) {
-                    <dt>{{ documentNames[d.type] }} until</dt>
+                    <dt i18n>{{ documentNames[d.type] }} until</dt>
                     <dd class="row">
-                      {{ d.expires ? (d.expires | date: 'd MMM y') : 'Not added' }}
+                      {{ d.expires ? (d.expires | date: 'd MMM y') : texts.notAdded }}
                       @if (d.state === 'expired' || d.state === 'soon') {
                         <span
                           class="tag"
@@ -396,28 +415,28 @@
                       }
                     </dd>
                   }
-                  <dt>Bank account</dt>
+                  <dt i18n>Bank account</dt>
                   <dd>
                     {{
                       showDocuments()
-                        ? (p.documents.accountNumber || 'Not added') + ' ' + p.documents.ifsc
+                        ? (p.documents.accountNumber || texts.notAdded) + ' ' + p.documents.ifsc
                         : mask(p.documents.accountNumber)
                     }}
                   </dd>
                 </dl>
                 @if (!showDocuments() && canChange()) {
                   <div class="row">
-                    <button type="button" class="btn btn--outline btn--sm" (click)="reveal()">
+                    <button type="button" class="btn btn--outline btn--sm" (click)="reveal()" i18n>
                       <app-icon name="eye" [size]="16" />Show full numbers
                     </button>
-                    <span class="small muted">Your name and the time are recorded.</span>
+                    <span class="small muted" i18n>Your name and the time are recorded.</span>
                   </div>
                 }
               }
             }
             @if (reviewing()) {
               <mat-form-field>
-                <mat-label>Ask for a change here</mat-label>
+                <mat-label i18n>Ask for a change here</mat-label>
                 <textarea
                   matInput
                   rows="1"
@@ -433,10 +452,10 @@
 
       <div class="stack decision" style="gap: 1.25rem">
         <section class="panel">
-          <h2>Decision</h2>
+          <h2 i18n>Decision</h2>
           @if (vendorOff()) {
             <p class="notice notice--wait">
-              <app-icon name="lock" /><span
+              <app-icon name="lock" /><span i18n
                 >{{ vendor()?.businessName }} is {{ vendor()?.status }}. The listing cannot go live
                 until a super admin reactivates the vendor.</span
               >
@@ -444,7 +463,7 @@
           }
           @switch (canChange() ? p.status : 'see-only') {
             @case ('see-only') {
-              <p class="muted">You can see this listing, but not decide on it.</p>
+              <p class="muted" i18n>You can see this listing, but not decide on it.</p>
             }
             @case ('in-review') {
               <button
@@ -452,6 +471,7 @@
                 class="btn"
                 [disabled]="problems().length || vendorOff()"
                 (click)="approve()"
+                i18n
               >
                 Approve
               </button>
@@ -460,32 +480,33 @@
                 class="btn btn--outline"
                 [disabled]="!commentList().length"
                 (click)="requestChanges()"
+                i18n
               >
                 Send {{ commentList().length || '' }}
-                {{ commentList().length === 1 ? 'comment' : 'comments' }}
+                {{ commentList().length === 1 ? texts.comment : texts.comments }}
               </button>
-              <p class="small muted">
+              <p class="small muted" i18n>
                 To send it back, write a comment under the section that needs work.
               </p>
             }
             @case ('live') {
-              <button type="button" class="btn btn--danger" (click)="suspend()">
+              <button type="button" class="btn btn--danger" (click)="suspend()" i18n>
                 Suspend listing
               </button>
             }
             @case ('suspended') {
-              <button type="button" class="btn" [disabled]="vendorOff()" (click)="reinstate()">
+              <button type="button" class="btn" [disabled]="vendorOff()" (click)="reinstate()" i18n>
                 Put back live
               </button>
             }
             @default {
-              <p class="muted">The partner is still working on this listing.</p>
+              <p class="muted" i18n>The partner is still working on this listing.</p>
             }
           }
         </section>
         @if (p.comments.length) {
           <section class="panel">
-            <h2>Comments sent</h2>
+            <h2 i18n>Comments sent</h2>
             @for (c of p.comments; track $index) {
               <div>
                 <h3>{{ stepTitle(c.step, p.kind) }}</h3>
@@ -495,7 +516,7 @@
           </section>
         }
         <section class="panel">
-          <h2>History</h2>
+          <h2 i18n>History</h2>
           <ol class="stack">
             @for (e of p.events; track $index) {
               <li>
@@ -503,13 +524,13 @@
                 <p class="small muted">{{ e.at | date: 'd MMM y, h:mm a' }}</p>
               </li>
             } @empty {
-              <li class="muted">Not sent for review yet.</li>
+              <li class="muted" i18n>Not sent for review yet.</li>
             }
           </ol>
         </section>
         @if (p.documentViews.length) {
           <section class="panel">
-            <h2>Document views</h2>
+            <h2 i18n>Document views</h2>
             <ul class="stack small">
               @for (v of p.documentViews; track $index) {
                 <li>{{ v.by }}, {{ v.at | date: 'd MMM y, h:mm a' }}</li>
@@ -522,7 +543,7 @@
   </div>
 } @else {
   <div class="page">
-    <h1>Property not found</h1>
-    <p><a class="link" routerLink="/admin/listings">All reviews</a></p>
+    <h1 i18n>Property not found</h1>
+    <p><a class="link" routerLink="/admin/listings" i18n>All reviews</a></p>
   </div>
 }

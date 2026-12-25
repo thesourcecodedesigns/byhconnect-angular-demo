@@ -128,7 +128,7 @@ export class BookingViewService {
           out.push({
             floorId: f.id,
             itemId: u.unitId,
-            message: `${u.label} has no day rate. Set it under Space rates.`,
+            message: $localize`${u.label}:label: has no day rate. Set it under Space rates.`,
           });
     const drawn = new Set(allUnits(draft).map((u) => u.unitId));
     for (const show of this.shows()) {
@@ -139,7 +139,7 @@ export class BookingViewService {
         out.push({
           floorId: draft.floors[0]?.id ?? '',
           itemId: null,
-          message: `${event.title} has tickets on sale in a space you removed. Put the space back.`,
+          message: $localize`${event.title}:title: has tickets on sale in a space you removed. Put the space back.`,
         });
     }
     return out;
@@ -155,22 +155,22 @@ export class BookingViewService {
           number,
           layout: structuredClone(v.draft),
           publishedAt: new Date().toISOString(),
-          publishedBy: this.session.account()?.name ?? 'Unknown',
+          publishedBy: this.session.account()?.name ?? $localize`Unknown`,
         },
         ...v.versions,
       ],
     }));
-    this.activity.logFor(propertyId, 'selling', 'Published a new plan for {name}');
+    this.activity.logFor(propertyId, 'selling', $localize`Published a new plan for {name}`);
     return number;
   }
 
   /** Why a closure cannot be saved, or null when it can. */
   closureProblem(c: Omit<UnitClosure, 'id'>): string | null {
-    if (c.target !== 'all' && !c.targetId) return 'Choose what to close.';
-    if (!c.from || c.to < c.from) return 'The last day must be on or after the first day.';
+    if (c.target !== 'all' && !c.targetId) return $localize`Choose what to close.`;
+    if (!c.from || c.to < c.from) return $localize`The last day must be on or after the first day.`;
     if (c.hours && (!c.hours.from || !c.hours.to || c.hours.to <= c.hours.from))
-      return 'The end time must be after the start time.';
-    return c.reason.trim() ? null : 'Write the reason for your team.';
+      return $localize`The end time must be after the start time.`;
+    return c.reason.trim() ? null : $localize`Write the reason for your team.`;
   }
 
   /** Bookings already made for the time of a closure. Closing does not cancel them. */
@@ -219,7 +219,11 @@ export class BookingViewService {
   /** Counts at once. Bookings already made are not cancelled. */
   setOutOfService(propertyId: string, outOfService: OutOfService): void {
     this.change(propertyId, (v) => ({ ...v, outOfService }));
-    this.activity.logFor(propertyId, 'selling', 'Changed what is out of service at {name}');
+    this.activity.logFor(
+      propertyId,
+      'selling',
+      $localize`Changed what is out of service at {name}`,
+    );
   }
 
   /** Upcoming bookings of tables or spaces that are out of service, and tickets for shows in them. */

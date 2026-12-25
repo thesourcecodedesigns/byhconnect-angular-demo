@@ -23,6 +23,7 @@ import { BookingsService, type Collection } from '../../core/services/bookings.s
 import { ToastService } from '../../core/services/toast.service';
 import { KIND_TEXT } from '../../ui/booking-text';
 import { InrPipe } from '../../ui/inr.pipe';
+import { TermPipe } from '../../ui/term.pipe';
 
 interface Ask {
   booking: Booking;
@@ -32,19 +33,26 @@ interface Ask {
 
 @Component({
   selector: 'app-collect-dialog',
-  imports: [InrPipe, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [
+    TermPipe,
+    InrPipe,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+  ],
   template: `
     @let b = data.booking;
     <h2 mat-dialog-title>
-      {{ b.kind === 'table' ? 'Enter the food bill' : 'Take the payment' }}
+      {{ b.kind === 'table' ? texts.enterTheFoodBill : texts.takeThePayment }}
     </h2>
     <mat-dialog-content>
       @if (b.kind === 'table') {
         @if (b.price.promotion; as offer) {
-          <p>Take {{ offer.percent }}% off first: this guest booked with {{ offer.name }}.</p>
+          <p i18n>Take {{ offer.percent }}% off first: this guest booked with {{ offer.name }}.</p>
         }
         <mat-form-field appearance="outline">
-          <mat-label>Food bill, with tax</mat-label>
+          <mat-label i18n>Food bill, with tax</mat-label>
           <span matTextPrefix>₹&nbsp;</span>
           <input
             matInput
@@ -57,36 +65,36 @@ interface Ask {
       }
       <dl class="facts num" aria-live="polite">
         @if (sum(); as s) {
-          <dt>{{ b.kind === 'table' ? 'Food bill' : 'Total' }}</dt>
+          <dt>{{ b.kind === 'table' ? texts.foodBill : texts.total }}</dt>
           <dd>{{ s.total! | inr }}</dd>
           @if (s.inApp + s.refunded; as paid) {
-            <dt>{{ b.kind === 'table' ? 'Hold already paid' : 'Paid in the app' }}</dt>
+            <dt>{{ b.kind === 'table' ? texts.holdAlreadyPaid : texts.paidInTheApp }}</dt>
             <dd>−{{ paid | inr }}</dd>
           }
-          <dt>To collect</dt>
+          <dt i18n>To collect</dt>
           <dd class="strong">{{ s.pending! | inr }}</dd>
         }
       </dl>
       @if (sum()?.pending !== 0) {
         <mat-form-field appearance="outline">
-          <mat-label>How the guest paid</mat-label>
+          <mat-label i18n>How the guest paid</mat-label>
           <mat-select [value]="method()" (valueChange)="method.set($event)">
             @for (m of methods; track m) {
-              <mat-option [value]="m">{{ m }}</mat-option>
+              <mat-option [value]="m">{{ m | term }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button type="button" class="btn btn--text" mat-dialog-close>Go back</button>
+      <button type="button" class="btn btn--text" mat-dialog-close i18n>Go back</button>
       @if (data.finishing) {
-        <button type="button" class="btn btn--outline" (click)="ref.close('later')">
+        <button type="button" class="btn btn--outline" (click)="ref.close('later')" i18n>
           Finish, collect later
         </button>
       }
       <button type="button" class="btn" [disabled]="!sum()" (click)="save()">
-        {{ data.finishing ? 'Paid, finish' : 'Record payment' }}
+        {{ data.finishing ? texts.paidFinish : texts.recordPayment }}
       </button>
     </mat-dialog-actions>
   `,
@@ -104,6 +112,18 @@ interface Ask {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class CollectDialogComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    enterTheFoodBill: $localize`Enter the food bill`,
+    takeThePayment: $localize`Take the payment`,
+    foodBill: $localize`Food bill`,
+    total: $localize`Total`,
+    holdAlreadyPaid: $localize`Hold already paid`,
+    paidInTheApp: $localize`Paid in the app`,
+    paidFinish: $localize`Paid, finish`,
+    recordPayment: $localize`Record payment`,
+  };
+
   protected readonly data = inject<Ask>(MAT_DIALOG_DATA);
   protected readonly ref =
     inject<MatDialogRef<CollectDialogComponent, Collection | 'later'>>(MatDialogRef);
@@ -145,7 +165,7 @@ export class CollectService {
     const paid = await this.ask({ booking: b, finishing: false });
     if (!paid || paid === 'later') return;
     this.bookings.collect(b.id, paid);
-    this.toast.show('Payment recorded');
+    this.toast.show($localize`Payment recorded`);
   }
 
   private ask(data: Ask): Promise<Collection | 'later' | undefined> {

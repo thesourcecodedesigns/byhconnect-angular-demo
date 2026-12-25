@@ -22,7 +22,7 @@ import { PriceBreakdownComponent } from '../../ui/price-breakdown.component';
       <header>
         <h2>{{ data.room.name }}</h2>
         <label
-          >Check-in
+          ><ng-container i18n>Check-in</ng-container>
           <input
             type="date"
             [min]="data.from"
@@ -31,7 +31,7 @@ import { PriceBreakdownComponent } from '../../ui/price-breakdown.component';
           />
         </label>
         <label
-          >Check-out
+          ><ng-container i18n>Check-out</ng-container>
           <input
             type="date"
             [min]="start()"
@@ -40,7 +40,7 @@ import { PriceBreakdownComponent } from '../../ui/price-breakdown.component';
           />
         </label>
         <label
-          >Rooms
+          ><ng-container i18n>Rooms</ng-container>
           <select (change)="units.set(+$any($event.target).value)">
             @for (n of roomChoices; track n) {
               <option [value]="n">{{ n }}</option>
@@ -48,7 +48,7 @@ import { PriceBreakdownComponent } from '../../ui/price-breakdown.component';
           </select>
         </label>
         <label
-          >Pay
+          ><ng-container i18n>Pay</ng-container>
           <select (change)="pay.set($any($event.target).value)">
             @for (w of ways; track w.id) {
               <option [value]="w.id" [selected]="w.id === pay()">{{ w.label }}</option>
@@ -56,7 +56,7 @@ import { PriceBreakdownComponent } from '../../ui/price-breakdown.component';
           </select>
         </label>
         <label class="wide"
-          >Coupon code
+          ><ng-container i18n>Coupon code</ng-container>
           <input
             type="text"
             maxlength="20"
@@ -68,18 +68,18 @@ import { PriceBreakdownComponent } from '../../ui/price-breakdown.component';
           />
         </label>
         <label class="wide"
-          >ID for faster check-in
+          ><ng-container i18n>ID for faster check-in</ng-container>
           <select (change)="shareId.set($any($event.target).value === 'share')">
             <option value="share">{{ savedId }}</option>
-            <option value="later">Show my ID at check-in</option>
+            <option value="later" i18n>Show my ID at check-in</option>
           </select>
         </label>
         @if (tokens() && pay() !== 'property') {
           <label class="wide"
-            >Tokens
+            ><ng-container i18n>Tokens</ng-container>
             <select (change)="useTokens.set($any($event.target).value === 'use')">
-              <option value="keep">Keep my tokens</option>
-              <option value="use">Use {{ tokens() }} tokens</option>
+              <option value="keep" i18n>Keep my tokens</option>
+              <option value="use" i18n>Use {{ tokens() }} tokens</option>
             </select>
           </label>
         }
@@ -96,7 +96,7 @@ import { PriceBreakdownComponent } from '../../ui/price-breakdown.component';
       </div>
       <footer aria-live="polite">
         @if (problem()) {
-          <p>Choose other dates</p>
+          <p i18n>Choose other dates</p>
         } @else {
           <p>
             <strong>{{ footer().main }}</strong>
@@ -111,10 +111,11 @@ import { PriceBreakdownComponent } from '../../ui/price-breakdown.component';
         class="btn"
         [disabled]="!data.canBook || !!problem() || !!quote().couponProblem"
         (click)="book()"
+        i18n
       >
         Demo: book as a guest
       </button>
-      <button type="button" class="btn btn--outline" mat-dialog-close>Close</button>
+      <button type="button" class="btn btn--outline" mat-dialog-close i18n>Close</button>
     </mat-dialog-actions>
   `,
   styleUrl: '../spaces/guest-phone.scss',
@@ -145,10 +146,10 @@ export class StayCheckoutComponent {
     (_, i) => i + 1,
   );
   protected readonly ways = [
-    { id: 'UPI', label: 'Now, by UPI' },
-    { id: 'Card', label: 'Now, by card' },
-    { id: 'Net banking', label: 'Now, by net banking' },
-    { id: 'property', label: 'At the property' },
+    { id: 'UPI', label: $localize`Now, by UPI` },
+    { id: 'Card', label: $localize`Now, by card` },
+    { id: 'Net banking', label: $localize`Now, by net banking` },
+    { id: 'property', label: $localize`At the property` },
   ].filter(
     ({ id }) => this.data.property.policies.payment !== (id === 'property' ? 'now' : 'property'),
   );
@@ -186,16 +187,25 @@ export class StayCheckoutComponent {
   protected readonly detail = computed(() =>
     [
       countOf(daysBetween(this.start(), this.end()), 'night'),
-      ...(this.units() > 1 ? [countOf(this.units(), 'room')] : []),
+      ...(this.units() > 1 ? [countOf(this.units(), $localize`room`)] : []),
     ].join(', '),
   );
   protected readonly footer = computed(() => {
     const { total } = this.quote();
     if (this.pay() === 'property')
-      return { main: `Pay ${inr(total)} at the property`, more: 'No prepayment needed' };
+      return {
+        main: $localize`Pay ${inr(total)}:amount: at the property`,
+        more: $localize`No prepayment needed`,
+      };
     return this.data.property.acceptFirst
-      ? { main: `Pay ${inr(total)} once accepted`, more: 'The property answers first' }
-      : { main: `Pay ${inr(total)} now`, more: 'Nothing is left to pay at the property' };
+      ? {
+          main: $localize`Pay ${inr(total)}:amount: once accepted`,
+          more: $localize`The property answers first`,
+        }
+      : {
+          main: $localize`Pay ${inr(total)}:amount: now`,
+          more: $localize`Nothing is left to pay at the property`,
+        };
   });
 
   protected setStart(value: string): void {
@@ -212,8 +222,8 @@ export class StayCheckoutComponent {
     this.ref.close();
     this.toast.show(
       this.data.property.acceptFirst
-        ? `Request sent. The property has ${countOf(this.settings.all().acceptHours, 'hour')} to answer.`
-        : 'Booked. See it under Bookings.',
+        ? $localize`Request sent. The property has ${countOf(this.settings.all().acceptHours, $localize`hour`)}:acceptHours: to answer.`
+        : $localize`Booked. See it under Bookings.`,
     );
   }
 }

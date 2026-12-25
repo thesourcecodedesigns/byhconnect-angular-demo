@@ -23,6 +23,7 @@ import { IconComponent } from '../ui/icon.component';
 import type { IconName } from '../ui/icons';
 import { BreadcrumbsComponent } from './breadcrumbs.component';
 import { BreadcrumbsService, type Crumb } from './breadcrumbs.service';
+import { LanguageMenuComponent } from './language-menu.component';
 
 export interface ShellLink {
   path: string;
@@ -38,9 +39,9 @@ export interface ShellGroup {
 }
 
 const MODES: { id: ColourMode; label: string; icon: IconName }[] = [
-  { id: 'light', label: 'Light', icon: 'sun' },
-  { id: 'dark', label: 'Dark', icon: 'moon' },
-  { id: 'device', label: 'Same as this device', icon: 'monitor' },
+  { id: 'light', label: $localize`Light`, icon: 'sun' },
+  { id: 'dark', label: $localize`Dark`, icon: 'moon' },
+  { id: 'device', label: $localize`Same as this device`, icon: 'monitor' },
 ];
 
 /** The sidebar, top bar and phone menu around every signed-in page. */
@@ -49,6 +50,7 @@ const MODES: { id: ColourMode; label: string; icon: IconName }[] = [
   imports: [
     BreadcrumbsComponent,
     IconComponent,
+    LanguageMenuComponent,
     MatMenuModule,
     MatTooltipModule,
     NgTemplateOutlet,
@@ -61,6 +63,13 @@ const MODES: { id: ColourMode; label: string; icon: IconName }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppShellComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    waiting: (count: unknown) => $localize`${count}:count: waiting`,
+    expandTheMenu: $localize`Expand the menu`,
+    collapseTheMenu: $localize`Collapse the menu`,
+  };
+
   /** The pages this person can open. The first one is the home page. */
   readonly groups = input.required<ShellGroup[]>();
   /** How many things wait on a page, by path. */
@@ -110,16 +119,16 @@ export class AppShellComponent {
 
   protected async reset(): Promise<void> {
     const ok = await this.confirm.ask({
-      title: 'Reset the demo data?',
-      body: 'Everything added or changed in this browser is replaced with the original sample data.',
-      action: 'Reset data',
-      keep: 'Keep my changes',
+      title: $localize`Reset the demo data?`,
+      body: $localize`Everything added or changed in this browser is replaced with the original sample data.`,
+      action: $localize`Reset data`,
+      keep: $localize`Keep my changes`,
       danger: true,
     });
     if (!ok) return;
     this.store.reset();
     await this.router.navigateByUrl('/');
-    this.toast.show('Demo data reset');
+    this.toast.show($localize`Demo data reset`);
   }
 
   protected signOut(): void {

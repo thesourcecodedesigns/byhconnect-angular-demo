@@ -24,11 +24,11 @@ export class DrinksService {
   /** Why these details cannot be saved, or null when they can. */
   problem(d: DrinkDetails, id?: string): string | null {
     const name = d.name.trim().toLowerCase();
-    if (!name) return 'Name the drink.';
+    if (!name) return $localize`Name the drink.`;
     if (!Number.isInteger(d.price) || d.price < 1 || d.price > 10_000)
-      return 'Enter a price in whole rupees, up to ₹10,000.';
+      return $localize`Enter a price in whole rupees, up to ₹10,000.`;
     return this.menu().some((x) => x.id !== id && x.name.toLowerCase() === name)
-      ? 'This name is already on the menu.'
+      ? $localize`This name is already on the menu.`
       : null;
   }
 
@@ -38,23 +38,25 @@ export class DrinksService {
       ...list,
       { ...d, id: newId('dr'), propertyId, on: true },
     ]);
-    this.log(`Added ${d.name} to the drinks menu`);
+    this.log($localize`Added ${d.name}:name: to the drinks menu`);
   }
 
   /** Orders already placed keep the name and the price they were made with. */
   save(id: string, d: DrinkDetails): void {
     this.change(id, d);
-    this.log(`Changed ${d.name} on the drinks menu`);
+    this.log($localize`Changed ${d.name}:name: on the drinks menu`);
   }
 
   toggle(d: Drink): void {
     this.change(d.id, { on: !d.on });
-    this.log(`Switched ${d.on ? 'off' : 'on'} ${d.name} on the drinks menu`);
+    this.log(
+      $localize`Switched ${d.on ? $localize`off` : $localize`on`}:word: ${d.name}:name: on the drinks menu`,
+    );
   }
 
   remove(d: Drink): void {
     this.store.update('drinks', (list) => list.filter((x) => x.id !== d.id));
-    this.log(`Removed ${d.name} from the drinks menu`);
+    this.log($localize`Removed ${d.name}:name: from the drinks menu`);
   }
 
   private change(id: string, patch: Partial<Drink>): void {
@@ -62,6 +64,10 @@ export class DrinksService {
   }
 
   private log(text: string): void {
-    this.activity.logFor(this.session.property()!.id, 'selling', `${text} at {name}`);
+    this.activity.logFor(
+      this.session.property()!.id,
+      'selling',
+      $localize`${text}:value: at {name}`,
+    );
   }
 }

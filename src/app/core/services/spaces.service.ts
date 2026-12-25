@@ -88,8 +88,8 @@ export class SpacesService {
     ignore?: string,
   ): { kind: 'busy' | 'closed' | 'other'; text: string } | null {
     const other = (text: string) => ({ kind: 'other' as const, text });
-    if (r.date < today()) return other('Choose a date from today onwards.');
-    if (!r.time) return other('Choose a time.');
+    if (r.date < today()) return other($localize`Choose a date from today onwards.`);
+    if (!r.time) return other($localize`Choose a time.`);
     const property = this.store
       .select('properties')()
       .find((p) => p.id === r.propertyId);
@@ -102,23 +102,24 @@ export class SpacesService {
       (r.time < property.policies.opens || to > this.closing(property.policies.closes))
     )
       return other(
-        `The venue is open from ${property.policies.opens} to ${property.policies.closes}.`,
+        $localize`The venue is open from ${property.policies.opens}:opens: to ${property.policies.closes}:closes:.`,
       );
     const view = this.views().find((v) => v.propertyId === r.propertyId);
     const space = spacesOf(view).find((s) => s.unitId === r.spaceId);
-    if (!view || !space) return other('This space is no longer on the plan.');
-    if (r.guests > space.seats) return other(`${space.label} holds up to ${space.seats} guests.`);
+    if (!view || !space) return other($localize`This space is no longer on the plan.`);
+    if (r.guests > space.seats)
+      return other($localize`${space.label}:label: holds up to ${space.seats}:seats: guests.`);
     if (isUnitOut(view, r.spaceId))
-      return { kind: 'closed', text: `${space.label} is out of service.` };
+      return { kind: 'closed', text: $localize`${space.label}:label: is out of service.` };
     if (this.isClosed(r.propertyId, r.spaceId, r.date, { from, to }))
-      return { kind: 'closed', text: `${space.label} is closed at that time.` };
+      return { kind: 'closed', text: $localize`${space.label}:label: is closed at that time.` };
     const clash = this.slots(r.spaceId, r.date).find(
       (s) => s.bookingId !== ignore && slotsOverlap(s, { from, to }),
     );
     return clash
       ? {
           kind: 'busy',
-          text: `${space.label} is in use from ${toTime(clash.from)} to ${clash.to === 1440 ? 'midnight' : toTime(clash.to)}.`,
+          text: $localize`${space.label}:label: is in use from ${toTime(clash.from)}:from: to ${clash.to === 1440 ? $localize`midnight` : toTime(clash.to)}:word:.`,
         }
       : null;
   }
@@ -138,7 +139,10 @@ export class SpacesService {
   }
 
   /** Demo only: a guest books one space in the Book Your Hour app. */
-  book(r: SpaceRequest, guestName = 'Demo guest'): { bookingId: string } | { problem: string } {
+  book(
+    r: SpaceRequest,
+    guestName = $localize`Demo guest`,
+  ): { bookingId: string } | { problem: string } {
     const blocked = guestProblem(this.store.select('guests')(), DEMO_GUEST.id);
     if (blocked) return { problem: blocked };
     const problem = this.problem(r);
@@ -147,9 +151,11 @@ export class SpacesService {
       .select('properties')()
       .find((p) => p.id === r.propertyId)?.eventTypes;
     if (r.eventType && !accepted?.includes(r.eventType))
-      return { problem: `This hall does not take this kind of event: ${r.eventType}.` };
+      return {
+        problem: $localize`This hall does not take this kind of event: ${r.eventType}:eventType:.`,
+      };
     const rate = this.dayRate(r.propertyId, r.spaceId);
-    if (!rate) return { problem: 'This space has no day rate yet.' };
+    if (!rate) return { problem: $localize`This space has no day rate yet.` };
     const quote = this.quote(r);
     if (quote.couponProblem) return { problem: quote.couponProblem };
     const id = newId('b');

@@ -32,7 +32,7 @@ import { LayoutPopover } from '@byh/layout/popover';
 import { type ItemMenu, type ItemMove, LayoutViewer } from '@byh/layout/viewer';
 
 import { ContextMenu, type ItemAction } from './context-menu';
-import { EDITOR_ENGLISH } from './english';
+import { editorEnglish } from './english';
 import { ChoiceField, NumberField, TextField } from './fields';
 import { GroupEditing } from './group-editing';
 import { Icon } from './icon';
@@ -69,7 +69,7 @@ import { Menu } from './menu';
 export class EditorFrame {
   protected readonly editing = inject(LAYOUT_EDITING);
   protected readonly group = inject(GroupEditing);
-  protected readonly text = layoutText('editor', EDITOR_ENGLISH);
+  protected readonly text = layoutText('editor', editorEnglish);
   protected readonly edges = (['left', 'right', 'top', 'bottom'] as const).map((id) => ({
     id,
     label: this.text.edges[id],

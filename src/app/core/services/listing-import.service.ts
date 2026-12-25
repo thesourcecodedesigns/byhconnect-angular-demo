@@ -26,33 +26,38 @@ export class ListingImportService {
 
   check(text: string): LinkCheck {
     const url = parseListingLink(text);
-    if (!url) return { ok: false, reason: 'That is not a web link. Copy it from your browser.' };
+    if (!url)
+      return { ok: false, reason: $localize`That is not a web link. Copy it from your browser.` };
     const site = siteFor(url, this.sites.all());
     if (!site)
       return {
         ok: false,
-        reason: `We cannot import from ${url.hostname.replace(/^www\./, '')} yet.`,
+        reason: $localize`We cannot import from ${url.hostname.replace(/^www\./, '')}:www: yet.`,
       };
     if (!site.active)
-      return { ok: false, reason: `Importing from ${site.name} is switched off at the moment.` };
+      return {
+        ok: false,
+        reason: $localize`Importing from ${site.name}:name: is switched off at the moment.`,
+      };
     if (url.pathname === '/' && !url.search)
       return {
         ok: false,
-        reason: `This is the ${site.name} home page. Open your own listing and copy its link.`,
+        reason: $localize`This is the ${site.name}:name: home page. Open your own listing and copy its link.`,
       };
     const key = listingKey(url, site);
     const existing = this.session.myProperties().find((p) => {
       const own = parseListingLink(p.externalLink);
       return own && listingKey(own, siteFor(own, this.sites.all())) === key;
     });
-    if (existing) return { ok: false, reason: 'You have already added this listing.', existing };
+    if (existing)
+      return { ok: false, reason: $localize`You have already added this listing.`, existing };
     return { ok: true, url, site };
   }
 
   /** Rejects when the page cannot be read. In the demo, a link containing "private" does that. */
   async fetch(url: URL, site: PartnerSite): Promise<ImportedListing> {
     await new Promise((done) => setTimeout(done, FETCH_MS));
-    if (/private/i.test(url.pathname)) throw new Error('The page could not be read');
+    if (/private/i.test(url.pathname)) throw new Error($localize`The page could not be read`);
     const { rooms, images, ...details } = structuredClone(
       sampleListing(listingKey(url, site), site.id),
     );

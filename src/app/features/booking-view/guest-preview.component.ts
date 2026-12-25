@@ -24,9 +24,9 @@ import { ClockPipe } from '../../ui/time.pipe';
 
 /** Table sizes to choose from, as the fewest and the most seats. */
 const SIZES: { label: string; min: number; max: number }[] = [
-  { label: '1 or 2 seats', min: 1, max: 2 },
-  { label: '3 or 4 seats', min: 3, max: 4 },
-  { label: '5 or more seats', min: 5, max: Infinity },
+  { label: $localize`1 or 2 seats`, min: 1, max: 2 },
+  { label: $localize`3 or 4 seats`, min: 3, max: 4 },
+  { label: $localize`5 or more seats`, min: 5, max: Infinity },
 ];
 
 /** The guest's table picker at phone size, drawn with the same component as the editor. */
@@ -38,7 +38,7 @@ const SIZES: { label: string; min: number; max: number }[] = [
       <header>
         <h2>{{ data.name }}</h2>
         <label
-          >Date
+          ><ng-container i18n>Date</ng-container>
           <select (change)="date.set($any($event.target).value)">
             @for (d of dates; track d) {
               <option [value]="d">{{ d | date: 'EEE, d MMM' }}</option>
@@ -46,7 +46,7 @@ const SIZES: { label: string; min: number; max: number }[] = [
           </select>
         </label>
         <label
-          >Time
+          ><ng-container i18n>Time</ng-container>
           <select (change)="time.set($any($event.target).value)">
             @for (t of times; track t) {
               <option [value]="t" [selected]="t === time()">{{ t | clock }}</option>
@@ -54,7 +54,7 @@ const SIZES: { label: string; min: number; max: number }[] = [
           </select>
         </label>
         <label
-          >Guests
+          ><ng-container i18n>Guests</ng-container>
           <select (change)="party.set(+$any($event.target).value)">
             @for (n of parties; track n) {
               <option [value]="n" [selected]="n === party()">{{ n }}</option>
@@ -63,9 +63,9 @@ const SIZES: { label: string; min: number; max: number }[] = [
         </label>
         @if (has('section')) {
           <label
-            >Section
+            ><ng-container i18n>Section</ng-container>
             <select (change)="section.set($any($event.target).value)">
-              <option value="">Any</option>
+              <option value="" i18n>Any</option>
               @for (s of floor().sections; track s.id) {
                 <option [value]="s.id" [selected]="s.id === section()">{{ s.label }}</option>
               }
@@ -74,9 +74,9 @@ const SIZES: { label: string; min: number; max: number }[] = [
         }
         @if (has('size')) {
           <label
-            >Table size
+            ><ng-container i18n>Table size</ng-container>
             <select (change)="size.set($any($event.target).value)">
-              <option value="">Any</option>
+              <option value="" i18n>Any</option>
               @for (s of sizes; track s.label; let i = $index) {
                 <option [value]="i">{{ s.label }}</option>
               }
@@ -85,7 +85,7 @@ const SIZES: { label: string; min: number; max: number }[] = [
         }
         @if (has('number')) {
           <label
-            >Table no.
+            ><ng-container i18n>Table no.</ng-container>
             <input
               type="text"
               maxlength="6"
@@ -120,23 +120,21 @@ const SIZES: { label: string; min: number; max: number }[] = [
       </div>
       <footer aria-live="polite">
         @if (picked(); as u) {
-          <span
+          <span i18n
             ><strong>Table {{ u.label }}</strong> seats {{ u.seats }}. {{ hold | inr }} hold.</span
           >
         } @else {
-          <span>{{
-            anyFree() ? 'Choose a free table' : 'No table fits. Try another time or filter.'
-          }}</span>
+          <span>{{ anyFree() ? texts.chooseAFreeTable : texts.noTableFitsTry }}</span>
         }
       </footer>
     </div>
     <mat-dialog-actions align="end" class="actions">
       @if (canBook) {
-        <button type="button" class="btn" [disabled]="!picked()" (click)="book()">
+        <button type="button" class="btn" [disabled]="!picked()" (click)="book()" i18n>
           Demo: book as a guest
         </button>
       }
-      <button type="button" class="btn btn--outline" mat-dialog-close>Close preview</button>
+      <button type="button" class="btn btn--outline" mat-dialog-close i18n>Close preview</button>
     </mat-dialog-actions>
   `,
   styles: `
@@ -195,6 +193,12 @@ const SIZES: { label: string; min: number; max: number }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GuestPreviewComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    chooseAFreeTable: $localize`Choose a free table`,
+    noTableFitsTry: $localize`No table fits. Try another time or filter.`,
+  };
+
   protected readonly data = inject<{ name: string; view: BookingView }>(MAT_DIALOG_DATA);
   protected readonly out = this.data.view.outOfService ?? ALL_IN_SERVICE;
   private readonly bookings = inject(MockStore).select('bookings');
@@ -292,7 +296,7 @@ export class GuestPreviewComponent {
     this.toast.show(
       'problem' in result
         ? result.problem
-        : `Table ${table.label} is booked. See it under Bookings.`,
+        : $localize`Table ${table.label}:label: is booked. See it under Bookings.`,
     );
   }
 

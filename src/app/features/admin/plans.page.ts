@@ -30,21 +30,21 @@ import { PlanActions } from './plan-actions';
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Vendor plans</h1>
-          <p>
+          <h1 i18n>Vendor plans</h1>
+          <p i18n>
             A vendor’s plan switches its features on. You can still switch one by hand on the
             vendor’s page.
           </p>
         </div>
         @if (canChange() && !draft()) {
-          <button type="button" class="btn btn--accent" (click)="edit(null)">
+          <button type="button" class="btn btn--accent" (click)="edit(null)" i18n>
             <app-icon name="plus" />Add a plan
           </button>
         }
       </div>
       <p class="notice notice--wait">
         <app-icon name="info" />
-        <span
+        <span i18n
           >These are sample plans and prices until you decide the real ones. The demo does not
           collect the monthly fee.</span
         >
@@ -52,7 +52,7 @@ import { PlanActions } from './plan-actions';
 
       @if (service.requests().length) {
         <section class="panel panel--flush">
-          <h2>Waiting for your answer</h2>
+          <h2 i18n>Waiting for your answer</h2>
           <ul class="list">
             @for (v of service.requests(); track v.id) {
               <li>
@@ -62,7 +62,7 @@ import { PlanActions } from './plan-actions';
                   } @else {
                     <strong>{{ v.businessName }}</strong>
                   }
-                  <p>
+                  <p i18n>
                     {{ v.planRequest!.by }} asked to move from {{ service.of(v).name }} to
                     {{ service.byId(v.planRequest!.planId)?.name }}.
                   </p>
@@ -71,13 +71,14 @@ import { PlanActions } from './plan-actions';
                   }
                 </div>
                 @if (canChange()) {
-                  <button type="button" class="btn btn--sm" (click)="actions.approve(v)">
+                  <button type="button" class="btn btn--sm" (click)="actions.approve(v)" i18n>
                     Approve<span class="sr-only"> {{ v.businessName }}</span>
                   </button>
                   <button
                     type="button"
                     class="btn btn--danger btn--sm"
                     (click)="actions.decline(v)"
+                    i18n
                   >
                     Decline<span class="sr-only"> {{ v.businessName }}</span>
                   </button>
@@ -90,10 +91,10 @@ import { PlanActions } from './plan-actions';
 
       @if (draft(); as d) {
         <form class="panel" (submit)="$event.preventDefault(); save()">
-          <h2>{{ d.id ? 'Edit ' + service.byId(d.id)?.name : 'New plan' }}</h2>
+          <h2>{{ d.id ? texts.edit(service.byId(d.id)?.name) : texts.newPlan }}</h2>
           <div class="form-grid">
             <mat-form-field>
-              <mat-label>Name</mat-label>
+              <mat-label i18n>Name</mat-label>
               <input
                 matInput
                 maxlength="24"
@@ -103,7 +104,7 @@ import { PlanActions } from './plan-actions';
               />
             </mat-form-field>
             <mat-form-field>
-              <mat-label>Price a month, before GST</mat-label>
+              <mat-label i18n>Price a month, before GST</mat-label>
               <span matTextPrefix>₹&nbsp;</span>
               <input
                 matInput
@@ -114,7 +115,7 @@ import { PlanActions } from './plan-actions';
             </mat-form-field>
           </div>
           <mat-form-field>
-            <mat-label>Short description vendors see</mat-label>
+            <mat-label i18n>Short description vendors see</mat-label>
             <input
               matInput
               maxlength="80"
@@ -124,7 +125,7 @@ import { PlanActions } from './plan-actions';
             />
           </mat-form-field>
           <fieldset>
-            <legend>Features it switches on</legend>
+            <legend i18n>Features it switches on</legend>
             @for (f of features; track f.id) {
               <mat-checkbox
                 [checked]="d.features.includes(f.id)"
@@ -139,37 +140,47 @@ import { PlanActions } from './plan-actions';
             </p>
           }
           @if (d.id && service.vendorsOn(d.id).length; as n) {
-            <p class="small muted">
-              {{ count(n, 'vendor') }} {{ n === 1 ? 'is' : 'are' }} on this plan. New features and
-              the new price apply to {{ n === 1 ? 'it' : 'them' }} at once.
+            <p class="small muted" i18n>
+              On this plan: {{ count(n, texts.vendor) }}. New features and the new price apply at
+              once.
             </p>
           }
           <div class="row">
-            <button type="submit" class="btn">{{ d.id ? 'Save plan' : 'Add plan' }}</button>
-            <button type="button" class="btn btn--text" (click)="draft.set(null)">Cancel</button>
+            <button type="submit" class="btn">{{ d.id ? texts.savePlan : texts.addPlan }}</button>
+            <button type="button" class="btn btn--text" (click)="draft.set(null)" i18n>
+              Cancel
+            </button>
           </div>
         </form>
       }
 
       <section class="panel panel--flush">
         <div class="panel-head">
-          <h2>Plans</h2>
+          <h2 i18n>Plans</h2>
           <p class="num">
             <strong>{{ service.monthly() | inr }}</strong>
-            <span class="small muted"> a month from active vendors, before GST</span>
+            <span class="small muted" i18n> a month from active vendors, before GST</span>
           </p>
         </div>
-        <div class="table-wrap" tabindex="0" role="group" aria-label="Plans compared">
+        <div
+          class="table-wrap"
+          tabindex="0"
+          role="group"
+          aria-label="Plans compared"
+          i18n-aria-label
+        >
           <table class="table">
             <thead>
               <tr>
-                <th scope="col">Included</th>
+                <th scope="col" i18n>Included</th>
                 @for (p of service.all(); track p.id) {
                   <th scope="col" class="plan">
                     <strong>{{ p.name }}</strong>
-                    <span class="num">{{ p.price ? (p.price | inr) + ' a month' : 'Free' }}</span>
+                    <span class="num">{{
+                      p.price ? texts.aMonth(p.price | inr) : texts.free
+                    }}</span>
                     @if (p.isDefault) {
-                      <span class="tag tag--info">New vendors start here</span>
+                      <span class="tag tag--info" i18n>New vendors start here</span>
                     }
                   </th>
                 }
@@ -182,16 +193,16 @@ import { PlanActions } from './plan-actions';
                   @for (p of service.all(); track p.id) {
                     <td>
                       @if (p.features.includes(f.id)) {
-                        <app-icon name="check" [size]="18" /><span class="sr-only">Yes</span>
+                        <app-icon name="check" [size]="18" /><span class="sr-only" i18n>Yes</span>
                       } @else {
-                        <span class="sr-only">No</span>
+                        <span class="sr-only" i18n>No</span>
                       }
                     </td>
                   }
                 </tr>
               }
               <tr>
-                <th scope="row">Vendors</th>
+                <th scope="row" i18n>Vendors</th>
                 @for (p of service.all(); track p.id) {
                   <td class="who">
                     <span class="num strong">{{ service.vendorsOn(p.id).length }}</span>
@@ -201,10 +212,10 @@ import { PlanActions } from './plan-actions';
               </tr>
               @if (canChange()) {
                 <tr>
-                  <th scope="row">Change</th>
+                  <th scope="row" i18n>Change</th>
                   @for (p of service.all(); track p.id) {
                     <td class="who">
-                      <button type="button" class="btn btn--outline btn--sm" (click)="edit(p)">
+                      <button type="button" class="btn btn--outline btn--sm" (click)="edit(p)" i18n>
                         Edit<span class="sr-only"> {{ p.name }}</span>
                       </button>
                       @if (!p.isDefault) {
@@ -212,12 +223,18 @@ import { PlanActions } from './plan-actions';
                           type="button"
                           class="btn btn--text btn--sm"
                           (click)="makeDefault(p)"
+                          i18n
                         >
                           Start new vendors here<span class="sr-only">: {{ p.name }}</span>
                         </button>
                       }
                       @if (!service.removeProblem(p.id)) {
-                        <button type="button" class="btn btn--danger btn--sm" (click)="remove(p)">
+                        <button
+                          type="button"
+                          class="btn btn--danger btn--sm"
+                          (click)="remove(p)"
+                          i18n
+                        >
                           Remove<span class="sr-only"> {{ p.name }}</span>
                         </button>
                       }
@@ -276,6 +293,17 @@ import { PlanActions } from './plan-actions';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlansPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    edit: (name: unknown) => $localize`Edit ${name}:name:`,
+    newPlan: $localize`New plan`,
+    vendor: $localize`vendor`,
+    savePlan: $localize`Save plan`,
+    addPlan: $localize`Add plan`,
+    aMonth: (amount: unknown) => $localize`${amount}:amount: a month`,
+    free: $localize`Free`,
+  };
+
   protected readonly service = inject(PlansService);
   protected readonly session = inject(SessionService);
   protected readonly actions = inject(PlanActions);
@@ -326,33 +354,35 @@ export class PlansPage {
     const vendors = d.id ? this.service.vendorsOn(d.id).length : 0;
     if (lost.length && vendors) {
       const ok = await this.confirm.ask({
-        title: `Take ${lost.map(featureName).join(', ')} out of ${d.name.trim()}?`,
-        body: `${countOf(vendors, 'vendor')} on this plan will lose it at once, unless you switched it on for them by hand.`,
-        action: 'Save plan',
+        title: $localize`Take ${lost.map(featureName).join(', ')}:lost: out of ${d.name.trim()}:name:?`,
+        body: $localize`${countOf(vendors, $localize`vendor`)}:vendors: on this plan will lose it at once, unless you switched it on for them by hand.`,
+        action: $localize`Save plan`,
         danger: true,
       });
       if (!ok) return;
     }
     this.service.save(d);
     this.draft.set(null);
-    this.toast.show(`${d.name.trim()} ${d.id ? 'saved' : 'added'}`);
+    this.toast.show(
+      d.id ? $localize`${d.name.trim()}:name: saved` : $localize`${d.name.trim()}:name: added`,
+    );
   }
 
   protected makeDefault(p: VendorPlan): void {
     this.service.setDefault(p.id);
-    this.toast.show(`New vendors start on ${p.name}`);
+    this.toast.show($localize`New vendors start on ${p.name}:name:`);
   }
 
   protected async remove(p: VendorPlan): Promise<void> {
     const ok = await this.confirm.ask({
-      title: `Remove the ${p.name} plan?`,
-      body: 'No vendor is on it. Requests for it are cleared.',
-      action: 'Remove plan',
+      title: $localize`Remove the ${p.name}:name: plan?`,
+      body: $localize`No vendor is on it. Requests for it are cleared.`,
+      action: $localize`Remove plan`,
       danger: true,
     });
     if (!ok) return;
     this.service.remove(p.id);
     if (this.draft()?.id === p.id) this.draft.set(null);
-    this.toast.show(`${p.name} removed`);
+    this.toast.show($localize`${p.name}:name: removed`);
   }
 }

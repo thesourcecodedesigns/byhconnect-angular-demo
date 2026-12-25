@@ -19,6 +19,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { IconComponent } from '../../../ui/icon.component';
 import { MapPinComponent } from '../../../ui/map-pin.component';
 import { ListingStep } from '../listing-step';
+import { TermPipe } from '../../../ui/term.pipe';
 
 const text = (max: number) =>
   new FormControl('', { nonNullable: true, validators: Validators.maxLength(max) });
@@ -31,6 +32,7 @@ const coordinate = (limit: number) =>
 @Component({
   selector: 'app-location-step',
   imports: [
+    TermPipe,
     IconComponent,
     MapPinComponent,
     MatFormFieldModule,
@@ -43,60 +45,61 @@ const coordinate = (limit: number) =>
     <div class="stack" style="gap: 1.25rem" [formGroup]="form">
       <div class="panel">
         <mat-form-field>
-          <mat-label>Street address</mat-label>
+          <mat-label i18n>Street address</mat-label>
           <input matInput formControlName="address" autocomplete="street-address" />
         </mat-form-field>
         <div class="form-grid">
           <mat-form-field>
-            <mat-label>Area</mat-label>
+            <mat-label i18n>Area</mat-label>
             <input matInput formControlName="locality" />
           </mat-form-field>
           <mat-form-field>
-            <mat-label>City</mat-label>
+            <mat-label i18n>City</mat-label>
             <mat-select formControlName="city" (selectionChange)="moveTo($event.value)">
               @for (c of cities(); track c) {
-                <mat-option [value]="c">{{ c }}</mat-option>
+                <mat-option [value]="c">{{ c | term }}</mat-option>
               }
             </mat-select>
-            <mat-hint>Not listed? Ask our team to add it</mat-hint>
+            <mat-hint i18n>Not listed? Ask our team to add it</mat-hint>
           </mat-form-field>
           <mat-form-field>
-            <mat-label>PIN code</mat-label>
+            <mat-label i18n>PIN code</mat-label>
             <input matInput formControlName="pincode" inputmode="numeric" maxlength="6" />
-            <mat-error>A PIN code has 6 digits</mat-error>
+            <mat-error i18n>A PIN code has 6 digits</mat-error>
           </mat-form-field>
         </div>
         <mat-form-field>
-          <mat-label>Directions for guests</mat-label>
+          <mat-label i18n>Directions for guests</mat-label>
           <textarea matInput formControlName="directions" rows="3" maxlength="300"></textarea>
         </mat-form-field>
       </div>
       <div class="panel">
-        <h3>Map position</h3>
-        <p class="muted small">
+        <h3 i18n>Map position</h3>
+        <p class="muted small" i18n>
           Drag the pin to your entrance, or click the map to move it. You can also stand at the
           entrance and use your location.
         </p>
         <app-map-pin
           label="Map with your pin"
+          i18n-label
           [lat]="pin().lat"
           [lng]="pin().lng"
           (moved)="form.patchValue($event)"
         />
         <div class="form-grid">
           <mat-form-field>
-            <mat-label>Latitude</mat-label>
+            <mat-label i18n>Latitude</mat-label>
             <input matInput type="number" step="any" formControlName="lat" />
-            <mat-error>Enter -90 to 90</mat-error>
+            <mat-error i18n>Enter -90 to 90</mat-error>
           </mat-form-field>
           <mat-form-field>
-            <mat-label>Longitude</mat-label>
+            <mat-label i18n>Longitude</mat-label>
             <input matInput type="number" step="any" formControlName="lng" />
-            <mat-error>Enter -180 to 180</mat-error>
+            <mat-error i18n>Enter -180 to 180</mat-error>
           </mat-form-field>
         </div>
         <div>
-          <button type="button" class="btn btn--outline" (click)="locate()">
+          <button type="button" class="btn btn--outline" (click)="locate()" i18n>
             <app-icon name="map-pin" />Use my location
           </button>
         </div>
@@ -148,7 +151,7 @@ export class LocationStepComponent extends ListingStep implements OnInit {
 
   protected locate(): void {
     const failed = () =>
-      this.toast.show('Your location is not available. Type the coordinates instead.');
+      this.toast.show($localize`Your location is not available. Type the coordinates instead.`);
     if (!navigator.geolocation) {
       failed();
       return;
