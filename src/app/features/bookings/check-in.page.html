@@ -3,11 +3,38 @@
     <div>
       <h1>Check-in</h1>
       <p>
-        Type the code on the guest’s booking. Scanning the QR code comes with the guest app
-        connection.
+        {{
+          atCounter()
+            ? 'Scan the ticket to see the drinks ordered with it. This does not check anyone in or out.'
+            : 'Scan the QR code on the guest’s phone, or type the code under it.'
+        }}
       </p>
     </div>
   </div>
+
+  @if (sellsTickets()) {
+    <div class="row" role="group" aria-label="Where you are scanning">
+      <button
+        type="button"
+        class="chip"
+        [attr.aria-pressed]="!atCounter()"
+        (click)="standAt('gate')"
+      >
+        Entry and exit
+      </button>
+      <button
+        type="button"
+        class="chip"
+        [attr.aria-pressed]="atCounter()"
+        (click)="standAt('counter')"
+      >
+        Drinks counter
+      </button>
+    </div>
+  }
+
+  <!-- The last result goes away, so that nobody takes it for the next guest’s. -->
+  <app-qr-scanner (started)="find('')" (read)="scanned($event)" />
 
   <form class="row" (submit)="$event.preventDefault(); find(entered())">
     <mat-form-field style="flex: 1 1 14rem; width: auto">
@@ -24,7 +51,19 @@
     <button type="submit" class="btn" [disabled]="!entered().trim()">Find booking</button>
   </form>
 
-  <div aria-live="polite">
+  <div class="stack" aria-live="polite">
+    @if (outcome(); as o) {
+      <div class="notice notice--{{ o.tone }}">
+        <app-icon [name]="icons[o.tone]" />
+        <div>
+          <strong>{{ o.title }}</strong>
+          <p>{{ o.text }}</p>
+        </div>
+        @if (o.ask && booking(); as b) {
+          <button type="button" class="btn btn--sm" (click)="finish(b)">Check out</button>
+        }
+      </div>
+    }
     @if (searched()) {
       @if (booking(); as b) {
         <section class="panel">
@@ -44,25 +83,53 @@
             </dd>
             <dt>Guests</dt>
             <dd>{{ b.guests }}</dd>
-            @if (b.payment === 'advance' && b.status === 'confirmed') {
-              <dt>To collect</dt>
-              <dd class="num">{{ b.amount - b.advance | inr }}</dd>
+            @if (b.eventType) {
+              <dt>Event type</dt>
+              <dd>{{ b.eventType }}</dd>
             }
-            @if (b.paymentStatus === 'due') {
+            @if (b.kind === 'stay' || b.kind === 'space') {
+              <dt>Guest’s ID</dt>
+              <dd>{{ idText(b.sharedId) }}</dd>
+            }
+            @if (b.drinks.length && !atCounter()) {
+              <dt>Drinks</dt>
+              <dd>
+                {{ drinksLeft(b.drinks) ? drinksLeft(b.drinks) + ' to collect' : 'All collected' }}
+              </dd>
+            }
+            @if (b.payment === 'hold' && b.status === 'confirmed') {
+              <dt>Hold paid</dt>
+              <dd class="num">{{ b.amount | inr }}, to take off the food bill</dd>
+            }
+            @if (pending()) {
               <dt>To collect</dt>
-              <dd class="num">{{ b.amount | inr }}</dd>
+              <dd class="num">{{ pending() | inr }}</dd>
             }
           </dl>
-          @if (problem(); as why) {
-            <p class="notice notice--wait">
-              <app-icon name="triangle-alert" /><span>{{ why }}</span>
-            </p>
+          @if (atCounter()) {
+            @if (b.drinks.length) {
+              <app-drinks-order [booking]="b" />
+            } @else {
+              <p class="muted">No drinks were ordered with this booking.</p>
+            }
+          } @else if (problem(); as why) {
+            @if (!outcome()) {
+              <p class="notice notice--wait">
+                <app-icon name="triangle-alert" /><span>{{ why }}</span>
+              </p>
+            }
           } @else if (b.status === 'confirmed') {
-            @if (b.kind === 'stay') {
+            @if (b.kind === 'stay' || b.kind === 'space') {
               <p class="notice">
-                <app-icon name="shield-check" /><span
-                  >Check a government photo ID for every adult.</span
-                >
+                <app-icon name="shield-check" /><span>{{
+                  b.kind === 'space'
+                    ? b.sharedId
+                      ? 'Match the shared ID with the original.'
+                      : 'Check the government photo ID of the person who booked.'
+                    : b.sharedId
+                      ? 'Match the shared ID with the original, and check a photo ID for every other adult.'
+                      : 'Check a government photo ID for every adult.'
+                }}</span>
               </p>
             }
             <div class="row">
@@ -70,6 +137,17 @@
                 {{ text[b.kind].arrive }}
               </button>
               <button type="button" class="btn btn--outline" (click)="noShow(b)">No-show</button>
+              @if (b.kind === 'table') {
+                <button type="button" class="btn btn--outline" (click)="tables.open(b)">
+                  Move to another table
+                </button>
+              }
+            </div>
+          } @else if (b.status === 'checked-in' && !outcome()) {
+            <div>
+              <button type="button" class="btn" (click)="finish(b)">
+                {{ text[b.kind].finish }}
+              </button>
             </div>
           }
           <a class="link" [routerLink]="['/bookings', b.id]">Open booking</a>
@@ -87,7 +165,7 @@
   </div>
 
   <section class="panel panel--flush">
-    <h2>Expected today</h2>
+    <h2>{{ atCounter() ? 'Drinks still to collect' : 'Expected today' }}</h2>
     <ul class="list">
       @for (b of expected().slice(0, limit()); track b.id) {
         <li>
@@ -98,6 +176,9 @@
                 {{ b.time | clock }},
               }
               {{ unit(b) }}
+              @if (atCounter()) {
+                <br />{{ drinksLeft(b.drinks) }} to collect
+              }
             </p>
           </div>
           <button type="button" class="btn btn--outline btn--sm num" (click)="find(b.code)">
@@ -105,7 +186,13 @@
           </button>
         </li>
       } @empty {
-        <li class="muted">Everyone expected today has arrived.</li>
+        <li class="muted">
+          {{
+            atCounter()
+              ? 'Nobody inside is waiting for drinks.'
+              : 'Everyone expected today has arrived.'
+          }}
+        </li>
       }
     </ul>
     @if (expected().length > limit()) {

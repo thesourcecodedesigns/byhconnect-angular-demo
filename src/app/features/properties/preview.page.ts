@@ -1,22 +1,28 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
+import { MatDialog } from '@angular/material/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 
+import { openingProblem } from '../../core/data/availability';
 import { hasStarted } from '../../core/data/event-rules';
 import { MockStore } from '../../core/data/mock-store';
+import { offerName, offerPrice } from '../../core/data/price';
 import { shownRating } from '../../core/data/ratings';
 import { spacesOf } from '../../core/data/spaces';
 import { today } from '../../core/dates';
+import type { RoomType } from '../../core/models';
 import { BookingViewService } from '../../core/services/booking-view.service';
 import { EventsService } from '../../core/services/events.service';
+import { PricingService } from '../../core/services/pricing.service';
 import { PropertiesService } from '../../core/services/properties.service';
 import { RatesService } from '../../core/services/rates.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { IconComponent } from '../../ui/icon.component';
 import { InrPipe } from '../../ui/inr.pipe';
 import { ClockPipe } from '../../ui/time.pipe';
+import { StayCheckoutComponent } from './stay-checkout.component';
 
 /** The listing as guests see it, at phone size. */
 @Component({
@@ -43,17 +49,63 @@ export class PreviewPage {
   private readonly rates = inject(RatesService);
   private readonly views = inject(BookingViewService);
 
+  private readonly pricing = inject(PricingService);
+  private readonly dialog = inject(MatDialog);
+
   protected readonly day = today();
-  protected readonly date = signal(this.day);
+  private readonly chosen = signal('');
+  /** The first date guests can book. */
+  protected readonly from = computed(() => {
+    const { opensOn } = this.property();
+    return opensOn > this.day ? opensOn : this.day;
+  });
+  protected readonly date = computed(() =>
+    this.chosen() > this.from() ? this.chosen() : this.from(),
+  );
+  protected readonly opensLater = computed(() => openingProblem(this.property(), this.day));
+  /** The offer guests see for the chosen date. Places without a date picker show today's. */
+  protected readonly offer = computed(() => this.pricing.promotion(this.id(), this.date()));
+  protected readonly taxNote = computed(() => {
+    const rules = this.settings.prices();
+    const rate = {
+      stay: rules.stayTax,
+      hall: rules.spaceTax,
+      cinema: rules.ticketTax,
+      seminar: rules.ticketTax,
+      restaurant: 0,
+    }[this.property().kind];
+    return rate ? `Prices are before ${rate}% tax.` : '';
+  });
+  protected readonly offerName = offerName;
+  /** Short facts guests can look for. */
+  protected readonly tags = computed(() => {
+    const { kind, policies } = this.property();
+    const stay = kind === 'stay';
+    return [
+      (stay || kind === 'restaurant') && policies.coupleFriendly && 'Couple friendly',
+      stay && policies.petsAllowed && 'Pets allowed',
+      stay && policies.payment !== 'now' && 'Pay at the property',
+      stay && policies.payment !== 'now' && 'No prepayment needed',
+      stay &&
+        policies.payment !== 'property' &&
+        `Pay now and save ${this.settings.prices().payNowOff}%`,
+    ].filter((t): t is string => !!t);
+  });
   protected readonly property = computed(() => this.properties.byId(this.id())!);
   protected readonly rooms = computed(() =>
-    this.property().roomTypes.map((r) => ({ ...r, night: this.rates.night(r, this.date()) })),
+    this.property().roomTypes.map((room) => {
+      const night = this.rates.night(room, this.date());
+      return { ...room, room, night, now: offerPrice(night.price, this.offer()) };
+    }),
   );
   private readonly events = inject(EventsService);
 
   protected readonly spaces = computed(() => {
     const view = this.views.forProperty(this.id());
-    return spacesOf(view).map((s) => ({ ...s, rate: view?.dayRates[s.unitId] ?? 0 }));
+    return spacesOf(view).map((s) => {
+      const rate = view?.dayRates[s.unitId] ?? 0;
+      return { ...s, rate, now: offerPrice(rate, this.offer()) };
+    });
   });
   /** The next shows with tickets on sale. The route guard has already opened this property. */
   private readonly onSale = computed(() =>
@@ -67,7 +119,10 @@ export class PreviewPage {
       .map((s) => ({
         ...s,
         title: this.events.event(s.eventId)!.title,
-        price: Math.min(...this.events.sales(s).tiers.map((t) => t.price)),
+        price: this.ticketPrice(
+          s.date,
+          this.events.sales(s).tiers.map((t) => t.price),
+        ),
       })),
   );
   /** Each movie with its next show, soonest first. */
@@ -77,7 +132,7 @@ export class PreviewPage {
       return {
         ...this.events.event(id)!,
         next: shows[0],
-        price: Math.min(...shows.flatMap((s) => Object.values(s.prices))),
+        price: Math.min(...shows.map((s) => this.ticketPrice(s.date, Object.values(s.prices)))),
       };
     }),
   );
@@ -91,4 +146,27 @@ export class PreviewPage {
       sections.set(m.section, [...(sections.get(m.section) ?? []), m]);
     return [...sections].map(([name, items]) => ({ name, items }));
   });
+
+  protected setDate(value: string): void {
+    this.chosen.set(value);
+  }
+
+  protected checkout(room: RoomType): void {
+    const property = this.property();
+    this.dialog.open(StayCheckoutComponent, {
+      data: {
+        property,
+        room,
+        date: this.date(),
+        from: this.from(),
+        canBook: property.status === 'live',
+      },
+      width: '28rem',
+    });
+  }
+
+  /** The lowest price of a show, with the offer that runs on its day. */
+  private ticketPrice(date: string, prices: number[]): number {
+    return offerPrice(Math.min(...prices), this.pricing.promotion(this.id(), date));
+  }
 }

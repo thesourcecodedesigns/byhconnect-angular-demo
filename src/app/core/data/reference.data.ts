@@ -1,15 +1,18 @@
-import type { PropertyKind, PropertyType, Role } from '../models';
+import type { EventType, PropertyKind, PropertyType, Role } from '../models';
 import type { IconName } from '../../ui/icons';
-
-/** Tickets one guest can buy together, as in the guest app. */
-export const MAX_TICKETS = 6;
-/** Movies are often a bigger group. */
-export const maxTickets = (kind: PropertyKind | undefined): number =>
-  kind === 'cinema' ? 10 : MAX_TICKETS;
 
 /** Places that sell numbered seats and nothing else. */
 export const isSeated = (kind: PropertyKind | undefined): kind is 'cinema' | 'seminar' =>
   kind === 'cinema' || kind === 'seminar';
+
+export const EVENT_TYPES: EventType[] = [
+  'Wedding',
+  'Reception',
+  'Birthday',
+  'Conference',
+  'Corporate',
+  'Other',
+];
 
 /** What a seated venue calls the rooms its seats are in. */
 export const ROOM_WORDS: Record<'cinema' | 'seminar', { one: string; many: string }> = {
@@ -246,3 +249,5 @@ export const PHOTO_LIBRARY: Record<PropertyKind, string[]> = {
   cinema: CINEMA_LIBRARY,
   seminar: SEMINAR_LIBRARY,
 };
+
+export const PHONE = /^\+?[\d\s-]{10,16}$/;

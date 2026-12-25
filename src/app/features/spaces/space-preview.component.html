@@ -33,6 +33,33 @@
         }
       </select>
     </label>
+    <label
+      >Event
+      <select (change)="eventType.set($any($event.target).value)">
+        @for (t of eventTypes; track t) {
+          <option [value]="t">{{ t }}</option>
+        }
+      </select>
+    </label>
+    <label
+      >Coupon code
+      <input
+        type="text"
+        maxlength="20"
+        autocomplete="off"
+        autocapitalize="characters"
+        [attr.aria-invalid]="!!picked()?.quote?.couponProblem"
+        [value]="code()"
+        (input)="code.set($any($event.target).value)"
+      />
+    </label>
+    <label class="wide"
+      >ID for faster check-in
+      <select (change)="shareId.set($any($event.target).value === 'share')">
+        <option value="share">{{ savedId }}</option>
+        <option value="later">Show my ID at check-in</option>
+      </select>
+    </label>
   </header>
   @if (data.view.draft.floors.length > 1) {
     <div class="row">
@@ -54,9 +81,21 @@
   <footer aria-live="polite">
     @if (picked(); as p) {
       <p>
-        <strong>{{ p.label }}</strong>, {{ p.price | inr }}
+        <strong>{{ p.label }}</strong>
       </p>
-      <p class="small">Pay {{ p.advance | inr }} now and the rest at the venue</p>
+      <app-price-breakdown class="small" kind="space" [parts]="p.quote.parts" />
+      <p class="small">
+        {{
+          p.quote.couponProblem ??
+            'Pay ' +
+              (p.quote.now | inr) +
+              ' now (' +
+              advancePart +
+              ') and ' +
+              (p.quote.total - p.quote.now | inr) +
+              ' at the venue'
+        }}
+      </p>
     } @else {
       <p>Choose a free space</p>
     }
@@ -64,7 +103,12 @@
 </div>
 <mat-dialog-actions align="end">
   @if (canBook) {
-    <button type="button" class="btn" [disabled]="!picked()" (click)="book()">
+    <button
+      type="button"
+      class="btn"
+      [disabled]="!picked() || !!picked()?.quote?.couponProblem"
+      (click)="book()"
+    >
       Demo: book as a guest
     </button>
   }

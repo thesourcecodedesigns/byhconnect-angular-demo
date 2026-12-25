@@ -5,6 +5,7 @@ import {
   checkSeatMap,
   hasStarted,
   mapIdOf,
+  maxTickets,
   seatStatuses,
   seatsLabel,
   showLayout,
@@ -13,7 +14,10 @@ import {
   tierSales,
   tiersOf,
 } from '../data/event-rules';
-import { ROOM_WORDS, isSeated, maxTickets } from '../data/reference.data';
+import { vendorPrice } from '../data/price';
+import { ROOM_WORDS, isSeated } from '../data/reference.data';
+import { drinksOfShow, drinksTotal, pickDrinks } from '../data/drinks';
+import { openingProblem } from '../data/availability';
 import { type ShowtimePlan, datesOfRun, doorsOpen, planShowtimes } from '../data/showtimes';
 import { type LayoutProblem, allUnits } from '../data/layout-checks';
 import { guestProblem } from '../data/guests';
@@ -33,7 +37,9 @@ import type {
   VenueEvent,
 } from '../models';
 import { ActivityService } from './activity.service';
+import { PricingService, type Quote } from './pricing.service';
 import { SessionService } from './session.service';
+import { SettingsService } from './settings.service';
 
 export interface MovieRun {
   eventId: string;
@@ -52,11 +58,14 @@ export class EventsService {
   private readonly store = inject(MockStore);
   private readonly session = inject(SessionService);
   private readonly activity = inject(ActivityService);
+  private readonly pricing = inject(PricingService);
+  private readonly settings = inject(SettingsService);
   private readonly allMaps = this.store.select('seatMaps');
   private readonly allEvents = this.store.select('events');
   private readonly allShows = this.store.select('shows');
   private readonly bookings = this.store.select('bookings');
   private readonly views = this.store.select('views');
+  private readonly drinks = this.store.select('drinks');
 
   private readonly propertyId = computed(() => this.session.property()?.id ?? '');
 
@@ -79,7 +88,9 @@ export class EventsService {
     const kind = this.session.property()?.kind;
     return isSeated(kind) ? ROOM_WORDS[kind] : { one: 'seat map', many: 'seat maps' };
   });
-  readonly maxTickets = computed(() => maxTickets(this.session.property()?.kind));
+  readonly maxTickets = computed(() =>
+    maxTickets(this.session.property()?.kind, this.settings.tickets()),
+  );
   readonly spaces = computed(() =>
     this.seated()
       ? this.maps().map(
@@ -238,6 +249,8 @@ export class EventsService {
   /** Why tickets cannot go on sale, or null when they can. */
   saleProblem(show: EventShow): string | null {
     if (show.date < today()) return 'This date has passed.';
+    const early = openingProblem(this.session.property()!, show.date);
+    if (early) return early;
     if (this.session.property()?.status !== 'live')
       return 'Your listing must be live before tickets go on sale.';
     const map = this.mapOf(show);
@@ -358,6 +371,7 @@ export class EventsService {
               ...b,
               status: 'cancelled',
               paymentStatus: 'refunded',
+              cancelled: { by: me, reason: `Show cancelled: ${reason}` },
               events: [...b.events, { at, text: `Show cancelled by ${me}: ${reason}` }],
             }
           : b,
@@ -397,11 +411,36 @@ export class EventsService {
       seats: sum((t) => t.seats),
       sold: sum((t) => t.sold),
       held: sum((t) => t.held),
-      takings: kept.reduce((n, b) => n + b.amount, 0),
+      takings: kept.reduce((n, b) => n + vendorPrice(b.price), 0),
+      drinkMoney: kept.reduce((n, b) => n + b.price.drinks, 0),
+      drinks: drinksOfShow(show.id, this.bookings()),
+      left: orders.filter((b) => b.status === 'completed').reduce((n, b) => n + b.guests, 0),
       admitted: orders
         .filter((b) => b.status === 'checked-in' || b.status === 'completed')
         .reduce((n, b) => n + b.guests, 0),
     };
+  }
+
+  /** The drinks guests can order at this property. */
+  readonly menu = computed(() =>
+    this.drinks().filter((d) => d.propertyId === this.propertyId() && d.on),
+  );
+
+  /**
+   * What these seats cost with tax, and with the offer that runs on the day of the show.
+   * `drinks` holds how many of each drink, by ID.
+   */
+  quote(show: EventShow, seatIds: string[], drinks: Record<string, number> = {}): Quote {
+    const order = pickDrinks(this.menu(), drinks);
+    return this.pricing.quote({
+      propertyId: this.propertyId(),
+      guestId: DEMO_GUEST.id,
+      kind: 'ticket',
+      start: show.date,
+      day: today(),
+      base: ticketTotal(this.layoutOf(show), show, seatIds),
+      drinks: 'drinks' in order ? drinksTotal(order.drinks) : 0,
+    });
   }
 
   /**
@@ -412,6 +451,7 @@ export class EventsService {
     showId: string,
     seatIds: string[],
     guestName = 'Demo guest',
+    drinks: Record<string, number> = {},
   ): { bookingId: string } | { problem: string } {
     const blocked = guestProblem(this.store.select('guests')(), DEMO_GUEST.id);
     if (blocked) return { problem: blocked };
@@ -431,7 +471,10 @@ export class EventsService {
       return {
         problem: `${gone.join(', ')} ${gone.length === 1 ? 'has' : 'have'} just been taken. Nothing was charged.`,
       };
+    const order = pickDrinks(this.menu(), drinks);
+    if ('problem' in order) return order;
     const id = newId('b');
+    const quote = this.quote(show, wanted, drinks);
     const booking: Booking = {
       ...emptyBooking(id, this.propertyId(), 'ticket', show.date),
       guestName,
@@ -439,11 +482,14 @@ export class EventsService {
       time: show.time,
       showId,
       seatIds: wanted,
-      amount: ticketTotal(layout, show, wanted),
+      drinks: order.drinks,
+      amount: quote.total,
+      price: quote.parts,
       payment: 'prepaid',
+      payMethod: 'UPI',
       paymentStatus: 'paid',
     };
-    this.store.update('bookings', (list) => [...list, booking]);
+    this.pricing.save(booking);
     return { bookingId: id };
   }
 

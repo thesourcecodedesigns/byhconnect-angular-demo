@@ -5,7 +5,7 @@ import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 
 import { countOf } from '../../core/data/app-settings';
-import { ticketRules } from '../../core/data/event-rules';
+import { toCollect } from '../../core/data/bill';
 import { daysBetween, today } from '../../core/dates';
 import type { Booking } from '../../core/models';
 import { BookingsService } from '../../core/services/bookings.service';
@@ -16,23 +16,33 @@ import { SettingsService } from '../../core/services/settings.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
-import { BookingWhenPipe, KIND_TEXT } from '../../ui/booking-text';
-import { InrPipe, inr } from '../../ui/inr.pipe';
+import { QrCodeComponent } from '../../ui/qr-code.component';
+import { BookingWhenPipe, KIND_TEXT, sharedIdText } from '../../ui/booking-text';
+import { inr } from '../../ui/inr.pipe';
 import { StatusTagComponent } from '../../ui/status-tag.component';
 import { ClockPipe } from '../../ui/time.pipe';
-import { keptInApp } from '../../core/data/money-state';
+import { keptInApp, refundable } from '../../core/data/money-state';
+import { BookingMoneyComponent } from '../../ui/booking-money.component';
+import { CancelStepsComponent } from '../../ui/cancel-steps.component';
+import { qrText } from '../../core/data/gate';
+import { DrinksOrderComponent } from './drinks-order.component';
+import { MoveTableService } from './move-table.service';
+import { CollectService } from './collect.service';
 import { downloadVoucher } from './voucher';
 
 @Component({
   selector: 'app-booking-detail-page',
   imports: [
+    BookingMoneyComponent,
     BookingWhenPipe,
+    CancelStepsComponent,
     ClockPipe,
     DatePipe,
+    DrinksOrderComponent,
     IconComponent,
-    InrPipe,
     MatFormFieldModule,
     MatInputModule,
+    QrCodeComponent,
     RouterLink,
     StatusTagComponent,
   ],
@@ -63,34 +73,23 @@ export class BookingDetailPage {
   );
   protected readonly day = today();
   protected readonly text = KIND_TEXT;
+  protected readonly idText = sharedIdText;
+  protected readonly qrText = qrText;
+  protected readonly tables = inject(MoveTableService);
 
-  protected readonly policy = computed(() => {
-    const p = this.session.property()!;
-    const b = this.booking();
-    return b?.kind === 'ticket' ? ticketRules(p.kind) : this.settings.policyOf(p, b).text;
-  });
-
-  protected readonly payment = computed(() => {
+  protected readonly policy = computed(
+    () => this.settings.policyOf(this.session.property()!, this.booking()).text,
+  );
+  /** Only while the guest can still cancel. */
+  protected readonly cancelSteps = computed(() =>
+    this.canCancel() ? this.settings.cancelSteps(this.session.property()!, this.booking()!) : null,
+  );
+  protected readonly paid = computed(() => refundable(this.booking()!));
+  protected readonly canCollect = computed(() => {
     const b = this.booking()!;
-    if (b.payment === 'advance' && b.paymentStatus === 'paid' && !b.refunded)
-      return b.status === 'completed'
-        ? 'Paid in full'
-        : `${inr(b.advance)} advance paid, ${inr(b.amount - b.advance)} to collect at the venue`;
-    const how = {
-      prepaid: 'Prepaid',
-      'at-property': 'Pay at the property',
-      hold: 'Table hold',
-      advance: `${inr(b.advance)} advance`,
-    }[b.payment];
-    const state = {
-      due: 'not paid yet',
-      paid: 'paid',
-      refunded: 'refunded in full',
-      none: 'nothing to pay',
-    }[b.paymentStatus];
-    const part = b.paymentStatus === 'paid' && b.refunded ? `, ${inr(b.refunded)} refunded` : '';
-    return `${how}, ${state}${part}`;
+    return ['checked-in', 'completed'].includes(b.status) && toCollect(b);
   });
+  protected readonly collect = inject(CollectService);
 
   protected readonly canCancel = computed(() =>
     ['confirmed', 'awaiting-payment'].includes(this.booking()!.status),

@@ -1,10 +1,10 @@
 import { missingForDescription, writeDescription } from './description-writer';
-import { checkSeatMap, mapIdOf, showLayout, ticketRefundShare } from './event-rules';
+import { checkSeatMap, mapIdOf, showLayout } from './event-rules';
 import { allUnits, checkLayout } from './layout-checks';
 import { SPACE_TEMPLATES } from './layout-templates';
 import { SEAT_MAP_TEMPLATES, maxSeatsPerRow, rowName, seatRow } from './seat-map-templates';
 import { buildSeed } from './seed.data';
-import { slotsOverlap, spaceAdvance, spacePrice, spaceSlots, spacesOf } from './spaces';
+import { slotsOverlap, spaceSlots, spacesOf } from './spaces';
 import { addDays } from '../dates';
 import type { Layout, LayoutUnit } from '../models';
 
@@ -104,21 +104,5 @@ describe('seat map checks', () => {
       expect(messages(row)).toEqual([]);
     }
     expect([0, 25, 26, 51, 52].map(rowName)).toEqual(['A', 'Z', 'AA', 'AZ', 'BA']);
-  });
-});
-
-describe('hall and ticket money rules', () => {
-  it('charges a share of the day rate and rounds the advance up', () => {
-    expect(spacePrice(85000, '4-hours')).toBe(34000);
-    expect(spacePrice(85000, 'full-day')).toBe(85000);
-    expect(spaceAdvance(34000)).toBe(12000);
-    expect(spaceAdvance(600)).toBe(600);
-  });
-
-  it('steps ticket refunds down as the show gets close', () => {
-    expect(ticketRefundShare(DAY, addDays(DAY, -7))).toBe(1);
-    expect(ticketRefundShare(DAY, addDays(DAY, -6))).toBe(0.5);
-    expect(ticketRefundShare(DAY, addDays(DAY, -2))).toBe(0.5);
-    expect(ticketRefundShare(DAY, addDays(DAY, -1))).toBe(0);
   });
 });

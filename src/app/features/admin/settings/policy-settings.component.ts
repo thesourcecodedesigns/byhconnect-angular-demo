@@ -11,7 +11,14 @@ import { SettingsService } from '../../../core/services/settings.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { IconComponent } from '../../../ui/icon.component';
 
-type NumberKey = 'stayHours' | 'tableHours' | 'hallDays' | 'hallHalfDays';
+type NumberKey =
+  | 'stayHours'
+  | 'stayHalfHours'
+  | 'tableHours'
+  | 'tableLateHours'
+  | 'tableHalfHours'
+  | 'hallDays'
+  | 'hallHalfDays';
 
 @Component({
   selector: 'app-policy-settings',
@@ -47,7 +54,18 @@ type NumberKey = 'stayHours' | 'tableHours' | 'hallDays' | 'hallHalfDays';
               [value]="d.stayHours"
               (input)="number('stayHours', $any($event.target).value)"
             />
-            <span matTextSuffix>&nbsp;hours before</span>
+            <span matTextSuffix>&nbsp;hours</span>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Half charged until (0 for none)</mat-label>
+            <input
+              matInput
+              type="number"
+              min="0"
+              [value]="d.stayHalfHours"
+              (input)="number('stayHalfHours', $any($event.target).value)"
+            />
+            <span matTextSuffix>&nbsp;hours</span>
           </mat-form-field>
           <mat-form-field>
             <mat-label>After that</mat-label>
@@ -69,7 +87,29 @@ type NumberKey = 'stayHours' | 'tableHours' | 'hallDays' | 'hallHalfDays';
               [value]="d.tableHours"
               (input)="number('tableHours', $any($event.target).value)"
             />
-            <span matTextSuffix>&nbsp;hours before</span>
+            <span matTextSuffix>&nbsp;hours</span>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Free until, when booked later</mat-label>
+            <input
+              matInput
+              type="number"
+              min="1"
+              [value]="d.tableLateHours"
+              (input)="number('tableLateHours', $any($event.target).value)"
+            />
+            <span matTextSuffix>&nbsp;hours</span>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Half the hold back until (0 for none)</mat-label>
+            <input
+              matInput
+              type="number"
+              min="0"
+              [value]="d.tableHalfHours"
+              (input)="number('tableHalfHours', $any($event.target).value)"
+            />
+            <span matTextSuffix>&nbsp;hours</span>
           </mat-form-field>
         </div>
         <h3>Halls</h3>
@@ -83,7 +123,7 @@ type NumberKey = 'stayHours' | 'tableHours' | 'hallDays' | 'hallHalfDays';
               [value]="d.hallDays"
               (input)="number('hallDays', $any($event.target).value)"
             />
-            <span matTextSuffix>&nbsp;days before</span>
+            <span matTextSuffix>&nbsp;days</span>
           </mat-form-field>
           <mat-form-field>
             <mat-label>Half the advance back until</mat-label>
@@ -94,7 +134,7 @@ type NumberKey = 'stayHours' | 'tableHours' | 'hallDays' | 'hallHalfDays';
               [value]="d.hallHalfDays"
               (input)="number('hallHalfDays', $any($event.target).value)"
             />
-            <span matTextSuffix>&nbsp;days before</span>
+            <span matTextSuffix>&nbsp;days</span>
           </mat-form-field>
         </div>
         @if (problem()) {
@@ -210,7 +250,7 @@ export class PolicySettingsComponent {
   );
 
   protected text(p: CancellationPolicy, kind: PropertyKind): string {
-    return policyText(p, kind, this.service.all().tableHold);
+    return policyText(p, kind, this.service.all().tableHold, this.service.tickets());
   }
 
   protected used(id: string): number {

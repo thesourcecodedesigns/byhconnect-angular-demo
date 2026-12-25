@@ -10,20 +10,33 @@ import {
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 
 import { allUnits } from '../../core/data/layout-checks';
-import { DURATION_IDS, SPACE_DURATIONS, spaceAdvance, spacePrice } from '../../core/data/spaces';
+import { DEMO_ID } from '../../core/data/oversight-seed';
+import { ADVANCE_PARTS } from '../../core/data/price';
+import { EVENT_TYPES } from '../../core/data/reference.data';
+import { DURATION_IDS, durationLabel } from '../../core/data/spaces';
 import { addDays, toMinutes, toTime, today } from '../../core/dates';
-import type { BookingView, SpaceDuration, UnitStatus } from '../../core/models';
+import type { BookingView, EventType, SpaceDuration, UnitStatus } from '../../core/models';
 import { PropertiesService } from '../../core/services/properties.service';
+import { SettingsService } from '../../core/services/settings.service';
 import { SpacesService } from '../../core/services/spaces.service';
 import { ToastService } from '../../core/services/toast.service';
 import { LayoutViewComponent } from '../../layout-view/layout-view.component';
+import { sharedIdText } from '../../ui/booking-text';
 import { InrPipe } from '../../ui/inr.pipe';
+import { PriceBreakdownComponent } from '../../ui/price-breakdown.component';
 import { ClockPipe } from '../../ui/time.pipe';
 
 /** The guest's space picker at phone size. Each space is free or taken on its own. */
 @Component({
   selector: 'app-space-preview',
-  imports: [ClockPipe, DatePipe, InrPipe, LayoutViewComponent, MatDialogModule],
+  imports: [
+    ClockPipe,
+    DatePipe,
+    InrPipe,
+    LayoutViewComponent,
+    MatDialogModule,
+    PriceBreakdownComponent,
+  ],
   templateUrl: './space-preview.component.html',
   styleUrl: './guest-phone.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,11 +47,23 @@ export class SpacePreviewComponent {
   private readonly toast = inject(ToastService);
   private readonly property = inject(PropertiesService).byId(this.data.view.propertyId)!;
 
-  protected readonly dates = Array.from({ length: 21 }, (_, i) => addDays(today(), i));
-  protected readonly durations = DURATION_IDS.map((id) => ({ id, ...SPACE_DURATIONS[id] }));
+  private readonly rules = inject(SettingsService).prices();
+
+  private readonly firstDay = this.property.opensOn > today() ? this.property.opensOn : today();
+  protected readonly dates = Array.from({ length: 21 }, (_, i) => addDays(this.firstDay, i));
+  protected readonly durations = DURATION_IDS.map((id) => ({
+    id,
+    label: durationLabel(id, this.rules.durations[id].hours),
+  }));
+  protected readonly eventTypes = EVENT_TYPES;
+  protected readonly advancePart = ADVANCE_PARTS[this.rules.advancePart];
   protected readonly guestChoices = [10, 20, 40, 60, 80, 100, 150, 200, 300, 500];
 
-  protected readonly date = signal(today());
+  protected readonly date = signal(this.firstDay);
+  protected readonly eventType = signal<EventType>('Wedding');
+  protected readonly code = signal('');
+  protected readonly savedId = sharedIdText(DEMO_ID);
+  protected readonly shareId = signal(true);
   protected readonly duration = signal<SpaceDuration>('4-hours');
   protected readonly guests = signal(20);
   /** Start times that finish before the venue closes. */
@@ -46,7 +71,7 @@ export class SpacePreviewComponent {
     const { opens, closes } = this.property.policies;
     const last =
       (closes === '00:00' ? 24 * 60 : toMinutes(closes)) -
-      SPACE_DURATIONS[this.duration()].hours * 60;
+      this.rules.durations[this.duration()].hours * 60;
     const out: string[] = [];
     for (let m = Math.ceil(toMinutes(opens) / 60) * 60; m <= last; m += 60) out.push(toTime(m));
     return out;
@@ -98,11 +123,8 @@ export class SpacePreviewComponent {
   protected readonly picked = computed(() => {
     const unit = allUnits(this.data.view.draft).find((u) => u.unitId === this.pickedId());
     if (!unit) return null;
-    const price = spacePrice(
-      this.spaces.dayRate(this.data.view.propertyId, unit.unitId),
-      this.duration(),
-    );
-    return { ...unit, price, advance: spaceAdvance(price) };
+    const quote = this.spaces.quote({ ...this.request(unit.unitId), code: this.code() });
+    return { ...unit, quote };
   });
   protected readonly canBook = this.property.status === 'live' && !!this.data.view.versions.length;
 
@@ -112,7 +134,12 @@ export class SpacePreviewComponent {
 
   protected book(): void {
     const space = this.picked()!;
-    const result = this.spaces.book(this.request(space.unitId));
+    const result = this.spaces.book({
+      ...this.request(space.unitId),
+      eventType: this.eventType(),
+      code: this.code(),
+      shareId: this.shareId(),
+    });
     this.toast.show(
       'problem' in result
         ? result.problem

@@ -68,7 +68,7 @@ The super admin owns the app and has pages for:
 - **Guest reviews.** Reviews that vendors reported, and all others. A hidden review leaves the rating too, and can be put back.
 - **Document expiry.** FSSAI licences and leases that have ended or end soon, with a button that reminds the vendor.
 - **Announcements.** Notices to all vendors, to one kind, or to chosen ones, with who has read them.
-- **App settings.** The table hold, the time to accept and to pay, when document alerts start, cancellation policies, amenities and property types.
+- **App settings.** The table hold, the time to accept and to pay, when document alerts start, taxes and price rules, cancellation policies, ticket rules, amenities and property types.
 - **Theme.** The colours of the whole app, from a ready-made pair or any two of your own.
 - **Commission and tax.** The default commission, the GST on it, and a rate of its own for any vendor.
 - **Reports.** App payments, commission and bookings by month, city and vendor, with a CSV download.
@@ -97,15 +97,37 @@ Block **Demo guest** under **Guests**, and the demo buttons that book as a guest
 - A feature is on when the plan includes it. A switch made by hand on a vendor's page wins until the vendor changes plan.
 - Changing what a plan includes reaches every vendor on it at once. A plan in use cannot be removed.
 - A request from an owner changes nothing until it is approved. The vendor gets a notice with the answer.
-- Coupons work at every vendor, and Book Your Hour pays the discount. The demo's bookings do not take codes yet, so uses and amounts are samples.
+- Coupons work at every vendor, and Book Your Hour pays the discount. The demo's room and hall bookings take them, and count each use.
+  A code needs a payment in the app and does not work on tickets.
   The checks are in `tryCoupon` in `core/data/homepage.ts`, and the real API must repeat them at payment.
 - A banner is hidden while its coupon or listing is not available. A featured listing is left out while it is offline.
 
 To try plans, sign in as the super admin and answer the request from Highrange Stays under **Vendor plans**.
 
-### How money is worked out
+### What a guest pays
 
-- Commission is taken from what guests pay in the app, less refunds. Money paid at the property carries none.
+Every screen reads the same saved breakdown (`Booking.price`), so the guest, the vendor and the super admin see the same sums.
+The rules are in `core/data/price.ts`, in this order:
+
+1. The vendor's promotion comes off. It must run on the day the visit starts, and only the best one counts. The vendor pays for it.
+2. Tax is charged on what is left: 12% on rooms, 12.5% on halls and 18% on tickets.
+3. The 5% pay-now discount on rooms, a coupon and tokens come off. Book Your Hour pays for these, and adds them back to the vendor's payout.
+
+- The super admin changes the rates, the length and price of hall bookings, and the advance under **App settings**, **Prices and taxes**.
+  A booking keeps the price it was made with. An accountant still has to confirm the tax rates.
+- Halls take a third of the total in the app, rounded up to ₹1,000. The rest is paid at the venue.
+- A table takes a hold, which is set against the food bill. A promotion comes off that bill at the restaurant.
+- A hotel chooses if guests pay now, at the property, or either. Guests cannot book a date before **Take bookings from**.
+- Drinks ordered with tickets are added after tax, because their prices include it. Commission is taken from them like the rest of the sale.
+- Tokens appear on sample bookings only. Earning and spending them is not built yet.
+- **Payments**, **Bills of guests** lists what is paid and pending, with hall balances and food bills. The rules are in `core/data/bill.ts`.
+- What a guest gets back on each date is worked out in `core/data/cancellation.ts`. New listings start on the Standard policy.
+
+To try it, sign in as Anjali, open the preview of The Marina Hotel and choose **Book** on a room.
+
+### How money is shared
+
+- Commission is taken from what guests pay in the app, less refunds, and not from the tax in it. Money paid at the property carries none.
 - The rates (10% commission, 18% GST on it, 12% for Palm Resorts) are samples. Tax collected or deducted at source is not included.
 - A booking keeps the rate it was made with. Rates are a list of dated changes in `fees`, so past amounts never move.
 - What is not refunded after a cancellation is owed to the vendor, less commission.
@@ -132,8 +154,29 @@ Sign in as Anjali and open **The Amber Hall**.
 - **Events and tickets** holds seat maps, events and shows. Choose **Guest preview** on a show to pick seats as a guest.
   A show keeps the seat map version it went on sale with, and an order sells all its seats or none.
 
-Hall durations, advances and ticket refund steps follow the guest app. The product plan has not decided the ticket and refund rules yet.
+The super admin sets hall durations, advances and ticket refund steps under **App settings**.
 In the real app, the database must stop double sales, for example with a unique index on show and seat.
+
+## Arrivals, tickets and drinks
+
+**Check-in** reads the QR code of a room, table, hall or ticket with the camera, or from a photo of the code. Staff can also type the code.
+The camera needs HTTPS, or `localhost`, and the person's permission.
+
+- **Tickets.** The first scan checks the whole group in, and the second one checks it out. After that the ticket is refused.
+  Entry works only on the day of the show. A second scan within two minutes asks first, because it is often the same code read twice.
+- **Rooms, tables and halls.** A scan opens the booking, and staff finish the check-in. For rooms and halls it shows the ID the guest shared:
+  its type, last four digits and name, or "No ID shared". The full number never reaches this app.
+- **Drinks counter.** Switch to it at the top of the page. A scan there lists the drinks ordered with the ticket and does not check anyone in or out.
+  Drinks can be handed over while the group is inside.
+- **Drinks menu.** Halls that sell tickets, cinemas and seminar halls each have one. Guests order up to 10 of each drink with their tickets.
+  Prices include taxes, no offer comes off them, and an order keeps the prices it was made with.
+- **Move to another table.** Open a table booking. It offers tables that are open, free at that time and big enough. The price does not change.
+
+To try it, sign in as Anjali, open **The Amber Hall**, and open a ticket booking for tonight. It shows the guest's QR code, which another phone or laptop
+with this demo can scan, and a **Demo: scan this code** link. The rules are in `core/data/gate.ts` and `core/data/drinks.ts`.
+
+The QR code holds `HOURLY:` and the booking code. The real app needs a code signed by the server, so that nobody can make one up.
+There is no age or licence check for alcoholic drinks yet, only a reminder to staff. That rule needs legal advice.
 
 ## Movie theatres and seminar halls
 
@@ -170,5 +213,5 @@ Sample dates move forward each day, so there are always arrivals today.
 
 ## Not in the demo
 
-Real sign-in, AI, payments, file storage, maps, QR scanning, email, SMS and WhatsApp. AI drafts are sample text built from the listing's own details in `description-writer.ts`. iCal links are samples and do not sync.
+Real sign-in, AI, payments, file storage, maps, signed QR codes, email, SMS and WhatsApp. AI drafts are sample text built from the listing's own details in `description-writer.ts`. iCal links are samples and do not sync.
 The commission rate is not decided, so the demo uses sample rates. Role checks, staff permissions, the admin password, feature switches, blocked guests and the activity log run in the browser only and are not security. The real API must enforce them.

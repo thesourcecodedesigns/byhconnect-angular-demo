@@ -14,9 +14,11 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 
-import { PHOTO_LIBRARY, POSTERS } from '../../core/data/reference.data';
+import { PHONE, PHOTO_LIBRARY, POSTERS } from '../../core/data/reference.data';
+import { MAX_TAGS, tagsFrom, tagsProblem } from '../../core/data/event-rules';
 import type { Certificate, EventCategory, VenueEvent } from '../../core/models';
 import { EventsService } from '../../core/services/events.service';
+import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
 import { IconComponent } from '../../ui/icon.component';
 import { shrinkPhoto } from '../onboarding/steps/shrink-photo';
@@ -100,6 +102,7 @@ export class EventFormPage implements OnInit {
   readonly id = input<string>();
 
   protected readonly service = inject(EventsService);
+  private readonly session = inject(SessionService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
@@ -120,6 +123,8 @@ export class EventFormPage implements OnInit {
     { id: 'UA 16+', text: 'with a parent under 16' },
     { id: 'A', text: 'adults only' },
   ];
+  protected readonly tagsProblem = tagsProblem;
+  protected readonly maxTags = MAX_TAGS;
   protected readonly ages = [0, 5, 12, 16, 18, 21];
   protected readonly lengths = computed(() => [
     ...[60, 75, 90, 105, 120, 150, 180, 240],
@@ -155,14 +160,25 @@ export class EventFormPage implements OnInit {
       ],
     }),
     description: text(500),
+    organiserPhone: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(PHONE)],
+    }),
+    /** Typed with commas between them. */
+    tags: new FormControl('', {
+      nonNullable: true,
+      validators: (c) => (tagsProblem(c.value) ? { tags: true } : null),
+    }),
     seatMapId: new FormControl('', { nonNullable: true, validators: Validators.required }),
   });
 
   ngOnInit(): void {
-    const { category, certificate, genre, seatMapId } = this.form.controls;
+    const { category, certificate, genre, organiserPhone, seatMapId, tags } = this.form.controls;
     if (this.cinema()) {
       category.setValue('Movie');
       seatMapId.disable();
+      organiserPhone.disable();
+      tags.disable();
       this.form.controls.durationMinutes.addValidators(Validators.max(360));
     } else {
       if (this.service.seated()) category.setValue('Seminar');
@@ -171,10 +187,11 @@ export class EventFormPage implements OnInit {
     }
     const event = this.event();
     if (event) {
-      this.form.patchValue(event);
+      this.form.patchValue({ ...event, tags: event.tags.join(', ') });
       this.form.controls.seatMapId.disable();
-    } else if (this.service.maps().length === 1) {
-      this.form.controls.seatMapId.setValue(this.service.maps()[0].id);
+    } else {
+      organiserPhone.setValue(this.session.property()?.basic.mobile ?? '');
+      if (this.service.maps().length === 1) seatMapId.setValue(this.service.maps()[0].id);
     }
   }
 
@@ -197,7 +214,7 @@ export class EventFormPage implements OnInit {
       this.form.markAllAsTouched();
       return;
     }
-    const { seatMapId, genre, certificate, ...value } = this.form.getRawValue();
+    const { seatMapId, genre, certificate, tags, ...value } = this.form.getRawValue();
     const details: Omit<VenueEvent, 'id' | 'propertyId' | 'seatMapId'> = {
       ...value,
       title: value.title.trim(),
@@ -205,6 +222,8 @@ export class EventFormPage implements OnInit {
       language: value.language.trim(),
       description: value.description.trim(),
       image: this.image(),
+      organiserPhone: this.cinema() ? '' : value.organiserPhone.trim(),
+      tags: this.cinema() ? [] : tagsFrom(tags),
       ...(this.cinema() ? { genre: genre.trim(), certificate } : {}),
     };
     let id = this.event()?.id;

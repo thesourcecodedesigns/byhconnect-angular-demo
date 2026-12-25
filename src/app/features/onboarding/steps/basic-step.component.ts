@@ -14,13 +14,13 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 
+import { PHONE } from '../../../core/data/reference.data';
 import type { Property } from '../../../core/models';
 import { IconComponent } from '../../../ui/icon.component';
 import { ListingStep } from '../listing-step';
 import { SessionService } from '../../../core/services/session.service';
 import { DescriptionDraftComponent } from './description-draft.component';
 
-const PHONE = /^\+?[\d\s-]{10,16}$/;
 const DEMO_CODE = '2468';
 const THIS_YEAR = new Date().getFullYear();
 

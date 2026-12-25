@@ -13,6 +13,7 @@ import { RouterLink } from '@angular/router';
 
 import { countOf } from '../../core/data/app-settings';
 import { isSeated } from '../../core/data/reference.data';
+import { billOf } from '../../core/data/bill';
 import { today } from '../../core/dates';
 import type { Booking, BookingKind } from '../../core/models';
 import { BookingsService } from '../../core/services/bookings.service';
@@ -21,9 +22,10 @@ import { SessionService } from '../../core/services/session.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { ToastService } from '../../core/services/toast.service';
 import { BookingWhenPipe, KIND_TEXT } from '../../ui/booking-text';
-import { InrPipe } from '../../ui/inr.pipe';
+import { InrPipe, inr } from '../../ui/inr.pipe';
 import { StatusTagComponent } from '../../ui/status-tag.component';
 
+type BillFilter = 'pending' | 'paid';
 type Filter = 'reply' | 'upcoming' | 'now' | 'past' | 'cancelled';
 
 @Component({
@@ -56,6 +58,16 @@ export class BookingsPage {
     source: () => this.session.property()?.id,
     computation: () => null,
   });
+  /** Paid or pending bills only. Null shows both. */
+  protected readonly bill = linkedSignal<string | undefined, BillFilter | null>({
+    source: () => this.session.property()?.id,
+    computation: () => null,
+  });
+  protected readonly billFilters: { id: BillFilter | null; label: string }[] = [
+    { id: null, label: 'All bills' },
+    { id: 'pending', label: 'Pending' },
+    { id: 'paid', label: 'Paid' },
+  ];
   protected readonly hallKinds: { id: BookingKind | null; label: string }[] = [
     { id: null, label: 'Spaces and tickets' },
     { id: 'space', label: 'Spaces' },
@@ -70,7 +82,13 @@ export class BookingsPage {
     return KIND_TEXT[kind === 'restaurant' ? 'table' : 'stay'];
   });
   private readonly mine = computed(() =>
-    this.service.mine().filter((b) => !this.only() || b.kind === this.only()),
+    this.service
+      .mine()
+      .filter(
+        (b) =>
+          (!this.only() || b.kind === this.only()) &&
+          (!this.bill() || billOf(b).state === this.bill()),
+      ),
   );
 
   private readonly byFilter = computed<Record<Filter, Booking[]>>(() => {
@@ -143,6 +161,13 @@ export class BookingsPage {
 
   protected showMore(): void {
     this.limit.update((n) => n + 25);
+  }
+
+  protected pending(b: Booking): string {
+    const { pending, state } = billOf(b);
+    if (state === 'pending')
+      return pending === null ? 'Food bill pending' : `${inr(pending)} pending`;
+    return { paid: 'Paid', refunded: 'Refunded', none: '' }[state];
   }
 
   protected unit(b: Booking): string {

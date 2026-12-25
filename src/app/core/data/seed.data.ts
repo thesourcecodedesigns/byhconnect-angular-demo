@@ -1,6 +1,7 @@
 import type {
   ActivityEntry,
   Announcement,
+  AppPayMethod,
   AppSettings,
   Booking,
   BookingKind,
@@ -11,15 +12,18 @@ import type {
   Coupon,
   Dispute,
   Documents,
+  Drink,
   EventShow,
   FeeRule,
   Guest,
   GuestGroup,
   Homepage,
+  IdType,
   LayoutUnit,
   Member,
   MonthlyFigures,
   MovieFormat,
+  OrderedDrink,
   PartnerSite,
   Payout,
   Photo,
@@ -37,6 +41,7 @@ import type {
   Vendor,
   VendorPlan,
   VenueEvent,
+  VenuePayMethod,
 } from '../models';
 import { addDays, daysBetween, toIsoDate, today } from '../dates';
 import {
@@ -60,8 +65,10 @@ import { DEMO_GUEST, buildAnnouncements, buildGuests, buildReviews } from './ove
 import { img, poster } from './reference.data';
 import { doorsOpen } from './showtimes';
 import { mapIdOf, showLayout, soldSeats, ticketTotal } from './event-rules';
+import { drinksTotal, orderedDrink } from './drinks';
 import { SEAT_MAP_TEMPLATES } from './seat-map-templates';
-import { SPACE_DURATIONS, slotsOverlap, spaceAdvance, spacePrice, spaceSlots } from './spaces';
+import { slotsOverlap, spaceSlots } from './spaces';
+import { plainPrice, priceOf, promotionOn, spaceAdvance, spacePrice, totalOf } from './price';
 
 export interface DbState {
   /** The local date the relative dates below were written for. */
@@ -81,6 +88,7 @@ export interface DbState {
   seatMaps: SeatMap[];
   events: VenueEvent[];
   shows: EventShow[];
+  drinks: Drink[];
   conversations: Conversation[];
   promotions: Promotion[];
   reviews: Review[];
@@ -136,6 +144,8 @@ export const defaultPolicies = (): Policies => ({
   houseRules: '',
   idRules: 'Every adult shows a government photo ID at check-in.',
   petsAllowed: false,
+  coupleFriendly: false,
+  payment: 'either',
   cancellation: 'flexible',
   opens: '12:00',
   closes: '23:00',
@@ -326,6 +336,7 @@ const buildProperties = (day: string): Property[] => {
       photos: photos('marina', HOTEL_PHOTOS),
       policies: {
         ...defaultPolicies(),
+        coupleFriendly: true,
         houseRules: 'No smoking indoors. Quiet hours from 10 PM to 7 AM.',
       },
       documents: filedDocuments('Marina Hospitality LLP'),
@@ -406,6 +417,8 @@ const buildProperties = (day: string): Property[] => {
       photos: photos('amber', AMBER_PHOTOS),
       policies: {
         ...defaultPolicies(),
+        coupleFriendly: true,
+        cancellation: 'standard',
         closes: '23:30',
         cuisines: 'Italian, Wine bar',
         dressCode: 'Smart casual',
@@ -1018,6 +1031,32 @@ const SCREENS = [
   },
 ];
 
+const drink = (
+  id: string,
+  propertyId: string,
+  name: string,
+  description: string,
+  price: number,
+  more: Partial<Drink> = {},
+): Drink => ({ id, propertyId, name, description, price, alcoholic: false, on: true, ...more });
+
+const DRINKS: Drink[] = [
+  drink('dr-soda', 'amber-hall', 'Fresh lime soda', 'Sweet, salted or plain', 120),
+  drink('dr-coffee', 'amber-hall', 'Cold coffee', 'Blended with vanilla ice cream', 180),
+  drink('dr-beer', 'amber-hall', 'Draught lager', 'A 330 ml glass', 350, { alcoholic: true }),
+  drink('dr-mocktail', 'amber-hall', 'Mocktail of the night', 'Ask the bar what is in it', 250),
+  drink('dr-wine', 'amber-hall', 'House red wine', 'A 150 ml glass', 450, { alcoholic: true }),
+  drink('dr-water', 'amber-hall', 'Mineral water', 'A 500 ml bottle', 60),
+  drink('dr-toddy', 'amber-hall', 'Tender coconut cooler', 'Back in the summer', 160, {
+    on: false,
+  }),
+  drink('dr-cola', 'marina-cinemas', 'Cola', 'Large, 650 ml', 190),
+  drink('dr-icetea', 'marina-cinemas', 'Lemon iced tea', 'Large, 650 ml', 210),
+  drink('dr-cine-water', 'marina-cinemas', 'Mineral water', 'A 500 ml bottle', 60),
+  drink('dr-filter', 'kayal-seminars', 'Filter coffee', 'Served in the foyer', 80),
+  drink('dr-lime', 'kayal-seminars', 'Fresh lime juice', 'With or without sugar', 70),
+];
+
 /** Invented movies, so the demo uses nobody's title or artwork. */
 const MOVIES: VenueEvent[] = [
   {
@@ -1034,6 +1073,8 @@ const MOVIES: VenueEvent[] = [
     image: poster('orbit-nine'),
     description: 'A repair crew on a fading space station has nine orbits to bring everyone home.',
     seatMapId: '',
+    organiserPhone: '',
+    tags: [],
   },
   {
     id: 'movie-kadal',
@@ -1050,6 +1091,8 @@ const MOVIES: VenueEvent[] = [
     description:
       'A fishing village waits out the longest monsoon in memory, and two families settle an old debt.',
     seatMapId: '',
+    organiserPhone: '',
+    tags: [],
   },
   {
     id: 'movie-tuskers',
@@ -1065,6 +1108,8 @@ const MOVIES: VenueEvent[] = [
     image: poster('tiny-tuskers'),
     description: 'Three elephant calves set off to find the festival drums that went missing.',
     seatMapId: '',
+    organiserPhone: '',
+    tags: [],
   },
   {
     id: 'movie-ferry',
@@ -1080,6 +1125,8 @@ const MOVIES: VenueEvent[] = [
     image: poster('last-ferry'),
     description: 'Eleven strangers board the night boat. Ten of them get off.',
     seatMapId: '',
+    organiserPhone: '',
+    tags: [],
   },
 ];
 
@@ -1096,6 +1143,8 @@ const SEMINARS: VenueEvent[] = [
     image: img('photo-plated-dish'),
     description: 'Light, angles and styling with the phone you already have. Bring a charger.',
     seatMapId: 'room-training',
+    organiserPhone: '+91 98470 33410',
+    tags: ['Hands-on', 'Photography'],
   },
   {
     id: 'event-business',
@@ -1109,6 +1158,8 @@ const SEMINARS: VenueEvent[] = [
     image: img('hall-video-boardroom'),
     description: 'Pricing, cash flow and hiring your first five people, with time for questions.',
     seatMapId: 'room-main',
+    organiserPhone: '+91 98470 33411',
+    tags: ['Business', 'Money'],
   },
   {
     id: 'event-startup',
@@ -1122,6 +1173,8 @@ const SEMINARS: VenueEvent[] = [
     image: img('hall-banquet-screen'),
     description: 'A day of short talks and panels for people who are starting something new.',
     seatMapId: 'room-main',
+    organiserPhone: '+91 98470 33412',
+    tags: ['Startups', 'Networking'],
   },
   {
     id: 'event-exam',
@@ -1135,6 +1188,8 @@ const SEMINARS: VenueEvent[] = [
     image: img('hall-boardroom-view'),
     description: 'What helps, what does not, and when to ask for more support.',
     seatMapId: 'room-main',
+    organiserPhone: '+91 98470 33413',
+    tags: ['Parenting', 'Health'],
   },
 ];
 
@@ -1249,6 +1304,8 @@ const buildEvents = (day: string): Pick<DbState, 'seatMaps' | 'events' | 'shows'
         description:
           'Four comics, one mic and two hours of jokes about Kerala weddings, Kochi traffic and Gulf uncles.',
         seatMapId: 'map-main',
+        organiserPhone: '+91 98470 22310',
+        tags: ['Stand-up', 'English', 'Malayalam'],
       },
       {
         id: 'event-film',
@@ -1263,6 +1320,8 @@ const buildEvents = (day: string): Pick<DbState, 'seatMaps' | 'events' | 'shows'
         description:
           'The festival opens with the premiere of a new Malayalam feature and a Q&A with the director and cast.',
         seatMapId: 'map-screen',
+        organiserPhone: '+91 98470 22311',
+        tags: ['Premiere', 'Malayalam', 'Q&A'],
       },
       {
         id: 'event-strings',
@@ -1277,6 +1336,8 @@ const buildEvents = (day: string): Pick<DbState, 'seatMaps' | 'events' | 'shows'
         description:
           'An evening of Malayalam indie and folk with a 12-piece string section and songs from the new album.',
         seatMapId: 'map-main',
+        organiserPhone: '+91 98470 22312',
+        tags: ['Malayalam', 'Indie', 'Folk'],
       },
       ...MOVIES,
       ...SEMINARS,
@@ -1357,15 +1418,26 @@ export const emptyBooking = (
     units: 1,
     unitId: null,
     duration: null,
+    hours: null,
+    eventType: null,
     showId: null,
     seatIds: [],
+    drinks: [],
+    sharedId: null,
+    arrivedAt: null,
+    leftAt: null,
     amount: 0,
+    price: plainPrice(0),
     advance: 0,
     payment: 'at-property',
+    payMethod: null,
     paymentStatus: 'due',
     refunded: 0,
     payoutId: null,
+    bill: null,
+    collected: null,
     status: 'confirmed',
+    cancelled: null,
     createdAt,
     expiresAt: null,
     note: '',
@@ -1374,14 +1446,27 @@ export const emptyBooking = (
   };
 };
 
+const ID_TYPES: IdType[] = [
+  'Aadhaar card',
+  'Driving licence',
+  'Aadhaar card',
+  'Passport',
+  'Voter ID',
+];
+const APP_METHODS: AppPayMethod[] = ['UPI', 'Card', 'UPI', 'Net banking'];
+const VENUE_METHODS: VenuePayMethod[] = ['UPI', 'Card', 'Cash'];
+
 const buildBookings = (
   day: string,
   properties: Property[],
   tables: LayoutUnit[],
   hall: Pick<DbState, 'seatMaps' | 'events' | 'shows'>,
   guests: Guest[],
-  tableHold: number,
+  settings: AppSettings,
+  offers: { promotions: Promotion[]; coupons: Coupon[] },
 ): Booking[] => {
+  const { tableHold } = settings;
+  const { rules } = settings.priceVersions[0];
   const rnd = randomFrom(20261224);
   const pick = <T>(list: T[]): T => list[Math.floor(rnd() * list.length)];
   const out: Booking[] = [];
@@ -1405,8 +1490,54 @@ const buildBookings = (
       guestPhone: guest.phone,
       group: pick(GROUPS),
       guests: 2,
+      // Three guests in four share a saved ID. The others show it on arrival.
+      sharedId:
+        (kind === 'stay' || kind === 'space') && serial % 4
+          ? {
+              type: ID_TYPES[serial % ID_TYPES.length],
+              last4: String(1000 + ((serial * 613) % 9000)),
+              name: guest.name,
+            }
+          : null,
       createdAt,
       events: [{ at: createdAt, text: 'Booked in the Book Your Hour app' }],
+    };
+  };
+
+  /** Prices one booking as the guest app does. Now and then a guest uses a coupon or tokens. */
+  const usedCode = new Set<string>();
+  const setPrice = (b: Booking, amount: number, drinks = 0): void => {
+    const day = b.createdAt.slice(0, 10);
+    const kind = properties.find((p) => p.id === b.propertyId)!.kind;
+    const inApp = b.payment !== 'at-property';
+    const coupon = offers.coupons.find(
+      (c) => c.id === (b.kind === 'stay' ? 'cp-welcome' : 'cp-event'),
+    )!;
+    const { parts } = priceOf({
+      base: amount,
+      taxRate: { stay: rules.stayTax, space: rules.spaceTax, ticket: rules.ticketTax, table: 0 }[
+        b.kind
+      ],
+      promotion: promotionOn(offers.promotions, b.propertyId, b.start),
+      payNowOff: b.kind === 'stay' && inApp ? rules.payNowOff : 0,
+      coupon:
+        inApp && b.kind !== 'ticket' && serial % 5 === 0 && !usedCode.has(b.guestId)
+          ? { coupon, kind, day, usedByGuest: 0 }
+          : undefined,
+      tokens: inApp && serial % 17 === 0 ? 100 : 0,
+      drinks,
+    });
+    if (parts.coupon) usedCode.add(b.guestId);
+    b.price = parts;
+    b.amount = totalOf(parts);
+    b.payMethod = inApp ? APP_METHODS[serial % APP_METHODS.length] : null;
+  };
+  /** What the property took itself when the visit ended. */
+  const collect = (b: Booking, amount: number): void => {
+    b.collected = {
+      amount,
+      method: VENUE_METHODS[serial % VENUE_METHODS.length],
+      at: `${b.end}T05:20:00.000Z`,
     };
   };
 
@@ -1435,11 +1566,16 @@ const buildBookings = (
       Math.min(r.maxGuests * units, 1 + Math.floor(rnd() * r.maxGuests * units)),
     );
     if (b.group === 'Solo') b.guests = 1;
-    b.amount = r.basePrice * nights * units;
     b.payment = rnd() < 0.55 ? 'prepaid' : 'at-property';
+    setPrice(b, r.basePrice * nights * units);
     b.status = stayStatus(start, end);
     b.paymentStatus = b.payment === 'prepaid' || b.status === 'completed' ? 'paid' : 'due';
     if (b.status === 'no-show' && b.payment === 'at-property') b.paymentStatus = 'none';
+    if (b.status === 'completed' && b.payment === 'at-property') {
+      // A company stay that is still to be settled.
+      if (serial % 7 === 0 && end >= addDays(day, -5)) b.paymentStatus = 'due';
+      else collect(b, b.amount);
+    }
     out.push(b);
     return b;
   };
@@ -1472,6 +1608,8 @@ const buildBookings = (
     if (!b) continue;
     b.status = 'awaiting';
     b.payment = payment;
+    setPrice(b, r.basePrice * nights);
+    b.payMethod = null;
     b.paymentStatus = 'due';
     b.createdAt = hoursFromNow(hours - 2);
     b.expiresAt = hoursFromNow(hours);
@@ -1493,13 +1631,26 @@ const buildBookings = (
       b.unitId = table.unitId;
       b.guests = Math.max(1, table.seats - Math.floor(rnd() * 2));
       b.amount = tableHold;
+      // The offer comes off the food bill, not off the hold.
+      const offer = promotionOn(offers.promotions, 'amber', start);
+      b.price = {
+        ...plainPrice(tableHold),
+        promotion: offer && { id: offer.id, name: offer.name, percent: offer.percent, off: 0 },
+      };
       b.payment = 'hold';
+      b.payMethod = APP_METHODS[serial % APP_METHODS.length];
       b.paymentStatus = 'paid';
       if (offset < 0) b.status = rnd() < 0.08 ? 'no-show' : 'completed';
       if (offset >= 0 && rnd() < 0.05) {
         b.status = 'cancelled';
         b.paymentStatus = 'refunded';
-        b.events.push({ at: b.createdAt, text: 'Cancelled by the guest' });
+        b.cancelled = { by: 'the guest', reason: 'Change of plans' };
+        b.events.push({ at: b.createdAt, text: 'Cancelled by the guest: change of plans' });
+      }
+      // A few food bills are still to be entered.
+      if (b.status === 'completed' && serial % 9) {
+        b.bill = b.guests * 1950 + (serial % 8) * 85;
+        collect(b, Math.max(0, b.bill - tableHold));
       }
       if (b.guests > 3 && offset === 0) b.note = 'Birthday dinner. A quiet corner would be lovely.';
       out.push(b);
@@ -1518,21 +1669,30 @@ const buildBookings = (
     const space = HALL_SPACES.find((x) => x.unitId === `amber-hall-${name}`)!;
     const [h, m] = time.split(':').map(Number);
     const from = h * 60 + m;
-    const slot = { from, to: from + SPACE_DURATIONS[duration].hours * 60 };
+    const slot = { from, to: from + rules.durations[duration].hours * 60 };
     const taken = spaceSlots(space.unitId, start, { ...hall, bookings: out });
     if (taken.some((x) => slotsOverlap(x, slot))) return;
     const b = base('amber-hall', 'space', start, 20 + Math.floor(rnd() * 40));
     b.unitId = space.unitId;
     b.time = time;
     b.duration = duration;
+    b.hours = rules.durations[duration].hours;
     b.group = rnd() < 0.5 ? 'Business' : 'Family';
     b.guests = Math.round((space.seats * (0.5 + rnd() * 0.45)) / 5) * 5;
-    b.amount = spacePrice(HALL_RATES[space.unitId], duration);
-    b.advance = spaceAdvance(b.amount);
+    b.eventType = (
+      b.group === 'Business'
+        ? (['Conference', 'Corporate'] as const)
+        : (['Wedding', 'Reception', 'Birthday', 'Other'] as const)
+    )[serial % (b.group === 'Business' ? 2 : 4)];
     b.payment = 'advance';
+    setPrice(b, spacePrice(HALL_RATES[space.unitId], duration, rules));
+    b.advance = spaceAdvance(b.amount, rules);
     b.paymentStatus = 'paid';
     b.note = note;
-    if (offset < 0) b.status = 'completed';
+    if (offset < 0) {
+      b.status = 'completed';
+      if (serial % 6) collect(b, b.amount - b.advance);
+    }
     out.push(b);
   };
   addSpace(0, 'main-hall', '10:00', 'half-day', 'We need the stage and two mics from 10 AM.');
@@ -1551,6 +1711,16 @@ const buildBookings = (
     for (const name of spaceNames)
       if (rnd() < (offset > 14 ? 0.2 : 0.4)) addSpace(offset, name, ...pick(starts));
   }
+
+  /** Every third order comes with drinks: one for each person, of one or two kinds. */
+  const orderDrinks = (propertyId: string, people: number): OrderedDrink[] => {
+    const menu = DRINKS.filter((d) => d.propertyId === propertyId && d.on);
+    if (serial % 3 || !menu.length) return [];
+    const first = Math.ceil(people / 2);
+    return [first, people - first]
+      .map((quantity, i) => orderedDrink(menu[(serial / 3 + i) % menu.length], quantity))
+      .filter((d) => d.quantity);
+  };
 
   // Tickets: small groups buy seats next to each other until the show reaches its share.
   const sellTickets = (showId: string, share: number): void => {
@@ -1574,10 +1744,16 @@ const buildBookings = (
       b.showId = show.id;
       b.seatIds = group.map((u) => u.unitId);
       b.guests = group.length;
-      b.amount = ticketTotal(layout, show, b.seatIds);
       b.payment = 'prepaid';
+      b.drinks = orderDrinks(event.propertyId, group.length);
+      setPrice(b, ticketTotal(layout, show, b.seatIds), drinksTotal(b.drinks));
       b.paymentStatus = 'paid';
       if (show.date < day) b.status = rnd() < 0.06 ? 'no-show' : 'completed';
+      if (b.status === 'completed') {
+        b.arrivedAt = `${show.date}T13:${String(10 + (serial % 50))}:00.000Z`;
+        b.leftAt = `${show.date}T16:${String(10 + (serial % 50))}:00.000Z`;
+        b.drinks = b.drinks.map((d) => ({ ...d, collected: d.quantity }));
+      }
       out.push(b);
       for (const u of group) gone.add(u.unitId);
       sold += group.length;
@@ -1869,7 +2045,7 @@ const buildPromotions = (day: string): Promotion[] => [
   {
     id: 'pr4',
     propertyId: 'amber',
-    name: 'Weekday lunch',
+    name: 'Winter table offer',
     kind: 'Special rate',
     percent: 15,
     from: addDays(day, -14),
@@ -1916,13 +2092,16 @@ export const buildSeed = (day = today()): DbState => {
   const hall = buildEvents(day);
   const guests = buildGuests(day);
   const settings = buildSettings(`${addDays(day, -400)}T05:00:00.000Z`);
+  const promotions = buildPromotions(day);
+  const coupons = buildCoupons(day);
   const bookings = buildBookings(
     day,
     properties,
     allUnits(views[0].draft),
     hall,
     guests,
-    settings.tableHold,
+    settings,
+    { promotions, coupons },
   );
   const fees = buildFees(day);
   const { disputes, refunds } = buildDisputes(day, bookings);
@@ -1942,8 +2121,9 @@ export const buildSeed = (day = today()): DbState => {
     rates: buildRates(day, properties),
     views,
     ...hall,
+    drinks: DRINKS.map((d) => ({ ...d })),
     conversations: buildConversations(day, bookings),
-    promotions: buildPromotions(day),
+    promotions,
     reviews: buildReviews(day, guests),
     calendarLinks: [
       {
@@ -1960,7 +2140,7 @@ export const buildSeed = (day = today()): DbState => {
     announcements: buildAnnouncements(day),
     plans: buildPlans(),
     homepage: buildHomepage(day),
-    coupons: buildCoupons(day),
+    coupons,
   };
 };
 

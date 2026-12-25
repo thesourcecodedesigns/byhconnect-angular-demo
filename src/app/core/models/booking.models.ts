@@ -1,3 +1,5 @@
+import type { AppPayMethod, PriceParts, VenuePayment } from './pricing.models';
+
 export type BookingStatus =
   | 'awaiting'
   | 'awaiting-payment'
@@ -11,7 +13,10 @@ export type BookingStatus =
 
 export type BookingKind = 'stay' | 'table' | 'space' | 'ticket';
 
-/** How long a hall space is booked for. The lengths match the guest app. */
+/** What a hall is booked for, as the guest app asks it. */
+export type EventType = 'Wedding' | 'Reception' | 'Birthday' | 'Conference' | 'Corporate' | 'Other';
+
+/** How long a hall space is booked for. The super admin sets the hours of each. */
 export type SpaceDuration = '4-hours' | 'half-day' | 'full-day';
 
 export type PaymentStatus = 'due' | 'paid' | 'refunded' | 'none';
@@ -27,6 +32,26 @@ export interface ChangeProposal {
   end: string;
   time: string | null;
   status: 'waiting' | 'agreed';
+}
+
+export type IdType = 'Aadhaar card' | 'Driving licence' | 'Voter ID' | 'Passport';
+
+/** All a property ever sees of a guest's ID. The full number and the photo stay on the phone. */
+export interface SharedId {
+  type: IdType;
+  last4: string;
+  name: string;
+}
+
+/** Drinks bought with tickets. The name and price are kept as they were when ordered. */
+export interface OrderedDrink {
+  drinkId: string;
+  name: string;
+  price: number;
+  alcoholic: boolean;
+  quantity: number;
+  /** How many the guest has picked up at the counter. */
+  collected: number;
 }
 
 export interface Booking {
@@ -52,20 +77,37 @@ export interface Booking {
   unitId: string | null;
   /** Space bookings only. */
   duration: SpaceDuration | null;
+  /** Hours booked, kept so that a change of the rules does not change this booking. */
+  hours: number | null;
+  eventType: EventType | null;
   /** Ticket bookings only: the show and the seats bought together. */
   showId: string | null;
   seatIds: string[];
-  /** Room total, table hold, space rental or ticket total, in whole rupees. */
+  drinks: OrderedDrink[];
+  /** Rooms and halls only. Null when the guest shows the ID on arrival instead. */
+  sharedId: SharedId | null;
+  /** When the guests came and went. */
+  arrivedAt: string | null;
+  leftAt: string | null;
+  /** What the guest pays: tax added, every discount taken off. For a table, the hold only. */
   amount: number;
+  price: PriceParts;
   /** Space bookings only: the part paid in the app. The rest is paid at the venue. */
   advance: number;
   payment: 'prepaid' | 'at-property' | 'hold' | 'advance';
+  /** How the app payment was made. Null when nothing was paid in the app. */
+  payMethod: AppPayMethod | null;
   paymentStatus: PaymentStatus;
   /** The part of the app payment already returned to the guest. */
   refunded: number;
   /** The payout that sent this money to the partner. */
   payoutId: string | null;
+  /** Tables only: the food bill. Null until the restaurant enters it. */
+  bill: number | null;
+  /** Money the property took itself: a stay, the rest of a rental or of a food bill. */
+  collected: VenuePayment | null;
   status: BookingStatus;
+  cancelled: { by: string; reason: string } | null;
   createdAt: string;
   /** Set while the partner or guest still has to act. */
   expiresAt: string | null;

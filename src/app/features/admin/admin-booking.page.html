@@ -115,6 +115,7 @@
           <form class="panel" (submit)="$event.preventDefault(); cancel()">
             <h2>Cancel this booking</h2>
             <p class="small">{{ policy() }}</p>
+            <app-cancel-steps [steps]="steps()" [paid]="most()" />
             @if (most()) {
               <app-refund-field [most]="most()" [none]="true" [(amount)]="amount" />
               <p class="small muted">Anything you do not refund is owed to the property.</p>
@@ -239,6 +240,16 @@
             }
             <dt>Booked</dt>
             <dd>{{ b.createdAt | date: 'd MMM y, h:mm a' }}</dd>
+            @if (b.eventType) {
+              <dt>Event type</dt>
+              <dd>{{ b.eventType }}</dd>
+            }
+            @if (b.cancelled; as c) {
+              <dt>{{ b.status === 'declined' ? 'Declined' : 'Cancelled' }} by</dt>
+              <dd>{{ c.by }}</dd>
+              <dt>Reason</dt>
+              <dd>{{ c.reason }}</dd>
+            }
             @if (b.note) {
               <dt>Guest’s note</dt>
               <dd>{{ b.note }}</dd>
@@ -313,9 +324,9 @@
         }
         <section class="panel">
           <h2>Money</h2>
+          <app-booking-money [booking]="b" viewer="platform" />
+          <h3>Payout</h3>
           <dl class="facts num">
-            <dt>{{ text[b.kind].amount }}</dt>
-            <dd>{{ b.amount | inr }}</dd>
             @if (state(); as s) {
               <dt>Status</dt>
               <dd>
@@ -323,20 +334,14 @@
               </dd>
             }
             @if (b.payment === 'at-property') {
-              <dt>Payment</dt>
-              <dd>At the property</dd>
+              <dt>Vendor gets</dt>
+              <dd>The money at the property. No commission.</dd>
             } @else {
-              <dt>Paid in the app</dt>
-              <dd>
-                {{
-                  (b.paymentStatus === 'due' || b.paymentStatus === 'none' ? 0 : paidInApp(b)) | inr
-                }}
-              </dd>
-              @if (refundedInApp(b); as back) {
-                <dt>Refunded</dt>
-                <dd>{{ back | inr }}</dd>
-              }
               @if (most()) {
+                @if (share().topUp; as topUp) {
+                  <dt>Discounts we pay</dt>
+                  <dd>{{ topUp | inr }}</dd>
+                }
                 <dt>Commission</dt>
                 <dd>{{ share().commission | inr }}</dd>
                 <dt>GST on it</dt>

@@ -5,6 +5,7 @@ import { DEMO_ADMIN } from '../data/admin-seed';
 import { PRESETS } from '../data/access';
 import { split } from '../data/fees';
 import { moneyState, paidInApp, refundable } from '../data/money-state';
+import { vendorPrice } from '../data/price';
 import { addDays, today } from '../dates';
 import type { Booking } from '../models';
 import { AdminBookingsService } from './admin-bookings.service';
@@ -47,7 +48,13 @@ describe('commission, bookings, disputes, permissions and reports', () => {
   });
 
   it('shares a payment in whole rupees that add up', () => {
-    expect(split(10_000, 10, 18)).toEqual({ paid: 10_000, commission: 1000, gst: 180, net: 8820 });
+    expect(split(10_000, 10, 18)).toEqual({
+      paid: 10_000,
+      topUp: 0,
+      commission: 1000,
+      gst: 180,
+      net: 8820,
+    });
     for (const paid of [1, 199, 7777]) {
       const s = split(paid, 12.5, 18);
       expect(s.commission + s.gst + s.net).toBe(paid);
@@ -63,7 +70,11 @@ describe('commission, bookings, disputes, permissions and reports', () => {
       fees.setVendor('v-marina', 15);
       expect(payouts.totals()).toEqual(before);
       const fresh = { ...old, createdAt: new Date().toISOString() };
-      expect(fees.split('v-marina', fresh).commission).toBe(Math.round(paidInApp(old) * 0.15));
+      const { topUp, commission } = fees.split('v-marina', fresh);
+      // Commission is not taken from tax.
+      const withTax = vendorPrice(old.price) + old.price.tax;
+      const beforeTax = (paidInApp(old) + topUp) * (vendorPrice(old.price) / withTax);
+      expect(commission).toBe(Math.round(beforeTax * 0.15));
       expect(fees.rate('v-beypore')).toBe(20);
       vi.setSystemTime(Date.now() + 1000);
       fees.setVendor('v-marina', null);

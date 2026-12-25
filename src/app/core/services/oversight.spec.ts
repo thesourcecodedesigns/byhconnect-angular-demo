@@ -142,6 +142,8 @@ describe('super admin oversight', () => {
       const [first] = settings.policies();
       expect(settings.savePolicy({ ...settings.newPolicy(), name: 'strict' })).toContain('already');
       expect(settings.policyProblem({ ...first, hallDays: 5, hallHalfDays: 5 })).not.toBeNull();
+      expect(settings.firstPolicy()).toBe('standard');
+      expect(settings.setPolicyOn('standard', false)).toBeNull();
       expect(settings.setPolicyOn('flexible', false)).toBeNull();
       expect(settings.firstPolicy()).toBe('moderate');
       expect(settings.setPolicyOn('moderate', false)).toBeNull();
