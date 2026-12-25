@@ -39,6 +39,18 @@ export interface BasicInfo {
   description: string;
 }
 
+export type DescriptionStyle = 'friendly' | 'polished' | 'short';
+
+/** Suggested text that guests never see until the partner uses it and saves the listing. */
+export interface DescriptionDraft {
+  text: string;
+  style: DescriptionStyle;
+  /** Counts up each time the partner asks for another wording. */
+  variant: number;
+  /** True once the partner has typed in the draft. */
+  edited: boolean;
+}
+
 export interface PropertyLocation {
   address: string;
   locality: string;
@@ -159,6 +171,7 @@ export interface Property {
   events: StatusEvent[];
   submittedAt: string | null;
   pendingEdit: PendingEdit | null;
+  descriptionDraft?: DescriptionDraft | null;
   /** When on, a booking waits for the partner before it is confirmed. */
   acceptFirst: boolean;
   welcomeNote: string;

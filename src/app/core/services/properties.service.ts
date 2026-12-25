@@ -4,6 +4,7 @@ import { MockStore } from '../data/mock-store';
 import { emptyProperty } from '../data/seed.data';
 import { newId } from '../ids';
 import type {
+  DescriptionDraft,
   ListingChoice,
   PendingEdit,
   Property,
@@ -152,6 +153,11 @@ export class PropertiesService {
       ...p,
       documentViews: [{ at: new Date().toISOString(), by: this.me() }, ...p.documentViews],
     }));
+  }
+
+  /** Keeps a suggested description apart from the one guests see. Null discards it. */
+  setDescriptionDraft(id: string, descriptionDraft: DescriptionDraft | null): void {
+    this.change(id, (p) => ({ ...p, descriptionDraft }));
   }
 
   setAcceptFirst(id: string, acceptFirst: boolean): void {
