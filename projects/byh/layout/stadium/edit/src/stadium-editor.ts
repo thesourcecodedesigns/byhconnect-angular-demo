@@ -4,6 +4,7 @@ import {
   type StandRing,
   copyStand,
   isStadium,
+  layoutText,
   moveStand,
   newId,
   newStand,
@@ -30,10 +31,9 @@ import {
   Tiers,
 } from '@byh/layout/seats/edit';
 
-const RINGS: { id: StandRing; label: string }[] = [
-  { id: 'lower', label: 'Lower' },
-  { id: 'upper', label: 'Upper' },
-];
+import { STADIUM_EDITOR_ENGLISH } from './english';
+
+const RINGS: readonly StandRing[] = ['lower', 'upper'];
 
 /** Changes the stands around a ground, and the rows of each one. */
 @Component({
@@ -64,15 +64,15 @@ const RINGS: { id: StandRing; label: string }[] = [
       <ng-template #bar>
         <div class="lv-row">
           <strong>{{ f.label }}</strong>
-          <span class="lv-small lv-muted"
-            >{{ f.units.length }} seats{{ f.stand?.gate ? ', Gate ' + f.stand?.gate : '' }}</span
-          >
+          <span class="lv-small lv-muted">{{
+            text.summary(f.units.length, f.stand?.gate ?? '')
+          }}</span>
           @if (editing.layout().floors.length < editing.category().limits.stands) {
             <button type="button" class="lv-btn" (click)="add(true)">
-              <byh-icon name="copy" />Copy stand
+              <byh-icon name="copy" />{{ text.copyStand }}
             </button>
             <button type="button" class="lv-btn lv-btn--text" (click)="add(false)">
-              <byh-icon name="plus" />Empty stand
+              <byh-icon name="plus" />{{ text.emptyStand }}
             </button>
           }
         </div>
@@ -84,7 +84,7 @@ const RINGS: { id: StandRing; label: string }[] = [
       <ng-template #itemActions><byh-row-actions /></ng-template>
       <ng-template #stand>
         <byh-text-field
-          label="Stand name"
+          [label]="text.name"
           [needed]="true"
           [value]="f.label"
           (changed)="edit({ label: $event })"
@@ -92,13 +92,13 @@ const RINGS: { id: StandRing; label: string }[] = [
         @if (f.stand; as s) {
           <div class="lv-pair">
             <byh-text-field
-              label="Gate"
+              [label]="text.gate"
               [max]="6"
               [value]="s.gate"
               (changed)="edit({ gate: $event })"
             />
             <byh-choice-field
-              label="Tier"
+              [label]="text.ring"
               [choices]="rings"
               [value]="s.ring"
               (changed)="edit({ ring: $any($event) })"
@@ -107,8 +107,8 @@ const RINGS: { id: StandRing; label: string }[] = [
         }
         @if (f.units.length) {
           <byh-choice-field
-            label="Ticket category of all rows"
-            placeholder="Different rows"
+            [label]="text.category"
+            [placeholder]="text.different"
             [choices]="f.sections"
             [value]="tier()"
             (changed)="edit({ tierId: $event })"
@@ -116,13 +116,13 @@ const RINGS: { id: StandRing; label: string }[] = [
         }
       </ng-template>
       <ng-template #standActions>
-        <div ngToolbar class="lv-row" [attr.aria-label]="'Change ' + f.label">
-          <span class="lv-small">Move around the ground</span>
+        <div ngToolbar class="lv-row" [attr.aria-label]="text.change(f.label)">
+          <span class="lv-small">{{ text.move }}</span>
           <button
             type="button"
             ngToolbarWidget
             class="lv-btn lv-btn--icon"
-            aria-label="Move anticlockwise"
+            [attr.aria-label]="text.anticlockwise"
             (click)="move(-1)"
           >
             <byh-icon name="undo" />
@@ -131,14 +131,14 @@ const RINGS: { id: StandRing; label: string }[] = [
             type="button"
             ngToolbarWidget
             class="lv-btn lv-btn--icon"
-            aria-label="Move clockwise"
+            [attr.aria-label]="text.clockwise"
             (click)="move(1)"
           >
             <byh-icon name="redo" />
           </button>
           @if (editing.layout().floors.length > 1) {
             <button type="button" ngToolbarWidget class="lv-btn lv-btn--danger" (click)="remove()">
-              <byh-icon name="remove" />Remove stand
+              <byh-icon name="remove" />{{ text.removeStand }}
             </button>
           }
         </div>
@@ -146,9 +146,7 @@ const RINGS: { id: StandRing; label: string }[] = [
       <ng-template #place>
         <h2>{{ f.label }}</h2>
         <p class="lv-muted lv-small">
-          Choose the stand above to change its name, gate and category. Select a seat to change its
-          row. Drag a row, or use the arrow keys once a seat is selected, to move it. Hold Shift, or
-          draw a box, to select several seats.
+          {{ text.hint }}
         </p>
         <byh-row-shape />
         <div class="lv-row">
@@ -167,7 +165,8 @@ const RINGS: { id: StandRing; label: string }[] = [
 export class StandsEditor {
   protected readonly editing = inject(LAYOUT_EDITING);
   protected readonly rows = inject(RowEditing);
-  protected readonly rings = RINGS;
+  protected readonly text = layoutText('stadiumEditor', STADIUM_EDITOR_ENGLISH);
+  protected readonly rings = RINGS.map((id) => ({ id, label: this.text.rings[id] }));
 
   /** The category of every row in this stand, or empty when they differ. */
   protected readonly tier = computed(() => {
@@ -184,12 +183,12 @@ export class StandsEditor {
       item: floor,
       menu: [
         ...(this.editing.layout().floors.length < this.editing.category().limits.stands
-          ? [{ label: 'Copy stand', icon: 'copy' as const, run: () => this.add(true) }]
+          ? [{ label: this.text.copyStand, icon: 'copy' as const, run: () => this.add(true) }]
           : []),
         ...(this.editing.layout().floors.length > 1
           ? [
               {
-                label: `Remove ${floor.label}`,
+                label: this.text.removeNamed(floor.label),
                 icon: 'remove' as const,
                 danger: true,
                 run: () => this.remove(),
@@ -206,12 +205,16 @@ export class StandsEditor {
     const { id: fromId } = this.editing.floor();
     const taken = new Set(this.editing.layout().floors.map((f) => f.label.toLowerCase()));
     let n = 0;
-    while (taken.has(`stand ${rowName(n)}`.toLowerCase())) n++;
-    const label = `Stand ${rowName(n)}`;
+    while (taken.has(this.text.newStand(rowName(n)).toLowerCase())) n++;
+    const label = this.text.newStand(rowName(n));
     this.editing.commit((d) => {
       const at = d.floors.findIndex((f) => f.id === fromId);
       const from = d.floors[at];
-      d.floors.splice(at + 1, 0, copy ? copyStand(id, label, from) : newStand(id, label, from));
+      d.floors.splice(
+        at + 1,
+        0,
+        copy ? copyStand(id, label, from) : newStand(id, label, from, this.text.pitch),
+      );
     });
     this.editing.openStand(id);
   }
@@ -230,7 +233,10 @@ export class StandsEditor {
   }
 
   protected remove(): void {
-    this.editing.removeFloor(`Remove ${this.editing.floor().label}?`, 'Remove stand');
+    this.editing.removeFloor(
+      this.text.askRemoveStand(this.editing.floor().label),
+      this.text.removeStand,
+    );
   }
 }
 

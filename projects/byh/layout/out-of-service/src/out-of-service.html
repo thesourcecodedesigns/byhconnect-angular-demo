@@ -2,7 +2,7 @@
 @let w = words();
 @if (f) {
   @if (!f.stand && layout().floors.length > 1) {
-    <div class="lv-row" role="group" aria-label="Floors">
+    <div class="lv-row" role="group" [attr.aria-label]="text.floors">
       @for (x of layout().floors; track x.id) {
         <button
           type="button"
@@ -19,7 +19,7 @@
     <div class="lv-stack">
       @if (f.stand) {
         <section class="lv-panel">
-          <p class="lv-small lv-muted">Choose a stand to see its seats below.</p>
+          <p class="lv-small lv-muted">{{ text.chooseStand }}</p>
           <byh-layout-viewer
             class="lv-ground"
             part="overview"
@@ -51,21 +51,21 @@
       <section class="lv-panel">
         @if (floorOut()) {
           <h2>{{ f.label }}</h2>
-          <p class="lv-small">All of it is {{ w.outOfService }}.</p>
+          <p class="lv-small">{{ text.allOut(w) }}</p>
           <div>
             <button type="button" class="lv-btn lv-btn--strong" (click)="back({ floors: [f.id] })">
-              Put {{ f.label }} back in service
+              {{ text.putFloorBack(f.label) }}
             </button>
           </div>
         } @else {
           <div aria-live="polite">
             @if (chosen().length; as n) {
-              <h2>{{ n }} {{ n === 1 ? w.one : w.many }} chosen</h2>
+              <h2>{{ text.chosen(n, w) }}</h2>
               <p class="lv-small lv-muted">{{ names(chosen()) }}</p>
             } @else {
-              <h2>Take out of service</h2>
+              <h2>{{ text.title }}</h2>
               <p class="lv-small lv-muted">
-                Choose every {{ w.one }} that is damaged or under repair.
+                {{ text.hint(w) }}
               </p>
             }
           </div>
@@ -73,18 +73,20 @@
             <div class="lv-row">
               @if (row(); as r) {
                 <button type="button" class="lv-btn" (click)="chooseRow(r)">
-                  Choose all of row {{ r }}
+                  {{ text.chooseRow(r) }}
                 </button>
               }
-              <button type="button" class="lv-btn lv-btn--text" (click)="clear()">Clear</button>
+              <button type="button" class="lv-btn lv-btn--text" (click)="clear()">
+                {{ text.clear }}
+              </button>
             </div>
           }
           <label class="lv-field">
-            <span>Reason, for your team only</span>
+            <span>{{ text.reason }}</span>
             <input
               #why
               maxlength="80"
-              placeholder="Such as broken, or being painted"
+              [placeholder]="text.reasonExample"
               [value]="reason()"
               (input)="reason.set(why.value)"
             />
@@ -96,42 +98,42 @@
               [disabled]="!chosen().length"
               (click)="take({ units: ids(chosen()) })"
             >
-              Take out of service
+              {{ text.take }}
             </button>
             @if (chosenOut().length) {
               <button type="button" class="lv-btn" (click)="back({ units: ids(chosenOut()) })">
-                Put back in service
+                {{ text.putBackInService }}
               </button>
             }
             @if (layout().floors.length > 1) {
               <button type="button" class="lv-btn" (click)="take({ floors: [f.id] })">
-                Take all of {{ f.label }} out
+                {{ text.takeFloor(f.label) }}
               </button>
             }
           </div>
         }
       </section>
       <section class="lv-panel">
-        <h2>Out of service now</h2>
+        <h2>{{ text.now }}</h2>
         <ul class="lv-out-list">
           @for (g of groups(); track g.key) {
             <li>
               <div>
                 <strong>{{ g.title }}</strong>
                 <p class="lv-small">{{ g.names }}</p>
-                <p class="lv-small lv-muted">{{ g.reason || 'No reason given' }}</p>
+                <p class="lv-small lv-muted">{{ g.reason || text.noReason }}</p>
               </div>
               <button
                 type="button"
                 class="lv-btn"
-                [attr.aria-label]="'Put back ' + g.title + ', ' + g.names"
+                [attr.aria-label]="text.putBackLabel(g.title, g.names)"
                 (click)="back(g.target)"
               >
-                Put back
+                {{ text.putBack }}
               </button>
             </li>
           } @empty {
-            <li class="lv-small lv-muted">Every {{ w.one }} can be used.</li>
+            <li class="lv-small lv-muted">{{ text.allInUse(w) }}</li>
           }
         </ul>
         <ng-content />
@@ -139,5 +141,5 @@
     </div>
   </div>
 } @else {
-  <p class="lv-note">Nothing is drawn yet.</p>
+  <p class="lv-note">{{ text.empty }}</p>
 }

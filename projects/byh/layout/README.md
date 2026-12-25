@@ -3,18 +3,18 @@
 Draws table plans, hall spaces, seat maps and stadiums. It uses Angular signals, and each design is downloaded
 only when a layout needs it.
 
-| Entry point                                             | What is in it                                                                                |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `@byh/layout`                                           | The saved format and `readLayout`, drawing checks, undo history, limits and `provideLayouts` |
-| `@byh/layout/viewer`                                    | `<byh-layout-viewer>`                                                                        |
-| `@byh/layout/editor`                                    | `<byh-layout-editor>`, and the parts its tools are made of                                   |
-| `@byh/layout/popover`                                   | `<byh-layout-popover>`, a native dialog beside something on the page                         |
-| `@byh/layout/out-of-service`                            | `<byh-out-of-service>`, for what is broken or under repair                                   |
-| `@byh/layout/categories`                                | Ready categories, with their starting templates                                              |
-| `@byh/layout/tables`                                    | The design for tables and hall spaces. Loaded by the viewer                                  |
-| `@byh/layout/seats`                                     | The design for rows of seats. Loaded by the viewer                                           |
-| `@byh/layout/stadium`                                   | The design for stands around a pitch. Loaded by the viewer                                   |
-| `@byh/layout/tables/edit`, `seats/edit`, `stadium/edit` | The tools of each design. Loaded by the editor                                               |
+| Entry point                                             | What is in it                                                                                       |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `@byh/layout`                                           | The saved format and `readLayout`, drawing checks, undo history, limits, texts and `provideLayouts` |
+| `@byh/layout/viewer`                                    | `<byh-layout-viewer>`                                                                               |
+| `@byh/layout/editor`                                    | `<byh-layout-editor>`, and the parts its tools are made of                                          |
+| `@byh/layout/popover`                                   | `<byh-layout-popover>`, a native dialog beside something on the page                                |
+| `@byh/layout/out-of-service`                            | `<byh-out-of-service>`, for what is broken or under repair                                          |
+| `@byh/layout/categories`                                | Ready categories, with their starting templates                                                     |
+| `@byh/layout/tables`                                    | The design for tables and hall spaces. Loaded by the viewer                                         |
+| `@byh/layout/seats`                                     | The design for rows of seats. Loaded by the viewer                                                  |
+| `@byh/layout/stadium`                                   | The design for stands around a pitch. Loaded by the viewer                                          |
+| `@byh/layout/tables/edit`, `seats/edit`, `stadium/edit` | The tools of each design. Loaded by the editor                                                      |
 
 Import from the design entry points and their tools only inside `import()`, or they join the first download.
 
@@ -244,6 +244,29 @@ keeps its value.
 | `design`     | The drawing and the tools to load                                                                            |
 
 The limits start at 1,000 units on a floor, 60 seats in a row, 6 price tiers and 40 stands.
+
+## Other languages
+
+The library is in English until the app gives it other texts. Anything left out stays English:
+
+```ts
+provideLayoutText({
+  viewer: { fit: 'Alles zeigen', zoomIn: 'Vergrößern' },
+  editor: { problems: (count) => (count === 1 ? '1 Problem' : `${count} Probleme`) },
+});
+```
+
+- `LayoutText` lists every text, in one group for each entry point. A constant of that type fails the build while a text
+  is missing, so use it for a complete translation.
+- A text with a number or a name in it is a function, so a language can use its own order and plural forms.
+  `Intl.PluralRules` helps where there are more than two.
+- To choose a language, pass a function. It can use `inject`, for example for `LOCALE_ID`. It runs once, so load the
+  page again after somebody chooses another language.
+- `words`, `landmarks` and `templates` are settings of each category. Translate them there.
+- Names in a drawing, such as "Balcony", are saved with it and belong to the partner. Only the names that new things
+  start with come from here.
+- Outside a component, pass your texts to `checkLayout` as its third value, and your own way to write a gate to
+  `standName`.
 
 ## Add a category
 

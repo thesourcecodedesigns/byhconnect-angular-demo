@@ -1,0 +1,56 @@
+import type { LayoutText } from '@byh/layout';
+
+export const SEATS_EDITOR_ENGLISH: LayoutText['seatsEditor'] = {
+  levels: 'Levels',
+  level: 'Level',
+  levelName: 'Level name',
+  hint: 'Select a seat to change its row. Drag a row, or use the arrow keys once a seat is selected, to move it. Hold Shift, or draw a box, to select several seats.',
+  removeLevel: 'Remove level',
+  askRemoveLevel: (label) => `Remove ${label}?`,
+  row: (row) => `Row ${row}`,
+  rowInText: (row) => `row ${row}`,
+  changeRow: (row) => `Change row ${row}`,
+  removeSeat: (label) => `Remove seat ${label}`,
+  removeRow: (row) => `Remove row ${row}`,
+  putBack: (removed) => `Put back ${removed} removed ${removed === 1 ? 'seat' : 'seats'}`,
+  rowExists: (row) => `Row ${row} already exists.`,
+  rowLetters: 'Use 1 to 3 letters for a row.',
+
+  rowName: 'Row',
+  seats: 'Seats',
+  tier: 'Tier',
+  category: 'Category',
+  noTier: 'No tier',
+  aisles: 'Aisles',
+  aisleChoices: ['None', 'Middle', 'Two sides'],
+  shape: 'Shape of the rows',
+  shapes: {
+    straight: 'Straight',
+    gentle: 'Slightly curved',
+    strong: 'Strongly curved',
+    angled: 'Sides angled',
+  },
+
+  rowsIn: (floor) => `Rows in ${floor}`,
+  rowSummary: (seats, tier) => `${seats} ${seats === 1 ? 'seat' : 'seats'}, ${tier}`,
+  noRows: 'No rows here yet.',
+  phone: 'Open this page on a tablet or computer to move rows and take out single seats.',
+
+  addRows: 'Add rows',
+  rows: 'Rows',
+  seatsInEach: 'Seats in each',
+  addSeats: (seats) => `Add ${seats} ${seats === 1 ? 'seat' : 'seats'}`,
+
+  tiers: 'Price tiers',
+  tiersHint: 'You set the price of each tier for every show.',
+  tierExample: 'New tier, such as Student',
+  categories: 'Ticket categories',
+  categoriesHint: 'Stands at the same price share a category. You set the prices for every match.',
+  categoryExample: 'New, such as Family',
+  tierName: (label) => `Tier name, now ${label}`,
+  newTier: 'New tier name',
+  removeTier: (label) => `Remove ${label}`,
+  tierInUse: 'Move its rows to another tier first.',
+
+  newLevel: (count) => (count === 2 ? 'Balcony' : count === 3 ? 'Upper balcony' : `Level ${count}`),
+};

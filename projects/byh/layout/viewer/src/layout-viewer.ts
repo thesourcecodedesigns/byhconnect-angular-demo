@@ -20,11 +20,13 @@ import {
   type OutOfService,
   type UnitStatus,
   isOutOfService,
+  layoutText,
   placementOf,
   withOverrides,
 } from '@byh/layout';
 
 import { DesignLoader } from './design-loader';
+import { VIEWER_ENGLISH } from './english';
 import {
   type ItemBox,
   type ItemMenu,
@@ -62,7 +64,7 @@ import { ZoomFrame } from './zoom-frame';
       }
     } @else {
       <div class="loading" role="status" [style.aspect-ratio]="ratio()">
-        <span>Loading the layout</span>
+        <span>{{ text.loading }}</span>
       </div>
     }
   `,
@@ -73,6 +75,7 @@ import { ZoomFrame } from './zoom-frame';
 export class LayoutViewer implements LayoutView {
   private readonly categories = inject(LayoutCategories);
   private readonly loader = inject(DesignLoader);
+  protected readonly text = layoutText('viewer', VIEWER_ENGLISH);
 
   /** The ID of a category the app listed with `provideLayouts`. */
   readonly categoryId = input.required<string>({ alias: 'category' });
@@ -172,15 +175,12 @@ export class LayoutViewer implements LayoutView {
   });
   protected readonly problem = computed(() => {
     const category = this.found();
-    if (!category) return `There is no layout design for “${this.categoryId()}”.`;
-    if (this.layout().schemaVersion > LAYOUT_VERSION)
-      return 'This layout was saved by a newer version of the app. Open this page again to update it.';
+    if (!category) return this.text.noDesign(this.categoryId());
+    if (this.layout().schemaVersion > LAYOUT_VERSION) return this.text.newer;
     if (category.viewType !== this.layout().viewType)
-      return `This layout does not fit “${this.categoryId()}”.`;
-    if (!this.layout().floors.length) return 'Nothing is drawn yet.';
-    return this.state() === 'failed'
-      ? 'The layout could not be loaded. Check your connection, then open this page again.'
-      : null;
+      return this.text.doesNotFit(this.categoryId());
+    if (!this.layout().floors.length) return this.text.empty;
+    return this.state() === 'failed' ? this.text.failed : null;
   });
 
   constructor() {

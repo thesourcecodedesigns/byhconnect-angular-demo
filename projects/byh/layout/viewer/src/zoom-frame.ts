@@ -13,6 +13,9 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { layoutText } from '@byh/layout';
+
+import { VIEWER_ENGLISH } from './english';
 
 /** The smallest size in pixels that is easy enough to tap. WCAG 2.2 asks for this too. */
 const TAP_SIZE = 24;
@@ -33,10 +36,10 @@ interface Point {
   selector: 'byh-zoom-frame',
   template: `
     @if (offered()) {
-      <div class="bar" role="group" aria-label="Zoom">
+      <div class="bar" role="group" [attr.aria-label]="text.zoom">
         <button
           type="button"
-          aria-label="Zoom out"
+          [attr.aria-label]="text.zoomOut"
           [attr.aria-disabled]="zoom() <= 1"
           (click)="by(1 / step)"
         >
@@ -44,14 +47,14 @@ interface Point {
         </button>
         <button
           type="button"
-          aria-label="Zoom in"
+          [attr.aria-label]="text.zoomIn"
           [attr.aria-disabled]="zoom() >= most()"
           (click)="by(step)"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
         </button>
         <button type="button" [attr.aria-disabled]="zoom() <= 1" (click)="to(1)">
-          Fit to screen
+          {{ text.fit }}
         </button>
       </div>
     }
@@ -79,6 +82,7 @@ export class ZoomFrame {
   readonly pinched = output<void>();
 
   private readonly injector = inject(Injector);
+  protected readonly text = layoutText('viewer', VIEWER_ENGLISH);
   private readonly frame = viewChild.required<ElementRef<HTMLElement>>('frame');
   private readonly width = signal(0);
   protected readonly step = STEP;

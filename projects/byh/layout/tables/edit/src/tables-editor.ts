@@ -7,6 +7,7 @@ import {
   allUnits,
   freeSpot,
   keepInside,
+  layoutText,
   newId,
   resizeItem,
   turnItem,
@@ -27,17 +28,15 @@ import {
 } from '@byh/layout/editor';
 import type { ItemMove } from '@byh/layout/viewer';
 
-const SHAPES: { id: UnitShape; label: string }[] = [
-  { id: 'square', label: 'Square' },
-  { id: 'round', label: 'Round' },
-  { id: 'long', label: 'Long' },
-];
+import { TABLES_EDITOR_ENGLISH } from './english';
 
-const GRIDS: { id: string; label: string; count: number; seats: number; shape: UnitShape }[] = [
-  { id: 'twos', label: '4 tables for 2', count: 4, seats: 2, shape: 'square' },
-  { id: 'fours', label: '4 tables for 4', count: 4, seats: 4, shape: 'square' },
-  { id: 'round', label: '8 round tables for 2', count: 8, seats: 2, shape: 'round' },
-  { id: 'long', label: '2 long tables for 8', count: 2, seats: 8, shape: 'long' },
+const SHAPES = ['square', 'round', 'long'] as const;
+
+const GRIDS: { id: string; count: number; seats: number; shape: UnitShape }[] = [
+  { id: 'twos', count: 4, seats: 2, shape: 'square' },
+  { id: 'fours', count: 4, seats: 4, shape: 'square' },
+  { id: 'round', count: 8, seats: 2, shape: 'round' },
+  { id: 'long', count: 2, seats: 8, shape: 'long' },
 ];
 
 const sizeOf = (shape: UnitShape) => (shape === 'long' ? { w: 8, h: 4 } : { w: 4, h: 4 });
@@ -64,37 +63,42 @@ const sizeOf = (shape: UnitShape) => (shape === 'long' ? { w: 8, h: 4 } : { w: 4
 })
 export class TablesEditor {
   protected readonly editing = inject(LAYOUT_EDITING);
-  protected readonly shapes = SHAPES;
-  protected readonly grids = GRIDS;
+  protected readonly text = layoutText('tablesEditor', TABLES_EDITOR_ENGLISH);
+  protected readonly shapes = SHAPES.map((id) => ({ id, label: this.text.shapes[id] }));
+  protected readonly grids = GRIDS.map(({ id, count, seats, shape }) => ({
+    id,
+    label: this.text.grid(count, seats, shape),
+  }));
   protected readonly isSpaces = computed(() => this.editing.category().viewType === 'spacePlan');
   protected readonly words = computed(() =>
     this.isSpaces()
-      ? { label: 'Name', seats: 'Guests', section: 'Garden' }
-      : { label: 'Number', seats: 'Seats', section: 'Terrace' },
+      ? { label: this.text.name, seats: this.text.guests, section: this.text.spaceSectionExample }
+      : { label: this.text.number, seats: this.text.seats, section: this.text.sectionExample },
   );
   protected readonly limits = computed(() => this.editing.category().limits);
 
   protected readonly open = computed<OpenItem<'table' | 'space'> | null>(() => {
     const unit = this.editing.unit();
-    return (
-      unit && {
-        title: this.isSpaces() ? unit.label : `Table ${unit.label}`,
-        item: unit,
-        menu: [
-          { label: 'Duplicate', icon: 'copy', run: () => this.duplicate(unit) },
-          ...(unit.shape === 'long' || this.isSpaces()
-            ? [{ label: 'Turn', icon: 'turn' as const, run: () => this.turn(unit.unitId) }]
-            : []),
-          {
-            label: `Remove ${this.isSpaces() ? unit.label : `table ${unit.label}`}`,
-            icon: 'remove',
-            danger: true,
-            run: () => this.remove(unit.unitId),
-          },
-        ],
-        edit: (patch) => this.editUnit(unit.unitId, patch),
-      }
-    );
+    if (!unit) return null;
+    const name = this.isSpaces() ? unit.label : this.text.tableInText(unit.label);
+    return {
+      title: this.isSpaces() ? unit.label : this.text.table(unit.label),
+      name,
+      item: unit,
+      menu: [
+        { label: this.text.duplicate, icon: 'copy', run: () => this.duplicate(unit) },
+        ...(unit.shape === 'long' || this.isSpaces()
+          ? [{ label: this.text.turn, icon: 'turn' as const, run: () => this.turn(unit.unitId) }]
+          : []),
+        {
+          label: this.text.removeNamed(name),
+          icon: 'remove',
+          danger: true,
+          run: () => this.remove(unit.unitId),
+        },
+      ],
+      edit: (patch) => this.editUnit(unit.unitId, patch),
+    };
   });
 
   protected addFloor(): void {
@@ -109,12 +113,12 @@ export class TablesEditor {
         width: 24,
         height: 26,
         landmarks: [
-          { id: newId('l'), kind: 'entrance', label: 'Entrance', x: 9, y: 24, w: 6, h: 1 },
+          { id: newId('l'), kind: 'entrance', label: this.text.entrance, x: 9, y: 24, w: 6, h: 1 },
         ],
         sections: [
           this.isSpaces()
-            ? { id: 'indoor', label: 'Indoor' }
-            : { id: 'standard', label: 'Standard section' },
+            ? { id: 'indoor', label: this.text.firstSpaceSection }
+            : { id: 'standard', label: this.text.firstSection },
         ],
         units: [],
       });
@@ -159,10 +163,10 @@ export class TablesEditor {
     this.editing.edit((floor, layout) => {
       const used = new Set(allUnits(layout).map((u) => u.label));
       let n = 1;
-      while (used.has(`Room ${n}`)) n++;
+      while (used.has(this.text.newSpace(n))) n++;
       floor.units.push({
         unitId,
-        label: `Room ${n}`,
+        label: this.text.newSpace(n),
         sectionId: sectionId ?? floor.sections[0].id,
         shape: 'space',
         seats: 20,
@@ -248,7 +252,10 @@ export class TablesEditor {
   }
 
   protected removeFloor(): void {
-    this.editing.removeFloor(`Remove floor ${this.editing.floor().label}?`, 'Remove floor');
+    this.editing.removeFloor(
+      this.text.askRemoveFloor(this.editing.floor().label),
+      this.text.confirmRemoveFloor,
+    );
   }
 
   protected addSection(label: string): void {
@@ -291,9 +298,9 @@ export class TablesEditor {
 
   /** "Terrace copy", or "Terrace copy 2" when that is taken. */
   private copyName(label: string, used: ReadonlySet<string>): string {
-    const base = `${label.slice(0, Math.max(1, this.limits().label - 8))} copy`;
-    let name = base;
-    for (let n = 2; used.has(name); n++) name = `${base} ${n}`;
-    return name;
+    const name = (n: number) => this.text.copyOf(label, n, this.limits().label);
+    let n = 1;
+    while (used.has(name(n))) n++;
+    return name(n);
   }
 }

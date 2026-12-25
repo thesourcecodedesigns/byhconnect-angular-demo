@@ -1,0 +1,210 @@
+import { Component, signal } from '@angular/core';
+import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import {
+  ALL_IN_SERVICE,
+  CHECKS_ENGLISH,
+  type Layout,
+  type LayoutCategory,
+  type LayoutText,
+  type LayoutTextChanges,
+  type OutOfService,
+  provideLayoutText,
+  provideLayouts,
+  withOverrides,
+} from '@byh/layout';
+import { cinema, hallSpaces, restaurant, stadium } from '@byh/layout/categories';
+import { LayoutEditor } from '@byh/layout/editor';
+import { OutOfServiceEditor } from '@byh/layout/out-of-service';
+import { LayoutViewer } from '@byh/layout/viewer';
+
+import { EDITOR_ENGLISH } from '../../editor/src/english';
+import { OUT_OF_SERVICE_ENGLISH } from '../../out-of-service/src/english';
+import { SEATS_EDITOR_ENGLISH } from '../../seats/edit/src/english';
+import { SEATS_ENGLISH } from '../../seats/src/english';
+import { STADIUM_EDITOR_ENGLISH } from '../../stadium/edit/src/english';
+import { STADIUM_ENGLISH } from '../../stadium/src/english';
+import { TABLES_EDITOR_ENGLISH } from '../../tables/edit/src/english';
+import { TABLES_ENGLISH } from '../../tables/src/english';
+import { VIEWER_ENGLISH } from '../../viewer/src/english';
+
+const ENGLISH: LayoutText = {
+  viewer: VIEWER_ENGLISH,
+  tables: TABLES_ENGLISH,
+  seats: SEATS_ENGLISH,
+  stadium: STADIUM_ENGLISH,
+  popover: { close: 'Close' },
+  outOfService: OUT_OF_SERVICE_ENGLISH,
+  editor: EDITOR_ENGLISH,
+  tablesEditor: TABLES_EDITOR_ENGLISH,
+  seatsEditor: SEATS_EDITOR_ENGLISH,
+  stadiumEditor: STADIUM_EDITOR_ENGLISH,
+  checks: CHECKS_ENGLISH,
+};
+
+/** A made-up language: every text of the library in brackets, so that one it forgot stands out. */
+const inBrackets = (value: unknown): any => {
+  if (typeof value === 'string') return `[${value}]`;
+  if (typeof value === 'function') return (...args: unknown[]) => `[${value(...args)}]`;
+  if (Array.isArray(value)) return value.map(inBrackets);
+  return Object.fromEntries(Object.entries(value as object).map(([k, v]) => [k, inBrackets(v)]));
+};
+
+/** The names in a drawing are data, so they are made of digits, which the test does not look at. */
+const nameless = (layout: Layout): Layout => {
+  const copy = structuredClone(layout);
+  copy.floors.forEach((f, i) => {
+    f.label = `${i + 1}`;
+    for (const x of [...f.sections, ...f.landmarks]) x.label = '0';
+    if (layout.viewType === 'spacePlan') f.units.forEach((u, n) => (u.label = `${n + 1}`));
+  });
+  return copy;
+};
+
+const translated = (category: LayoutCategory): LayoutCategory =>
+  withOverrides(category, {
+    words: {
+      one: '[one]',
+      many: '[many]',
+      status: { available: '[free]', selected: '[on]', booked: '[sold]', closed: '[shut]' },
+      outOfService: '[out]',
+    },
+    landmarks: category.landmarks.map((l) => ({ ...l, label: '[landmark]' })),
+    templates: category.templates.map((t) => ({ ...t, name: '[name]', hint: '[hint]' })),
+  });
+
+@Component({
+  imports: [LayoutEditor, LayoutViewer, OutOfServiceEditor],
+  template: `
+    <byh-layout-editor [category]="category()" [(layout)]="layout" [(outOfService)]="out" />
+    @if (layout(); as l) {
+      <byh-layout-viewer [category]="category()" [layout]="l" [statuses]="{}" />
+      <byh-out-of-service [category]="category()" [layout]="l" [(outOfService)]="out" />
+    }
+  `,
+})
+class Host {
+  readonly category = signal('');
+  readonly layout = signal<Layout | null>(null);
+  readonly out = signal<OutOfService>(ALL_IN_SERVICE);
+}
+
+const CATEGORIES = [restaurant(), hallSpaces(), cinema(), stadium()].map(translated);
+
+describe('provideLayoutText', () => {
+  beforeEach(() => {
+    // The test page has no native dialogs.
+    HTMLDialogElement.prototype.show ??= function (this: HTMLDialogElement) {
+      this.open = true;
+    };
+  });
+
+  let fixture: ComponentFixture<Host>;
+  const page = (): HTMLElement => fixture.nativeElement;
+
+  const start = (text: LayoutTextChanges | (() => LayoutTextChanges)) => {
+    TestBed.configureTestingModule({
+      providers: [provideLayouts(...CATEGORIES), provideLayoutText(text)],
+    });
+    fixture = TestBed.createComponent(Host);
+  };
+  const settle = async () => {
+    for (let i = 0; i < 10; i++) {
+      await fixture.whenStable();
+      await new Promise((done) => setTimeout(done, 5));
+    }
+  };
+
+  /** What people read or hear that is not in brackets. Letters of rows are data. */
+  const english = (): string[] => {
+    const found: string[] = [];
+    const look = (text: string | null) => {
+      let rest = text ?? '';
+      for (let before = ''; before !== rest;) {
+        before = rest;
+        rest = rest.replace(/\[[^[\]]*\]/g, '');
+      }
+      if (/[a-z]{2}/i.test(rest)) found.push(text!.trim());
+    };
+    for (const element of page().querySelectorAll('*')) {
+      for (const name of ['aria-label', 'aria-description', 'placeholder', 'title', 'alt'])
+        look(element.getAttribute(name));
+      for (const node of element.childNodes)
+        if (node.nodeType === Node.TEXT_NODE) look(node.textContent);
+    }
+    return found;
+  };
+
+  const rightClick = (selector: string) => {
+    const at = { bubbles: true, button: 2, clientX: 5, clientY: 5 };
+    page().querySelector(selector)!.dispatchEvent(new MouseEvent('contextmenu', at));
+  };
+  const enter = (selector: string, shiftKey = false) =>
+    page()
+      .querySelector(selector)!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey, bubbles: true }));
+
+  it.each(CATEGORIES.map((c) => [c.id, c] as const))(
+    'leaves nothing in English for %s',
+    async (id, category) => {
+      start(inBrackets(ENGLISH));
+      const host = fixture.componentInstance;
+      host.category.set(id);
+      await settle();
+      expect(page().textContent).toContain('[Start with a template]');
+      expect(english()).toEqual([]);
+
+      const layout = category.templates
+        .map((t) => t.build('x'))
+        .find((l) => l.floors[0].units.length > 2)!;
+      host.layout.set(nameless(layout));
+      const [first, second] = layout.floors[0].units;
+      host.out.set({ units: { [second.unitId]: '' }, floors: {} });
+      await settle();
+      const canvas = '.lv-canvas .unit';
+      expect(page().querySelectorAll(canvas).length).toBeGreaterThan(2);
+      expect(english()).toEqual([]);
+
+      enter(canvas);
+      await settle();
+      expect(page().querySelector('byh-layout-popover')).toBeTruthy();
+      expect(english()).toEqual([]);
+
+      rightClick(canvas);
+      await settle();
+      expect(page().querySelector('byh-context-menu')).toBeTruthy();
+      expect(english()).toEqual([]);
+
+      enter(`.lv-canvas .unit[data-item="${layout.floors[0].units[2].unitId}"]`, true);
+      await settle();
+      expect(page().querySelector('.lv-group')).toBeTruthy();
+      expect(english()).toEqual([]);
+
+      // A drawing with everything wrong that the checks can find in one place.
+      host.layout.update((l) => {
+        const next = structuredClone(l!);
+        const a = next.floors[0].units.find((u) => u.unitId === first.unitId)!;
+        Object.assign(a, { x: -1, sectionId: 'gone', seats: 0, ...(a.row ? {} : { label: '' }) });
+        const [, , c, d] = next.floors[0].units;
+        if (d) Object.assign(d, { x: c.x, y: c.y, label: c.label });
+        return next;
+      });
+      await settle();
+      expect(page().querySelectorAll('.lv-problems li').length).toBeGreaterThan(2);
+      expect(english()).toEqual([]);
+    },
+  );
+
+  it('keeps the English for what is left out, and asks a function once', async () => {
+    let asked = 0;
+    start(() => {
+      asked++;
+      return { editor: { undo: 'Rückgängig' } };
+    });
+    fixture.componentInstance.category.set('cinema');
+    fixture.componentInstance.layout.set(cinema().templates.at(-1)!.build('x'));
+    await settle();
+    expect(page().querySelector('[aria-label="Rückgängig"]')).toBeTruthy();
+    expect(page().querySelector('[aria-label="Redo"]')).toBeTruthy();
+    expect(asked).toBe(1);
+  });
+});

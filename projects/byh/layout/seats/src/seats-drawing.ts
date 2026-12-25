@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
+import { layoutText } from '@byh/layout';
 import { FloorDrawing } from '@byh/layout/viewer';
+
+import { SEATS_ENGLISH } from './english';
 
 const TIER_COLOURS = 6;
 
@@ -11,6 +14,7 @@ const TIER_COLOURS = 6;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SeatsDrawing extends FloorDrawing {
+  private readonly text = layoutText('seats', SEATS_ENGLISH);
   /** Each tier keeps one colour, in the order the sections are listed. */
   private readonly tiers = computed(
     () => new Map(this.floor().sections.map((s, i) => [s.id, { ...s, index: i % TIER_COLOURS }])),
@@ -23,7 +27,7 @@ export class SeatsDrawing extends FloorDrawing {
         ...u,
         tier: tier?.index ?? 0,
         number: u.row ? u.label.slice(u.row.length) : u.label,
-        text: `Seat ${u.label}, ${tier?.label ?? 'no tier'}, ${this.stateWord(u)}`,
+        text: this.text.seat(u.label, tier?.label ?? '', this.stateWord(u)),
       };
     }),
   );

@@ -6,26 +6,28 @@
   (unitRemoved)="remove()"
   (unitsCopied)="copyAll($event)"
 >
-  <ng-template #bar><byh-floor-tabs label="Floors" one="Floor" (added)="addFloor()" /></ng-template>
+  <ng-template #bar
+    ><byh-floor-tabs [label]="text.floors" [one]="text.floor" (added)="addFloor()"
+  /></ng-template>
 
   <ng-template #add>
     @if (isSpaces()) {
       <button type="button" class="lv-btn" (click)="addSpace()">
-        <byh-icon name="plus" />Space
+        <byh-icon name="plus" />{{ text.addSpace }}
       </button>
     } @else {
       <button type="button" class="lv-btn" (click)="addTables(1, 2, 'square')">
-        <byh-icon name="plus" />Table
+        <byh-icon name="plus" />{{ text.addTable }}
       </button>
       <byh-menu [choices]="grids" (chosen)="addGrid($event)">
-        <byh-icon name="grid" />Grid of tables
+        <byh-icon name="grid" />{{ text.addGrid }}
       </byh-menu>
     }
     <byh-landmark-menu />
   </ng-template>
 
   <ng-template #list>
-    <h2>{{ isSpaces() ? 'Spaces' : 'Tables' }} on {{ f.label }}</h2>
+    <h2>{{ isSpaces() ? text.spacesOn(f.label) : text.tablesOn(f.label) }}</h2>
     <ul class="lv-list">
       @for (u of f.units; track u.unitId) {
         <li [class.lv-bad]="editing.problemIds().has(u.unitId)">
@@ -46,7 +48,7 @@
           <div class="lv-line">
             <byh-choice-field
               style="flex: 1"
-              label="Section"
+              [label]="text.section"
               [choices]="f.sections"
               [value]="u.sectionId"
               (changed)="editUnit(u.unitId, { sectionId: $event })"
@@ -54,7 +56,7 @@
             <button
               type="button"
               class="lv-btn lv-btn--danger lv-btn--icon"
-              [attr.aria-label]="'Remove ' + w.one + ' ' + u.label"
+              [attr.aria-label]="text.removeNamed(isSpaces() ? u.label : text.tableInText(u.label))"
               (click)="remove(u.unitId)"
             >
               <byh-icon name="remove" />
@@ -62,13 +64,10 @@
           </div>
         </li>
       } @empty {
-        <li class="lv-muted">No {{ w.many }} on this floor yet.</li>
+        <li class="lv-muted">{{ text.noneYet(w) }}</li>
       }
     </ul>
-    <p class="lv-note">
-      <byh-icon name="info" />Open this page on a tablet or computer to drag {{ w.many }} around the
-      floor.
-    </p>
+    <p class="lv-note"><byh-icon name="info" />{{ text.phone(w) }}</p>
   </ng-template>
 
   <ng-template #item>
@@ -88,7 +87,7 @@
         />
       </div>
       <byh-choice-field
-        label="Section"
+        [label]="text.section"
         [choices]="f.sections"
         [value]="u.sectionId"
         (changed)="editUnit(u.unitId, { sectionId: $event })"
@@ -96,13 +95,13 @@
       @if (isSpaces()) {
         <div class="lv-pair">
           <byh-number-field
-            label="Width"
+            [label]="text.width"
             [max]="f.width"
             [value]="u.w"
             (changed)="editUnit(u.unitId, { w: $event })"
           />
           <byh-number-field
-            label="Depth"
+            [label]="text.depth"
             [max]="f.height"
             [value]="u.h"
             (changed)="editUnit(u.unitId, { h: $event })"
@@ -110,7 +109,7 @@
         </div>
       } @else {
         <byh-choice-field
-          label="Shape"
+          [label]="text.shape"
           [choices]="shapes"
           [value]="u.shape"
           (changed)="setShape(u.unitId, $event)"
@@ -120,38 +119,37 @@
   </ng-template>
   <ng-template #itemActions>
     @if (editing.unit(); as u) {
-      <div ngToolbar class="lv-row" [attr.aria-label]="'Change ' + w.one + ' ' + u.label">
+      <div ngToolbar class="lv-row" [attr.aria-label]="text.change(u.label, w)">
         <button type="button" ngToolbarWidget class="lv-btn" (click)="duplicate(u)">
-          <byh-icon name="copy" />Duplicate
+          <byh-icon name="copy" />{{ text.duplicate }}
         </button>
         @if (u.shape === 'long' || isSpaces()) {
           <button type="button" ngToolbarWidget class="lv-btn" (click)="turn(u.unitId)">
-            <byh-icon name="turn" />Turn
+            <byh-icon name="turn" />{{ text.turn }}
           </button>
         }
         <button type="button" ngToolbarWidget class="lv-btn lv-btn--danger" (click)="remove()">
-          <byh-icon name="remove" />Remove
+          <byh-icon name="remove" />{{ text.remove }}
         </button>
       </div>
     }
   </ng-template>
 
   <ng-template #place>
-    <h2>{{ isSpaces() ? f.label : 'Floor ' + f.label }}</h2>
+    <h2>{{ isSpaces() ? f.label : text.floorTitle(f.label) }}</h2>
     <p class="lv-muted lv-small">
-      Select a {{ w.one }} to change it. Drag it, or use the arrow keys once it is selected, to move
-      it. Hold Shift, or draw a box, to select several.
+      {{ text.hint(w) }}
     </p>
-    <byh-floor-length label="Floor length" [min]="12" />
+    <byh-floor-length [label]="text.floorLength" [min]="12" />
   </ng-template>
 
   <ng-template #panels>
     <section class="lv-panel">
-      <h2>Sections on {{ f.label }}</h2>
+      <h2>{{ text.sectionsOn(f.label) }}</h2>
       @for (s of f.sections; track s.id) {
         <div class="lv-line">
           <byh-text-field
-            [label]="'Section name, now ' + s.label"
+            [label]="text.sectionName(s.label)"
             [bare]="true"
             [needed]="true"
             [max]="30"
@@ -162,7 +160,7 @@
             <button
               type="button"
               class="lv-btn lv-btn--danger lv-btn--icon"
-              [attr.aria-label]="'Remove ' + s.label"
+              [attr.aria-label]="text.removeNamed(s.label)"
               (click)="removeSection(s.id)"
             >
               <byh-icon name="x" />
@@ -171,15 +169,15 @@
         </div>
       }
       <byh-add-name
-        label="New section name"
-        [placeholder]="'Such as ' + words().section"
+        [label]="text.newSection"
+        [placeholder]="words().section"
         [max]="30"
         (added)="addSection($event)"
       />
       @if (editing.layout().floors.length > 1) {
         <div>
           <button type="button" class="lv-btn lv-btn--danger" (click)="removeFloor()">
-            Remove floor {{ f.label }}
+            {{ text.removeFloor(f.label) }}
           </button>
         </div>
       }

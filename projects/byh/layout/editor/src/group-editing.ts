@@ -1,19 +1,14 @@
 import { Injectable, computed, inject } from '@angular/core';
-import { type Edge, alignItems } from '@byh/layout';
+import { type Edge, alignItems, layoutText } from '@byh/layout';
 
+import { EDITOR_ENGLISH } from './english';
 import { LAYOUT_EDITING } from './layout-editing';
-
-export const EDGES: readonly { id: Edge; label: string }[] = [
-  { id: 'left', label: 'Left edges' },
-  { id: 'right', label: 'Right edges' },
-  { id: 'top', label: 'Top edges' },
-  { id: 'bottom', label: 'Bottom edges' },
-];
 
 /** What can be done with several items that are selected together. The frame of the editor provides it. */
 @Injectable()
 export class GroupEditing {
   private readonly editing = inject(LAYOUT_EDITING);
+  private readonly text = layoutText('editor', EDITOR_ENGLISH);
 
   readonly on = computed(() => this.editing.group().size > 0);
   readonly units = computed(() =>
@@ -25,15 +20,9 @@ export class GroupEditing {
   readonly unitIds = computed(() => this.units().map((u) => u.unitId));
 
   /** Such as "3 tables" or "2 tables and 1 landmark". */
-  readonly title = computed(() => {
-    const { one, many } = this.editing.category().words;
-    const count = (n: number, single: string, plural: string) =>
-      n ? [`${n} ${n === 1 ? single : plural}`] : [];
-    return [
-      ...count(this.units().length, one, many),
-      ...count(this.landmarks().length, 'landmark', 'landmarks'),
-    ].join(' and ');
-  });
+  readonly title = computed(() =>
+    this.text.group(this.units().length, this.editing.category().words, this.landmarks().length),
+  );
 
   /** The rows of the seats that are selected. Empty for tables and spaces. */
   readonly rows = computed(() => [...new Set(this.units().flatMap((u) => u.row ?? []))]);
@@ -54,10 +43,10 @@ export class GroupEditing {
   });
   readonly sectionWord = computed(() =>
     !this.rows().length
-      ? 'Section'
+      ? this.text.section
       : this.editing.floor().stand
-        ? 'Category of rows'
-        : 'Tier of rows',
+        ? this.text.rowsCategory
+        : this.text.rowsTier,
   );
 
   /** All of them are out of service. */

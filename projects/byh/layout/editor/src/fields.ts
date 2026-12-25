@@ -8,6 +8,9 @@ import {
   input,
   output,
 } from '@angular/core';
+import { layoutText } from '@byh/layout';
+
+import { EDITOR_ENGLISH } from './english';
 
 /** Shows the saved value again after a change that was refused or corrected. */
 @Directive()
@@ -111,7 +114,7 @@ export class ChoiceField {
   readonly value = input.required<string>();
   readonly choices = input.required<readonly Choice[]>();
   /** Shown while the value is not one of the choices. */
-  readonly placeholder = input('Choose one');
+  readonly placeholder = input(layoutText('editor', EDITOR_ENGLISH).chooseOne);
   readonly changed = output<string>();
 
   protected known(): boolean {
@@ -128,12 +131,13 @@ export class ChoiceField {
         <span class="lv-hidden">{{ label() }}</span>
         <input #name [attr.maxlength]="max()" [placeholder]="placeholder()" />
       </label>
-      <button type="submit" class="lv-btn">Add</button>
+      <button type="submit" class="lv-btn">{{ text.add }}</button>
     </form>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddName {
+  protected readonly text = layoutText('editor', EDITOR_ENGLISH);
   readonly label = input.required<string>();
   readonly placeholder = input('');
   readonly max = input(24);

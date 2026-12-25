@@ -23,6 +23,7 @@ import {
   type LayoutUnit,
   type ServiceTarget,
   allUnits,
+  layoutText,
   moveItems,
   resizeItem,
   turnItem,
@@ -31,15 +32,13 @@ import { LayoutPopover } from '@byh/layout/popover';
 import { type ItemMenu, type ItemMove, LayoutViewer } from '@byh/layout/viewer';
 
 import { ContextMenu, type ItemAction } from './context-menu';
+import { EDITOR_ENGLISH } from './english';
 import { ChoiceField, NumberField, TextField } from './fields';
-import { EDGES, GroupEditing } from './group-editing';
+import { GroupEditing } from './group-editing';
 import { Icon } from './icon';
 import type { ItemFormContext, ItemKind, OpenItem } from './item-form';
 import { LAYOUT_EDITING } from './layout-editing';
 import { Menu } from './menu';
-
-/** "Table 5" in the middle of a sentence. */
-const lower = (title: string): string => title[0].toLowerCase() + title.slice(1);
 
 /**
  * What every editor looks like: a bar, the drawing or a list, panels beside it, and a popover for what is open.
@@ -70,7 +69,11 @@ const lower = (title: string): string => title[0].toLowerCase() + title.slice(1)
 export class EditorFrame {
   protected readonly editing = inject(LAYOUT_EDITING);
   protected readonly group = inject(GroupEditing);
-  protected readonly edges = EDGES;
+  protected readonly text = layoutText('editor', EDITOR_ENGLISH);
+  protected readonly edges = (['left', 'right', 'top', 'bottom'] as const).map((id) => ({
+    id,
+    label: this.text.edges[id],
+  }));
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
@@ -107,9 +110,9 @@ export class EditorFrame {
       title: landmark.label,
       item: landmark,
       menu: [
-        { label: 'Turn', icon: 'turn', run: () => this.turnLandmark(landmark.id) },
+        { label: this.text.turn, icon: 'turn', run: () => this.turnLandmark(landmark.id) },
         {
-          label: `Remove ${landmark.label}`,
+          label: this.text.removeNamed(landmark.label),
           icon: 'remove',
           danger: true,
           run: () => this.removeLandmark(landmark.id),
@@ -147,9 +150,9 @@ export class EditorFrame {
       return { title: this.group.title(), at, actions: this.groupActions() };
     const open = this.openItem();
     if (!kind || !at || !open) return null;
-    const { title } = open;
+    const { title, name = title } = open;
     const edit: ItemAction = {
-      label: `Edit ${kind === 'seat' || kind === 'table' ? lower(title) : title}`,
+      label: this.text.edit(name),
       icon: 'edit',
       run: () => {
         if (kind === 'stand') this.editing.openStand(this.editing.floor().id);
@@ -159,7 +162,7 @@ export class EditorFrame {
     return {
       title,
       at,
-      actions: [edit, ...this.serviceActions(kind, title), ...(open.menu ?? [])],
+      actions: [edit, ...this.serviceActions(kind, name), ...(open.menu ?? [])],
     };
   });
 
@@ -223,17 +226,13 @@ export class EditorFrame {
   }
 
   /** Takes something out of service, or puts it back when it is `off`, and offers to undo that. */
-  private setService(name: string, off: boolean, target: ServiceTarget, verb = 'is'): void {
+  private setService(name: string, off: boolean, target: ServiceTarget, count = 1): void {
     const before = this.editing.outOfService();
     if (off) this.editing.enable(target);
     else this.editing.disable(target);
-    const { outOfService } = this.editing.category().words;
-    const title = name[0].toUpperCase() + name.slice(1);
+    const { words } = this.editing.category();
     const say = (inUse: boolean, undo?: () => void) =>
-      this.editing.say(
-        `${title} ${verb} ${inUse ? 'in use again' : outOfService}. This counts at once.`,
-        undo,
-      );
+      this.editing.say((inUse ? this.text.nowInUse : this.text.nowOut)(name, count, words), undo);
     say(off, () => {
       this.editing.restoreService(before, target);
       say(!off);
@@ -245,11 +244,11 @@ export class EditorFrame {
   protected serviceGroup(): void {
     const off = this.group.out();
     const { units } = this.editing.outOfService();
-    const { one, many } = this.editing.category().words;
     // Items that were out before keep their own reason.
     const ids = this.group.unitIds().filter((id) => off || !Object.hasOwn(units, id));
     const n = this.group.unitIds().length;
-    this.setService(`${n} ${n === 1 ? one : many}`, off, { units: ids }, n === 1 ? 'is' : 'are');
+    const name = this.text.group(n, this.editing.category().words, 0);
+    this.setService(name, off, { units: ids }, n);
   }
 
   protected removeGroup(): void {
@@ -272,7 +271,7 @@ export class EditorFrame {
       ...(this.group.canDisable()
         ? [
             {
-              label: this.group.out() ? 'Enable all' : 'Disable all',
+              label: this.group.out() ? this.text.enableAll : this.text.disableAll,
               icon: this.group.out() ? ('check' as const) : ('ban' as const),
               run: () => this.serviceGroup(),
             },
@@ -281,14 +280,14 @@ export class EditorFrame {
       ...(this.group.units().length
         ? [
             {
-              label: this.group.rows().length ? 'Copy rows' : 'Copy',
+              label: this.group.rows().length ? this.text.copyRows : this.text.copy,
               icon: 'copy' as const,
               run: () => this.copyGroup(),
             },
           ]
         : []),
       {
-        label: `Remove ${title}`,
+        label: this.text.removeNamed(title),
         icon: 'remove',
         danger: true,
         run: () => this.removeGroup(),
@@ -308,14 +307,14 @@ export class EditorFrame {
   }
 
   /** Disables what was right clicked, or enables it again. For a seat, also its whole row. */
-  private serviceActions(kind: ItemKind, title: string): ItemAction[] {
+  private serviceActions(kind: ItemKind, name: string): ItemAction[] {
     if (kind === 'landmark') return [];
     const { units, floors } = this.editing.outOfService();
     const floor = this.editing.floor();
-    const choice = (name: string, off: boolean, target: ServiceTarget): ItemAction => ({
-      label: `${off ? 'Enable' : 'Disable'} ${name}`,
+    const choice = (what: string, off: boolean, target: ServiceTarget): ItemAction => ({
+      label: off ? this.text.enable(what) : this.text.disable(what),
       icon: off ? 'check' : 'ban',
-      run: () => this.setService(name, off, target),
+      run: () => this.setService(what, off, target),
     });
     // While the whole floor is out, one seat of it cannot be used either way.
     if (kind === 'stand' || Object.hasOwn(floors, floor.id))
@@ -324,11 +323,7 @@ export class EditorFrame {
     const isOff = (id: string) => Object.hasOwn(units, id);
     const unit = this.editing.unit()!;
     const one = choice(
-      kind === 'seat'
-        ? `${this.editing.category().words.one} ${unit.label}`
-        : kind === 'table'
-          ? lower(title)
-          : title,
+      kind === 'seat' ? this.text.unit(unit.label, this.editing.category().words) : name,
       isOff(unit.unitId),
       { units: [unit.unitId] },
     );
@@ -336,10 +331,7 @@ export class EditorFrame {
     const ids = floor.units.filter((u) => u.row === unit.row).map((u) => u.unitId);
     const allOff = ids.every(isOff);
     // Seats that were out before keep their own reason.
-    return [
-      one,
-      choice(lower(title), allOff, { units: allOff ? ids : ids.filter((id) => !isOff(id)) }),
-    ];
+    return [one, choice(name, allOff, { units: allOff ? ids : ids.filter((id) => !isOff(id)) })];
   }
 
   protected closePopover(): void {
@@ -389,7 +381,7 @@ export class EditorFrame {
     field.value = '';
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      this.editing.say('Choose a photo, such as a JPG or PNG file.');
+      this.editing.say(this.text.notAPhoto);
       return;
     }
     this.clearPhoto();

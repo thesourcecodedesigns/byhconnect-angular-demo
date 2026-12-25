@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { newLandmark } from '@byh/layout';
+import { layoutText, newLandmark } from '@byh/layout';
 
+import { EDITOR_ENGLISH } from './english';
 import { Icon } from './icon';
 import { LAYOUT_EDITING } from './layout-editing';
 import { Menu } from './menu';
@@ -46,10 +47,20 @@ export class FloorTabs {
   template: `
     <div class="lv-row">
       <span class="lv-small">{{ label() }}</span>
-      <button type="button" class="lv-btn lv-btn--icon" aria-label="Shorter" (click)="resize(-2)">
+      <button
+        type="button"
+        class="lv-btn lv-btn--icon"
+        [attr.aria-label]="text.shorter"
+        (click)="resize(-2)"
+      >
         <byh-icon name="minus" />
       </button>
-      <button type="button" class="lv-btn lv-btn--icon" aria-label="Longer" (click)="resize(2)">
+      <button
+        type="button"
+        class="lv-btn lv-btn--icon"
+        [attr.aria-label]="text.longer"
+        (click)="resize(2)"
+      >
         <byh-icon name="plus" />
       </button>
     </div>
@@ -58,7 +69,8 @@ export class FloorTabs {
 })
 export class FloorLength {
   private readonly editing = inject(LAYOUT_EDITING);
-  readonly label = input('Length');
+  protected readonly text = layoutText('editor', EDITOR_ENGLISH);
+  readonly label = input(this.text.length);
   readonly min = input(8);
 
   protected resize(by: number): void {
@@ -72,13 +84,14 @@ export class FloorLength {
   imports: [Icon, Menu],
   template: `
     <byh-menu [choices]="choices()" (chosen)="add($event)">
-      <byh-icon name="flag" />Landmark
+      <byh-icon name="flag" />{{ text.landmark }}
     </byh-menu>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LandmarkMenu {
   private readonly editing = inject(LAYOUT_EDITING);
+  protected readonly text = layoutText('editor', EDITOR_ENGLISH);
   protected readonly choices = computed(() =>
     this.editing.category().landmarks.map((l) => ({ id: l.kind, label: l.label })),
   );
