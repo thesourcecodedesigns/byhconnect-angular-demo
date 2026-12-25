@@ -54,6 +54,14 @@ export interface TypeSetting extends TypeOption {
   custom?: boolean;
 }
 
+/** Two colours as hex codes. Every other colour is worked out from them. */
+export interface ThemeColours {
+  /** The sidebar, buttons and links. */
+  main: string;
+  /** Highlights: the strongest button and the counters. */
+  accent: string;
+}
+
 export interface AppSettings {
   /** Rupees taken in the app for each table booking. */
   tableHold: number;
@@ -66,6 +74,8 @@ export interface AppSettings {
   policyVersions: PolicyVersion[];
   amenities: Record<PropertyKind, AmenityGroup[]>;
   types: TypeSetting[];
+  /** The Book Your Hour colours apply while this is not set. */
+  theme?: ThemeColours;
 }
 
 export interface Announcement {

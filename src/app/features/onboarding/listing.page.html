@@ -1,7 +1,6 @@
 <div class="page">
   <div class="page-head">
     <div>
-      <a class="link small" routerLink="/properties">All properties</a>
       <h1>{{ property().name || 'New ' + property().type.toLowerCase() }}</h1>
     </div>
     <app-status-tag [status]="saved().status" />

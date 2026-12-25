@@ -44,7 +44,6 @@ import { RefundFieldComponent } from './refund-field.component';
       <div class="page">
         <div class="page-head">
           <div>
-            <a class="link small" routerLink="/admin/disputes">All cases</a>
             <h1>{{ d.topic }}</h1>
             <p>Case {{ d.code }}, opened {{ d.openedAt | date: 'd MMM y, h:mm a' }}</p>
           </div>

@@ -20,6 +20,7 @@
 @media (min-width: 56rem) {
   .decision {
     position: sticky;
-    top: 1rem;
+    // Below the top bar.
+    top: 5rem;
   }
 }

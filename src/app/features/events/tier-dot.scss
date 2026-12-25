@@ -4,34 +4,34 @@
   flex: none;
   width: 0.875rem;
   height: 0.875rem;
-  border: 2px solid #ba0001;
+  border: 2px solid light-dark(#ba0001, #ff8a80);
   border-radius: 0.25rem;
   background: var(--byh-bg-surface);
 }
 
 .dot[data-tier='1'] {
-  border-color: #d97706;
+  border-color: light-dark(#d97706, #f5a742);
 }
 
 .dot[data-tier='2'] {
-  border-color: #64748b;
+  border-color: light-dark(#64748b, #9fb0c8);
 }
 
 .dot[data-tier='3'] {
-  border-color: #1b5e20;
+  border-color: light-dark(#1b5e20, #7ccb82);
 }
 
 .dot[data-tier='4'] {
-  border-color: #0065ad;
+  border-color: light-dark(#0065ad, #6db8f2);
 }
 
 .dot[data-tier='5'] {
-  border-color: #7e22ce;
+  border-color: light-dark(#7e22ce, #c99bf5);
 }
 
 .dot.sold {
-  border-color: #d3d7d0;
-  background: #d3d7d0;
+  border-color: light-dark(#d3d7d0, #3a4233);
+  background: light-dark(#d3d7d0, #3a4233);
 }
 
 .dot.held {

@@ -30,7 +30,7 @@ The super admin signs in at `/admin/sign-in` with `admin@bookyourhour.example` a
 Any other account can sign in by typing its email under **Or use another email**.
 
 To see the whole path, sign in as Anjali, finish the Vembanad Lake Villa draft and send it for review.
-Then approve it as Meera. **Reset demo data** in the menu brings the samples back.
+Then approve it as Meera. **Reset demo data**, under your initials in the top bar, brings the samples back.
 
 Codes are simulated: email and mobile verification always uses `2468`. Actions marked "Demo" stand in for the guest.
 
@@ -68,6 +68,7 @@ The super admin owns the app and has pages for:
 - **Document expiry.** FSSAI licences and leases that have ended or end soon, with a button that reminds the vendor.
 - **Announcements.** Notices to all vendors, to one kind, or to chosen ones, with who has read them.
 - **App settings.** The table hold, the time to accept and to pay, when document alerts start, cancellation policies, amenities and property types.
+- **Theme.** The colours of the whole app, from a ready-made pair or any two of your own.
 - **Commission and tax.** The default commission, the GST on it, and a rate of its own for any vendor.
 - **Reports.** App payments, commission and bookings by month, city and vendor, with a CSV download.
 - **Users.** Everyone who can sign in, their roles, and whether their sign-in is on.
@@ -109,6 +110,16 @@ To try plans, sign in as the super admin and answer the request from Highrange S
 - What is not refunded after a cancellation is owed to the vendor, less commission.
 - A refund on a booking already paid out comes off the vendor's next payout.
 - Past months in Reports are sample totals. "This month so far" is counted from the demo's bookings.
+
+## Theme, menu and top bar
+
+- The super admin picks a main and an accent colour on **Theme**. `core/data/themes.ts` works out every other colour from them,
+  and darkens a pick when text on it would be hard to read. Status colours never change.
+- Each person chooses light, dark or the same as their device in the top bar, and can collapse the sidebar to icons.
+  Both are kept in the browser for each account. Light is the default.
+- Every colour comes from a token in `src/styles/_tokens.scss`, which holds its light and dark value. Use the tokens, not hex values.
+- Both areas share `shell/app-shell.component.ts`. Breadcrumbs come from the menu and the route's `title`.
+  A page about one record sets `data: { crumbs }` on its route, with a function from `shell/crumbs.ts`.
 
 ## Halls and ticketed events
 
