@@ -260,3 +260,6 @@ design: {
 Open `/layout-demo` in the app to try every category, with the editor beside the guest view. Nothing there is saved.
 
 `npm run build:layout` builds it and `npm run test:layout` tests it.
+
+`npm run test:browsers` runs the tests in `e2e` against `npm run build`, in Chromium, Firefox and WebKit, the engine of
+Safari. Install the browsers once with `npx playwright install`. GitHub runs all of these tests on every pull request.

@@ -1,0 +1,64 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Build and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:layout
+      # The build above has made the library already.
+      - run: npx ng test byh-partner
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app
+          path: dist/byh-partner/browser
+          retention-days: 1
+
+  browsers:
+    name: ${{ matrix.browser }}
+    needs: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: app
+          path: dist/byh-partner/browser
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npx playwright test --project='*${{ matrix.browser }}'
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: report-${{ matrix.browser }}
+          path: playwright-report
+          retention-days: 7
