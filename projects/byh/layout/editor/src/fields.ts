@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { layoutText } from '@byh/layout';
 
-import { EDITOR_ENGLISH } from './english';
+import { editorEnglish } from './english';
 
 /** Shows the saved value again after a change that was refused or corrected. */
 @Directive()
@@ -114,7 +114,7 @@ export class ChoiceField {
   readonly value = input.required<string>();
   readonly choices = input.required<readonly Choice[]>();
   /** Shown while the value is not one of the choices. */
-  readonly placeholder = input(layoutText('editor', EDITOR_ENGLISH).chooseOne);
+  readonly placeholder = input(layoutText('editor', editorEnglish).chooseOne);
   readonly changed = output<string>();
 
   protected known(): boolean {
@@ -137,7 +137,7 @@ export class ChoiceField {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddName {
-  protected readonly text = layoutText('editor', EDITOR_ENGLISH);
+  protected readonly text = layoutText('editor', editorEnglish);
   readonly label = input.required<string>();
   readonly placeholder = input('');
   readonly max = input(24);

@@ -5,7 +5,8 @@
     "@angular/aria": "^22.3.0",
     "@angular/cdk": "^22.3.0",
     "@angular/common": "^22.3.0",
-    "@angular/core": "^22.3.0"
+    "@angular/core": "^22.3.0",
+    "@angular/localize": "^22.3.0"
   },
   "sideEffects": false,
   "exports": {
@@ -20,6 +21,7 @@
     "./seats/edit": "./seats/edit/src/public-api.ts",
     "./stadium/edit": "./stadium/edit/src/public-api.ts",
     "./out-of-service": "./out-of-service/src/public-api.ts",
-    "./categories": "./categories/src/public-api.ts"
+    "./categories": "./categories/src/public-api.ts",
+    "./locales/*.json": "./locales/*.json"
   }
 }

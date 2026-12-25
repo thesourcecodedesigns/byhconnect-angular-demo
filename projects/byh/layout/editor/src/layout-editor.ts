@@ -19,7 +19,6 @@ import {
 } from '@angular/core';
 import {
   ALL_IN_SERVICE,
-  CHECKS_ENGLISH,
   LAYOUT_VERSION,
   type Layout,
   LayoutCategories,
@@ -31,6 +30,7 @@ import {
   type OutOfService,
   type ServiceTarget,
   checkLayout,
+  checksEnglish,
   layoutText,
   putBack,
   restoreService,
@@ -40,7 +40,7 @@ import {
 import { DesignLoader } from '@byh/layout/viewer';
 
 import { ItemActions, ItemForm, type ItemKind } from './item-form';
-import { EDITOR_ENGLISH } from './english';
+import { editorEnglish } from './english';
 import { LAYOUT_EDITING, type LayoutEditing } from './layout-editing';
 import { LayoutStart } from './layout-start';
 
@@ -97,8 +97,8 @@ interface Question {
 export class LayoutEditor implements Omit<LayoutEditing, 'layout'> {
   private readonly categories = inject(LayoutCategories);
   private readonly loader = inject(DesignLoader);
-  protected readonly text = layoutText('editor', EDITOR_ENGLISH);
-  private readonly checks = layoutText('checks', CHECKS_ENGLISH);
+  protected readonly text = layoutText('editor', editorEnglish);
+  private readonly checks = layoutText('checks', checksEnglish);
 
   /** The ID of a category the app listed with `provideLayouts`. */
   readonly categoryId = input.required<string>({ alias: 'category' });

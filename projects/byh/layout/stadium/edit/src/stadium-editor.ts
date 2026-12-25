@@ -31,7 +31,7 @@ import {
   Tiers,
 } from '@byh/layout/seats/edit';
 
-import { STADIUM_EDITOR_ENGLISH } from './english';
+import { stadiumEditorEnglish } from './english';
 
 const RINGS: readonly StandRing[] = ['lower', 'upper'];
 
@@ -165,7 +165,7 @@ const RINGS: readonly StandRing[] = ['lower', 'upper'];
 export class StandsEditor {
   protected readonly editing = inject(LAYOUT_EDITING);
   protected readonly rows = inject(RowEditing);
-  protected readonly text = layoutText('stadiumEditor', STADIUM_EDITOR_ENGLISH);
+  protected readonly text = layoutText('stadiumEditor', stadiumEditorEnglish);
   protected readonly rings = RINGS.map((id) => ({ id, label: this.text.rings[id] }));
 
   /** The category of every row in this stand, or empty when they differ. */

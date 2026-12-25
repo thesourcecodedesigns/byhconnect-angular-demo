@@ -1,10 +1,5 @@
 import { allUnits } from '@byh/layout';
-import {
-  SEAT_TEMPLATES,
-  banquetVenue,
-  diningFloor,
-  layoutFromCounts,
-} from '@byh/layout/categories';
+import { banquetVenue, diningFloor, layoutFromCounts, seatTemplates } from '@byh/layout/categories';
 
 import type {
   ActivityEntry,
@@ -1441,7 +1436,9 @@ const buildEvents = (day: string): Pick<DbState, 'seatMaps' | 'events' | 'shows'
     template: string,
     more: Partial<SeatMap> = {},
   ): SeatMap => {
-    const layout = SEAT_TEMPLATES.find((t) => t.id === template)!.build(id);
+    const layout = seatTemplates()
+      .find((t) => t.id === template)!
+      .build(id);
     return {
       id,
       propertyId: 'amber-hall',

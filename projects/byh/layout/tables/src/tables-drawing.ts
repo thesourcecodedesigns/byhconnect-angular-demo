@@ -3,7 +3,7 @@ import { type LayoutUnit, type UnitStatus, layoutText } from '@byh/layout';
 import { FloorDrawing } from '@byh/layout/viewer';
 
 import { SEAT_GAP, SEAT_SIZE, seatMarks } from './chairs';
-import { TABLES_ENGLISH } from './english';
+import { tablesEnglish } from './english';
 
 /** Draws the tables of a restaurant, or the spaces of a hall. */
 @Component({
@@ -13,7 +13,7 @@ import { TABLES_ENGLISH } from './english';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TablesDrawing extends FloorDrawing {
-  protected readonly text = layoutText('tables', TABLES_ENGLISH);
+  protected readonly text = layoutText('tables', tablesEnglish);
   protected readonly gap = SEAT_GAP;
   protected readonly seatSize = SEAT_SIZE;
 

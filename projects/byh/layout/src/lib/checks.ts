@@ -1,4 +1,4 @@
-import { CHECKS_ENGLISH } from './checks-english';
+import { checksEnglish } from './checks-english';
 import type { Box, Layout, LayoutFloor, LayoutUnit, ViewType } from './format';
 import { boxesOverlap } from './geometry';
 import type { LayoutText } from './text';
@@ -46,7 +46,7 @@ export const DEFAULT_LIMITS: Record<ViewType, LayoutLimits> = {
 export const checkLayout = (
   draft: Layout,
   limits: LayoutLimits = DEFAULT_LIMITS[draft.viewType],
-  text: LayoutText['checks'] = CHECKS_ENGLISH,
+  text: LayoutText['checks'] = checksEnglish(),
 ): LayoutProblem[] =>
   draft.viewType === 'seatMap' ? checkSeats(draft, limits, text) : checkPlan(draft, limits, text);
 

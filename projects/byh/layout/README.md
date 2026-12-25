@@ -26,7 +26,7 @@ List the categories the app shows. Each one takes settings to replace:
 import { cinema, restaurant, stadium } from '@byh/layout/categories';
 import { provideLayouts } from '@byh/layout';
 
-providers: [provideLayouts(restaurant(), cinema(), stadium({ limits: { stands: 60 } }))];
+providers: [provideLayouts(restaurant, cinema, () => stadium({ limits: { stands: 60 } }))];
 ```
 
 Then show a layout. The viewer finds the design from the category:
@@ -245,26 +245,51 @@ keeps its value.
 
 The limits start at 1,000 units on a floor, 60 seats in a row, 6 price tiers and 40 stands.
 
-## Other languages
+## Languages
 
-The library is in English until the app gives it other texts. Anything left out stays English:
+Every text is marked with `$localize`, from Angular's own i18n package `@angular/localize`. English is the source, and
+`locales/hi.json` (Hindi) and `locales/ml.json` (Malayalam) come with the library.
+
+An app needs the package, and `"polyfills": ["@angular/localize/init"]` in its build options. Then choose one way:
+
+**While the app runs**, with one build for every language. Load the file before the app starts:
+
+```ts
+import { loadTranslations } from '@angular/localize';
+
+const { default: hindi } = await import('@byh/layout/locales/hi.json');
+loadTranslations(hindi.translations);
+await bootstrapApplication(App, appConfig);
+```
+
+Each text is translated when it is first read, so load the page again after somebody chooses another language. List the
+categories as `provideLayouts(restaurant, () => cinema({ … }))`, because they hold texts too.
+
+**While the app is built**, with one build for each language: name the files under `i18n.locales` in `angular.json`.
+
+To add a language, copy a file in `locales`, change its `locale` and its texts, and add it to
+`tools/check-translations.mjs`. `npm run test:translations` finds texts that are missing, no longer used, or without one
+of their `{$placeholders}`.
+
+- A text whose form depends on a number has one message for one thing (`.one`) and one for several (`.many`).
+- Hindi and Malayalam texts leave the word for a table, seat or space unchanged in every sentence, so that a category can
+  use another word. In Hindi, choose a feminine one.
+- Names in a drawing, such as "Balcony", are saved with it and belong to the partner. Only the names that new things
+  start with, and those in templates, come from here.
+
+### Other words
+
+`provideLayoutText` changes the wording in one app. Anything left out stays as it is:
 
 ```ts
 provideLayoutText({
-  viewer: { fit: 'Alles zeigen', zoomIn: 'Vergrößern' },
-  editor: { problems: (count) => (count === 1 ? '1 Problem' : `${count} Probleme`) },
+  editor: { problems: (count) => (count === 1 ? '1 mistake' : `${count} mistakes`) },
 });
 ```
 
-- `LayoutText` lists every text, in one group for each entry point. A constant of that type fails the build while a text
-  is missing, so use it for a complete translation.
-- A text with a number or a name in it is a function, so a language can use its own order and plural forms.
-  `Intl.PluralRules` helps where there are more than two.
-- To choose a language, pass a function. It can use `inject`, for example for `LOCALE_ID`. It runs once, so load the
-  page again after somebody chooses another language.
-- `words`, `landmarks` and `templates` are settings of each category. Translate them there.
-- Names in a drawing, such as "Balcony", are saved with it and belong to the partner. Only the names that new things
-  start with come from here.
+- `LayoutText` lists every text, in one group for each entry point. A text with a number or a name in it is a function.
+- You can also pass a function. It can use `inject`, and it runs once.
+- `words`, `landmarks` and `templates` are settings of each category. Change them there.
 - Outside a component, pass your texts to `checkLayout` as its third value, and your own way to write a gate to
   `standName`.
 
@@ -280,7 +305,7 @@ const bus = {
   id: 'bus',
 };
 
-provideLayouts(cinema(), bus);
+provideLayouts(cinema, bus);
 ```
 
 Then use `category="bus"`. Give it its own `templates` too, because these are still the ones of a cinema.

@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -19,6 +20,11 @@ import {
 import { ItemForm, LayoutEditor, NumberField } from '@byh/layout/editor';
 import { OutOfServiceEditor } from '@byh/layout/out-of-service';
 import { LayoutViewer } from '@byh/layout/viewer';
+
+import { saveLanguage, savedLanguage } from '../../core/data/layout-language';
+import { LANGUAGES } from '../../core/data/translations';
+import type { Language } from '../../core/models';
+import { ToastService } from '../../core/services/toast.service';
 
 const NAMES: Record<string, string> = {
   restaurant: 'Restaurant',
@@ -52,9 +58,22 @@ const TAKEN = 7;
             every change you draw.
           </p>
         </div>
-        <button type="button" class="btn btn--outline" (click)="layout.set(null)">
-          Start again
-        </button>
+        <div class="row">
+          <label>
+            Language of the tools
+            <select (change)="setLanguage($any($event.target).value)">
+              <option value="">English</option>
+              @for (l of languages; track l.id) {
+                <option [value]="l.id" [lang]="l.id" [selected]="l.id === language">
+                  {{ l.own }}
+                </option>
+              }
+            </select>
+          </label>
+          <button type="button" class="btn btn--outline" (click)="layout.set(null)">
+            Start again
+          </button>
+        </div>
       </div>
       <div class="row" role="group" aria-label="Category">
         @for (c of categories; track c.id) {
@@ -68,7 +87,7 @@ const TAKEN = 7;
           </button>
         }
       </div>
-      <div class="both">
+      <div class="both" [attr.lang]="language || null">
         <section class="stack" aria-label="Partner editor">
           <h2>Partner editor</h2>
           <div class="row" role="group" aria-label="Partner view">
@@ -200,8 +219,12 @@ const TAKEN = 7;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LayoutDemoPage {
+  private readonly document = inject(DOCUMENT);
+  private readonly toast = inject(ToastService);
   protected readonly categories = inject(LayoutCategories).all;
   protected readonly names = NAMES;
+  protected readonly languages = LANGUAGES;
+  protected readonly language = savedLanguage();
   protected readonly category = signal(this.categories[0]);
   /** Opens the first template of the category that has something on it. */
   protected readonly layout = linkedSignal<Layout | null>(
@@ -254,6 +277,11 @@ export class LayoutDemoPage {
       ? `${names.length} ${names.length === 1 ? one : many} chosen: ${names.join(', ')}`
       : `Choose a ${one}.`;
   });
+
+  protected setLanguage(language: Language | ''): void {
+    if (saveLanguage(language)) this.document.location.reload();
+    else this.toast.show('This browser does not save the language.');
+  }
 
   protected setSpend(unitId: string, rupees: number): void {
     this.spend.update((old) => ({ ...old, [unitId]: rupees }));

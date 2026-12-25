@@ -32,7 +32,7 @@ import {
 } from '@byh/layout/editor';
 import type { ItemMove } from '@byh/layout/viewer';
 
-import { SEATS_EDITOR_ENGLISH } from './english';
+import { seatsEditorEnglish } from './english';
 
 const MAX_ROWS = 20;
 
@@ -40,7 +40,7 @@ const MAX_ROWS = 20;
 @Injectable()
 export class RowEditing {
   private readonly editing = inject(LAYOUT_EDITING);
-  private readonly text = layoutText('seatsEditor', SEATS_EDITOR_ENGLISH);
+  private readonly text = layoutText('seatsEditor', seatsEditorEnglish);
 
   readonly rows = computed(() => rowsOf(this.editing.floor()));
   /** The row of the seat that is selected. */
@@ -215,7 +215,7 @@ export class RowEditing {
 })
 export class RowForm {
   protected readonly editing = inject(LAYOUT_EDITING);
-  protected readonly text = layoutText('seatsEditor', SEATS_EDITOR_ENGLISH);
+  protected readonly text = layoutText('seatsEditor', seatsEditorEnglish);
   protected readonly rows = inject(RowEditing);
 }
 
@@ -251,7 +251,7 @@ export class RowForm {
 })
 export class RowActions {
   protected readonly editing = inject(LAYOUT_EDITING);
-  protected readonly text = layoutText('seatsEditor', SEATS_EDITOR_ENGLISH);
+  protected readonly text = layoutText('seatsEditor', seatsEditorEnglish);
   protected readonly rows = inject(RowEditing);
 }
 
@@ -295,7 +295,7 @@ export class RowActions {
 })
 export class RowList {
   protected readonly editing = inject(LAYOUT_EDITING);
-  protected readonly text = layoutText('seatsEditor', SEATS_EDITOR_ENGLISH);
+  protected readonly text = layoutText('seatsEditor', seatsEditorEnglish);
   protected readonly rows = inject(RowEditing);
 }
 
@@ -317,7 +317,7 @@ const SHAPES: readonly RowShape[] = ['straight', 'gentle', 'strong', 'angled'];
 })
 export class RowShapeField {
   protected readonly editing = inject(LAYOUT_EDITING);
-  protected readonly text = layoutText('seatsEditor', SEATS_EDITOR_ENGLISH);
+  protected readonly text = layoutText('seatsEditor', seatsEditorEnglish);
   protected readonly shapes = SHAPES.map((id) => ({ id, label: this.text.shapes[id] }));
 
   protected set(shape: RowShape): void {
@@ -374,7 +374,7 @@ export class RowShapeField {
 })
 export class AddRows {
   protected readonly editing = inject(LAYOUT_EDITING);
-  protected readonly text = layoutText('seatsEditor', SEATS_EDITOR_ENGLISH);
+  protected readonly text = layoutText('seatsEditor', seatsEditorEnglish);
   protected readonly rows = inject(RowEditing);
   protected readonly maxRows = MAX_ROWS;
 

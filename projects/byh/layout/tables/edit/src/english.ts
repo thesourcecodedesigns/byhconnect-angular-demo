@@ -1,54 +1,71 @@
 import type { LayoutText } from '@byh/layout';
 
-export const TABLES_EDITOR_ENGLISH: LayoutText['tablesEditor'] = {
-  floors: 'Floors',
-  floor: 'Floor',
-  addTable: 'Table',
-  addSpace: 'Space',
-  addGrid: 'Grid of tables',
+export const tablesEditorEnglish = (): LayoutText['tablesEditor'] => ({
+  floors: $localize`:@@layout.tablesEditor.floors:Floors`,
+  floor: $localize`:@@layout.tablesEditor.floor:Floor`,
+  addTable: $localize`:@@layout.tablesEditor.addTable:Table`,
+  addSpace: $localize`:@@layout.tablesEditor.addSpace:Space`,
+  addGrid: $localize`:@@layout.tablesEditor.addGrid:Grid of tables`,
   grid: (tables, seats, shape) =>
-    `${tables} ${shape === 'square' ? '' : `${shape} `}tables for ${seats}`,
-  tablesOn: (floor) => `Tables on ${floor}`,
-  spacesOn: (floor) => `Spaces on ${floor}`,
-  noneYet: ({ many }) => `No ${many} on this floor yet.`,
-  phone: ({ many }) => `Open this page on a tablet or computer to drag ${many} around the floor.`,
+    shape === 'round'
+      ? $localize`:@@layout.tablesEditor.grid.round:${tables}:tables: round tables for ${seats}:seats:`
+      : shape === 'long'
+        ? $localize`:@@layout.tablesEditor.grid.long:${tables}:tables: long tables for ${seats}:seats:`
+        : $localize`:@@layout.tablesEditor.grid.square:${tables}:tables: tables for ${seats}:seats:`,
+  tablesOn: (floor) => $localize`:@@layout.tablesEditor.tablesOn:Tables on ${floor}:floor:`,
+  spacesOn: (floor) => $localize`:@@layout.tablesEditor.spacesOn:Spaces on ${floor}:floor:`,
+  noneYet: ({ many }) =>
+    $localize`:@@layout.tablesEditor.noneYet:No ${many}:many: on this floor yet.`,
+  phone: ({ many }) =>
+    $localize`:@@layout.tablesEditor.phone:Open this page on a tablet or computer to drag ${many}:many: around the floor.`,
 
-  number: 'Number',
-  seats: 'Seats',
-  name: 'Name',
-  guests: 'Guests',
-  section: 'Section',
-  width: 'Width',
-  depth: 'Depth',
-  shape: 'Shape',
-  shapes: { square: 'Square', round: 'Round', long: 'Long' },
+  number: $localize`:@@layout.tablesEditor.number:Number`,
+  seats: $localize`:@@layout.tablesEditor.seats:Seats`,
+  name: $localize`:@@layout.tablesEditor.name:Name`,
+  guests: $localize`:@@layout.tablesEditor.guests:Guests`,
+  section: $localize`:@@layout.tablesEditor.section:Section`,
+  width: $localize`:@@layout.tablesEditor.width:Width`,
+  depth: $localize`:@@layout.tablesEditor.depth:Depth`,
+  shape: $localize`:@@layout.tablesEditor.shape:Shape`,
+  shapes: {
+    square: $localize`:@@layout.tablesEditor.shapes.square:Square`,
+    round: $localize`:@@layout.tablesEditor.shapes.round:Round`,
+    long: $localize`:@@layout.tablesEditor.shapes.long:Long`,
+  },
 
-  table: (label) => `Table ${label}`,
-  tableInText: (label) => `table ${label}`,
-  change: (label, { one }) => `Change ${one} ${label}`,
-  removeNamed: (name) => `Remove ${name}`,
-  duplicate: 'Duplicate',
-  turn: 'Turn',
-  remove: 'Remove',
+  table: (label) => $localize`:@@layout.tablesEditor.table:Table ${label}:label:`,
+  tableInText: (label) => $localize`:@@layout.tablesEditor.tableInText:table ${label}:label:`,
+  change: (label, { one }) =>
+    $localize`:@@layout.tablesEditor.change:Change ${one}:one: ${label}:label:`,
+  removeNamed: (name) => $localize`:@@layout.tablesEditor.removeNamed:Remove ${name}:name:`,
+  duplicate: $localize`:@@layout.tablesEditor.duplicate:Duplicate`,
+  turn: $localize`:@@layout.tablesEditor.turn:Turn`,
+  remove: $localize`:@@layout.tablesEditor.remove:Remove`,
 
-  floorTitle: (label) => `Floor ${label}`,
+  floorTitle: (label) => $localize`:@@layout.tablesEditor.floorTitle:Floor ${label}:label:`,
   hint: ({ one }) =>
-    `Select a ${one} to change it. Drag it, or use the arrow keys once it is selected, to move it. Hold Shift, or draw a box, to select several.`,
-  floorLength: 'Floor length',
-  removeFloor: (label) => `Remove floor ${label}`,
-  askRemoveFloor: (label) => `Remove floor ${label}?`,
-  confirmRemoveFloor: 'Remove floor',
+    $localize`:@@layout.tablesEditor.hint:Select a ${one}:one: to change it. Drag it, or use the arrow keys once it is selected, to move it. Hold Shift, or draw a box, to select several.`,
+  floorLength: $localize`:@@layout.tablesEditor.floorLength:Floor length`,
+  removeFloor: (label) =>
+    $localize`:@@layout.tablesEditor.removeFloor:Remove floor ${label}:label:`,
+  askRemoveFloor: (label) =>
+    $localize`:@@layout.tablesEditor.askRemoveFloor:Remove floor ${label}:label:?`,
+  confirmRemoveFloor: $localize`:@@layout.tablesEditor.confirmRemoveFloor:Remove floor`,
 
-  sectionsOn: (floor) => `Sections on ${floor}`,
-  sectionName: (label) => `Section name, now ${label}`,
-  newSection: 'New section name',
-  sectionExample: 'Such as Terrace',
-  spaceSectionExample: 'Such as Garden',
+  sectionsOn: (floor) => $localize`:@@layout.tablesEditor.sectionsOn:Sections on ${floor}:floor:`,
+  sectionName: (label) =>
+    $localize`:@@layout.tablesEditor.sectionName:Section name, now ${label}:label:`,
+  newSection: $localize`:@@layout.tablesEditor.newSection:New section name`,
+  sectionExample: $localize`:@@layout.tablesEditor.sectionExample:Such as Terrace`,
+  spaceSectionExample: $localize`:@@layout.tablesEditor.spaceSectionExample:Such as Garden`,
 
-  entrance: 'Entrance',
-  firstSection: 'Standard section',
-  firstSpaceSection: 'Indoor',
-  newSpace: (count) => `Room ${count}`,
-  copyOf: (label, again, max) =>
-    `${label.slice(0, Math.max(1, max - 8))} copy${again > 1 ? ` ${again}` : ''}`,
-};
+  entrance: $localize`:@@layout.tablesEditor.entrance:Entrance`,
+  firstSection: $localize`:@@layout.tablesEditor.firstSection:Standard section`,
+  firstSpaceSection: $localize`:@@layout.tablesEditor.firstSpaceSection:Indoor`,
+  newSpace: (count) => $localize`:@@layout.tablesEditor.newSpace:Room ${count}:count:`,
+  copyOf: (label, again, max) => {
+    const copy = $localize`:@@layout.tablesEditor.copyOf:copy`;
+    const end = ` ${copy}${again > 1 ? ` ${again}` : ''}`;
+    return label.slice(0, Math.max(1, max - copy.length - 4)) + end;
+  },
+});

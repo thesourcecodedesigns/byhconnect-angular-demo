@@ -2,10 +2,11 @@ import type { Layout, LayoutFloor, StandRing, UnitStatus } from './format';
 import { newLevel } from './rows';
 import { ALL_IN_SERVICE, type OutOfService, isOutOfService } from './service';
 
-/** For example "Stand B, Gate 2". Pass `text` for another language. */
+/** For example "Stand B, Gate 2". Pass `text` for other words. */
 export const standName = (
   floor: LayoutFloor,
-  text = (label: string, gate: string): string => `${label}, Gate ${gate}`,
+  text = (label: string, gate: string): string =>
+    $localize`:@@layout.stands.gate:${label}:label:, Gate ${gate}:gate:`,
 ): string => (floor.stand?.gate ? text(floor.label, floor.stand.gate) : floor.label);
 
 /** One stand as the stadium map draws it. */
@@ -70,7 +71,7 @@ export const newStand = (
   id: string,
   label: string,
   like: LayoutFloor,
-  pitch = 'Pitch',
+  pitch = $localize`:@@layout.stadiumEditor.pitch:Pitch`,
 ): LayoutFloor => ({
   ...newLevel(id, label, like),
   landmarks: [{ id: 'stage', kind: 'stage', label: pitch, x: 4, y: 1, w: 16, h: 3 }],

@@ -8,7 +8,7 @@ import {
   newStand,
   standsOf,
 } from '@byh/layout';
-import { SEAT_TEMPLATES, STADIUM_TEMPLATES } from '@byh/layout/categories';
+import { seatTemplates, stadiumTemplates } from '@byh/layout/categories';
 
 import { checkSeatMap, pickTogether, seatsLabel } from '../data/event-rules';
 import { packSeats, readDrawings, unpackSeats } from '../data/seat-storage';
@@ -18,13 +18,16 @@ import type { Layout, LayoutUnit } from '../models';
 import { EventsService } from './events.service';
 import { SessionService } from './session.service';
 
-const ground = (id = 'club-ground'): Layout => SEAT_TEMPLATES.find((t) => t.id === id)!.build('g');
+const ground = (id = 'club-ground'): Layout =>
+  seatTemplates()
+    .find((t) => t.id === id)!
+    .build('g');
 const anywhere = { label: 'Ground', seats: Infinity } as LayoutUnit;
 const messages = (layout: Layout) => checkSeatMap(layout, anywhere).map((p) => p.message);
 
 describe('stands of a stadium', () => {
   it('describes each template with its real number of seats', () => {
-    for (const t of STADIUM_TEMPLATES.filter((t) => /\d seats/.test(t.hint)))
+    for (const t of stadiumTemplates().filter((t) => /\d seats/.test(t.hint)))
       expect(t.hint).toContain(`${allUnits(t.build('g')).length.toLocaleString('en-IN')} seats`);
   });
 

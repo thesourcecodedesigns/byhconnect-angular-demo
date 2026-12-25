@@ -49,7 +49,7 @@ export const appConfig: ApplicationConfig = {
       withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
     ),
-    provideLayouts(restaurant(), hallSpaces(), hallEvents(), cinema(), seminar(), stadium()),
+    provideLayouts(restaurant, hallSpaces, hallEvents, cinema, seminar, stadium),
     { provide: LOCALE_ID, useValue: 'en-IN' },
     { provide: TitleStrategy, useClass: AppTitleStrategy },
     {

@@ -1,13 +1,16 @@
 import { Component, signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { clearTranslations, loadTranslations } from '@angular/localize';
 import {
   ALL_IN_SERVICE,
-  CHECKS_ENGLISH,
   type Layout,
   type LayoutCategory,
   type LayoutText,
   type LayoutTextChanges,
   type OutOfService,
+  allUnits,
+  checkLayout,
+  checksEnglish,
   provideLayoutText,
   provideLayouts,
   withOverrides,
@@ -17,28 +20,30 @@ import { LayoutEditor } from '@byh/layout/editor';
 import { OutOfServiceEditor } from '@byh/layout/out-of-service';
 import { LayoutViewer } from '@byh/layout/viewer';
 
-import { EDITOR_ENGLISH } from '../../editor/src/english';
-import { OUT_OF_SERVICE_ENGLISH } from '../../out-of-service/src/english';
-import { SEATS_EDITOR_ENGLISH } from '../../seats/edit/src/english';
-import { SEATS_ENGLISH } from '../../seats/src/english';
-import { STADIUM_EDITOR_ENGLISH } from '../../stadium/edit/src/english';
-import { STADIUM_ENGLISH } from '../../stadium/src/english';
-import { TABLES_EDITOR_ENGLISH } from '../../tables/edit/src/english';
-import { TABLES_ENGLISH } from '../../tables/src/english';
-import { VIEWER_ENGLISH } from '../../viewer/src/english';
+import hindi from '../../locales/hi.json';
+import malayalam from '../../locales/ml.json';
+import { editorEnglish } from '../../editor/src/english';
+import { outOfServiceEnglish } from '../../out-of-service/src/english';
+import { seatsEditorEnglish } from '../../seats/edit/src/english';
+import { seatsEnglish } from '../../seats/src/english';
+import { stadiumEditorEnglish } from '../../stadium/edit/src/english';
+import { stadiumEnglish } from '../../stadium/src/english';
+import { tablesEditorEnglish } from '../../tables/edit/src/english';
+import { tablesEnglish } from '../../tables/src/english';
+import { viewerEnglish } from '../../viewer/src/english';
 
 const ENGLISH: LayoutText = {
-  viewer: VIEWER_ENGLISH,
-  tables: TABLES_ENGLISH,
-  seats: SEATS_ENGLISH,
-  stadium: STADIUM_ENGLISH,
+  viewer: viewerEnglish(),
+  tables: tablesEnglish(),
+  seats: seatsEnglish(),
+  stadium: stadiumEnglish(),
   popover: { close: 'Close' },
-  outOfService: OUT_OF_SERVICE_ENGLISH,
-  editor: EDITOR_ENGLISH,
-  tablesEditor: TABLES_EDITOR_ENGLISH,
-  seatsEditor: SEATS_EDITOR_ENGLISH,
-  stadiumEditor: STADIUM_EDITOR_ENGLISH,
-  checks: CHECKS_ENGLISH,
+  outOfService: outOfServiceEnglish(),
+  editor: editorEnglish(),
+  tablesEditor: tablesEditorEnglish(),
+  seatsEditor: seatsEditorEnglish(),
+  stadiumEditor: stadiumEditorEnglish(),
+  checks: checksEnglish(),
 };
 
 /** A made-up language: every text of the library in brackets, so that one it forgot stands out. */
@@ -193,6 +198,40 @@ describe('provideLayoutText', () => {
       expect(english()).toEqual([]);
     },
   );
+
+  describe.each([
+    ['hi', hindi.translations],
+    ['ml', malayalam.translations],
+  ])('in %s', (_, translations) => {
+    beforeEach(() => loadTranslations(translations));
+    afterEach(() => clearTranslations());
+
+    /** Names of keys, files and price tiers that stay in Latin letters. */
+    const KEPT = /\b(Shift|Enter|Escape|JPG|PNG|VIP)\b/g;
+
+    it.each([restaurant, hallSpaces, cinema, stadium].map((c) => [c.name, c] as const))(
+      'has every text of %s',
+      async (_, make) => {
+        const category = make();
+        TestBed.configureTestingModule({ providers: [provideLayouts(make)] });
+        fixture = TestBed.createComponent(Host);
+        const host = fixture.componentInstance;
+        host.category.set(category.id);
+        await settle();
+        const left = () => english().filter((t) => /[a-z]{2}/i.test(t.replace(KEPT, '')));
+        expect(left()).toEqual([]);
+
+        for (const t of category.templates) {
+          const layout = t.build('x');
+          host.layout.set(layout);
+          host.out.set(ALL_IN_SERVICE);
+          await settle();
+          expect(left(), t.id).toEqual([]);
+          if (allUnits(layout).length) expect(checkLayout(layout), t.id).toEqual([]);
+        }
+      },
+    );
+  });
 
   it('keeps the English for what is left out, and asks a function once', async () => {
     let asked = 0;

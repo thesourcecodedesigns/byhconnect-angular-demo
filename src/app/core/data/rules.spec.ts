@@ -1,5 +1,5 @@
 import { allUnits } from '@byh/layout';
-import { TABLE_TEMPLATES, layoutFromCounts } from '@byh/layout/categories';
+import { layoutFromCounts, tableTemplates } from '@byh/layout/categories';
 
 import { addDays } from '../dates';
 import type { Booking, Layout } from '../models';
@@ -96,7 +96,7 @@ describe('table plan checks', () => {
 
   it('passes the live plan and every template', () => {
     expect(check(copy())).toEqual([]);
-    for (const t of TABLE_TEMPLATES)
+    for (const t of tableTemplates())
       expect(checkPlan(t.build('x'), null, [], DAY), t.name).toEqual([]);
   });
 
