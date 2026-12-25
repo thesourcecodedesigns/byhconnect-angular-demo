@@ -17,6 +17,8 @@ export interface QuoteOrder {
   /** Rooms only: the guest pays in the app and not at the property. */
   payNow?: boolean;
   code?: string;
+  /** Tickets only: what the drinks cost. */
+  drinks?: number;
 }
 
 export interface Quote {
@@ -77,6 +79,7 @@ export class PricingService {
               usedByGuest: this.timesUsed(coupon.id, o.guestId),
             }
           : undefined,
+      drinks: o.drinks,
     });
     const total = totalOf(parts);
     return {

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 import { offerName, totalOf } from '../core/data/price';
-import type { BookingKind, PriceParts } from '../core/models';
+import type { BookingKind, OrderedDrink, PriceParts } from '../core/models';
 import { inr } from './inr.pipe';
 
 export type PriceViewer = 'guest' | 'vendor' | 'platform';
@@ -79,6 +79,8 @@ export class PriceBreakdownComponent {
   readonly viewer = input<PriceViewer>('guest');
   /** For example "2 nights". Added to the first line. */
   readonly detail = input('');
+  /** Shown line by line. The price holds only their sum. */
+  readonly drinks = input<OrderedDrink[]>([]);
 
   protected readonly total = computed(() => inr(totalOf(this.parts())));
   protected readonly lines = computed<Line[]>(() => {
@@ -109,6 +111,8 @@ export class PriceBreakdownComponent {
         label: this.kind() === 'ticket' ? `GST (${p.taxRate}%)` : `Taxes (${p.taxRate}%)`,
         value: inr(p.tax),
       });
+    for (const d of this.drinks())
+      out.push({ label: `${d.name} × ${d.quantity}`, value: inr(d.price * d.quantity) });
     if (p.payNow?.off)
       out.push({
         label: `Pay-now discount (${p.payNow.percent}%)`,

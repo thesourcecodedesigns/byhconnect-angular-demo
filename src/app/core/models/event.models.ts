@@ -47,9 +47,26 @@ export interface VenueEvent {
   description: string;
   /** Empty for a movie, which can play on any screen. Each of its shows names one. */
   seatMapId: string;
+  /** Guests call this number from the event page. Empty for movies. */
+  organiserPhone: string;
+  /** Short words guests see on the event, such as Indie or Folk. */
+  tags: string[];
   /** Movies only. */
   certificate?: Certificate;
   genre?: string;
+}
+
+/** One line of the drinks menu that guests order from when they buy tickets. */
+export interface Drink {
+  id: string;
+  propertyId: string;
+  name: string;
+  description: string;
+  /** Whole rupees, taxes included. */
+  price: number;
+  alcoholic: boolean;
+  /** Guests see only drinks that are switched on. */
+  on: boolean;
 }
 
 export type ShowStatus = 'draft' | 'on-sale' | 'cancelled';

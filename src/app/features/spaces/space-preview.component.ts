@@ -10,6 +10,7 @@ import {
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 
 import { allUnits } from '../../core/data/layout-checks';
+import { DEMO_ID } from '../../core/data/oversight-seed';
 import { ADVANCE_PARTS } from '../../core/data/price';
 import { EVENT_TYPES } from '../../core/data/reference.data';
 import { DURATION_IDS, durationLabel } from '../../core/data/spaces';
@@ -20,6 +21,7 @@ import { SettingsService } from '../../core/services/settings.service';
 import { SpacesService } from '../../core/services/spaces.service';
 import { ToastService } from '../../core/services/toast.service';
 import { LayoutViewComponent } from '../../layout-view/layout-view.component';
+import { sharedIdText } from '../../ui/booking-text';
 import { InrPipe } from '../../ui/inr.pipe';
 import { PriceBreakdownComponent } from '../../ui/price-breakdown.component';
 import { ClockPipe } from '../../ui/time.pipe';
@@ -60,6 +62,8 @@ export class SpacePreviewComponent {
   protected readonly date = signal(this.firstDay);
   protected readonly eventType = signal<EventType>('Wedding');
   protected readonly code = signal('');
+  protected readonly savedId = sharedIdText(DEMO_ID);
+  protected readonly shareId = signal(true);
   protected readonly duration = signal<SpaceDuration>('4-hours');
   protected readonly guests = signal(20);
   /** Start times that finish before the venue closes. */
@@ -134,6 +138,7 @@ export class SpacePreviewComponent {
       ...this.request(space.unitId),
       eventType: this.eventType(),
       code: this.code(),
+      shareId: this.shareId(),
     });
     this.toast.show(
       'problem' in result

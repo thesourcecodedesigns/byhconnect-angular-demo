@@ -37,6 +37,8 @@ export interface PriceParts {
   tokens: number;
   taxRate: number;
   tax: number;
+  /** Drinks ordered with tickets. Their prices include taxes, so no tax is added. */
+  drinks: number;
 }
 
 /** How a guest paid in the app. */

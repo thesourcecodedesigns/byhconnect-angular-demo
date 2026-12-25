@@ -34,6 +34,26 @@ export interface ChangeProposal {
   status: 'waiting' | 'agreed';
 }
 
+export type IdType = 'Aadhaar card' | 'Driving licence' | 'Voter ID' | 'Passport';
+
+/** All a property ever sees of a guest's ID. The full number and the photo stay on the phone. */
+export interface SharedId {
+  type: IdType;
+  last4: string;
+  name: string;
+}
+
+/** Drinks bought with tickets. The name and price are kept as they were when ordered. */
+export interface OrderedDrink {
+  drinkId: string;
+  name: string;
+  price: number;
+  alcoholic: boolean;
+  quantity: number;
+  /** How many the guest has picked up at the counter. */
+  collected: number;
+}
+
 export interface Booking {
   id: string;
   /** The code the guest shows at check-in. */
@@ -63,6 +83,12 @@ export interface Booking {
   /** Ticket bookings only: the show and the seats bought together. */
   showId: string | null;
   seatIds: string[];
+  drinks: OrderedDrink[];
+  /** Rooms and halls only. Null when the guest shows the ID on arrival instead. */
+  sharedId: SharedId | null;
+  /** When the guests came and went. */
+  arrivedAt: string | null;
+  leftAt: string | null;
   /** What the guest pays: tax added, every discount taken off. For a table, the hold only. */
   amount: number;
   price: PriceParts;

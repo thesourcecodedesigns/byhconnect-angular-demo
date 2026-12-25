@@ -118,6 +118,7 @@ The rules are in `core/data/price.ts`, in this order:
 - Halls take a third of the total in the app, rounded up to ₹1,000. The rest is paid at the venue.
 - A table takes a hold, which is set against the food bill. A promotion comes off that bill at the restaurant.
 - A hotel chooses if guests pay now, at the property, or either. Guests cannot book a date before **Take bookings from**.
+- Drinks ordered with tickets are added after tax, because their prices include it. Commission is taken from them like the rest of the sale.
 - Tokens appear on sample bookings only. Earning and spending them is not built yet.
 - **Payments**, **Bills of guests** lists what is paid and pending, with hall balances and food bills. The rules are in `core/data/bill.ts`.
 - What a guest gets back on each date is worked out in `core/data/cancellation.ts`. New listings start on the Standard policy.
@@ -156,6 +157,27 @@ Sign in as Anjali and open **The Amber Hall**.
 The super admin sets hall durations, advances and ticket refund steps under **App settings**.
 In the real app, the database must stop double sales, for example with a unique index on show and seat.
 
+## Arrivals, tickets and drinks
+
+**Check-in** reads the QR code of a room, table, hall or ticket with the camera, or from a photo of the code. Staff can also type the code.
+The camera needs HTTPS, or `localhost`, and the person's permission.
+
+- **Tickets.** The first scan checks the whole group in, and the second one checks it out. After that the ticket is refused.
+  Entry works only on the day of the show. A second scan within two minutes asks first, because it is often the same code read twice.
+- **Rooms, tables and halls.** A scan opens the booking, and staff finish the check-in. For rooms and halls it shows the ID the guest shared:
+  its type, last four digits and name, or "No ID shared". The full number never reaches this app.
+- **Drinks counter.** Switch to it at the top of the page. A scan there lists the drinks ordered with the ticket and does not check anyone in or out.
+  Drinks can be handed over while the group is inside.
+- **Drinks menu.** Halls that sell tickets, cinemas and seminar halls each have one. Guests order up to 10 of each drink with their tickets.
+  Prices include taxes, no offer comes off them, and an order keeps the prices it was made with.
+- **Move to another table.** Open a table booking. It offers tables that are open, free at that time and big enough. The price does not change.
+
+To try it, sign in as Anjali, open **The Amber Hall**, and open a ticket booking for tonight. It shows the guest's QR code, which another phone or laptop
+with this demo can scan, and a **Demo: scan this code** link. The rules are in `core/data/gate.ts` and `core/data/drinks.ts`.
+
+The QR code holds `HOURLY:` and the booking code. The real app needs a code signed by the server, so that nobody can make one up.
+There is no age or licence check for alcoholic drinks yet, only a reminder to staff. That rule needs legal advice.
+
 ## Movie theatres and seminar halls
 
 Both sell numbered seats and nothing else. An event hall also rents out its spaces.
@@ -191,5 +213,5 @@ Sample dates move forward each day, so there are always arrivals today.
 
 ## Not in the demo
 
-Real sign-in, AI, payments, file storage, maps, QR scanning, email, SMS and WhatsApp. AI drafts are sample text built from the listing's own details in `description-writer.ts`. iCal links are samples and do not sync.
+Real sign-in, AI, payments, file storage, maps, signed QR codes, email, SMS and WhatsApp. AI drafts are sample text built from the listing's own details in `description-writer.ts`. iCal links are samples and do not sync.
 The commission rate is not decided, so the demo uses sample rates. Role checks, staff permissions, the admin password, feature switches, blocked guests and the activity log run in the browser only and are not security. The real API must enforce them.

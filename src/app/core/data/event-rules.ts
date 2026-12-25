@@ -26,6 +26,24 @@ export const ticketRules = (kind: PropertyKind | undefined, rules: TicketRules):
 export const maxTickets = (kind: PropertyKind | undefined, rules: TicketRules): number =>
   rules.maxSeats[isSeated(kind) ? kind : 'hall'];
 
+/** Tags on one event. */
+export const MAX_TAGS = 5;
+
+/** Splits "Indie, Folk" into tags, without repeats. */
+export const tagsFrom = (typed: string): string[] => {
+  const seen = new Set<string>();
+  return typed
+    .split(',')
+    .map((t) => t.trim().replace(/\s+/g, ' '))
+    .filter((t) => t && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()));
+};
+
+export const tagsProblem = (typed: string): string | null => {
+  const tags = tagsFrom(typed);
+  if (tags.length > MAX_TAGS) return `Use up to ${MAX_TAGS} tags.`;
+  return tags.some((t) => t.length > 20) ? 'Keep each tag to 20 letters.' : null;
+};
+
 /** The seat map of a show. A movie names its screen on each show, other events have one map. */
 export const mapIdOf = (show: EventShow, event: VenueEvent): string =>
   show.seatMapId ?? event.seatMapId;

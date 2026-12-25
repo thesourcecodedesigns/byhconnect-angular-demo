@@ -2,11 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 
 import { countOf } from '../../core/data/app-settings';
+import { DEMO_ID } from '../../core/data/oversight-seed';
 import { addDays, daysBetween } from '../../core/dates';
 import type { AppPayMethod, Property, RoomType } from '../../core/models';
 import { SettingsService } from '../../core/services/settings.service';
 import { StaysService } from '../../core/services/stays.service';
 import { ToastService } from '../../core/services/toast.service';
+import { sharedIdText } from '../../ui/booking-text';
 import { inr } from '../../ui/inr.pipe';
 import { PriceBreakdownComponent } from '../../ui/price-breakdown.component';
 
@@ -63,6 +65,13 @@ import { PriceBreakdownComponent } from '../../ui/price-breakdown.component';
             [value]="code()"
             (input)="code.set($any($event.target).value)"
           />
+        </label>
+        <label class="wide"
+          >ID for faster check-in
+          <select (change)="shareId.set($any($event.target).value === 'share')">
+            <option value="share">{{ savedId }}</option>
+            <option value="later">Show my ID at check-in</option>
+          </select>
         </label>
       </header>
       <div class="plan" aria-live="polite">
@@ -140,6 +149,8 @@ export class StayCheckoutComponent {
     this.ways[0].id as AppPayMethod | 'property',
   );
   protected readonly code = signal('');
+  protected readonly savedId = sharedIdText(DEMO_ID);
+  protected readonly shareId = signal(true);
 
   private readonly request = computed(() => {
     const way = this.pay();
@@ -152,6 +163,7 @@ export class StayCheckoutComponent {
       guests: Math.min(2, this.data.room.maxGuests) * this.units(),
       payMethod: way === 'property' ? null : way,
       code: this.code(),
+      shareId: this.shareId(),
     };
   });
   protected readonly problem = computed(() => this.stays.problem(this.request()));

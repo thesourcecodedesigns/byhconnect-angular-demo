@@ -56,7 +56,7 @@ export const splitBooking = (rules: FeeRule[], vendorId: string, b: Booking): Sp
   if (b.payment === 'at-property') return split(kept, 0, 0);
   const paid = paidInApp(b);
   const keptShare = paid ? kept / paid : b.paymentStatus === 'refunded' ? 0 : 1;
-  const beforeTax = vendorPrice(b.price);
+  const beforeTax = vendorPrice(b.price) + b.price.drinks;
   return split(
     kept,
     commissionAt(rules, vendorId, b.createdAt),

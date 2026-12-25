@@ -26,6 +26,7 @@ const PAY_WAYS: Record<Booking['payment'], string> = {
       [kind]="b.kind"
       [detail]="detail()"
       [viewer]="viewer()"
+      [drinks]="b.drinks"
     />
     @if (b.kind === 'table' && b.price.promotion; as offer) {
       <p class="small">

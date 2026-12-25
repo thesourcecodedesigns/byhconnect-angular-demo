@@ -249,3 +249,5 @@ export const PHOTO_LIBRARY: Record<PropertyKind, string[]> = {
   cinema: CINEMA_LIBRARY,
   seminar: SEMINAR_LIBRARY,
 };
+
+export const PHONE = /^\+?[\d\s-]{10,16}$/;

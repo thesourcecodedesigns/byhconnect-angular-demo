@@ -4,7 +4,7 @@ import { openingProblem } from '../data/availability';
 import { countOf } from '../data/app-settings';
 import { guestProblem } from '../data/guests';
 import { MockStore } from '../data/mock-store';
-import { DEMO_GUEST } from '../data/oversight-seed';
+import { DEMO_GUEST, DEMO_ID } from '../data/oversight-seed';
 import { emptyBooking } from '../data/seed.data';
 import { eachDate, today } from '../dates';
 import { newId } from '../ids';
@@ -23,6 +23,8 @@ export interface StayRequest {
   /** Null when the guest pays at the property. */
   payMethod: AppPayMethod | null;
   code: string;
+  /** The guest shares the ID saved in their app. */
+  shareId?: boolean;
 }
 
 /** Room bookings as the guest app makes them. */
@@ -90,6 +92,7 @@ export class StaysService {
       units: r.units,
       guests: r.guests,
       amount: quote.total,
+      sharedId: r.shareId ? { ...DEMO_ID } : null,
       price: quote.parts,
       payment: r.payMethod ? 'prepaid' : 'at-property',
       payMethod: r.payMethod,
