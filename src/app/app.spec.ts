@@ -65,10 +65,11 @@ describe('who can open what', () => {
 
   it('leaves the app from a page that needs a property', async () => {
     expect(await url('anjali@marina.example', '/payments', 'marina')).toBe('/payments');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
     TestBed.inject(SessionService).signOut();
-    await TestBed.inject(Router).navigateByUrl('/sign-in');
     TestBed.tick();
-    expect(TestBed.inject(Router).url).toBe('/sign-in');
+    // The menu must not send them to Today while they are on the way out.
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('closes a page that is switched off for the vendor', async () => {
