@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { allUnits, newId } from '@byh/layout';
+import { allUnits, layoutText, newId } from '@byh/layout';
 import { AddName, Icon, LAYOUT_EDITING, TextField } from '@byh/layout/editor';
+
+import { SEATS_EDITOR_ENGLISH } from './english';
 
 /** The price tiers. Every level and stand shares them. */
 @Component({
@@ -15,7 +17,7 @@ import { AddName, Icon, LAYOUT_EDITING, TextField } from '@byh/layout/editor';
         <div class="lv-line">
           <span class="lv-dot" [attr.data-tier]="i"></span>
           <byh-text-field
-            [label]="'Tier name, now ' + t.label"
+            [label]="text.tierName(t.label)"
             [bare]="true"
             [needed]="true"
             [value]="t.label"
@@ -25,7 +27,7 @@ import { AddName, Icon, LAYOUT_EDITING, TextField } from '@byh/layout/editor';
             <button
               type="button"
               class="lv-btn lv-btn--danger lv-btn--icon"
-              [attr.aria-label]="'Remove ' + t.label"
+              [attr.aria-label]="text.removeTier(t.label)"
               (click)="remove(t.id)"
             >
               <byh-icon name="x" />
@@ -34,7 +36,11 @@ import { AddName, Icon, LAYOUT_EDITING, TextField } from '@byh/layout/editor';
         </div>
       }
       @if (tiers.length < editing.category().limits.tiers) {
-        <byh-add-name label="New tier name" [placeholder]="words().example" (added)="add($event)" />
+        <byh-add-name
+          [label]="text.newTier"
+          [placeholder]="words().example"
+          (added)="add($event)"
+        />
       }
     </section>
   `,
@@ -42,17 +48,18 @@ import { AddName, Icon, LAYOUT_EDITING, TextField } from '@byh/layout/editor';
 })
 export class Tiers {
   protected readonly editing = inject(LAYOUT_EDITING);
+  protected readonly text = layoutText('seatsEditor', SEATS_EDITOR_ENGLISH);
   protected readonly words = computed(() =>
     this.editing.floor().stand
       ? {
-          title: 'Ticket categories',
-          hint: 'Stands at the same price share a category. You set the prices for every match.',
-          example: 'New, such as Family',
+          title: this.text.categories,
+          hint: this.text.categoriesHint,
+          example: this.text.categoryExample,
         }
       : {
-          title: 'Price tiers',
-          hint: 'You set the price of each tier for every show.',
-          example: 'New tier, such as Student',
+          title: this.text.tiers,
+          hint: this.text.tiersHint,
+          example: this.text.tierExample,
         },
   );
 
@@ -69,7 +76,7 @@ export class Tiers {
 
   protected remove(id: string): void {
     if (allUnits(this.editing.layout()).some((u) => u.sectionId === id))
-      return this.editing.say('Move its rows to another tier first.');
+      return this.editing.say(this.text.tierInUse);
     this.editing.commit((d) =>
       d.floors.forEach((f) => (f.sections = f.sections.filter((s) => s.id !== id))),
     );

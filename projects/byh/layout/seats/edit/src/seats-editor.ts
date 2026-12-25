@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { newId, newLevel } from '@byh/layout';
+import { layoutText, newId, newLevel } from '@byh/layout';
 import { EditorFrame, FloorLength, FloorTabs, LAYOUT_EDITING, TextField } from '@byh/layout/editor';
 
+import { SEATS_EDITOR_ENGLISH } from './english';
 import { AddRows, RowActions, RowEditing, RowForm, RowList, RowShapeField } from './rows';
 import { Tiers } from './tiers';
 
@@ -29,7 +30,7 @@ import { Tiers } from './tiers';
       (unitsCopied)="rows.copy($event)"
     >
       <ng-template #bar>
-        <byh-floor-tabs label="Levels" one="Level" (added)="addLevel()" />
+        <byh-floor-tabs [label]="text.levels" [one]="text.level" (added)="addLevel()" />
       </ng-template>
       <ng-template #list><byh-row-list /></ng-template>
       <ng-template #item>
@@ -39,11 +40,10 @@ import { Tiers } from './tiers';
       <ng-template #place>
         <h2>{{ f.label }}</h2>
         <p class="lv-muted lv-small">
-          Select a seat to change its row. Drag a row, or use the arrow keys once a seat is
-          selected, to move it. Hold Shift, or draw a box, to select several seats.
+          {{ text.hint }}
         </p>
         <byh-text-field
-          label="Level name"
+          [label]="text.levelName"
           [needed]="true"
           [value]="f.label"
           (changed)="rename($event)"
@@ -53,7 +53,7 @@ import { Tiers } from './tiers';
           <byh-floor-length />
           @if (editing.layout().floors.length > 1) {
             <button type="button" class="lv-btn lv-btn--danger" (click)="remove()">
-              Remove level
+              {{ text.removeLevel }}
             </button>
           }
         </div>
@@ -69,14 +69,16 @@ import { Tiers } from './tiers';
 })
 export class SeatsEditor {
   protected readonly editing = inject(LAYOUT_EDITING);
+  protected readonly text = layoutText('seatsEditor', SEATS_EDITOR_ENGLISH);
   protected readonly rows = inject(RowEditing);
 
   protected addLevel(): void {
     const id = newId('lv');
     const { floors } = this.editing.layout();
     const taken = new Set(floors.map((f) => f.label));
-    const label =
-      ['Balcony', 'Upper balcony'].find((l) => !taken.has(l)) ?? `Level ${floors.length + 1}`;
+    let n = 2;
+    while (taken.has(this.text.newLevel(n))) n++;
+    const label = this.text.newLevel(n);
     this.editing.commit((d) => void d.floors.push(newLevel(id, label, d.floors[0])));
     this.editing.openFloor(id);
   }
@@ -86,6 +88,9 @@ export class SeatsEditor {
   }
 
   protected remove(): void {
-    this.editing.removeFloor(`Remove ${this.editing.floor().label}?`, 'Remove level');
+    this.editing.removeFloor(
+      this.text.askRemoveLevel(this.editing.floor().label),
+      this.text.removeLevel,
+    );
   }
 }

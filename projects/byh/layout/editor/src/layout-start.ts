@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
-import { type Layout, type LayoutCategory, type TableCount, newId } from '@byh/layout';
+import { type Layout, type LayoutCategory, type TableCount, layoutText, newId } from '@byh/layout';
 
+import { EDITOR_ENGLISH } from './english';
 import { NumberField } from './fields';
 import { Icon } from './icon';
 
@@ -10,7 +11,7 @@ import { Icon } from './icon';
   imports: [Icon, NumberField],
   template: `
     <section class="lv-panel">
-      <h2>Start with a template</h2>
+      <h2>{{ text.templates }}</h2>
       <div class="lv-choices">
         @for (t of category().templates; track t.id) {
           <button type="button" class="lv-choice" (click)="started.emit(t.build(id()))">
@@ -23,11 +24,11 @@ import { Icon } from './icon';
         }
       </div>
       @if (category().fromCounts; as build) {
-        <h2>Or tell us what you have</h2>
+        <h2>{{ text.counts }}</h2>
         <div class="lv-choices">
           @for (c of counts(); track c.seats) {
             <byh-number-field
-              [label]="'Tables that seat ' + c.seats"
+              [label]="text.tablesFor(c.seats)"
               [min]="0"
               [max]="40"
               [value]="c.count"
@@ -42,7 +43,7 @@ import { Icon } from './icon';
             [disabled]="!total()"
             (click)="started.emit(build(id(), counts()))"
           >
-            Create plan with {{ total() }} tables
+            {{ text.create(total()) }}
           </button>
         </div>
       }
@@ -51,6 +52,7 @@ import { Icon } from './icon';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LayoutStart {
+  protected readonly text = layoutText('editor', EDITOR_ENGLISH);
   readonly category = input.required<LayoutCategory>();
   readonly started = output<Layout>();
 

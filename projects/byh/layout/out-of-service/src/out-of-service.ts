@@ -19,11 +19,14 @@ import {
   type OutOfService,
   type ServiceTarget,
   type UnitStatus,
+  layoutText,
   putBack,
   takeOut,
   withOverrides,
 } from '@byh/layout';
 import { LayoutViewer } from '@byh/layout/viewer';
+
+import { OUT_OF_SERVICE_ENGLISH } from './english';
 
 const PLAIN_WORDS: Pick<LayoutWords, 'one' | 'many' | 'outOfService'> = {
   one: 'place',
@@ -54,6 +57,7 @@ interface Group {
 })
 export class OutOfServiceEditor {
   private readonly categories = inject(LayoutCategories);
+  protected readonly text = layoutText('outOfService', OUT_OF_SERVICE_ENGLISH);
 
   /** The ID of a category the app listed with `provideLayouts`. */
   readonly categoryId = input.required<string>({ alias: 'category' });
@@ -97,7 +101,7 @@ export class OutOfServiceEditor {
   /** What is out, by floor and then by reason. */
   protected readonly groups = computed(() => {
     const { units, floors } = this.outOfService();
-    const { one, many } = this.words();
+    const words = this.words();
     return this.layout().floors.flatMap((f): Group[] => {
       const byReason = new Map<string, LayoutUnit[]>();
       for (const u of f.units)
@@ -109,7 +113,7 @@ export class OutOfServiceEditor {
               {
                 key: f.id,
                 title: f.label,
-                names: `All ${f.units.length} ${many}`,
+                names: this.text.all(f.units.length, words),
                 reason: floors[f.id],
                 target: { floors: [f.id] },
               },
@@ -117,9 +121,11 @@ export class OutOfServiceEditor {
           : []),
         ...[...byReason].map(([reason, list]) => ({
           key: `${f.id}/${reason}`,
-          title: `${list.length} ${list.length === 1 ? one : many}${
-            this.layout().floors.length > 1 ? `, ${f.label}` : ''
-          }`,
+          title: this.text.group(
+            list.length,
+            words,
+            this.layout().floors.length > 1 ? f.label : '',
+          ),
           names: this.names(list),
           reason,
           target: { units: this.ids(list) },

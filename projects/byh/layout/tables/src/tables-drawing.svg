@@ -6,7 +6,7 @@
   [class.many]="view.selectMany()"
   [attr.viewBox]="'0 0 ' + floor().width + ' ' + height()"
   role="group"
-  [attr.aria-label]="'Floor ' + floor().label"
+  [attr.aria-label]="text.floor(floor().label)"
   [attr.aria-description]="help()"
   (focusin)="focusIn($event)"
   (pointermove)="moveDrag($event)"
@@ -106,7 +106,7 @@
       } @else {
         <text [attr.x]="u.w / 2" [attr.y]="u.h / 2">{{ u.label }}</text>
         @if (!u.out && (u.status === 'booked' || u.status === 'closed')) {
-          <text class="state" [attr.x]="u.w / 2" [attr.y]="u.h / 2 + 0.75">{{ u.status }}</text>
+          <text class="state" [attr.x]="u.w / 2" [attr.y]="u.h / 2 + 0.75">{{ statusWord(u.status) }}</text>
         }
       }
     </g>

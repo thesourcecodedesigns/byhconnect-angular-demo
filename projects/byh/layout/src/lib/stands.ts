@@ -2,9 +2,11 @@ import type { Layout, LayoutFloor, StandRing, UnitStatus } from './format';
 import { newLevel } from './rows';
 import { ALL_IN_SERVICE, type OutOfService, isOutOfService } from './service';
 
-/** For example "Stand B, Gate 2". */
-export const standName = (floor: LayoutFloor): string =>
-  floor.stand?.gate ? `${floor.label}, Gate ${floor.stand.gate}` : floor.label;
+/** For example "Stand B, Gate 2". Pass `text` for another language. */
+export const standName = (
+  floor: LayoutFloor,
+  text = (label: string, gate: string): string => `${label}, Gate ${gate}`,
+): string => (floor.stand?.gate ? text(floor.label, floor.stand.gate) : floor.label);
 
 /** One stand as the stadium map draws it. */
 export interface StandView {
@@ -64,9 +66,14 @@ export const standsOf = (
   });
 
 /** A new empty stand on the same tier, with the pitch in front. */
-export const newStand = (id: string, label: string, like: LayoutFloor): LayoutFloor => ({
+export const newStand = (
+  id: string,
+  label: string,
+  like: LayoutFloor,
+  pitch = 'Pitch',
+): LayoutFloor => ({
   ...newLevel(id, label, like),
-  landmarks: [{ id: 'stage', kind: 'stage', label: 'Pitch', x: 4, y: 1, w: 16, h: 3 }],
+  landmarks: [{ id: 'stage', kind: 'stage', label: pitch, x: 4, y: 1, w: 16, h: 3 }],
   stand: { ring: like.stand?.ring ?? 'lower', gate: '' },
 });
 

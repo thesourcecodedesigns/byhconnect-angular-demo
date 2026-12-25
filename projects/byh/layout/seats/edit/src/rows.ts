@@ -14,6 +14,7 @@ import {
   addRows,
   allUnits,
   copyRows,
+  layoutText,
   newId,
   redrawRow,
   removedSeats,
@@ -31,17 +32,15 @@ import {
 } from '@byh/layout/editor';
 import type { ItemMove } from '@byh/layout/viewer';
 
-const AISLES = [
-  { id: '0', label: 'None' },
-  { id: '1', label: 'Middle' },
-  { id: '2', label: 'Two sides' },
-];
+import { SEATS_EDITOR_ENGLISH } from './english';
+
 const MAX_ROWS = 20;
 
 /** Changes the rows of the open level or stand. An editor of seats provides it. */
 @Injectable()
 export class RowEditing {
   private readonly editing = inject(LAYOUT_EDITING);
+  private readonly text = layoutText('seatsEditor', SEATS_EDITOR_ENGLISH);
 
   readonly rows = computed(() => rowsOf(this.editing.floor()));
   /** The row of the seat that is selected. */
@@ -54,17 +53,18 @@ export class RowEditing {
     const seat = this.editing.unit();
     return row && seat
       ? {
-          title: `Row ${row.row}`,
+          title: this.text.row(row.row),
+          name: this.text.rowInText(row.row),
           item: { ...row, seat },
           menu: [
             {
-              label: `Remove seat ${seat.label}`,
+              label: this.text.removeSeat(seat.label),
               icon: 'remove',
               danger: true,
               run: () => this.removeSeat(),
             },
             {
-              label: `Remove row ${row.row}`,
+              label: this.text.removeRow(row.row),
               icon: 'remove',
               danger: true,
               run: () => this.remove(row.row),
@@ -75,12 +75,15 @@ export class RowEditing {
       : null;
   });
   /** Stadiums call a price tier a category. */
-  readonly tierWord = computed(() => (this.editing.floor().stand ? 'Category' : 'Tier'));
+  readonly tierWord = computed(() =>
+    this.editing.floor().stand ? this.text.category : this.text.tier,
+  );
+  readonly aisles = this.text.aisleChoices.map((label, i) => ({ id: `${i}`, label }));
 
   tier(id: string): { label: string; index: number } {
     const { sections } = this.editing.floor();
     const index = sections.findIndex((s) => s.id === id);
-    return { index, label: sections[index]?.label ?? 'No tier' };
+    return { index, label: sections[index]?.label ?? this.text.noTier };
   }
 
   add(rows: { count: number; seats: number; aisles: Aisles; tierId: string }): void {
@@ -98,9 +101,8 @@ export class RowEditing {
       // Every stand of a stadium has its own row names.
       const floor = this.editing.floor();
       const rivals = floor.stand ? floor.units : allUnits(this.editing.layout());
-      if (rivals.some((u) => u.row === next))
-        return this.editing.refuse(`Row ${next} already exists.`);
-      if (!/^[A-Z]{1,3}$/.test(next)) return this.editing.refuse('Use 1 to 3 letters for a row.');
+      if (rivals.some((u) => u.row === next)) return this.editing.refuse(this.text.rowExists(next));
+      if (!/^[A-Z]{1,3}$/.test(next)) return this.editing.refuse(this.text.rowLetters);
     }
     const redraw = size !== undefined || aisles !== undefined;
     if (next === row && !tierId && !redraw) return;
@@ -182,14 +184,14 @@ export class RowEditing {
     @if (rows.row(); as r) {
       <div class="lv-pair">
         <byh-text-field
-          label="Row"
+          [label]="text.rowName"
           [max]="3"
           [describedBy]="editing.refusal() ? editing.refusalId : null"
           [value]="r.row"
           (changed)="rows.edit({ row: $event })"
         />
         <byh-number-field
-          label="Seats"
+          [label]="text.seats"
           [max]="editing.category().limits.seatsPerRow"
           [value]="r.size"
           (changed)="rows.edit({ size: $event })"
@@ -201,8 +203,8 @@ export class RowEditing {
           (changed)="rows.edit({ tierId: $event })"
         />
         <byh-choice-field
-          label="Aisles"
-          [choices]="aisles"
+          [label]="text.aisles"
+          [choices]="rows.aisles"
           [value]="'' + r.aisles"
           (changed)="rows.edit({ aisles: $any(+$event) })"
         />
@@ -213,8 +215,8 @@ export class RowEditing {
 })
 export class RowForm {
   protected readonly editing = inject(LAYOUT_EDITING);
+  protected readonly text = layoutText('seatsEditor', SEATS_EDITOR_ENGLISH);
   protected readonly rows = inject(RowEditing);
-  protected readonly aisles = AISLES;
 }
 
 /** What can be done with the seat that is selected, or with its row. */
@@ -223,15 +225,15 @@ export class RowForm {
   imports: [Icon, Toolbar, ToolbarWidget],
   template: `
     @if (rows.row(); as r) {
-      <div ngToolbar class="lv-row" [attr.aria-label]="'Change row ' + r.row">
+      <div ngToolbar class="lv-row" [attr.aria-label]="text.changeRow(r.row)">
         @if (!editing.phone()) {
           <button type="button" ngToolbarWidget class="lv-btn" (click)="rows.removeSeat()">
-            Remove seat {{ editing.unit()?.label }}
+            {{ text.removeSeat(editing.unit()?.label ?? '') }}
           </button>
         }
         @if (rows.removed(); as n) {
           <button type="button" ngToolbarWidget class="lv-btn" (click)="rows.putBackSeats()">
-            Put back {{ n }} removed {{ n === 1 ? 'seat' : 'seats' }}
+            {{ text.putBack(n) }}
           </button>
         }
         <button
@@ -240,7 +242,7 @@ export class RowForm {
           class="lv-btn lv-btn--danger"
           (click)="rows.remove(r.row)"
         >
-          <byh-icon name="remove" />Remove row {{ r.row }}
+          <byh-icon name="remove" />{{ text.removeRow(r.row) }}
         </button>
       </div>
     }
@@ -249,6 +251,7 @@ export class RowForm {
 })
 export class RowActions {
   protected readonly editing = inject(LAYOUT_EDITING);
+  protected readonly text = layoutText('seatsEditor', SEATS_EDITOR_ENGLISH);
   protected readonly rows = inject(RowEditing);
 }
 
@@ -258,7 +261,7 @@ export class RowActions {
   imports: [Icon, RowActions, RowForm],
   template: `
     <div class="lv-stack">
-      <h2>Rows in {{ editing.floor().label }}</h2>
+      <h2>{{ text.rowsIn(editing.floor().label) }}</h2>
       <ul class="lv-list">
         @for (r of rows.rows(); track r.row) {
           @let open = rows.row()?.row === r.row;
@@ -271,8 +274,10 @@ export class RowActions {
               (click)="editing.select(open ? null : r.seats[0].unitId)"
             >
               <span class="lv-dot" [attr.data-tier]="tier.index"></span>
-              <strong>Row {{ r.row }}</strong>
-              <span class="lv-muted lv-small">{{ r.seats.length }} seats, {{ tier.label }}</span>
+              <strong>{{ text.row(r.row) }}</strong>
+              <span class="lv-muted lv-small">{{
+                text.rowSummary(r.seats.length, tier.label)
+              }}</span>
             </button>
             @if (open) {
               <byh-row-form />
@@ -280,28 +285,21 @@ export class RowActions {
             }
           </li>
         } @empty {
-          <li class="lv-muted">No rows here yet.</li>
+          <li class="lv-muted">{{ text.noRows }}</li>
         }
       </ul>
-      <p class="lv-note">
-        <byh-icon name="info" />Open this page on a tablet or computer to move rows and take out
-        single seats.
-      </p>
+      <p class="lv-note"><byh-icon name="info" />{{ text.phone }}</p>
     </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RowList {
   protected readonly editing = inject(LAYOUT_EDITING);
+  protected readonly text = layoutText('seatsEditor', SEATS_EDITOR_ENGLISH);
   protected readonly rows = inject(RowEditing);
 }
 
-const SHAPES: { id: RowShape; label: string }[] = [
-  { id: 'straight', label: 'Straight' },
-  { id: 'gentle', label: 'Slightly curved' },
-  { id: 'strong', label: 'Strongly curved' },
-  { id: 'angled', label: 'Sides angled' },
-];
+const SHAPES: readonly RowShape[] = ['straight', 'gentle', 'strong', 'angled'];
 
 /** Curves or angles all rows of the open level or stand. */
 @Component({
@@ -309,7 +307,7 @@ const SHAPES: { id: RowShape; label: string }[] = [
   imports: [ChoiceField],
   template: `
     <byh-choice-field
-      label="Shape of the rows"
+      [label]="text.shape"
       [choices]="shapes"
       [value]="editing.floor().rowShape ?? 'straight'"
       (changed)="set($any($event))"
@@ -319,7 +317,8 @@ const SHAPES: { id: RowShape; label: string }[] = [
 })
 export class RowShapeField {
   protected readonly editing = inject(LAYOUT_EDITING);
-  protected readonly shapes = SHAPES;
+  protected readonly text = layoutText('seatsEditor', SEATS_EDITOR_ENGLISH);
+  protected readonly shapes = SHAPES.map((id) => ({ id, label: this.text.shapes[id] }));
 
   protected set(shape: RowShape): void {
     this.editing.edit((f) => {
@@ -336,16 +335,16 @@ export class RowShapeField {
   template: `
     @let a = adding();
     <section class="lv-panel">
-      <h2>Add rows</h2>
+      <h2>{{ text.addRows }}</h2>
       <div class="lv-pair">
         <byh-number-field
-          label="Rows"
+          [label]="text.rows"
           [max]="maxRows"
           [value]="a.count"
           (changed)="set({ count: $event })"
         />
         <byh-number-field
-          label="Seats in each"
+          [label]="text.seatsInEach"
           [max]="editing.category().limits.seatsPerRow"
           [value]="a.seats"
           (changed)="set({ seats: $event })"
@@ -357,15 +356,15 @@ export class RowShapeField {
           (changed)="set({ tierId: $event })"
         />
         <byh-choice-field
-          label="Aisles"
-          [choices]="aisles"
+          [label]="text.aisles"
+          [choices]="rows.aisles"
           [value]="'' + a.aisles"
           (changed)="set({ aisles: $any(+$event) })"
         />
       </div>
       <div class="lv-row">
         <button type="button" class="lv-btn lv-btn--strong" (click)="rows.add(a)">
-          <byh-icon name="plus" />Add {{ a.count * a.seats }} seats
+          <byh-icon name="plus" />{{ text.addSeats(a.count * a.seats) }}
         </button>
         <byh-landmark-menu />
       </div>
@@ -375,8 +374,8 @@ export class RowShapeField {
 })
 export class AddRows {
   protected readonly editing = inject(LAYOUT_EDITING);
+  protected readonly text = layoutText('seatsEditor', SEATS_EDITOR_ENGLISH);
   protected readonly rows = inject(RowEditing);
-  protected readonly aisles = AISLES;
   protected readonly maxRows = MAX_ROWS;
 
   private readonly firstTier = computed(() => this.editing.floor().sections[0].id);
