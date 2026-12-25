@@ -10,7 +10,9 @@
               {{ e.performer }}. {{ e.certificate }}, {{ e.genre }}, {{ e.language }},
               {{ e.durationMinutes }} minutes.
             } @else {
-              {{ e.performer }}. {{ e.category }}, {{ e.language }},
+              {{ e.performer }}.
+              {{ e.match ? e.match.format + ' ' + e.category.toLowerCase() : e.category }},
+              {{ e.language ? e.language + ',' : '' }}
               {{ e.durationMinutes }} minutes, {{ e.minAge ? e.minAge + ' and over' : 'all ages' }}.
             }
           </p>
@@ -102,7 +104,7 @@
             />
           </mat-form-field>
           <mat-form-field>
-            <mat-label>{{ seated() ? 'Doors open' : 'Gates open' }}</mat-label>
+            <mat-label>{{ seated() && !stadium() ? 'Doors open' : 'Gates open' }}</mat-label>
             <input
               matInput
               type="time"
@@ -198,7 +200,46 @@
             <h2>Seats</h2>
             <span class="tag {{ s.state.tone }}">{{ s.state.label }}</span>
           </div>
-          @if (layout()!.floors.length > 1) {
+          @if (stands().length) {
+            <app-stadium-map
+              class="stadium"
+              [stands]="stands()"
+              [sales]="true"
+              [cricket]="e.category === 'Cricket'"
+              [selectedId]="floor()!.id"
+              (pick)="openStand($event)"
+            />
+            @if (openedStand(); as x) {
+              <div class="seat-info">
+                <h3>{{ x.name }}</h3>
+                <span class="small muted"
+                  >{{ x.sold }} of {{ x.seats }} sold{{
+                    x.held ? ', ' + x.held + ' held back' : ''
+                  }}</span
+                >
+                @if (session.canManage() && upcoming() && s.status !== 'cancelled') {
+                  @if (x.free) {
+                    <button
+                      type="button"
+                      class="btn btn--outline btn--sm"
+                      (click)="holdStand(true)"
+                    >
+                      Hold back the {{ x.free }} free seats
+                    </button>
+                  }
+                  @if (x.held) {
+                    <button
+                      type="button"
+                      class="btn btn--outline btn--sm"
+                      (click)="holdStand(false)"
+                    >
+                      Put {{ x.held }} back on sale
+                    </button>
+                  }
+                }
+              </div>
+            }
+          } @else if (layout()!.floors.length > 1) {
             <div class="row" role="group" aria-label="Levels">
               @for (f of layout()!.floors; track f.id) {
                 <button
@@ -293,14 +334,14 @@
             <h2>This {{ word() }}</h2>
             <dl class="facts">
               @if (seated()) {
-                <dt>{{ cinema() ? 'Screen' : 'Room' }}</dt>
+                <dt>{{ cinema() ? 'Screen' : stadium() ? 'Ground' : 'Room' }}</dt>
                 <dd>{{ s.room }}</dd>
               }
               @if (cinema()) {
                 <dt>Version</dt>
                 <dd>{{ s.language }}, {{ s.format }}</dd>
               }
-              <dt>{{ seated() ? 'Doors open' : 'Gates open' }}</dt>
+              <dt>{{ seated() && !stadium() ? 'Doors open' : 'Gates open' }}</dt>
               <dd>{{ s.gatesOpen | clock }}</dd>
               <dt>Starts</dt>
               <dd>{{ s.time | clock }}</dd>
@@ -341,7 +382,8 @@
     }
   } @else {
     <p class="empty">
-      This {{ cinema() ? 'movie' : 'event' }} is not part of the property that is open now.
+      This {{ cinema() ? 'movie' : stadium() ? 'match' : 'event' }} is not part of the property that
+      is open now.
     </p>
   }
 </div>

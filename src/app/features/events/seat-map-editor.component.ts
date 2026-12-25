@@ -15,19 +15,28 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { fromEvent, map } from 'rxjs';
 
+import { MAX_STANDS, standsOf } from '../../core/data/event-rules';
 import { type LayoutProblem, allUnits } from '../../core/data/layout-checks';
-import { type Aisles, maxSeatsPerRow } from '../../core/data/seat-map-templates';
+import { type Aisles, maxSeatsPerRow, rowName } from '../../core/data/seat-map-templates';
 import { newId } from '../../core/ids';
-import type { Landmark, LandmarkKind, Layout, LayoutFloor, SeatMap } from '../../core/models';
+import type {
+  Landmark,
+  LandmarkKind,
+  Layout,
+  LayoutFloor,
+  SeatMap,
+  StandRing,
+} from '../../core/models';
 import { EventsService } from '../../core/services/events.service';
 import { ToastService } from '../../core/services/toast.service';
 import { type ItemMove, LayoutViewComponent } from '../../layout-view/layout-view.component';
+import { StadiumMapComponent } from '../../layout-view/stadium-map.component';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
 import { LandmarkPanelComponent } from '../booking-view/landmark-panel.component';
 import { LayoutHistory } from '../booking-view/layout-history';
 import { LANDMARKS, newLandmark, resizeItem, turnItem } from '../booking-view/layout-items';
-import { addRows, newLevel, redrawRow, rowsOf } from './seat-rows';
+import { addRows, copyStand, moveStand, newLevel, newStand, redrawRow, rowsOf } from './seat-rows';
 
 const MAX_TIERS = 6;
 
@@ -44,6 +53,7 @@ const MAX_TIERS = 6;
     MatMenuModule,
     MatSelectModule,
     NgTemplateOutlet,
+    StadiumMapComponent,
   ],
   templateUrl: './seat-map-editor.component.html',
   styleUrls: [
@@ -141,6 +151,49 @@ export class SeatMapEditorComponent {
     this.selectedId.set(p.itemId);
   }
 
+  // Stands of a stadium --------------------------------------------------
+
+  protected readonly maxStands = MAX_STANDS;
+  protected readonly stands = computed(() => standsOf(this.draft()));
+  protected readonly standProblems = computed(() => new Set(this.problems().map((p) => p.floorId)));
+  /** The category of every row in this stand, or empty when they differ. */
+  protected readonly standTier = computed(() => {
+    const used = new Set(this.floor().units.map((u) => u.sectionId));
+    return used.size === 1 ? [...used][0] : '';
+  });
+
+  protected addStand(copy: boolean): void {
+    const id = newId('st');
+    const { id: fromId } = this.floor();
+    const taken = new Set(this.draft().floors.map((f) => f.label.toLowerCase()));
+    let n = 0;
+    while (taken.has(`stand ${rowName(n)}`.toLowerCase())) n++;
+    const label = `Stand ${rowName(n)}`;
+    this.history.commit((d) => {
+      const at = d.floors.findIndex((f) => f.id === fromId);
+      const from = d.floors[at];
+      d.floors.splice(at + 1, 0, copy ? copyStand(id, label, from) : newStand(id, label, from));
+    });
+    this.openLevel(id);
+  }
+
+  protected moveStand(step: 1 | -1): void {
+    const { id } = this.floor();
+    this.history.commit((d) => moveStand(d, id, step));
+  }
+
+  protected setRing(ring: StandRing): void {
+    this.edit((f) => void (f.stand!.ring = ring));
+  }
+
+  protected setGate(gate: string): void {
+    this.edit((f) => void (f.stand!.gate = gate.trim()));
+  }
+
+  protected setStandTier(tierId: string): void {
+    this.edit((f) => f.units.forEach((u) => (u.sectionId = tierId)));
+  }
+
   protected addLevel(): void {
     const id = newId('lv');
     const taken = new Set(this.draft().floors.map((f) => f.label));
@@ -162,7 +215,7 @@ export class SeatMapEditorComponent {
       const ok = await this.confirm.ask({
         title: `Remove ${level.label}?`,
         body: `Its ${level.units.length} seats are removed from the draft. You can undo this.`,
-        action: 'Remove level',
+        action: level.stand ? 'Remove stand' : 'Remove level',
         danger: true,
       });
       if (!ok) return;
@@ -209,7 +262,9 @@ export class SeatMapEditorComponent {
     const row = this.row()!.row;
     const name = field.value.trim().toUpperCase();
     if (name === row) return;
-    const taken = allUnits(this.draft()).some((u) => u.row === name);
+    // Every stand of a stadium has its own row names.
+    const rivals = this.floor().stand ? this.floor().units : allUnits(this.draft());
+    const taken = rivals.some((u) => u.row === name);
     if (!/^[A-Z]{1,3}$/.test(name) || taken) {
       this.toast.show(taken ? `Row ${name} already exists` : 'Use 1 to 3 letters for a row');
       field.value = row;

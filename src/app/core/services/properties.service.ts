@@ -79,6 +79,7 @@ export class PropertiesService {
         cancellation: this.settings.firstPolicy(),
         ...(choice.kind === 'hall' || choice.kind === 'seminar' ? { opens: '08:00' } : {}),
         ...(choice.kind === 'cinema' ? { opens: '09:00', closes: '00:00' } : {}),
+        ...(choice.kind === 'stadium' ? { opens: '09:00', closes: '23:00' } : {}),
         ...details?.policies,
       },
     };

@@ -17,6 +17,7 @@ const HEADINGS: { kind: PropertyKind; title: string }[] = [
   { kind: 'hall', title: 'Halls and meeting venues' },
   { kind: 'cinema', title: 'Movie theatres' },
   { kind: 'seminar', title: 'Seminar halls' },
+  { kind: 'stadium', title: 'Stadiums' },
 ];
 
 type Question = 'type' | 'space' | 'rooms' | 'check';

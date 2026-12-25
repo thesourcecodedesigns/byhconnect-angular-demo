@@ -28,3 +28,9 @@
     grid-template-columns: minmax(0, 1fr) 19rem;
   }
 }
+
+.stadium app-stadium-map {
+  width: 100%;
+  max-width: 32rem;
+  margin: 0 auto;
+}

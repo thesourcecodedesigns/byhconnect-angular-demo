@@ -78,7 +78,7 @@ import { SeatPricesComponent } from './seat-prices.component';
             [attr.aria-pressed]="tab() === 'map'"
             (click)="tab.set('map')"
           >
-            {{ service.seated() ? 'Seats' : 'Seat map' }}
+            {{ service.isStadium() ? 'Stands and seats' : service.seated() ? 'Seats' : 'Seat map' }}
           </button>
           @if (service.seated()) {
             <button

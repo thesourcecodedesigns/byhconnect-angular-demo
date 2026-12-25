@@ -1,4 +1,11 @@
-import type { Layout, LayoutFloor, LayoutSection, LayoutUnit } from '../models';
+import type {
+  Layout,
+  LayoutFloor,
+  LayoutSection,
+  LayoutUnit,
+  SeatedKind,
+  StandRing,
+} from '../models';
 
 export const SEAT_FLOOR_WIDTH = 24;
 
@@ -18,6 +25,14 @@ export const CINEMA_TIERS: LayoutSection[] = [
 export const SEMINAR_TIERS: LayoutSection[] = [
   { id: 'front', label: 'Front rows' },
   { id: 'standard', label: 'Standard' },
+];
+
+/** The ticket categories of a stadium. Stands at the same price share one. */
+export const STADIUM_TIERS: LayoutSection[] = [
+  { id: 'pavilion', label: 'Pavilion' },
+  { id: 'premium', label: 'Premium' },
+  { id: 'general', label: 'General' },
+  { id: 'upper', label: 'Upper tier' },
 ];
 
 /** Row names in order: A to Z, then AA, AB and so on. */
@@ -102,11 +117,52 @@ const stalls = (
 
 export interface SeatMapTemplate {
   id: string;
-  kind: 'hall' | 'cinema' | 'seminar';
+  kind: 'hall' | SeatedKind;
   name: string;
   hint: string;
   build: (idPrefix: string) => Layout;
 }
+
+interface StandPlan {
+  label: string;
+  tier: string;
+  rows: number;
+  seats: number;
+  gate: string;
+  ring?: StandRing;
+}
+
+/** One stand, with the pitch in front of row A and its gate behind the last row. */
+const stand = (prefix: string, s: StandPlan): LayoutFloor => ({
+  ...stalls(prefix, [{ ...s, tier: s.tier }], 2, 'Pitch', STADIUM_TIERS),
+  id: prefix,
+  label: s.label,
+  stand: { ring: s.ring ?? 'lower', gate: s.gate },
+});
+
+const stadium = (prefix: string, stands: StandPlan[]): Layout =>
+  seatMap(stands.map((s, i) => stand(`${prefix}-${i + 1}`, s)));
+
+/** Ten stands around the ground, with the pavilion behind one end, and six above them. */
+const CRICKET_GROUND: StandPlan[] = [
+  { label: 'Pavilion', tier: 'pavilion', rows: 8, seats: 16, gate: '1' },
+  ...['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'J'].map((name, i) => ({
+    label: `Stand ${name}`,
+    // The stands next to the pavilion and behind the other end have the best view.
+    tier: [0, 4, 8].includes(i) ? 'premium' : 'general',
+    rows: 9,
+    seats: 20,
+    gate: String(2 + Math.floor(i / 3)),
+  })),
+  ...['A', 'B', 'C', 'D', 'E', 'F'].map((name, i) => ({
+    label: `Upper ${name}`,
+    tier: 'upper',
+    rows: 7,
+    seats: 20,
+    gate: String(5 + Math.floor(i / 3)),
+    ring: 'upper' as const,
+  })),
+];
 
 const seatMap = (floors: LayoutFloor[]): Layout => ({
   schemaVersion: 1,
@@ -242,5 +298,36 @@ export const SEAT_MAP_TEMPLATES: SeatMapTemplate[] = [
     name: 'Podium only',
     hint: 'Add your own rows and seat types',
     build: (p) => seatMap([stalls(p, [], 0, 'Podium', SEMINAR_TIERS)]),
+  },
+  {
+    id: 'cricket-ground',
+    kind: 'stadium',
+    name: 'Cricket stadium',
+    hint: '2,588 seats in 16 stands on two tiers',
+    build: (p) => stadium(p, CRICKET_GROUND),
+  },
+  {
+    id: 'club-ground',
+    kind: 'stadium',
+    name: 'Club ground',
+    hint: '640 seats in 4 stands',
+    build: (p) =>
+      stadium(
+        p,
+        ['North', 'East', 'South', 'West'].map((side, i) => ({
+          label: `${side} Stand`,
+          tier: i ? 'general' : 'pavilion',
+          rows: 8,
+          seats: 20,
+          gate: String(i + 1),
+        })),
+      ),
+  },
+  {
+    id: 'empty-stadium',
+    kind: 'stadium',
+    name: 'One empty stand',
+    hint: 'Add your own stands and rows',
+    build: (p) => stadium(p, [{ label: 'Stand A', tier: 'general', rows: 0, seats: 0, gate: '1' }]),
   },
 ];

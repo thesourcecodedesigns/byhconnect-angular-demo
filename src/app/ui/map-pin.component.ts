@@ -66,7 +66,9 @@ export class MapPinComponent {
     });
 
     afterNextRender(async () => {
-      const [L] = await Promise.all([import('leaflet'), loadStyles()]);
+      const [leaflet] = await Promise.all([import('leaflet'), loadStyles()]);
+      // Leaflet is CommonJS, so a production build has its functions on `default` only.
+      const L = leaflet.default ?? leaflet;
       if (gone) return;
       const fixed = this.readonly();
       const at = this.position() ?? [0, 0];

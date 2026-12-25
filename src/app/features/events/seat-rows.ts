@@ -48,7 +48,7 @@ export const rowsOf = (floor: LayoutFloor): SeatRow[] => {
     .sort((a, b) => a.y - b.y);
 };
 
-/** The next row names nobody uses on any level. */
+/** The next row names nobody uses on any level. A stand of a stadium has its own row names. */
 export const freeRowNames = (layout: Layout, count: number): string[] => {
   const used = new Set(allUnits(layout).map((u) => u.row));
   const out: string[] = [];
@@ -76,7 +76,7 @@ export const addRows = (
   const start = last
     ? last.y + 1 + (last.tierId === add.tierId ? 0 : 2)
     : Math.max(0, ...front) + 2;
-  const names = freeRowNames(layout, add.count);
+  const names = freeRowNames(floor.stand ? { ...layout, floors: [floor] } : layout, add.count);
   for (const l of floor.landmarks) {
     const inFront = last ? l.y <= last.y : l.kind === 'stage';
     if (!inFront && l.y < start + add.count + 2) l.y = start + add.count + 2;
@@ -109,6 +109,35 @@ export const redrawRow = (
     unitId: ids.get(s.label) ?? s.unitId,
   }));
   floor.units = [...floor.units.filter((u) => u.row !== row.row), ...seats];
+};
+
+/** A new empty stand on the same tier, with the pitch in front. */
+export const newStand = (id: string, label: string, like: LayoutFloor): LayoutFloor => ({
+  ...newLevel(id, label, like),
+  landmarks: [{ id: 'stage', kind: 'stage', label: 'Pitch', x: 4, y: 1, w: 16, h: 3 }],
+  stand: { ring: like.stand?.ring ?? 'lower', gate: '' },
+});
+
+/** The same rows under a new name. Every seat gets an ID of its own. */
+export const copyStand = (id: string, label: string, from: LayoutFloor): LayoutFloor => {
+  const copy = structuredClone(from);
+  return {
+    ...copy,
+    id,
+    label,
+    units: copy.units.map((u) => ({ ...u, unitId: `${id}-${u.label}` })),
+  };
+};
+
+/** Swaps a stand with the next one on its tier. 1 is clockwise and -1 is the other way. */
+export const moveStand = (layout: Layout, id: string, step: 1 | -1): void => {
+  const { floors } = layout;
+  const ring = floors.find((f) => f.id === id)?.stand?.ring;
+  const places = floors.flatMap((f, i) => (f.stand?.ring === ring ? [i] : []));
+  const at = places.findIndex((i) => floors[i].id === id);
+  const from = places[at];
+  const to = places[(at + step + places.length) % places.length];
+  [floors[from], floors[to]] = [floors[to], floors[from]];
 };
 
 export const newLevel = (id: string, label: string, like: LayoutFloor): LayoutFloor => ({

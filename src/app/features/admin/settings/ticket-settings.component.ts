@@ -19,7 +19,9 @@ const toNumber = (text: string): number => (text.trim() ? Number(text) : NaN);
     <form class="panel" (submit)="$event.preventDefault(); save()">
       <div>
         <h2>Ticket rules</h2>
-        <p class="small muted">The same for every movie theatre, seminar hall and event.</p>
+        <p class="small muted">
+          The same for every movie theatre, seminar hall, stadium and event.
+        </p>
       </div>
       @for (g of groups; track g.title) {
         <h3>{{ g.title }}</h3>
@@ -49,7 +51,7 @@ const toNumber = (text: string): number => (text.trim() ? Number(text) : NaN);
         <dl class="facts small">
           <dt>Movies</dt>
           <dd>{{ text('cinema') }}</dd>
-          <dt>Events</dt>
+          <dt>Events and matches</dt>
           <dd>{{ text('hall') }}</dd>
         </dl>
       }
@@ -89,7 +91,7 @@ export class TicketSettingsComponent {
           set: (t, n) => ({ ...t, movieHours: n }),
         },
         {
-          label: 'Events and seminars: all back until',
+          label: 'Events, seminars and matches: all back until',
           unit: 'days',
           get: (t) => t.fullDays,
           set: (t, n) => ({ ...t, fullDays: n }),
@@ -108,6 +110,7 @@ export class TicketSettingsComponent {
         [
           ['cinema', 'Movies'],
           ['seminar', 'Seminars'],
+          ['stadium', 'Matches'],
           ['hall', 'Events'],
         ] as const
       ).map(([kind, label]) => ({

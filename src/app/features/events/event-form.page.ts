@@ -14,9 +14,9 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 
-import { PHONE, PHOTO_LIBRARY, POSTERS } from '../../core/data/reference.data';
+import { PHONE, PHOTO_LIBRARY, POSTERS, SPORTS, isSeated } from '../../core/data/reference.data';
 import { MAX_TAGS, tagsFrom, tagsProblem } from '../../core/data/event-rules';
-import type { Certificate, EventCategory, VenueEvent } from '../../core/models';
+import type { Certificate, EventCategory, Sport, VenueEvent } from '../../core/models';
 import { EventsService } from '../../core/services/events.service';
 import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -50,6 +50,13 @@ const WORDS = {
     create: 'Create seminar',
     performer: 'Speaker or host',
     performerError: 'Enter who is speaking',
+  },
+  stadium: {
+    one: 'match',
+    add: 'New match',
+    create: 'Create match',
+    performer: 'Tournament or series',
+    performerError: 'Enter the tournament or series',
   },
 };
 
@@ -108,13 +115,18 @@ export class EventFormPage implements OnInit {
 
   protected readonly event = computed(() => this.service.event(this.id() ?? ''));
   protected readonly cinema = this.service.isCinema;
-  protected readonly word = computed(
-    () => WORDS[this.cinema() ? 'cinema' : this.service.seated() ? 'seminar' : 'hall'],
-  );
+  private readonly kind = computed(() => {
+    const kind = this.session.property()?.kind;
+    return isSeated(kind) ? kind : 'hall';
+  });
+  protected readonly stadium = this.service.isStadium;
+  protected readonly word = computed(() => WORDS[this.kind()]);
   protected readonly categories = computed<EventCategory[]>(() =>
-    this.service.seated()
-      ? ['Seminar', 'Workshop', 'Conference', 'Talk']
-      : ['Concert', 'Comedy', 'Theatre', 'Festival'],
+    this.stadium()
+      ? (Object.keys(SPORTS) as Sport[])
+      : this.service.seated()
+        ? ['Seminar', 'Workshop', 'Conference', 'Talk']
+        : ['Concert', 'Comedy', 'Theatre', 'Festival'],
   );
   protected readonly certificates: { id: Certificate; text: string }[] = [
     { id: 'U', text: 'for everyone' },
@@ -132,9 +144,7 @@ export class EventFormPage implements OnInit {
   ]);
   private readonly uploaded = signal<string | null>(null);
   protected readonly photos = computed(() => {
-    const library = this.cinema()
-      ? POSTERS
-      : PHOTO_LIBRARY[this.service.seated() ? 'seminar' : 'hall'];
+    const library = this.cinema() ? POSTERS : PHOTO_LIBRARY[this.kind()];
     const own = [this.uploaded(), this.event()?.image].filter((x) => x != null);
     return [...new Set([...own, ...library])];
   });
@@ -149,6 +159,9 @@ export class EventFormPage implements OnInit {
     language: text(30),
     minAge: new FormControl(0, { nonNullable: true }),
     genre: text(30),
+    home: text(28),
+    away: text(28),
+    format: new FormControl(SPORTS.Cricket[0], { nonNullable: true }),
     certificate: new FormControl<Certificate>('U', { nonNullable: true }),
     durationMinutes: new FormControl(90, {
       nonNullable: true,
@@ -172,7 +185,28 @@ export class EventFormPage implements OnInit {
     seatMapId: new FormControl('', { nonNullable: true, validators: Validators.required }),
   });
 
+  /** The formats of the sport that is chosen, and the one the match already has. */
+  protected formats(): string[] {
+    const own = this.event()?.match?.format;
+    const list = SPORTS[this.form.controls.category.value as Sport] ?? [];
+    return own && this.form.controls.category.value === this.event()?.category
+      ? [...new Set([own, ...list])]
+      : list;
+  }
+
+  protected chooseCategory(): void {
+    if (this.stadium() && !this.formats().includes(this.form.controls.format.value))
+      this.form.controls.format.setValue(this.formats()[0]);
+  }
+
   ngOnInit(): void {
+    const { away, format, home, language, title } = this.form.controls;
+    if (this.stadium()) {
+      // The teams name the match, and a match has no language.
+      title.disable();
+      language.disable();
+      this.form.controls.durationMinutes.setValue(240);
+    } else for (const c of [away, format, home]) c.disable();
     const { category, certificate, genre, organiserPhone, seatMapId, tags } = this.form.controls;
     if (this.cinema()) {
       category.setValue('Movie');
@@ -181,13 +215,14 @@ export class EventFormPage implements OnInit {
       tags.disable();
       this.form.controls.durationMinutes.addValidators(Validators.max(360));
     } else {
-      if (this.service.seated()) category.setValue('Seminar');
+      if (this.stadium()) category.setValue('Cricket');
+      else if (this.service.seated()) category.setValue('Seminar');
       genre.disable();
       certificate.disable();
     }
     const event = this.event();
     if (event) {
-      this.form.patchValue({ ...event, tags: event.tags.join(', ') });
+      this.form.patchValue({ ...event, ...event.match, tags: event.tags.join(', ') });
       this.form.controls.seatMapId.disable();
     } else {
       organiserPhone.setValue(this.session.property()?.basic.mobile ?? '');
@@ -214,10 +249,16 @@ export class EventFormPage implements OnInit {
       this.form.markAllAsTouched();
       return;
     }
-    const { seatMapId, genre, certificate, tags, ...value } = this.form.getRawValue();
+    const { seatMapId, genre, certificate, tags, home, away, format, ...value } =
+      this.form.getRawValue();
+    const match = { home: home.trim(), away: away.trim(), format };
+    if (this.stadium() && match.home.toLowerCase() === match.away.toLowerCase()) {
+      this.toast.show('Enter two different teams');
+      return;
+    }
     const details: Omit<VenueEvent, 'id' | 'propertyId' | 'seatMapId'> = {
       ...value,
-      title: value.title.trim(),
+      title: this.stadium() ? `${match.home} v ${match.away}` : value.title.trim(),
       performer: value.performer.trim(),
       language: value.language.trim(),
       description: value.description.trim(),
@@ -225,6 +266,7 @@ export class EventFormPage implements OnInit {
       organiserPhone: this.cinema() ? '' : value.organiserPhone.trim(),
       tags: this.cinema() ? [] : tagsFrom(tags),
       ...(this.cinema() ? { genre: genre.trim(), certificate } : {}),
+      ...(this.stadium() ? { match } : {}),
     };
     let id = this.event()?.id;
     if (id) {
@@ -240,7 +282,7 @@ export class EventFormPage implements OnInit {
       this.toast.show(
         this.cinema()
           ? `${details.title} added. Now add its showtimes.`
-          : `${details.title} created. Now add its first show.`,
+          : `${details.title} created. Now add its ${this.stadium() ? 'date' : 'first show'}.`,
       );
     }
     void this.router.navigate(['/events', id]);

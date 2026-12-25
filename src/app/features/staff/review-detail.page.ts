@@ -5,7 +5,7 @@ import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 
 import { DOCUMENT_NAMES, expiryText } from '../../core/data/documents';
-import { tiersOf } from '../../core/data/event-rules';
+import { standsOf, tiersOf } from '../../core/data/event-rules';
 import { allUnits } from '../../core/data/layout-checks';
 import { STEPS, stepTitle } from '../../core/data/listing-quality';
 import { MockStore } from '../../core/data/mock-store';
@@ -20,6 +20,7 @@ import { SettingsService } from '../../core/services/settings.service';
 import { ToastService } from '../../core/services/toast.service';
 import { VendorsService } from '../../core/services/vendors.service';
 import { LayoutViewComponent } from '../../layout-view/layout-view.component';
+import { StadiumMapComponent } from '../../layout-view/stadium-map.component';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
 import { InrPipe } from '../../ui/inr.pipe';
@@ -36,6 +37,7 @@ import { ClockPipe } from '../../ui/time.pipe';
     IconComponent,
     InrPipe,
     LayoutViewComponent,
+    StadiumMapComponent,
     MapPinComponent,
     MatFormFieldModule,
     MatInputModule,
@@ -71,12 +73,16 @@ export class ReviewDetailPage {
   protected readonly property = computed(() => this.service.byId(this.id()));
   protected readonly view = computed(() => this.views.forProperty(this.id()));
   protected readonly seated = computed(() => isSeated(this.property()?.kind));
-  /** The screens of a cinema or the rooms of a seminar hall, with their usual prices. */
+  /** The stand of a stadium whose seats are shown. */
+  protected readonly standId = signal('');
+  /** The screens of a cinema, the rooms of a seminar hall or the ground of a stadium, with their usual prices. */
   protected readonly maps = computed(() =>
     this.seatMaps()
       .filter((m) => m.propertyId === this.id())
       .map((m) => ({
         ...m,
+        stands: standsOf(m.draft),
+        floors: m.draft.floors.filter((f) => !f.stand || f.id === this.standId()),
         tiers: tiersOf(m.draft).map((t) => ({ ...t, price: m.prices?.[t.id] ?? 0 })),
       })),
   );

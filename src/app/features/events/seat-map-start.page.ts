@@ -11,6 +11,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 
+import { isSeated } from '../../core/data/reference.data';
 import { SEAT_MAP_TEMPLATES } from '../../core/data/seat-map-templates';
 import { newId } from '../../core/ids';
 import { EventsService } from '../../core/services/events.service';
@@ -94,7 +95,7 @@ export class SeatMapStartPage {
 
   private readonly kind = computed(() => {
     const kind = this.session.property()?.kind;
-    return kind === 'cinema' || kind === 'seminar' ? kind : 'hall';
+    return isSeated(kind) ? kind : 'hall';
   });
   protected readonly templates = computed(() =>
     SEAT_MAP_TEMPLATES.filter((t) => t.kind === this.kind()),
@@ -116,6 +117,11 @@ export class SeatMapStartPage {
           title: 'New room',
           intro: 'Draw its seats once. Every seminar in this room uses them.',
           example: 'Main Auditorium',
+        },
+        stadium: {
+          title: 'New ground',
+          intro: 'Draw its stands and seats once. Every match on this ground uses them.',
+          example: 'Main Ground',
         },
       })[this.kind()],
   );

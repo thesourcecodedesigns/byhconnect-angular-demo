@@ -39,7 +39,9 @@ const eventsList = (store: MockStore, propertyId?: string): Crumb => {
       ? 'Movies and screens'
       : kind === 'seminar'
         ? 'Seminars and tickets'
-        : 'Events and tickets';
+        : kind === 'stadium'
+          ? 'Matches and stands'
+          : 'Events and tickets';
   return { label, link: '/events' };
 };
 const PROPERTIES: Crumb = { label: 'Properties', link: '/properties' };

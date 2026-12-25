@@ -20,12 +20,13 @@ export const DEMO_ACCOUNTS = [
   {
     email: 'anjali@marina.example',
     name: 'Anjali Nair',
-    summary: 'Owner of a hotel, a homestay, two restaurants, a hall, a cinema and a seminar hall',
+    summary:
+      'Owner of a hotel, a homestay, two restaurants, a hall, a cinema, a seminar hall and a stadium',
   },
   {
     email: 'rahul@marina.example',
     name: 'Rahul Das',
-    summary: 'Front desk at a hotel, a restaurant, a hall, a cinema and a seminar hall',
+    summary: 'Front desk at a hotel, a restaurant, a hall, a cinema, a seminar hall and a stadium',
   },
   {
     email: 'meera@bookyourhour.example',
@@ -105,7 +106,7 @@ export const buildVendors = (day: string): Vendor[] => {
         ownerEmail: 'anjali@marina.example',
         mobile: '+91 90000 00001',
         city: 'Kochi',
-        kinds: ['stay', 'restaurant', 'hall', 'cinema', 'seminar'],
+        kinds: ['stay', 'restaurant', 'hall', 'cinema', 'seminar', 'stadium'],
       },
       { planId: 'premium' },
     ),

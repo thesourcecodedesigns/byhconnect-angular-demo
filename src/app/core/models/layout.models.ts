@@ -7,6 +7,15 @@ export interface Layout {
   floors: LayoutFloor[];
 }
 
+export type StandRing = 'lower' | 'upper';
+
+/** Where a stand of a stadium is. Stands go clockwise around the pitch in the order they are listed. */
+export interface Stand {
+  ring: StandRing;
+  /** The entrance gate, such as 3. Empty when the stadium has only one. */
+  gate: string;
+}
+
 export interface LayoutFloor {
   id: string;
   label: string;
@@ -15,6 +24,8 @@ export interface LayoutFloor {
   landmarks: Landmark[];
   sections: LayoutSection[];
   units: LayoutUnit[];
+  /** Stadiums only: each floor is one stand, and its rows are named from A again. */
+  stand?: Stand;
 }
 
 export interface Box {

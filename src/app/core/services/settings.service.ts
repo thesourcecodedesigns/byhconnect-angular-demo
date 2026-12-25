@@ -45,6 +45,7 @@ const KIND_ICONS: Record<PropertyKind, TypeSetting['icon']> = {
   hall: 'landmark',
   cinema: 'clapperboard',
   seminar: 'graduation-cap',
+  stadium: 'trophy',
 };
 
 const now = (): string => new Date().toISOString();

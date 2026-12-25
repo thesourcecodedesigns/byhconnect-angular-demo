@@ -53,7 +53,7 @@ export interface MovieRun {
   prices: Record<string, number>;
 }
 
-/** Seat maps, events and ticket sales of the hall, cinema or seminar hall that is open now. */
+/** Seat maps, events and ticket sales of the hall, cinema, seminar hall or stadium that is open now. */
 @Injectable({ providedIn: 'root' })
 export class EventsService {
   private readonly store = inject(MockStore);
@@ -85,6 +85,7 @@ export class EventsService {
   /** Sells numbered seats only. Each seat map is then a screen or a room of its own. */
   readonly seated = computed(() => isSeated(this.session.property()?.kind));
   readonly isCinema = computed(() => this.session.property()?.kind === 'cinema');
+  readonly isStadium = computed(() => this.session.property()?.kind === 'stadium');
   /** What the rooms with seats are called here. */
   readonly roomWord = computed(() => {
     const kind = this.session.property()?.kind;
@@ -127,7 +128,7 @@ export class EventsService {
 
   // Seat maps ------------------------------------------------------------
 
-  /** Leave out the space for a screen or a seminar room. */
+  /** Leave out the space for a screen, a seminar room or a cricket ground. */
   createMap(name: string, spaceId: string | null, layout: Layout): string {
     const id = newId('map');
     const map: SeatMap = {
@@ -395,6 +396,18 @@ export class EventsService {
         ? s.heldSeats.filter((x) => x !== seatId)
         : [...s.heldSeats, seatId],
     }));
+  }
+
+  /** Keeps every free seat of a stand off sale, or puts them all back. */
+  holdStand(showId: string, standId: string, hold: boolean): void {
+    const show = this.show(showId)!;
+    const stand = this.layoutOf(show).floors.find((f) => f.id === standId);
+    const sold = soldSeats(showId, this.bookings());
+    const seats = new Set(stand?.units.map((u) => u.unitId).filter((id) => !sold.has(id)));
+    this.changeShow(showId, (s) => {
+      const others = s.heldSeats.filter((id) => !seats.has(id));
+      return { ...s, heldSeats: hold ? [...others, ...seats] : others };
+    });
   }
 
   statuses(show: EventShow) {

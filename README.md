@@ -1,7 +1,7 @@
 # BYHConnect partner demo
 
 A static Angular 22 app for Book Your Hour partners: hotels, homestays, restaurants, cafés, bars, event halls,
-movie theatres and seminar halls.
+movie theatres, seminar halls and sports stadiums.
 All data is made up and saved in the browser. There is no backend.
 
 ## Run it
@@ -21,11 +21,11 @@ To host the build, serve `dist/byh-partner/browser` and send unknown paths to `i
 
 Choose one on the sign-in screen. Partners and staff have no passwords.
 
-| Account      | Role                                                                             | Try                                              |
-| ------------ | -------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Anjali Nair  | Owner of stays, restaurants, a hall, a cinema and a seminar hall                 | Switch property at the top of the menu           |
-| Rahul Das    | Front desk at the hotel, a restaurant, the hall, the cinema and the seminar hall | Check in a guest. Prices and payments are hidden |
-| Meera Thomas | Book Your Hour staff                                                             | Approve a listing, or settle a dispute           |
+| Account      | Role                                                                                          | Try                                              |
+| ------------ | --------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Anjali Nair  | Owner of stays, restaurants, a hall, a cinema, a seminar hall and a stadium                   | Switch property at the top of the menu           |
+| Rahul Das    | Front desk at the hotel, a restaurant, the hall, the cinema, the seminar hall and the stadium | Check in a guest. Prices and payments are hidden |
+| Meera Thomas | Book Your Hour staff                                                                          | Approve a listing, or settle a dispute           |
 
 The super admin signs in at `/admin/sign-in` with `admin@bookyourhour.example` and the password `demo-admin`.
 Any other account can sign in by typing its email under **Or use another email**.
@@ -170,7 +170,7 @@ The camera needs HTTPS, or `localhost`, and the person's permission.
   its type, last four digits and name, or "No ID shared". The full number never reaches this app.
 - **Drinks counter.** Switch to it at the top of the page. A scan there lists the drinks ordered with the ticket and does not check anyone in or out.
   Drinks can be handed over while the group is inside.
-- **Drinks menu.** Halls that sell tickets, cinemas and seminar halls each have one. Guests order up to 10 of each drink with their tickets.
+- **Drinks menu.** Halls that sell tickets, cinemas, seminar halls and stadiums each have one. Guests order up to 10 of each drink with their tickets.
   Prices include taxes, no offer comes off them, and an order keeps the prices it was made with.
 - **Move to another table.** Open a table booking. It offers tables that are open, free at that time and big enough. The price does not change.
 
@@ -199,6 +199,23 @@ The rules are in `core/data/event-rules.ts` and `core/data/showtimes.ts`.
 
 These are samples until the product decides: 10 seats an order for movies and 6 for seminars, a full movie refund until 4 hours before the show,
 and the event refund steps for seminars. Free seminars are not supported yet. The movies and posters are invented.
+
+## Stadiums
+
+A stadium sells numbered seats for matches, stand by stand. Sign in as Anjali and open **Periyar Cricket Stadium**.
+
+- **Matches and stands** holds the matches, with teams, format and tournament, and the grounds. The sample ground has 2,588 seats in 16 stands.
+- A ground is drawn as stands around the pitch, in one or two tiers. Each stand has a gate and its own rows.
+  All stands share the ticket categories, and each match sets their prices. To add a stand, copy one that is like it.
+- Open a match to see what each stand has sold. **Hold back** keeps the free seats of a stand off sale, for a sponsor or members.
+- **Guest preview** starts as a guest does: say how many seats, tap a stand on the map, then tap a seat.
+  Seats next to it in the same stand are chosen too. The ticket names the stand and gate.
+
+In the code, a ground is a `SeatMap` and each stand is one of its floors (`LayoutFloor.stand`), so each stand's seats are drawn on their own.
+The map is `layout-view/stadium-map.component.ts`. Seats are packed when saved (`core/data/seat-storage.ts`), because browser storage is small.
+
+These are samples until the product decides: 6 seats an order, the event refund steps, and up to 40 stands of 1,000 seats in a ground.
+Season passes, renting the ground and tickets without a seat number are not included. The teams, tournaments and pictures are invented.
 
 ## Guest care
 
