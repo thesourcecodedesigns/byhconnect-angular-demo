@@ -1,13 +1,13 @@
 <div class="page">
   <div class="page-head">
     <div>
-      <h1>Calendar sync</h1>
-      <p>Share blocked dates with other booking sites through iCal links.</p>
+      <h1 i18n>Calendar sync</h1>
+      <p i18n>Share blocked dates with other booking sites through iCal links.</p>
     </div>
   </div>
   <p class="notice notice--wait">
     <app-icon name="triangle-alert" />
-    <span
+    <span i18n
       >iCal links are not live. Airbnb reads them every 3 hours, so a double booking is still
       possible in between.</span
     >
@@ -15,7 +15,7 @@
 
   @if (clashes().length) {
     <section class="panel panel--flush">
-      <h2>Sold twice</h2>
+      <h2 i18n>Sold twice</h2>
       <ul class="list">
         @for (c of clashes(); track c.id) {
           <li>
@@ -24,30 +24,31 @@
               <strong
                 >{{ c.room }}, {{ c.from | date: 'd MMM' }}
                 @if (c.nights > 1) {
-                  to {{ c.to | date: 'd MMM' }}
+                  <ng-container i18n>to {{ c.to | date: 'd MMM' }}</ng-container>
                 }
               </strong>
-              <p class="small muted">
-                {{ c.nights }} {{ c.nights === 1 ? 'night' : 'nights' }} taken on {{ c.link.name }}
+              <p class="small muted" i18n>
+                {{ c.nights }} {{ c.nights === 1 ? texts.night : texts.nights }} taken on
+                {{ c.link.name }}
                 and
                 {{
                   c.other
-                    ? 'on ' + c.other.link.name
+                    ? texts.onText(c.other.link.name)
                     : c.booking!.status === 'awaiting'
-                      ? 'asked for in our app by ' + c.booking!.guestName
-                      : 'booked in our app by ' + c.booking!.guestName
+                      ? texts.askedForInOur(c.booking!.guestName)
+                      : texts.bookedInOurApp(c.booking!.guestName)
                 }}.
               </p>
             </div>
             @if (c.booking; as b) {
-              <a class="btn btn--outline btn--sm" [routerLink]="['/bookings', b.id]"
+              <a class="btn btn--outline btn--sm" [routerLink]="['/bookings', b.id]" i18n
                 >Open booking</a
               >
             }
           </li>
         }
       </ul>
-      <p class="small muted hint">
+      <p class="small muted hint" i18n>
         Move or cancel one of the two guests. If you cancel on the other site, choose “Read now”
         afterwards.
       </p>
@@ -56,8 +57,8 @@
 
   @if (!anySingle()) {
     <section class="panel">
-      <h2>Not available for grouped rooms</h2>
-      <p class="muted">
+      <h2 i18n>Not available for grouped rooms</h2>
+      <p class="muted" i18n>
         iCal can only say that a date is blocked, not how many rooms are left. Every room type at
         {{ session.property()?.name }} has more than one room, so use the rates calendar to block
         rooms by hand.
@@ -70,20 +71,20 @@
       <section class="panel">
         <h2>{{ r.name }}</h2>
         <div class="stack">
-          <h3>Send our bookings to other sites</h3>
+          <h3 i18n>Send our bookings to other sites</h3>
           <div class="row">
             <code class="small" style="overflow-wrap: anywhere">{{ r.exportUrl }}</code>
-            <button type="button" class="btn btn--outline btn--sm" (click)="copy(r.exportUrl)">
+            <button type="button" class="btn btn--outline btn--sm" (click)="copy(r.exportUrl)" i18n>
               <app-icon name="copy" [size]="16" />Copy
             </button>
           </div>
-          <p class="small muted">
+          <p class="small muted" i18n>
             Sample address. Anyone who has it can see the blocked dates, so share it only with
             booking sites.
           </p>
         </div>
         <div class="stack">
-          <h3>Bring in blocked dates</h3>
+          <h3 i18n>Bring in blocked dates</h3>
           @for (l of r.links; track l.id) {
             <div class="row row--between">
               <div>
@@ -91,19 +92,20 @@
                 <p class="small muted">
                   {{
                     l.lastSyncedAt
-                      ? 'Last read ' + (l.lastSyncedAt | date: 'd MMM, h:mm a')
-                      : 'Not read yet'
+                      ? texts.lastRead(l.lastSyncedAt | date: 'd MMM, h:mm a')
+                      : texts.notReadYet
                   }}{{ l.busy.length ? '. ' + l.nights : '' }}
                 </p>
               </div>
               <div class="row">
-                <button type="button" class="btn btn--outline btn--sm" (click)="sync(l.id)">
+                <button type="button" class="btn btn--outline btn--sm" (click)="sync(l.id)" i18n>
                   Read now
                 </button>
                 <button
                   type="button"
                   class="btn btn--danger btn--sm"
                   (click)="remove(l.id, l.name)"
+                  i18n
                 >
                   Remove
                 </button>
@@ -116,23 +118,28 @@
               (submit)="$event.preventDefault(); add(r.id, name.value, url.value)"
             >
               <mat-form-field>
-                <mat-label>Site</mat-label>
-                <input matInput #name maxlength="40" placeholder="Airbnb" />
+                <mat-label i18n>Site</mat-label>
+                <input matInput #name maxlength="40" placeholder="Airbnb" i18n-placeholder />
               </mat-form-field>
               <mat-form-field>
-                <mat-label>iCal address</mat-label>
-                <input matInput #url type="url" placeholder="https://" />
+                <mat-label i18n>iCal address</mat-label>
+                <input matInput #url type="url" placeholder="https://" i18n-placeholder />
               </mat-form-field>
               <div class="row">
-                <button type="submit" class="btn">Add calendar</button>
-                <button type="button" class="btn btn--text" (click)="adding.set(null)">
+                <button type="submit" class="btn" i18n>Add calendar</button>
+                <button type="button" class="btn btn--text" (click)="adding.set(null)" i18n>
                   Close
                 </button>
               </div>
             </form>
           } @else {
             <div>
-              <button type="button" class="btn btn--outline btn--sm" (click)="adding.set(r.id)">
+              <button
+                type="button"
+                class="btn btn--outline btn--sm"
+                (click)="adding.set(r.id)"
+                i18n
+              >
                 <app-icon name="plus" [size]="16" />Add a calendar
               </button>
             </div>

@@ -24,11 +24,11 @@ type Reader = (data: Uint8ClampedArray, width: number, height: number) => { data
   imports: [IconComponent],
   template: `
     <div class="view" [hidden]="state() === 'off'">
-      <video #video muted playsinline aria-label="Camera"></video>
+      <video #video muted playsinline aria-label="Camera" i18n-aria-label></video>
       <div class="frame" aria-hidden="true"></div>
     </div>
     <p class="small muted" role="status">
-      {{ state() === 'on' ? 'Hold the guest’s QR code inside the frame.' : '' }}
+      {{ state() === 'on' ? texts.holdTheGuestsQr : '' }}
     </p>
     @if (problem(); as why) {
       <p class="notice notice--wait" role="alert">
@@ -37,14 +37,14 @@ type Reader = (data: Uint8ClampedArray, width: number, height: number) => { data
     }
     <div class="row">
       @if (state() === 'off') {
-        <button type="button" class="btn btn--accent" (click)="start()">
+        <button type="button" class="btn btn--accent" (click)="start()" i18n>
           <app-icon name="scan-line" />Scan a QR code
         </button>
       } @else {
-        <button type="button" class="btn btn--outline" (click)="stop()">Stop scanning</button>
+        <button type="button" class="btn btn--outline" (click)="stop()" i18n>Stop scanning</button>
       }
       <label class="btn btn--text file">
-        <app-icon name="image" />Use a photo
+        <app-icon name="image" /><ng-container i18n>Use a photo</ng-container>
         <input class="sr-only" type="file" accept="image/*" (change)="readPhoto($event)" />
       </label>
     </div>
@@ -90,6 +90,11 @@ type Reader = (data: Uint8ClampedArray, width: number, height: number) => { data
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QrScannerComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    holdTheGuestsQr: $localize`Hold the guest’s QR code inside the frame.`,
+  };
+
   /** The text in a QR code. The camera stops after each one, so nothing is read twice. */
   readonly read = output<string>();
   /** The camera is opening for the next guest. */
@@ -135,8 +140,8 @@ export class QrScannerComponent {
       this.stop();
       this.problem.set(
         (error as DOMException).name === 'NotAllowedError'
-          ? 'The camera is blocked. Allow it in the browser’s settings for this site, or type the code.'
-          : 'No camera can be opened here. Use a photo of the code, or type the code.',
+          ? $localize`The camera is blocked. Allow it in the browser’s settings for this site, or type the code.`
+          : $localize`No camera can be opened here. Use a photo of the code, or type the code.`,
       );
     }
   }
@@ -162,9 +167,9 @@ export class QrScannerComponent {
       const text = this.find(reader, photo, photo.width, photo.height, PHOTO_SIZE);
       photo.close();
       if (text) this.read.emit(text);
-      else this.problem.set('There is no QR code in this photo that can be read.');
+      else this.problem.set($localize`There is no QR code in this photo that can be read.`);
     } catch {
-      this.problem.set('This photo cannot be opened. Use a JPG, PNG or WebP photo.');
+      this.problem.set($localize`This photo cannot be opened. Use a JPG, PNG or WebP photo.`);
     }
   }
 

@@ -15,74 +15,74 @@ interface Label {
 }
 
 export const VENDOR_STATUS: Record<VendorStatus, Label> = {
-  pending: { label: 'Waiting for approval', tone: 'tag--wait' },
-  active: { label: 'Active', tone: 'tag--good' },
-  suspended: { label: 'Suspended', tone: 'tag--bad' },
-  declined: { label: 'Declined', tone: '' },
-  removed: { label: 'Removed', tone: '' },
+  pending: { label: $localize`Waiting for approval`, tone: 'tag--wait' },
+  active: { label: $localize`Active`, tone: 'tag--good' },
+  suspended: { label: $localize`Suspended`, tone: 'tag--bad' },
+  declined: { label: $localize`Declined`, tone: '' },
+  removed: { label: $localize`Removed`, tone: '' },
 };
 
 export const USER_STATUS: Record<User['status'], Label> = {
-  active: { label: 'Active', tone: 'tag--good' },
-  invited: { label: 'Not signed in yet', tone: 'tag--wait' },
-  off: { label: 'Sign-in off', tone: 'tag--bad' },
+  active: { label: $localize`Active`, tone: 'tag--good' },
+  invited: { label: $localize`Not signed in yet`, tone: 'tag--wait' },
+  off: { label: $localize`Sign-in off`, tone: 'tag--bad' },
 };
 
 export const KIND_NAMES: Record<PropertyKind, string> = {
-  stay: 'Stays',
-  restaurant: 'Restaurants and cafés',
-  hall: 'Halls',
-  cinema: 'Movie theatres',
-  seminar: 'Seminar halls',
-  stadium: 'Stadiums',
+  stay: $localize`Stays`,
+  restaurant: $localize`Restaurants and cafés`,
+  hall: $localize`Halls`,
+  cinema: $localize`Movie theatres`,
+  seminar: $localize`Seminar halls`,
+  stadium: $localize`Stadiums`,
 };
 
 export const ACTIVITY_LABELS: Record<ActivityType, string> = {
-  'sign-in': 'Sign-ins',
-  vendors: 'Vendors',
-  features: 'Features',
-  users: 'Users',
-  websites: 'Partner websites',
-  payments: 'Payments',
-  commission: 'Commission',
-  disputes: 'Refunds and disputes',
-  listings: 'Listings',
-  bookings: 'Bookings',
-  selling: 'Rates and offers',
-  guests: 'Guests',
-  reviews: 'Guest reviews',
-  announcements: 'Announcements',
-  settings: 'App settings',
-  plans: 'Vendor plans',
-  homepage: 'Homepage and coupons',
-  tokens: 'Tokens',
-  support: 'Support tickets',
-  help: 'Help and legal pages',
-  notifications: 'Guest notifications',
-  translations: 'Translations',
+  'sign-in': $localize`Sign-ins`,
+  vendors: $localize`Vendors`,
+  features: $localize`Features`,
+  users: $localize`Users`,
+  websites: $localize`Partner websites`,
+  payments: $localize`Payments`,
+  commission: $localize`Commission`,
+  disputes: $localize`Refunds and disputes`,
+  listings: $localize`Listings`,
+  bookings: $localize`Bookings`,
+  selling: $localize`Rates and offers`,
+  guests: $localize`Guests`,
+  reviews: $localize`Guest reviews`,
+  announcements: $localize`Announcements`,
+  settings: $localize`App settings`,
+  plans: $localize`Vendor plans`,
+  homepage: $localize`Homepage and coupons`,
+  tokens: $localize`Tokens`,
+  support: $localize`Support tickets`,
+  help: $localize`Help and legal pages`,
+  notifications: $localize`Guest notifications`,
+  translations: $localize`Translations`,
 };
 
 export const EXPIRY_LABELS: Record<ExpiryState, Label> = {
-  expired: { label: 'Ended', tone: 'tag--bad' },
-  soon: { label: 'Ending soon', tone: 'tag--wait' },
-  missing: { label: 'No date', tone: 'tag--info' },
-  ok: { label: 'In date', tone: 'tag--good' },
+  expired: { label: $localize`Ended`, tone: 'tag--bad' },
+  soon: { label: $localize`Ending soon`, tone: 'tag--wait' },
+  missing: { label: $localize`No date`, tone: 'tag--info' },
+  ok: { label: $localize`In date`, tone: 'tag--good' },
 };
 
 export const ATTEMPT_LABELS: Record<AttemptStatus, Label> = {
-  pending: { label: 'Waiting for the bank', tone: 'tag--wait' },
-  failed: { label: 'Failed', tone: 'tag--bad' },
-  'sent-back': { label: 'Paid too late', tone: 'tag--info' },
-  paid: { label: 'Paid', tone: 'tag--good' },
+  pending: { label: $localize`Waiting for the bank`, tone: 'tag--wait' },
+  failed: { label: $localize`Failed`, tone: 'tag--bad' },
+  'sent-back': { label: $localize`Paid too late`, tone: 'tag--info' },
+  paid: { label: $localize`Paid`, tone: 'tag--good' },
 };
 
 export const MONEY_LABELS: Record<MoneyState, Label> = {
-  owed: { label: 'Owed to vendor', tone: 'tag--good' },
-  'paid-out': { label: 'Paid out', tone: '' },
-  held: { label: 'Held until the visit', tone: 'tag--info' },
-  collect: { label: 'Vendor collects', tone: 'tag--wait' },
-  collected: { label: 'Paid at the property', tone: '' },
-  refunded: { label: 'Refunded', tone: 'tag--bad' },
+  owed: { label: $localize`Owed to vendor`, tone: 'tag--good' },
+  'paid-out': { label: $localize`Paid out`, tone: '' },
+  held: { label: $localize`Held until the visit`, tone: 'tag--info' },
+  collect: { label: $localize`Vendor collects`, tone: 'tag--wait' },
+  collected: { label: $localize`Paid at the property`, tone: '' },
+  refunded: { label: $localize`Refunded`, tone: 'tag--bad' },
 };
 
 export const DISPUTE_TOPICS: DisputeTopic[] = [

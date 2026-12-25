@@ -4,7 +4,7 @@
     class="switcher"
     [class.slim]="slim"
     [matMenuTriggerFor]="propertyMenu"
-    [matTooltip]="session.property()?.name || 'New property'"
+    [matTooltip]="session.property()?.name || texts.newProperty"
     matTooltipPosition="right"
     [matTooltipDisabled]="!slim"
   >
@@ -12,9 +12,9 @@
       <app-icon name="building-2" />
     }
     <span [class.sr-only]="slim">
-      <strong>{{ session.property()?.name || 'New property' }}</strong>
+      <strong>{{ session.property()?.name || texts.newProperty }}</strong>
       <span class="place">{{
-        session.property()?.location?.locality || session.property()?.type || 'No property yet'
+        session.property()?.location?.locality || session.property()?.type || texts.noPropertyYet
       }}</span>
     </span>
     @if (!slim) {
@@ -26,14 +26,14 @@
 <mat-menu #propertyMenu="matMenu">
   @for (p of session.myProperties(); track p.id) {
     <button mat-menu-item (click)="openProperty(p.id)">
-      {{ p.name || 'Untitled ' + p.type.toLowerCase() }}
+      {{ p.name || texts.untitled((p.type | term).toLowerCase()) }}
       @if (p.status !== 'live') {
-        <span class="muted small">({{ p.status === 'draft' ? 'draft' : 'not live' }})</span>
+        <span class="muted small">({{ p.status === 'draft' ? texts.draft : texts.notLive }})</span>
       }
     </button>
   }
   @if (session.vendorForNew()) {
-    <button mat-menu-item routerLink="/properties/new">Add a property</button>
+    <button mat-menu-item routerLink="/properties/new" i18n>Add a property</button>
   }
 </mat-menu>
 
@@ -41,7 +41,7 @@
   @if (session.vendor()?.status === 'suspended') {
     <p class="notice notice--bad vendor-off">
       <app-icon name="triangle-alert" />
-      <span
+      <span i18n
         >{{ session.vendor()!.businessName }} is suspended: {{ session.vendor()!.reason }}. Guests
         cannot find your listings. Open bookings still stand. Contact Book Your Hour.</span
       >

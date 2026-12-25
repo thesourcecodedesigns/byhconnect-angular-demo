@@ -7,18 +7,19 @@ import { AdminBookingsService } from '../../core/services/admin-bookings.service
 import { DisputesService } from '../../core/services/disputes.service';
 import { SessionService } from '../../core/services/session.service';
 import { InrPipe } from '../../ui/inr.pipe';
+import { TermPipe } from '../../ui/term.pipe';
 
 type Tab = 'open' | 'settled' | 'refunds';
 
 @Component({
   selector: 'app-disputes-page',
-  imports: [DatePipe, InrPipe, RouterLink],
+  imports: [TermPipe, DatePipe, InrPipe, RouterLink],
   template: `
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Refunds and disputes</h1>
-          <p>
+          <h1 i18n>Refunds and disputes</h1>
+          <p i18n>
             Requests and complaints from guests and vendors, the oldest first. To add one, open the
             booking and choose “Open a case”.
           </p>
@@ -26,24 +27,24 @@ type Tab = 'open' | 'settled' | 'refunds';
       </div>
       <dl class="stats">
         <div>
-          <dt>Open cases</dt>
+          <dt i18n>Open cases</dt>
           <dd class="num">{{ service.open().length }}</dd>
-          <p>need a decision</p>
+          <p i18n>need a decision</p>
         </div>
         <div>
-          <dt>Refunds asked for</dt>
+          <dt i18n>Refunds asked for</dt>
           <dd class="num">{{ asked() | inr }}</dd>
-          <p>in open cases</p>
+          <p i18n>in open cases</p>
         </div>
         <div>
-          <dt>Refunded by you</dt>
+          <dt i18n>Refunded by you</dt>
           <dd class="num">{{ returned() | inr }}</dd>
-          <p>by Book Your Hour so far</p>
+          <p i18n>by Book Your Hour so far</p>
         </div>
       </dl>
       <section class="panel panel--flush">
         <div class="panel-head">
-          <div class="row" role="group" aria-label="View">
+          <div class="row" role="group" aria-label="View" i18n-aria-label>
             @for (t of tabs; track t.id) {
               <button
                 type="button"
@@ -60,11 +61,11 @@ type Tab = 'open' | 'settled' | 'refunds';
           <table class="table table--cards">
             <thead>
               <tr>
-                <th scope="col">Guest</th>
-                <th scope="col">Reason</th>
-                <th scope="col">Refunded by</th>
-                <th scope="col">From the vendor</th>
-                <th scope="col" class="end">Amount</th>
+                <th scope="col" i18n>Guest</th>
+                <th scope="col" i18n>Reason</th>
+                <th scope="col" i18n>Refunded by</th>
+                <th scope="col" i18n>From the vendor</th>
+                <th scope="col" class="end" i18n>Amount</th>
               </tr>
             </thead>
             <tbody>
@@ -87,11 +88,11 @@ type Tab = 'open' | 'settled' | 'refunds';
                   </td>
                   <td>
                     @if (!r.refund.takeBack) {
-                      <span class="muted">Not paid out yet</span>
+                      <span class="muted" i18n>Not paid out yet</span>
                     } @else if (r.refund.takenBackIn) {
-                      <span class="muted">{{ r.refund.takeBack | inr }} taken back</span>
+                      <span class="muted" i18n>{{ r.refund.takeBack | inr }} taken back</span>
                     } @else {
-                      <span class="tag tag--wait"
+                      <span class="tag tag--wait" i18n
                         >{{ r.refund.takeBack | inr }} off the next payout</span
                       >
                     }
@@ -102,32 +103,34 @@ type Tab = 'open' | 'settled' | 'refunds';
             </tbody>
           </table>
           @if (!refunds().length) {
-            <p class="empty">No refunds yet.</p>
+            <p class="empty" i18n>No refunds yet.</p>
           }
         } @else {
           <ul class="list">
             @for (r of cases(); track r.d.id) {
               <li>
                 <div class="grow">
-                  <a class="link" [routerLink]="['/admin/disputes', r.d.id]">{{ r.d.topic }}</a>
-                  <p class="small">
+                  <a class="link" [routerLink]="['/admin/disputes', r.d.id]">{{
+                    r.d.topic | term
+                  }}</a>
+                  <p class="small" i18n>
                     {{ who(r.d) }}, {{ r.row?.booking?.guestName }} at {{ r.row?.property?.name }}
                   </p>
-                  <p class="small muted">
+                  <p class="small muted" i18n>
                     {{ r.d.code }}, opened {{ r.d.openedAt | date: 'd MMM' }}
                   </p>
                 </div>
                 @if (r.d.outcome; as o) {
                   <span class="tag" [class.tag--good]="o.refund">{{
-                    o.refund ? (o.refund | inr) + ' refunded' : 'No refund'
+                    o.refund ? texts.refunded(o.refund | inr) : texts.noRefund
                   }}</span>
                 } @else if (r.d.asked) {
-                  <span class="num strong">{{ r.d.asked | inr }} asked</span>
+                  <span class="num strong" i18n>{{ r.d.asked | inr }} asked</span>
                 }
               </li>
             } @empty {
               <li class="empty">
-                {{ tab() === 'open' ? 'No open cases.' : 'No settled cases yet.' }}
+                {{ tab() === 'open' ? texts.noOpenCases : texts.noSettledCasesYet }}
               </li>
             }
           </ul>
@@ -138,14 +141,22 @@ type Tab = 'open' | 'settled' | 'refunds';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DisputesPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    refunded: (amount: unknown) => $localize`${amount}:amount: refunded`,
+    noRefund: $localize`No refund`,
+    noOpenCases: $localize`No open cases.`,
+    noSettledCasesYet: $localize`No settled cases yet.`,
+  };
+
   protected readonly service = inject(DisputesService);
   protected readonly session = inject(SessionService);
   private readonly bookings = inject(AdminBookingsService);
 
   protected readonly tabs: { id: Tab; label: string }[] = [
-    { id: 'open', label: 'Needs a decision' },
-    { id: 'settled', label: 'Settled' },
-    { id: 'refunds', label: 'Refund history' },
+    { id: 'open', label: $localize`Needs a decision` },
+    { id: 'settled', label: $localize`Settled` },
+    { id: 'refunds', label: $localize`Refund history` },
   ];
   protected readonly tab = signal<Tab>('open');
   protected readonly asked = computed(() =>
@@ -168,6 +179,8 @@ export class DisputesPage {
   );
 
   protected who(d: Dispute): string {
-    return d.from === 'guest' ? 'From the guest' : 'From the property about the guest';
+    return d.from === 'guest'
+      ? $localize`From the guest`
+      : $localize`From the property about the guest`;
   }
 }

@@ -40,7 +40,7 @@ export class BookingUpdatesService {
     if (ENDED.includes(b.status) && old && !ENDED.includes(old.status)) this.tokens.undo(b);
 
     const back = refundedInApp(b) - (old ? refundedInApp(old) : 0);
-    if (back > 0) this.refunds.start(b, back, b.cancelled?.reason ?? 'Refund agreed');
+    if (back > 0) this.refunds.start(b, back, b.cancelled?.reason ?? $localize`Refund agreed`);
 
     if (now('confirmed')) {
       this.tokens.earn(b);

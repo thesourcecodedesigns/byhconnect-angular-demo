@@ -13,12 +13,12 @@ export type NewAnnouncement = Pick<Announcement, 'title' | 'text' | 'important'>
   Partial<Pick<Announcement, 'documentKey'>>;
 
 const KIND_AUDIENCE: Record<PropertyKind, string> = {
-  stay: 'Vendors with stays',
-  restaurant: 'Vendors with restaurants or cafés',
-  hall: 'Vendors with halls',
-  cinema: 'Vendors with movie theatres',
-  seminar: 'Vendors with seminar halls',
-  stadium: 'Vendors with stadiums',
+  stay: $localize`Vendors with stays`,
+  restaurant: $localize`Vendors with restaurants or cafés`,
+  hall: $localize`Vendors with halls`,
+  cinema: $localize`Vendors with movie theatres`,
+  seminar: $localize`Vendors with seminar halls`,
+  stadium: $localize`Vendors with stadiums`,
 };
 
 /** Notices from Book Your Hour to vendors. The demo shows them in the app and sends no email. */
@@ -70,19 +70,19 @@ export class AnnouncementsService {
       text: notice.text.trim(),
       audience:
         audience.to === 'all'
-          ? 'All vendors'
+          ? $localize`All vendors`
           : audience.to === 'kind'
             ? KIND_AUDIENCE[audience.kind]
-            : `${to.length} chosen ${to.length === 1 ? 'vendor' : 'vendors'}`,
+            : $localize`${to.length}:count: chosen ${to.length === 1 ? $localize`vendor` : $localize`vendors`}:word:`,
       vendorIds: to.map((v) => v.id),
       sentAt: new Date().toISOString(),
-      sentBy: this.session.account()?.name ?? 'Unknown',
+      sentBy: this.session.account()?.name ?? $localize`Unknown`,
       readBy: [],
     };
     this.store.update('announcements', (list) => [announcement, ...list]);
     this.activity.log(
       'announcements',
-      `Sent “${announcement.title}” to ${to.length === 1 ? to[0].businessName : `${to.length} vendors`}`,
+      $localize`Sent “${announcement.title}:title:” to ${to.length === 1 ? to[0].businessName : $localize`${to.length}:count: vendors`}:count:`,
       to.length === 1 ? to[0].id : null,
     );
     return to.length;
@@ -93,7 +93,7 @@ export class AnnouncementsService {
     const a = this.all().find((x) => x.id === id);
     if (!a) return;
     this.store.update('announcements', (list) => list.filter((x) => x.id !== id));
-    this.activity.log('announcements', `Withdrew “${a.title}”`);
+    this.activity.log('announcements', $localize`Withdrew “${a.title}:title:”`);
   }
 
   /** Vendors where at least one person has read it. */

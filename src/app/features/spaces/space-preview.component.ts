@@ -26,16 +26,31 @@ import { sharedIdText } from '../../ui/booking-text';
 import { InrPipe } from '../../ui/inr.pipe';
 import { PriceBreakdownComponent } from '../../ui/price-breakdown.component';
 import { ClockPipe } from '../../ui/time.pipe';
+import { TermPipe } from '../../ui/term.pipe';
 
 /** The guest's space picker at phone size. Each space is free or taken on its own. */
 @Component({
   selector: 'app-space-preview',
-  imports: [ClockPipe, DatePipe, InrPipe, LayoutViewer, MatDialogModule, PriceBreakdownComponent],
+  imports: [
+    TermPipe,
+    ClockPipe,
+    DatePipe,
+    InrPipe,
+    LayoutViewer,
+    MatDialogModule,
+    PriceBreakdownComponent,
+  ],
   templateUrl: './space-preview.component.html',
   styleUrl: './guest-phone.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SpacePreviewComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    payNowAndAt: (amount: unknown, advancePart: unknown, amount2: unknown) =>
+      $localize`Pay ${amount}:amount: now (${advancePart}:advancePart:) and ${amount2}:amount2: at the venue`,
+  };
+
   protected readonly data = inject<{ name: string; view: BookingView }>(MAT_DIALOG_DATA);
   protected readonly out = this.data.view.outOfService ?? ALL_IN_SERVICE;
   private readonly spaces = inject(SpacesService);
@@ -149,7 +164,7 @@ export class SpacePreviewComponent {
     this.toast.show(
       'problem' in result
         ? result.problem
-        : `${space.label} is booked. The other spaces stay free. See it under Bookings.`,
+        : $localize`${space.label}:label: is booked. The other spaces stay free. See it under Bookings.`,
     );
   }
 

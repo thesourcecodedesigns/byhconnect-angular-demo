@@ -10,17 +10,19 @@ import { ListingStep } from '../listing-step';
   providers: [{ provide: ListingStep, useExisting: TablesStepComponent }],
   template: `
     <p class="muted" style="margin-bottom: 1rem">
-      {{
-        property().status === 'live'
-          ? 'Edit the draft here, then publish it from Booking view.'
-          : 'Our team checks this first plan with your property. Later changes go live when you publish them.'
-      }}
+      {{ property().status === 'live' ? texts.editTheDraftHere : texts.ourTeamChecksThis }}
     </p>
     <app-plan-editor [property]="property()" />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TablesStepComponent extends ListingStep {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    editTheDraftHere: $localize`Edit the draft here, then publish it from Booking view.`,
+    ourTeamChecksThis: $localize`Our team checks this first plan with your property. Later changes go live when you publish them.`,
+  };
+
   readonly property = input.required<Property>();
 
   /** The editor saves every change itself. */

@@ -42,56 +42,57 @@ const whole = (value: number, max: number) =>
   template: `
     <app-space-rates [propertyId]="property().id" />
     <div class="panel">
-      <h3>Catering menus</h3>
-      <p class="small muted">
+      <h3 i18n>Catering menus</h3>
+      <p class="small muted" i18n>
         Set menus you serve at events, priced for each guest. Guests read them here and agree the
         catering with you. It is not part of the booking price.
       </p>
       @for (g of menus.controls; track g.controls.id.value; let i = $index) {
         <div class="menu" [formGroup]="g">
           <mat-form-field class="wide">
-            <mat-label>Menu name</mat-label>
+            <mat-label i18n>Menu name</mat-label>
             <input matInput formControlName="name" maxlength="60" />
-            <mat-error>Name the menu</mat-error>
+            <mat-error i18n>Name the menu</mat-error>
           </mat-form-field>
           <mat-form-field>
-            <mat-label>Price per guest</mat-label>
+            <mat-label i18n>Price per guest</mat-label>
             <span matTextPrefix>₹&nbsp;</span>
             <input matInput type="number" formControlName="pricePerPlate" min="1" />
-            <mat-error>Enter whole rupees</mat-error>
+            <mat-error i18n>Enter whole rupees</mat-error>
           </mat-form-field>
           <mat-form-field>
-            <mat-label>Fewest guests</mat-label>
+            <mat-label i18n>Fewest guests</mat-label>
             <input matInput type="number" formControlName="minGuests" min="1" />
-            <mat-error>Enter 1 to 5000</mat-error>
+            <mat-error i18n>Enter 1 to 5000</mat-error>
           </mat-form-field>
           <mat-form-field class="wide">
-            <mat-label>Dishes</mat-label>
+            <mat-label i18n>Dishes</mat-label>
             <textarea matInput formControlName="description" rows="2" maxlength="300"></textarea>
-            <mat-error>List the dishes</mat-error>
+            <mat-error i18n>List the dishes</mat-error>
           </mat-form-field>
           <div class="row wide">
             <mat-slide-toggle
               formControlName="on"
-              [aria-label]="'Guests see ' + (g.controls.name.value || 'this menu')"
+              [aria-label]="texts.guestsSee(g.controls.name.value || texts.thisMenu)"
+              i18n
               >Guests see it</mat-slide-toggle
             >
             <mat-button-toggle-group
               formControlName="veg"
-              [attr.aria-label]="'Food type of ' + (g.controls.name.value || 'this menu')"
+              [attr.aria-label]="texts.foodTypeOf(g.controls.name.value || texts.thisMenu)"
               hideSingleSelectionIndicator
             >
-              <mat-button-toggle [value]="true"
+              <mat-button-toggle [value]="true" i18n
                 ><span class="veg-mark"></span> Veg</mat-button-toggle
               >
-              <mat-button-toggle [value]="false"
+              <mat-button-toggle [value]="false" i18n
                 ><span class="veg-mark non-veg"></span> Non-veg</mat-button-toggle
               >
             </mat-button-toggle-group>
             <button
               type="button"
               class="btn btn--danger btn--icon"
-              [attr.aria-label]="'Remove ' + (g.controls.name.value || 'menu')"
+              [attr.aria-label]="texts.remove(g.controls.name.value || 'menu')"
               (click)="menus.removeAt(i)"
             >
               <app-icon name="trash-2" />
@@ -100,7 +101,7 @@ const whole = (value: number, max: number) =>
         </div>
       }
       <div>
-        <button type="button" class="btn btn--outline" (click)="add()">
+        <button type="button" class="btn btn--outline" (click)="add()" i18n>
           <app-icon name="plus" />Add a menu
         </button>
       </div>
@@ -129,6 +130,14 @@ const whole = (value: number, max: number) =>
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SpaceRatesStepComponent extends ListingStep implements OnInit {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    guestsSee: (controls: unknown) => $localize`Guests see ${controls}:controls:`,
+    thisMenu: $localize`this menu`,
+    foodTypeOf: (controls: unknown) => $localize`Food type of ${controls}:controls:`,
+    remove: (controls: unknown) => $localize`Remove ${controls}:controls:`,
+  };
+
   readonly property = input.required<Property>();
   protected readonly menus = new FormArray<ReturnType<typeof this.group>>([]);
 

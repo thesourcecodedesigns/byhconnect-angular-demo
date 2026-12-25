@@ -3,9 +3,9 @@ import type { DescriptionStyle, Property } from '../models';
 export const DESCRIPTION_LIMIT = 600;
 
 export const DESCRIPTION_STYLES: { id: DescriptionStyle; name: string }[] = [
-  { id: 'friendly', name: 'Friendly' },
-  { id: 'polished', name: 'Polished' },
-  { id: 'short', name: 'Short' },
+  { id: 'friendly', name: $localize`Friendly` },
+  { id: 'polished', name: $localize`Polished` },
+  { id: 'short', name: $localize`Short` },
 ];
 
 /** How an amenity reads inside a sentence. Anything not listed is used in lower case. */
@@ -145,9 +145,9 @@ export const writeDescription = (p: Property, style: DescriptionStyle, variant: 
 /** Details that would make a fuller draft, in words that follow "Add". */
 export const missingForDescription = (p: Property): string[] =>
   [
-    !p.name.trim() && 'the name',
-    !place(p) && 'the address',
-    p.kind === 'stay' && !p.roomTypes.length && 'your rooms',
-    p.kind === 'restaurant' && !p.menu.length && 'your menu',
-    !p.amenities.length && 'amenities',
+    !p.name.trim() && $localize`the name`,
+    !place(p) && $localize`the address`,
+    p.kind === 'stay' && !p.roomTypes.length && $localize`your rooms`,
+    p.kind === 'restaurant' && !p.menu.length && $localize`your menu`,
+    !p.amenities.length && $localize`amenities`,
   ].filter((x) => x !== false);

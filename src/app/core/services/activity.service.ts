@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 
+import { term } from '../data/terms';
 import { actorOf, addActivity } from '../data/activity';
 import { MockStore } from '../data/mock-store';
 import type { ActivityType } from '../models';
@@ -23,7 +24,9 @@ export class ActivityService {
     const p = this.store
       .select('properties')()
       .find((x) => x.id === propertyId);
-    const name = p?.name || `an untitled ${p?.type.toLowerCase() ?? 'property'}`;
+    const name =
+      p?.name ||
+      $localize`an untitled ${p ? term(p.type).toLowerCase() : $localize`property`}:type:`;
     this.log(
       type,
       text.replace('{name}', () => name),

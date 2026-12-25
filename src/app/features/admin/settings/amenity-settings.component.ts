@@ -11,18 +11,20 @@ import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmService } from '../../../ui/confirm.service';
 import { IconComponent } from '../../../ui/icon.component';
 import { KIND_NAMES } from '../admin-labels';
+import { TermPipe } from '../../../ui/term.pipe';
+import { term } from '../../../core/data/terms';
 
 @Component({
   selector: 'app-amenity-settings',
-  imports: [IconComponent, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [TermPipe, IconComponent, MatFormFieldModule, MatInputModule, MatSelectModule],
   template: `
     <section class="panel">
       <div class="panel-head">
         <div>
-          <h2>Amenities</h2>
-          <p class="small muted">What vendors can tick on a listing.</p>
+          <h2 i18n>Amenities</h2>
+          <p class="small muted" i18n>What vendors can tick on a listing.</p>
         </div>
-        <div class="row" role="group" aria-label="Kind of property">
+        <div class="row" role="group" aria-label="Kind of property" i18n-aria-label>
           @for (k of kinds; track k) {
             <button type="button" class="chip" [attr.aria-pressed]="kind() === k" (click)="open(k)">
               {{ names[k] }}
@@ -32,29 +34,29 @@ import { KIND_NAMES } from '../admin-labels';
       </div>
       @for (g of groups(); track g.group) {
         <div>
-          <h3>{{ g.group }}</h3>
+          <h3>{{ g.group | term }}</h3>
           <ul class="row items">
             @for (a of g.items; track a) {
               <li class="item">
-                {{ a }}
+                {{ a | term }}
                 @if (canChange()) {
-                  <button type="button" [attr.aria-label]="'Remove ' + a" (click)="remove(a)">
+                  <button type="button" [attr.aria-label]="texts.remove(a)" (click)="remove(a)">
                     <app-icon name="x" [size]="14" />
                   </button>
                 }
               </li>
             } @empty {
-              <li class="small muted">Nothing in this group. Vendors do not see it.</li>
+              <li class="small muted" i18n>Nothing in this group. Vendors do not see it.</li>
             }
           </ul>
         </div>
       }
       @if (canChange()) {
         <form (submit)="$event.preventDefault(); add()">
-          <h3>Add an amenity</h3>
+          <h3 i18n>Add an amenity</h3>
           <div class="form-grid">
             <mat-form-field>
-              <mat-label>Name</mat-label>
+              <mat-label i18n>Name</mat-label>
               <input
                 matInput
                 maxlength="30"
@@ -64,10 +66,10 @@ import { KIND_NAMES } from '../admin-labels';
               />
             </mat-form-field>
             <mat-form-field>
-              <mat-label>Group</mat-label>
+              <mat-label i18n>Group</mat-label>
               <mat-select [value]="group()" (valueChange)="chosenGroup.set($event)">
                 @for (g of groups(); track g.group) {
-                  <mat-option [value]="g.group">{{ g.group }}</mat-option>
+                  <mat-option [value]="g.group">{{ g.group | term }}</mat-option>
                 }
               </mat-select>
             </mat-form-field>
@@ -77,7 +79,7 @@ import { KIND_NAMES } from '../admin-labels';
               <app-icon name="circle-alert" /><span>{{ problem() }}</span>
             </p>
           }
-          <button type="submit" class="btn" [disabled]="!name().trim()">Add amenity</button>
+          <button type="submit" class="btn" [disabled]="!name().trim()" i18n>Add amenity</button>
         </form>
       }
     </section>
@@ -124,6 +126,11 @@ import { KIND_NAMES } from '../admin-labels';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AmenitySettingsComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    remove: (a: string) => $localize`Remove ${term(a)}:a:`,
+  };
+
   private readonly service = inject(SettingsService);
   private readonly session = inject(SessionService);
   private readonly confirm = inject(ConfirmService);
@@ -150,22 +157,22 @@ export class AmenitySettingsComponent {
     this.problem.set(this.service.addAmenity(this.kind(), this.group(), name));
     if (this.problem()) return;
     this.name.set('');
-    this.toast.show(`Vendors can now choose ${name}`);
+    this.toast.show($localize`Vendors can now choose ${name}:name:`);
   }
 
   protected async remove(name: string): Promise<void> {
     const kind = this.kind();
     const used = this.service.listingsWithAmenity(kind, name);
     const ok = await this.confirm.ask({
-      title: `Remove ${name}?`,
+      title: $localize`Remove ${name}:name:?`,
       body: used
-        ? `Vendors can no longer add it. ${countOf(used, 'listing')} already ${used === 1 ? 'shows' : 'show'} it and will keep it until the vendor unticks it.`
-        : 'Vendors can no longer choose it. No listing uses it.',
-      action: 'Remove amenity',
+        ? $localize`Vendors can no longer add it. It stays on ${countOf(used, $localize`listing`)}:used: until the vendor unticks it.`
+        : $localize`Vendors can no longer choose it. No listing uses it.`,
+      action: $localize`Remove amenity`,
       danger: true,
     });
     if (!ok) return;
     this.service.removeAmenity(kind, name);
-    this.toast.show(`${name} is removed`);
+    this.toast.show($localize`${name}:name: is removed`);
   }
 }

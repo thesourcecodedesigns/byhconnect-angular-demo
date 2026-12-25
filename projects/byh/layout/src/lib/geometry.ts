@@ -9,15 +9,15 @@ export interface LandmarkChoice {
   h: number;
 }
 
-export const LANDMARKS: readonly LandmarkChoice[] = [
-  { kind: 'entrance', label: 'Entrance', w: 6, h: 1 },
-  { kind: 'bar', label: 'Bar', w: 8, h: 3 },
-  { kind: 'window', label: 'Windows', w: 12, h: 2 },
-  { kind: 'pool', label: 'Pool', w: 12, h: 5 },
-  { kind: 'stage', label: 'Stage', w: 10, h: 4 },
-  { kind: 'lobby', label: 'Lobby', w: 8, h: 4 },
-  { kind: 'kitchen', label: 'Kitchen', w: 8, h: 4 },
-  { kind: 'restroom', label: 'Restrooms', w: 5, h: 3 },
+export const landmarks = (): readonly LandmarkChoice[] => [
+  { kind: 'entrance', label: $localize`:@@layout.landmark.entrance:Entrance`, w: 6, h: 1 },
+  { kind: 'bar', label: $localize`:@@layout.landmark.bar:Bar`, w: 8, h: 3 },
+  { kind: 'window', label: $localize`:@@layout.landmark.window:Windows`, w: 12, h: 2 },
+  { kind: 'pool', label: $localize`:@@layout.landmark.pool:Pool`, w: 12, h: 5 },
+  { kind: 'stage', label: $localize`:@@layout.landmark.stage:Stage`, w: 10, h: 4 },
+  { kind: 'lobby', label: $localize`:@@layout.landmark.lobby:Lobby`, w: 8, h: 4 },
+  { kind: 'kitchen', label: $localize`:@@layout.landmark.kitchen:Kitchen`, w: 8, h: 4 },
+  { kind: 'restroom', label: $localize`:@@layout.landmark.restroom:Restrooms`, w: 5, h: 3 },
 ];
 
 export const boxesOverlap = (a: Box, b: Box): boolean =>

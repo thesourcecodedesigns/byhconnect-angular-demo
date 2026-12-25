@@ -13,12 +13,12 @@ import { VendorFormComponent } from '../../ui/vendor-form.component';
     <div class="page page--narrow">
       <div class="page-head">
         <div>
-          <h1>Add a vendor</h1>
-          <p>The owner can sign in at once, without waiting for approval.</p>
+          <h1 i18n>Add a vendor</h1>
+          <p i18n>The owner can sign in at once, without waiting for approval.</p>
         </div>
       </div>
       <section class="panel">
-        <app-vendor-form action="Add vendor" (send)="add($event)" />
+        <app-vendor-form action="Add vendor" i18n-action (send)="add($event)" />
       </section>
     </div>
   `,
@@ -32,6 +32,8 @@ export class VendorNewPage {
   protected add(details: VendorDetails): void {
     const id = this.vendors.add(details);
     void this.router.navigate(['/admin/vendors', id]);
-    this.toast.show(`${details.businessName} added. The demo does not send emails.`);
+    this.toast.show(
+      $localize`${details.businessName}:businessName: added. The demo does not send emails.`,
+    );
   }
 }

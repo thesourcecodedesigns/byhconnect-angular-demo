@@ -1,5 +1,6 @@
 import { Injectable, computed, inject } from '@angular/core';
 
+import { term } from '../data/terms';
 import { countOf, policyAt, policyText, versionAt } from '../data/app-settings';
 import { type CancelStep, cancelSteps } from '../data/cancellation';
 import { ticketRules } from '../data/event-rules';
@@ -33,10 +34,10 @@ export const LIMIT_RANGES: Record<keyof Limits, [number, number]> = {
 };
 
 const LIMIT_TEXT: Record<keyof Limits, (n: number) => string> = {
-  tableHold: (n) => `the table hold to ₹${n}`,
-  acceptHours: (n) => `the time to accept to ${n} h`,
-  payHours: (n) => `the time to pay to ${n} h`,
-  alertDays: (n) => `document alerts to ${n} days before`,
+  tableHold: (n) => $localize`the table hold to ₹${n}:count:`,
+  acceptHours: (n) => $localize`the time to accept to ${n}:count: h`,
+  payHours: (n) => $localize`the time to pay to ${n}:count: h`,
+  alertDays: (n) => $localize`document alerts to ${n}:count: days before`,
 };
 
 const KIND_ICONS: Record<PropertyKind, TypeSetting['icon']> = {
@@ -76,7 +77,9 @@ export class SettingsService {
 
   limitProblem(key: keyof Limits, value: number): string | null {
     const [min, max] = LIMIT_RANGES[key];
-    return whole(value, min, max) ? null : `Enter a whole number from ${min} to ${max}.`;
+    return whole(value, min, max)
+      ? null
+      : $localize`Enter a whole number from ${min}:min: to ${max}:max:.`;
   }
 
   /** Applies from now on. Bookings already made keep their hold and their deadline. */
@@ -87,7 +90,7 @@ export class SettingsService {
     );
     if (!keys.length) return;
     this.change(Object.fromEntries(keys.map((k) => [k, next[k]])));
-    this.log(`Set ${keys.map((k) => LIMIT_TEXT[k](next[k])).join(', ')}`);
+    this.log($localize`Set ${keys.map((k) => LIMIT_TEXT[k](next[k])).join(', ')}:keys:`);
   }
 
   // Prices and taxes --------------------------------------------------
@@ -96,24 +99,24 @@ export class SettingsService {
     const percent = (n: number, max: number) =>
       Number.isFinite(n) && n >= 0 && n <= max && Number.isInteger(n * 100);
     if (![r.stayTax, r.spaceTax, r.ticketTax].every((n) => percent(n, 40)))
-      return 'Enter each tax as a percentage from 0 to 40.';
-    if (!percent(r.payNowOff, 50)) return 'Enter the pay-now discount from 0 to 50%.';
+      return $localize`Enter each tax as a percentage from 0 to 40.`;
+    if (!percent(r.payNowOff, 50)) return $localize`Enter the pay-now discount from 0 to 50%.`;
     const [short, half, full] = [
       r.durations['4-hours'],
       r.durations['half-day'],
       r.durations['full-day'],
     ];
     if (![short, half, full].every((d) => whole(d.hours, 1, 24)))
-      return 'Enter the hours of each hall booking as whole hours from 1 to 24.';
+      return $localize`Enter the hours of each hall booking as whole hours from 1 to 24.`;
     if (!(short.hours < half.hours && half.hours < full.hours))
-      return 'Each hall booking must be longer than the one before it.';
+      return $localize`Each hall booking must be longer than the one before it.`;
     if (![short, half, full].every((d) => whole(d.percent, 1, 100)))
-      return 'Enter the share of the day rate from 1 to 100%.';
+      return $localize`Enter the share of the day rate from 1 to 100%.`;
     if (short.percent > half.percent || half.percent > full.percent)
-      return 'A longer hall booking cannot cost less than a shorter one.';
+      return $localize`A longer hall booking cannot cost less than a shorter one.`;
     return whole(r.advanceStep, 1, 10_000)
       ? null
-      : 'Round the hall advance up to a whole amount from ₹1 to ₹10,000.';
+      : $localize`Round the hall advance up to a whole amount from ₹1 to ₹10,000.`;
   }
 
   /** Applies to new bookings. A booking already made keeps its price. */
@@ -125,7 +128,7 @@ export class SettingsService {
       priceVersions: [...this.all().priceVersions, { from: now(), by: this.me(), rules }],
     });
     this.log(
-      `Changed the price rules: room tax ${rules.stayTax}%, hall tax ${rules.spaceTax}%, ticket GST ${rules.ticketTax}%, pay-now discount ${rules.payNowOff}%`,
+      $localize`Changed the price rules: room tax ${rules.stayTax}:stayTax:%, hall tax ${rules.spaceTax}:spaceTax:%, ticket GST ${rules.ticketTax}:ticketTax:%, pay-now discount ${rules.payNowOff}:payNowOff:%`,
     );
     return null;
   }
@@ -133,14 +136,15 @@ export class SettingsService {
   // Tickets -----------------------------------------------------------
 
   ticketProblem(t: TicketRules): string | null {
-    if (!whole(t.movieHours, 1, 168)) return 'For movies, enter whole hours from 1 to 168.';
+    if (!whole(t.movieHours, 1, 168))
+      return $localize`For movies, enter whole hours from 1 to 168.`;
     if (!whole(t.fullDays, 2, 90) || !whole(t.halfDays, 1, 89))
-      return 'For events, enter whole days up to 90.';
+      return $localize`For events, enter whole days up to 90.`;
     if (t.halfDays >= t.fullDays)
-      return 'The half refund must end closer to the show than the full refund.';
+      return $localize`The half refund must end closer to the show than the full refund.`;
     return Object.values(t.maxSeats).every((n) => whole(n, 1, 20))
       ? null
-      : 'Enter 1 to 20 seats for one order.';
+      : $localize`Enter 1 to 20 seats for one order.`;
   }
 
   /** The refund steps apply to orders made from now on. */
@@ -150,7 +154,7 @@ export class SettingsService {
     if (JSON.stringify(tickets) === JSON.stringify(this.tickets())) return null;
     this.savePolicies(this.policies(), tickets);
     this.log(
-      `Changed the ticket rules: movies ${countOf(tickets.movieHours, 'hour')}, events ${countOf(tickets.fullDays, 'day')} and ${countOf(tickets.halfDays, 'day')} before`,
+      $localize`Changed the ticket rules: movies ${countOf(tickets.movieHours, $localize`hour`)}:movieHours:, events ${countOf(tickets.fullDays, $localize`day`)}:fullDays: and ${countOf(tickets.halfDays, $localize`day`)}:halfDays: before`,
     );
     return null;
   }
@@ -162,10 +166,10 @@ export class SettingsService {
     const { policyVersions, tableHold } = this.all();
     const { tickets } = versionAt(policyVersions, booking?.createdAt);
     if (isSeated(property.kind) || booking?.kind === 'ticket')
-      return { name: 'Ticket rules', text: ticketRules(property.kind, tickets) };
+      return { name: $localize`Ticket rules`, text: ticketRules(property.kind, tickets) };
     const policy = policyAt(policyVersions, property.policies.cancellation, booking?.createdAt);
     const hold = booking?.payment === 'hold' ? booking.amount : tableHold;
-    return { name: policy.name, text: policyText(policy, property.kind, hold, tickets) };
+    return { name: term(policy.name), text: policyText(policy, property.kind, hold, tickets) };
   }
 
   /** What cancelling costs the guest, step by step, under the terms the booking was made with. */
@@ -180,23 +184,23 @@ export class SettingsService {
   }
 
   policyProblem(p: CancellationPolicy): string | null {
-    if (!p.name.trim()) return 'Enter a name.';
+    if (!p.name.trim()) return $localize`Enter a name.`;
     if (this.policies().some((x) => x.id !== p.id && same(x.name, p.name)))
-      return 'Another policy already has this name.';
+      return $localize`Another policy already has this name.`;
     if (!whole(p.stayHours, 1, 2160) || !whole(p.tableHours, 1, 2160))
-      return 'Enter whole hours from 1 to 2160 (90 days).';
+      return $localize`Enter whole hours from 1 to 2160 (90 days).`;
     if (!whole(p.stayHalfHours, 0, 2160) || !whole(p.tableHalfHours, 0, 2160))
-      return 'Enter whole hours for the half step, or 0 to leave it out.';
+      return $localize`Enter whole hours for the half step, or 0 to leave it out.`;
     if (p.stayHalfHours >= p.stayHours)
-      return 'For stays, the half charge must end closer to check-in than the free time.';
+      return $localize`For stays, the half charge must end closer to check-in than the free time.`;
     if (!whole(p.tableLateHours, 1, 2160) || p.tableLateHours > p.tableHours)
-      return 'For tables, the time for late bookings cannot be longer than the normal one.';
+      return $localize`For tables, the time for late bookings cannot be longer than the normal one.`;
     if (p.tableHalfHours >= p.tableLateHours)
-      return 'For tables, the half refund must end closer to the booking than the full refund.';
+      return $localize`For tables, the half refund must end closer to the booking than the full refund.`;
     if (!whole(p.hallDays, 2, 365) || !whole(p.hallHalfDays, 1, 364))
-      return 'Enter whole days, up to 365.';
+      return $localize`Enter whole days, up to 365.`;
     if (p.hallHalfDays >= p.hallDays)
-      return 'For halls, the half refund must end closer to the event than the full refund.';
+      return $localize`For halls, the half refund must end closer to the event than the full refund.`;
     return null;
   }
 
@@ -210,17 +214,21 @@ export class SettingsService {
         ? this.policies().map((x) => (x.id === p.id ? policy : x))
         : [...this.policies(), policy],
     );
-    this.log(`${exists ? 'Changed' : 'Added'} the ${policy.name} cancellation policy`);
+    this.log(
+      $localize`${exists ? $localize`Changed` : $localize`Added`}:word: the ${policy.name}:name: cancellation policy`,
+    );
     return null;
   }
 
   /** Returns the reason when the last policy would be switched off. */
   setPolicyOn(id: string, on: boolean): string | null {
     if (!on && this.policies().filter((p) => p.on && p.id !== id).length === 0)
-      return 'Vendors need at least one policy to choose from.';
+      return $localize`Vendors need at least one policy to choose from.`;
     this.savePolicies(this.policies().map((p) => (p.id === id ? { ...p, on } : p)));
     const name = this.policies().find((p) => p.id === id)!.name;
-    this.log(`Switched the ${name} cancellation policy ${on ? 'on' : 'off'}`);
+    this.log(
+      $localize`Switched the ${name}:name: cancellation policy ${on ? $localize`on` : $localize`off`}:word:`,
+    );
     return null;
   }
 
@@ -243,9 +251,9 @@ export class SettingsService {
   }
 
   amenityProblem(kind: PropertyKind, name: string): string | null {
-    if (!name.trim()) return 'Enter a name.';
+    if (!name.trim()) return $localize`Enter a name.`;
     const taken = this.offered(kind).find((a) => same(a, name));
-    return taken ? `${taken} is already on the list.` : null;
+    return taken ? $localize`${taken}:taken: is already on the list.` : null;
   }
 
   addAmenity(kind: PropertyKind, group: string, name: string): string | null {
@@ -254,14 +262,14 @@ export class SettingsService {
     this.changeAmenities(kind, (g) =>
       g.group === group ? { ...g, items: [...g.items, name.trim()] } : g,
     );
-    this.log(`Added the amenity ${name.trim()}`);
+    this.log($localize`Added the amenity ${name.trim()}:name:`);
     return null;
   }
 
   /** Listings that already show it keep it until the vendor unticks it. */
   removeAmenity(kind: PropertyKind, name: string): void {
     this.changeAmenities(kind, (g) => ({ ...g, items: g.items.filter((a) => a !== name) }));
-    this.log(`Removed the amenity ${name}`);
+    this.log($localize`Removed the amenity ${name}:name:`);
   }
 
   listingsWithAmenity(kind: PropertyKind, name: string): number {
@@ -271,9 +279,9 @@ export class SettingsService {
   // Property categories ----------------------------------------------------
 
   typeProblem(name: string, except?: string): string | null {
-    if (!name.trim()) return 'Enter a name.';
+    if (!name.trim()) return $localize`Enter a name.`;
     const taken = this.all().types.find((t) => t.type !== except && same(t.type, name));
-    return taken ? `${taken.type} is already on the list.` : null;
+    return taken ? $localize`${term(taken.type)}:type: is already on the list.` : null;
   }
 
   addType(kind: PropertyKind, name: string, hint: string): string | null {
@@ -286,7 +294,7 @@ export class SettingsService {
         { type, kind, icon: KIND_ICONS[kind], hint: hint.trim(), on: true },
       ],
     });
-    this.log(`Added the property category ${type}`);
+    this.log($localize`Added the property category ${type}:type:`);
     return null;
   }
 
@@ -314,8 +322,8 @@ export class SettingsService {
     }
     this.log(
       type === old
-        ? `Changed the property category ${type}`
-        : `Renamed the property category ${old} to ${type}`,
+        ? $localize`Changed the property category ${type}:type:`
+        : $localize`Renamed the property category ${old}:old: to ${type}:type:`,
     );
     return null;
   }
@@ -323,9 +331,11 @@ export class SettingsService {
   /** Returns the reason when no type would be left. */
   setTypeOn(type: string, on: boolean): string | null {
     if (!on && !this.types().some((t) => t.type !== type))
-      return 'Vendors need at least one category to choose from.';
+      return $localize`Vendors need at least one category to choose from.`;
     this.change({ types: this.all().types.map((t) => (t.type === type ? { ...t, on } : t)) });
-    this.log(`Switched the property category ${type} ${on ? 'on' : 'off'}`);
+    this.log(
+      $localize`Switched the property category ${type}:type: ${on ? $localize`on` : $localize`off`}:word:`,
+    );
     return null;
   }
 
@@ -336,35 +346,36 @@ export class SettingsService {
   /** Why a category has to stay, or null when it can be deleted. */
   typeInUse(type: string): string | null {
     const used = this.listingsOfType(type);
-    if (used) return `${countOf(used, 'listing')} ${used === 1 ? 'uses' : 'use'} it.`;
+    if (used)
+      return $localize`${countOf(used, $localize`listing`)}:used: ${used === 1 ? $localize`uses` : $localize`use`}:word: it.`;
     return this.types().some((t) => t.type !== type)
       ? null
-      : 'Vendors need at least one category to choose from.';
+      : $localize`Vendors need at least one category to choose from.`;
   }
 
   removeType(type: string): string | null {
     const problem = this.typeInUse(type);
     if (problem) return problem;
     this.change({ types: this.all().types.filter((t) => t.type !== type) });
-    this.log(`Deleted the property category ${type}`);
+    this.log($localize`Deleted the property category ${type}:type:`);
     return null;
   }
 
   // Cities ------------------------------------------------------------
 
   newCity(): City {
-    return { id: '', name: '', state: 'Kerala', lat: 0, lng: 0, on: true };
+    return { id: '', name: '', state: $localize`Kerala`, lat: 0, lng: 0, on: true };
   }
 
   cityProblem(c: City): string | null {
-    if (!c.name.trim()) return 'Enter the name of the city.';
-    if (!c.state.trim()) return 'Enter the state.';
+    if (!c.name.trim()) return $localize`Enter the name of the city.`;
+    if (!c.state.trim()) return $localize`Enter the state.`;
     const taken = this.all().cities.find((x) => x.id !== c.id && same(x.name, c.name));
-    if (taken) return `${taken.name} is already on the list.`;
+    if (taken) return $localize`${taken.name}:name: is already on the list.`;
     if (!Number.isFinite(c.lat) || !Number.isFinite(c.lng) || (!c.lat && !c.lng))
-      return 'Put the pin on the city.';
+      return $localize`Put the pin on the city.`;
     return Math.abs(c.lat) > 90 || Math.abs(c.lng) > 180
-      ? 'Latitude goes from -90 to 90, and longitude from -180 to 180.'
+      ? $localize`Latitude goes from -90 to 90, and longitude from -180 to 180.`
       : null;
   }
 
@@ -393,17 +404,21 @@ export class SettingsService {
       );
       this.store.update('homepage', (h) => ({ ...h, areas: h.areas.map(rename) }));
     }
-    this.log(`${old ? 'Changed' : 'Added'} the city ${city.name}`);
+    this.log(
+      $localize`${old ? $localize`Changed` : $localize`Added`}:word: the city ${city.name}:name:`,
+    );
     return null;
   }
 
   /** Returns the reason when no city would be left. */
   setCityOn(id: string, on: boolean): string | null {
     if (!on && !this.all().cities.some((c) => c.on && c.id !== id))
-      return 'Vendors need at least one city to choose from.';
+      return $localize`Vendors need at least one city to choose from.`;
     this.change({ cities: this.all().cities.map((c) => (c.id === id ? { ...c, on } : c)) });
     const name = this.all().cities.find((c) => c.id === id)!.name;
-    this.log(`Switched the city ${name} ${on ? 'on' : 'off'}`);
+    this.log(
+      $localize`Switched the city ${name}:name: ${on ? $localize`on` : $localize`off`}:word:`,
+    );
     return null;
   }
 
@@ -417,10 +432,11 @@ export class SettingsService {
   /** Why a city has to stay, or null when it can be deleted. */
   cityInUse(c: City): string | null {
     const used = this.listingsInCity(c.name);
-    if (used) return `${countOf(used, 'listing')} ${used === 1 ? 'is' : 'are'} there.`;
+    if (used)
+      return $localize`${countOf(used, $localize`listing`)}:used: ${used === 1 ? $localize`is` : $localize`are`}:word: there.`;
     return this.all().cities.some((x) => x.on && x.id !== c.id)
       ? null
-      : 'Vendors need at least one city to choose from.';
+      : $localize`Vendors need at least one city to choose from.`;
   }
 
   /** Its popular areas on the homepage go with it, because they would find nothing. */
@@ -432,7 +448,7 @@ export class SettingsService {
       ...h,
       areas: h.areas.filter((a) => a.city !== c.name),
     }));
-    this.log(`Deleted the city ${c.name}`);
+    this.log($localize`Deleted the city ${c.name}:name:`);
     return null;
   }
 
@@ -462,7 +478,7 @@ export class SettingsService {
   }
 
   private me(): string {
-    return this.session.account()?.name ?? 'Unknown';
+    return this.session.account()?.name ?? $localize`Unknown`;
   }
 
   private changeAmenities(kind: PropertyKind, fn: (g: AmenityGroup) => AmenityGroup): void {

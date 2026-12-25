@@ -55,12 +55,12 @@ export class PlansService {
 
   problem(d: PlanDraft): string | null {
     const name = d.name.trim().toLowerCase();
-    if (!name) return 'Give the plan a name.';
+    if (!name) return $localize`Give the plan a name.`;
     if (this.all().some((p) => p.id !== d.id && p.name.toLowerCase() === name))
-      return 'Another plan has this name.';
+      return $localize`Another plan has this name.`;
     if (!Number.isInteger(d.price) || d.price < 0 || d.price > HIGHEST_PRICE)
-      return `Enter a price from 0 to ${inr(HIGHEST_PRICE)}, in whole rupees.`;
-    return d.features.length ? null : 'Choose at least one feature.';
+      return $localize`Enter a price from 0 to ${inr(HIGHEST_PRICE)}:amount:, in whole rupees.`;
+    return d.features.length ? null : $localize`Choose at least one feature.`;
   }
 
   /** Adds a plan when the id is empty. A change reaches every vendor on the plan at once. */
@@ -71,25 +71,31 @@ export class PlansService {
       this.store.update('plans', (list) =>
         list.map((p) => (p.id === d.id ? { ...p, ...plan } : p)),
       );
-      this.activity.log('plans', `Changed the ${plan.name} plan`);
+      this.activity.log('plans', $localize`Changed the ${plan.name}:name: plan`);
     } else {
       this.store.update('plans', (list) => [
         ...list,
         { ...plan, id: newId('plan'), isDefault: false },
       ]);
-      this.activity.log('plans', `Added the ${plan.name} plan at ${inr(plan.price)} a month`);
+      this.activity.log(
+        'plans',
+        $localize`Added the ${plan.name}:name: plan at ${inr(plan.price)}:amount: a month`,
+      );
     }
   }
 
   setDefault(id: string): void {
     this.store.update('plans', (list) => list.map((p) => ({ ...p, isDefault: p.id === id })));
-    this.activity.log('plans', `New vendors now start on the ${this.byId(id)!.name} plan`);
+    this.activity.log(
+      'plans',
+      $localize`New vendors now start on the ${this.byId(id)!.name}:name: plan`,
+    );
   }
 
   /** Why a plan has to stay, or null when it can go. Closed accounts fall back to the default plan. */
   removeProblem(id: string): string | null {
-    if (this.byId(id)?.isDefault) return 'New vendors start on this plan.';
-    return this.vendorsOn(id).length ? 'Move its vendors to another plan first.' : null;
+    if (this.byId(id)?.isDefault) return $localize`New vendors start on this plan.`;
+    return this.vendorsOn(id).length ? $localize`Move its vendors to another plan first.` : null;
   }
 
   remove(id: string): void {
@@ -99,7 +105,7 @@ export class PlansService {
     this.store.update('vendors', (list) =>
       list.map((v) => (v.planRequest?.planId === id ? { ...v, planRequest: null } : v)),
     );
-    this.activity.log('plans', `Removed the ${plan.name} plan`);
+    this.activity.log('plans', $localize`Removed the ${plan.name}:name: plan`);
   }
 
   /** Moves a vendor. Its features follow the new plan, and switches made by hand are cleared. */
@@ -114,11 +120,15 @@ export class PlansService {
       planRequest: null,
     }));
     const name = this.vendors().find((v) => v.id === vendorId)?.businessName;
-    this.activity.log('plans', `Moved ${name} to the ${plan.name} plan`, vendorId);
+    this.activity.log(
+      'plans',
+      $localize`Moved ${name}:name: to the ${plan.name}:name2: plan`,
+      vendorId,
+    );
     this.tell(
       vendorId,
-      `You are now on the ${plan.name} plan`,
-      'Your features have changed to match. Open Plan in the menu to see what is included.',
+      $localize`You are now on the ${plan.name}:name: plan`,
+      $localize`Your features have changed to match. Open Plan in the menu to see what is included.`,
     );
   }
 
@@ -134,7 +144,7 @@ export class PlansService {
     }));
     this.activity.log(
       'plans',
-      `Asked to move ${vendor.businessName} to the ${plan.name} plan`,
+      $localize`Asked to move ${vendor.businessName}:businessName: to the ${plan.name}:name: plan`,
       vendor.id,
     );
   }
@@ -143,7 +153,11 @@ export class PlansService {
     const vendor = this.session.vendor();
     if (!vendor?.planRequest || !this.mayRequest()) return;
     this.change(vendor.id, (v) => ({ ...v, planRequest: null }));
-    this.activity.log('plans', `Withdrew the plan request of ${vendor.businessName}`, vendor.id);
+    this.activity.log(
+      'plans',
+      $localize`Withdrew the plan request of ${vendor.businessName}:businessName:`,
+      vendor.id,
+    );
   }
 
   /** Only the person who owns the business, while it is active. */
@@ -159,10 +173,14 @@ export class PlansService {
     this.change(vendorId, (v) => ({ ...v, planRequest: null }));
     this.activity.log(
       'plans',
-      `Declined the ${plan.name} plan for ${vendor.businessName}: ${reason}`,
+      $localize`Declined the ${plan.name}:name: plan for ${vendor.businessName}:businessName:: ${reason}:reason:`,
       vendorId,
     );
-    this.tell(vendorId, `Your request for the ${plan.name} plan was declined`, reason);
+    this.tell(
+      vendorId,
+      $localize`Your request for the ${plan.name}:name: plan was declined`,
+      reason,
+    );
   }
 
   private tell(vendorId: string, title: string, text: string): void {

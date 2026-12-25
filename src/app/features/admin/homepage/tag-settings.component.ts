@@ -15,11 +15,13 @@ import { ConfirmService } from '../../../ui/confirm.service';
 import { IconComponent } from '../../../ui/icon.component';
 import { OrderButtonsComponent } from './order-buttons.component';
 import { RuleFieldsComponent } from './rule-fields.component';
+import { TermPipe } from '../../../ui/term.pipe';
 
 /** The quick tags above search results, and the areas suggested before a guest types. */
 @Component({
   selector: 'app-tag-settings',
   imports: [
+    TermPipe,
     IconComponent,
     MatFormFieldModule,
     MatInputModule,
@@ -32,11 +34,11 @@ import { RuleFieldsComponent } from './rule-fields.component';
     <section class="panel panel--flush">
       <div class="panel-head">
         <div>
-          <h2>Quick tags</h2>
-          <p class="small muted">Filters guests can tap above the search results.</p>
+          <h2 i18n>Quick tags</h2>
+          <p class="small muted" i18n>Filters guests can tap above the search results.</p>
         </div>
         @if (canChange() && !tag()) {
-          <button type="button" class="btn btn--outline btn--sm" (click)="editTag(null)">
+          <button type="button" class="btn btn--outline btn--sm" (click)="editTag(null)" i18n>
             <app-icon name="plus" [size]="16" />Add a tag
           </button>
         }
@@ -45,7 +47,7 @@ import { RuleFieldsComponent } from './rule-fields.component';
         <form class="edit" (submit)="$event.preventDefault(); saveTag()">
           <div class="form-grid">
             <mat-form-field>
-              <mat-label>Name</mat-label>
+              <mat-label i18n>Name</mat-label>
               <input
                 matInput
                 maxlength="24"
@@ -62,8 +64,8 @@ import { RuleFieldsComponent } from './rule-fields.component';
             </p>
           }
           <div class="row">
-            <button type="submit" class="btn">{{ d.id ? 'Save tag' : 'Add tag' }}</button>
-            <button type="button" class="btn btn--text" (click)="tag.set(null)">Cancel</button>
+            <button type="submit" class="btn">{{ d.id ? texts.saveTag : texts.addTag }}</button>
+            <button type="button" class="btn btn--text" (click)="tag.set(null)" i18n>Cancel</button>
           </div>
         </form>
       }
@@ -73,14 +75,14 @@ import { RuleFieldsComponent } from './rule-fields.component';
             <div class="grow">
               <strong>{{ t.label }}</strong>
               <p class="small muted">
-                {{ text(t.rule) }}. {{ count(service.found(t.rule, null), 'live listing') }}
+                {{ text(t.rule) }}. {{ count(service.found(t.rule, null), texts.liveListing) }}
               </p>
               @if (canChange()) {
                 <div class="row tools">
-                  <button type="button" class="btn btn--text btn--sm" (click)="editTag(t)">
+                  <button type="button" class="btn btn--text btn--sm" (click)="editTag(t)" i18n>
                     Edit<span class="sr-only"> {{ t.label }}</span>
                   </button>
-                  <button type="button" class="btn btn--danger btn--sm" (click)="removeTag(t)">
+                  <button type="button" class="btn btn--danger btn--sm" (click)="removeTag(t)" i18n>
                     Delete<span class="sr-only"> {{ t.label }}</span>
                   </button>
                 </div>
@@ -89,11 +91,11 @@ import { RuleFieldsComponent } from './rule-fields.component';
             <mat-slide-toggle
               [checked]="t.on"
               [disabled]="!canChange()"
-              [aria-label]="'Show the tag ' + t.label"
+              [aria-label]="texts.showTheTag(t.label)"
               (change)="
                 service.saveTag({ id: t.id, label: t.label, rule: t.rule, on: $event.checked })
               "
-              >{{ t.on ? 'On' : 'Off' }}</mat-slide-toggle
+              >{{ t.on ? texts.onText : texts.off }}</mat-slide-toggle
             >
             @if (canChange()) {
               <app-order-buttons
@@ -105,7 +107,7 @@ import { RuleFieldsComponent } from './rule-fields.component';
             }
           </li>
         } @empty {
-          <li class="empty">No quick tags.</li>
+          <li class="empty" i18n>No quick tags.</li>
         }
       </ul>
     </section>
@@ -113,13 +115,13 @@ import { RuleFieldsComponent } from './rule-fields.component';
     <section class="panel panel--flush">
       <div class="panel-head">
         <div>
-          <h2>Popular areas</h2>
-          <p class="small muted">
+          <h2 i18n>Popular areas</h2>
+          <p class="small muted" i18n>
             Shown when a guest opens the search. An area without a live listing stays hidden.
           </p>
         </div>
         @if (canChange() && !area()) {
-          <button type="button" class="btn btn--outline btn--sm" (click)="editArea(null)">
+          <button type="button" class="btn btn--outline btn--sm" (click)="editArea(null)" i18n>
             <app-icon name="plus" [size]="16" />Add an area
           </button>
         }
@@ -128,7 +130,7 @@ import { RuleFieldsComponent } from './rule-fields.component';
         <form class="edit" (submit)="$event.preventDefault(); saveArea()">
           <div class="form-grid">
             <mat-form-field>
-              <mat-label>Area</mat-label>
+              <mat-label i18n>Area</mat-label>
               <input
                 matInput
                 maxlength="40"
@@ -136,13 +138,13 @@ import { RuleFieldsComponent } from './rule-fields.component';
                 [value]="d.area"
                 (input)="patchArea({ area: $any($event.target).value })"
               />
-              <mat-hint>As vendors write it in their address</mat-hint>
+              <mat-hint i18n>As vendors write it in their address</mat-hint>
             </mat-form-field>
             <mat-form-field>
-              <mat-label>City</mat-label>
+              <mat-label i18n>City</mat-label>
               <mat-select [value]="d.city" (valueChange)="patchArea({ city: $event })">
                 @for (c of cities(); track c) {
-                  <mat-option [value]="c">{{ c }}</mat-option>
+                  <mat-option [value]="c">{{ c | term }}</mat-option>
                 }
               </mat-select>
             </mat-form-field>
@@ -153,8 +155,10 @@ import { RuleFieldsComponent } from './rule-fields.component';
             </p>
           }
           <div class="row">
-            <button type="submit" class="btn">{{ d.id ? 'Save area' : 'Add area' }}</button>
-            <button type="button" class="btn btn--text" (click)="area.set(null)">Cancel</button>
+            <button type="submit" class="btn">{{ d.id ? texts.saveArea : texts.addArea }}</button>
+            <button type="button" class="btn btn--text" (click)="area.set(null)" i18n>
+              Cancel
+            </button>
           </div>
         </form>
       }
@@ -164,14 +168,19 @@ import { RuleFieldsComponent } from './rule-fields.component';
             <div class="grow">
               <strong>{{ a.area }}</strong>
               <p class="small muted">
-                {{ a.city }}. {{ count(service.inArea(a), 'live listing') }}
+                {{ a.city }}. {{ count(service.inArea(a), texts.liveListing) }}
               </p>
               @if (canChange()) {
                 <div class="row tools">
-                  <button type="button" class="btn btn--text btn--sm" (click)="editArea(a)">
+                  <button type="button" class="btn btn--text btn--sm" (click)="editArea(a)" i18n>
                     Edit<span class="sr-only"> {{ a.area }}</span>
                   </button>
-                  <button type="button" class="btn btn--danger btn--sm" (click)="removeArea(a)">
+                  <button
+                    type="button"
+                    class="btn btn--danger btn--sm"
+                    (click)="removeArea(a)"
+                    i18n
+                  >
                     Delete<span class="sr-only"> {{ a.area }}</span>
                   </button>
                 </div>
@@ -180,11 +189,11 @@ import { RuleFieldsComponent } from './rule-fields.component';
             <mat-slide-toggle
               [checked]="a.on"
               [disabled]="!canChange()"
-              [aria-label]="'Show the area ' + a.area"
+              [aria-label]="texts.showTheArea(a.area)"
               (change)="
                 service.saveArea({ id: a.id, area: a.area, city: a.city, on: $event.checked })
               "
-              >{{ a.on ? 'On' : 'Off' }}</mat-slide-toggle
+              >{{ a.on ? texts.onText : texts.off }}</mat-slide-toggle
             >
             @if (canChange()) {
               <app-order-buttons
@@ -196,7 +205,7 @@ import { RuleFieldsComponent } from './rule-fields.component';
             }
           </li>
         } @empty {
-          <li class="empty">No popular areas.</li>
+          <li class="empty" i18n>No popular areas.</li>
         }
       </ul>
     </section>
@@ -220,6 +229,19 @@ import { RuleFieldsComponent } from './rule-fields.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TagSettingsComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    saveTag: $localize`Save tag`,
+    addTag: $localize`Add tag`,
+    liveListing: $localize`live listing`,
+    showTheTag: (label: unknown) => $localize`Show the tag ${label}:label:`,
+    onText: $localize`On`,
+    off: $localize`Off`,
+    saveArea: $localize`Save area`,
+    addArea: $localize`Add area`,
+    showTheArea: (area: unknown) => $localize`Show the area ${area}:area:`,
+  };
+
   protected readonly service = inject(HomepageService);
   private readonly settings = inject(SettingsService);
   private readonly session = inject(SessionService);
@@ -255,14 +277,14 @@ export class TagSettingsComponent {
     this.tagProblem.set(this.service.saveTag(d));
     if (this.tagProblem()) return;
     this.tag.set(null);
-    this.toast.show(d.id ? 'Tag saved' : 'Tag added');
+    this.toast.show(d.id ? $localize`Tag saved` : $localize`Tag added`);
   }
 
   protected async removeTag(t: QuickTag): Promise<void> {
-    if (!(await this.sure(`the tag “${t.label}”`))) return;
+    if (!(await this.sure($localize`the tag “${t.label}:label:”`))) return;
     this.service.removeFrom('tags', t.id, t.label);
     if (this.tag()?.id === t.id) this.tag.set(null);
-    this.toast.show('Tag deleted');
+    this.toast.show($localize`Tag deleted`);
   }
 
   protected editArea(a: PopularArea | null): void {
@@ -280,21 +302,21 @@ export class TagSettingsComponent {
     this.areaProblem.set(this.service.saveArea(d));
     if (this.areaProblem()) return;
     this.area.set(null);
-    this.toast.show(d.id ? 'Area saved' : 'Area added');
+    this.toast.show(d.id ? $localize`Area saved` : $localize`Area added`);
   }
 
   protected async removeArea(a: PopularArea): Promise<void> {
-    if (!(await this.sure(`the area ${a.area}`))) return;
+    if (!(await this.sure($localize`the area ${a.area}:area:`))) return;
     this.service.removeFrom('areas', a.id, a.area);
     if (this.area()?.id === a.id) this.area.set(null);
-    this.toast.show('Area deleted');
+    this.toast.show($localize`Area deleted`);
   }
 
   private sure(what: string): Promise<string | undefined> {
     return this.confirm.ask({
-      title: `Delete ${what}?`,
-      body: 'Guests no longer see it. The listings do not change.',
-      action: 'Delete',
+      title: $localize`Delete ${what}:what:?`,
+      body: $localize`Guests no longer see it. The listings do not change.`,
+      action: $localize`Delete`,
       danger: true,
     });
   }

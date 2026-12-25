@@ -39,11 +39,11 @@ import { USER_STATUS } from './admin-labels';
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Users</h1>
-          <p>Everyone who can sign in: partners, their teams, and Book Your Hour.</p>
+          <h1 i18n>Users</h1>
+          <p i18n>Everyone who can sign in: partners, their teams, and Book Your Hour.</p>
         </div>
         @if (!adding() && session.can('users')) {
-          <button type="button" class="btn btn--accent" (click)="adding.set(true)">
+          <button type="button" class="btn btn--accent" (click)="adding.set(true)" i18n>
             <app-icon name="plus" />Add a user
           </button>
         }
@@ -51,31 +51,31 @@ import { USER_STATUS } from './admin-labels';
 
       @if (adding()) {
         <form class="panel" [formGroup]="form" (ngSubmit)="add()">
-          <h2>Add a user</h2>
+          <h2 i18n>Add a user</h2>
           <div class="form-grid">
             <mat-form-field>
-              <mat-label>Name</mat-label>
+              <mat-label i18n>Name</mat-label>
               <input matInput formControlName="name" maxlength="80" autocomplete="off" />
-              <mat-error>Enter a name</mat-error>
+              <mat-error i18n>Enter a name</mat-error>
             </mat-form-field>
             <mat-form-field>
-              <mat-label>Email</mat-label>
+              <mat-label i18n>Email</mat-label>
               <input matInput type="email" formControlName="email" autocomplete="off" />
-              <mat-error>Enter a full email address</mat-error>
+              <mat-error i18n>Enter a full email address</mat-error>
             </mat-form-field>
             <mat-form-field>
-              <mat-label>Kind of account</mat-label>
+              <mat-label i18n>Kind of account</mat-label>
               <mat-select formControlName="kind">
                 @for (k of addable(); track k) {
                   <mat-option [value]="k">{{
-                    k === 'partner' ? 'Property team member' : labels[k]
+                    k === 'partner' ? texts.propertyTeamMember : labels[k]
                   }}</mat-option>
                 }
               </mat-select>
             </mat-form-field>
             @if (form.controls.kind.value === 'partner') {
               <mat-form-field>
-                <mat-label>Property</mat-label>
+                <mat-label i18n>Property</mat-label>
                 <mat-select formControlName="propertyId">
                   @for (p of properties(); track p.id) {
                     <mat-option [value]="p.id">{{ p.name }}</mat-option>
@@ -83,7 +83,7 @@ import { USER_STATUS } from './admin-labels';
                 </mat-select>
               </mat-form-field>
               <mat-form-field>
-                <mat-label>Role</mat-label>
+                <mat-label i18n>Role</mat-label>
                 <mat-select formControlName="role">
                   @for (r of roles; track r) {
                     <mat-option [value]="r">{{ roleLabels[r] }}</mat-option>
@@ -98,18 +98,20 @@ import { USER_STATUS } from './admin-labels';
             </p>
           }
           @if (form.controls.kind.value === 'staff') {
-            <p class="small muted">
+            <p class="small muted" i18n>
               New staff can review listings and see vendors. Change that on
               <a class="link" routerLink="/admin/access">Staff permissions</a>.
             </p>
           }
-          <p class="small muted">
+          <p class="small muted" i18n>
             To add a hotel, restaurant or hall owner, use
             <a class="link" routerLink="/admin/vendors/new">Add a vendor</a>.
           </p>
           <div class="row">
-            <button type="submit" class="btn">Add user</button>
-            <button type="button" class="btn btn--text" (click)="adding.set(false)">Close</button>
+            <button type="submit" class="btn" i18n>Add user</button>
+            <button type="button" class="btn btn--text" (click)="adding.set(false)" i18n>
+              Close
+            </button>
           </div>
         </form>
       }
@@ -122,6 +124,7 @@ import { USER_STATUS } from './admin-labels';
               class="chip"
               [attr.aria-pressed]="!kind()"
               (click)="kind.set(null)"
+              i18n
             >
               Everyone
             </button>
@@ -132,12 +135,12 @@ import { USER_STATUS } from './admin-labels';
                 [attr.aria-pressed]="kind() === k"
                 (click)="kind.set(k)"
               >
-                {{ k === 'partner' ? 'Partners' : labels[k] }}
+                {{ k === 'partner' ? texts.partners : labels[k] }}
               </button>
             }
           </div>
           <mat-form-field class="search">
-            <mat-label>Search by name or email</mat-label>
+            <mat-label i18n>Search by name or email</mat-label>
             <input
               matInput
               type="search"
@@ -149,10 +152,10 @@ import { USER_STATUS } from './admin-labels';
         <table class="table table--cards">
           <thead>
             <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Works at</th>
-              <th scope="col">Last sign-in</th>
-              <th scope="col">Status</th>
+              <th scope="col" i18n>Name</th>
+              <th scope="col" i18n>Works at</th>
+              <th scope="col" i18n>Last sign-in</th>
+              <th scope="col" i18n>Status</th>
             </tr>
           </thead>
           <tbody>
@@ -167,7 +170,9 @@ import { USER_STATUS } from './admin-labels';
                 <td>{{ r.where }}</td>
                 <td class="num">
                   {{
-                    r.user.lastSignInAt ? (r.user.lastSignInAt | date: 'd MMM, h:mm a') : 'Never'
+                    r.user.lastSignInAt
+                      ? (r.user.lastSignInAt | date: 'd MMM, h:mm a')
+                      : texts.never
                   }}
                 </td>
                 <td>
@@ -180,7 +185,7 @@ import { USER_STATUS } from './admin-labels';
           </tbody>
         </table>
         @if (!rows().length) {
-          <p class="empty">No users match.</p>
+          <p class="empty" i18n>No users match.</p>
         }
       </section>
     </div>
@@ -193,6 +198,13 @@ import { USER_STATUS } from './admin-labels';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UsersPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    propertyTeamMember: $localize`Property team member`,
+    partners: $localize`Partners`,
+    never: $localize`Never`,
+  };
+
   /** Set by the link on the staff permissions page. */
   readonly preset = input<string>(undefined, { alias: 'add' });
 
@@ -251,10 +263,10 @@ export class UsersPage {
           user.kind !== 'partner'
             ? KIND_LABELS[user.kind]
             : owns.length
-              ? `${owns.map((v) => v.businessName).join(', ')}, owner`
+              ? $localize`${owns.map((v) => v.businessName).join(', ')}:owns:, owner`
               : places.length
                 ? places.map((p) => p.name).join(', ')
-                : 'No property',
+                : $localize`No property`,
       }))
       .sort((a, b) => a.user.name.localeCompare(b.user.name));
   });
@@ -269,17 +281,21 @@ export class UsersPage {
     const email = v.email.trim().toLowerCase();
     if (v.kind === 'partner') {
       this.problem.set(
-        v.propertyId ? this.service.teamProblem(email, v.propertyId) : 'Choose a property.',
+        v.propertyId
+          ? this.service.teamProblem(email, v.propertyId)
+          : $localize`Choose a property.`,
       );
       if (this.problem()) return;
       this.service.addToTeam(v.propertyId, name, email, v.role);
     } else {
-      this.problem.set(this.service.byEmail(email) ? 'This email already has an account.' : null);
+      this.problem.set(
+        this.service.byEmail(email) ? $localize`This email already has an account.` : null,
+      );
       if (this.problem()) return;
       this.service.addPlatformUser(name, email, v.kind);
     }
     this.form.reset();
     this.adding.set(false);
-    this.toast.show(`${name} added. The demo does not send emails.`);
+    this.toast.show($localize`${name}:name: added. The demo does not send emails.`);
   }
 }

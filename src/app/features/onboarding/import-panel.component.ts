@@ -11,6 +11,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 
+import { locale } from '../../core/language';
 import { parseListingLink } from '../../core/data/listing-links';
 import type { ImportedListing, Property } from '../../core/models';
 import { ListingImportService } from '../../core/services/listing-import.service';
@@ -24,12 +25,12 @@ import { IconComponent } from '../../ui/icon.component';
   template: `
     <form class="panel" (submit)="$event.preventDefault(); fetch()">
       <div>
-        <h2>Already on another booking site?</h2>
-        <p class="muted">Paste the link to your listing and we fill in the details for you.</p>
+        <h2 i18n>Already on another booking site?</h2>
+        <p class="muted" i18n>Paste the link to your listing and we fill in the details for you.</p>
       </div>
       <div class="link-row">
         <mat-form-field subscriptSizing="dynamic">
-          <mat-label>Link to your listing</mat-label>
+          <mat-label i18n>Link to your listing</mat-label>
           <input
             matInput
             type="text"
@@ -42,13 +43,13 @@ import { IconComponent } from '../../ui/icon.component';
           />
         </mat-form-field>
         <button type="submit" class="btn btn--accent" [disabled]="busy() || !link().trim()">
-          <app-icon name="download" />{{ busy() ? 'Fetching...' : 'Fetch details' }}
+          <app-icon name="download" />{{ busy() ? texts.fetching : texts.fetchDetails }}
         </button>
       </div>
-      <p class="small muted">Works with {{ siteNames() }}.</p>
+      <p class="small muted" i18n>Works with {{ siteNames() }}.</p>
       <div aria-live="polite">
         @if (busy(); as site) {
-          <p class="notice"><app-icon name="clock" />Reading your {{ site }} listing...</p>
+          <p class="notice" i18n><app-icon name="clock" />Reading your {{ site }} listing...</p>
         } @else if (problem()) {
           <div class="notice notice--wait">
             <app-icon name="triangle-alert" />
@@ -59,10 +60,11 @@ import { IconComponent } from '../../ui/icon.component';
                   <a
                     class="btn btn--outline btn--sm"
                     [routerLink]="['/properties', p.id, 'listing', 'basic']"
-                    >Open {{ p.name || 'the listing' }}</a
+                    i18n
+                    >Open {{ p.name || texts.theListing }}</a
                   >
                 } @else if (canKeep()) {
-                  <button type="button" class="btn btn--outline btn--sm" (click)="keep()">
+                  <button type="button" class="btn btn--outline btn--sm" (click)="keep()" i18n>
                     Add the details by hand
                   </button>
                 }
@@ -87,6 +89,13 @@ import { IconComponent } from '../../ui/icon.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ImportPanelComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    fetching: $localize`Fetching...`,
+    fetchDetails: $localize`Fetch details`,
+    theListing: $localize`the listing`,
+  };
+
   private readonly importer = inject(ListingImportService);
   private readonly sites = inject(PartnerSitesService);
   private readonly destroyRef = inject(DestroyRef);
@@ -102,7 +111,7 @@ export class ImportPanelComponent {
   protected readonly existing = signal<Property | null>(null);
   protected readonly canKeep = computed(() => !!parseListingLink(this.link()));
   protected readonly siteNames = computed(() =>
-    new Intl.ListFormat('en-IN', { type: 'conjunction' }).format(
+    new Intl.ListFormat(locale(), { type: 'conjunction' }).format(
       this.sites.active().map((s) => s.name),
     ),
   );
@@ -132,7 +141,7 @@ export class ImportPanelComponent {
       if (!this.destroyRef.destroyed) this.fetched.emit(listing);
     } catch {
       this.problem.set(
-        `We could not read that ${check.site.name} page. Check that the listing is public, or add the details by hand.`,
+        $localize`We could not read that ${check.site.name}:name: page. Check that the listing is public, or add the details by hand.`,
       );
     } finally {
       this.busy.set(null);

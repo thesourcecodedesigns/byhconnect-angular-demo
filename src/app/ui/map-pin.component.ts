@@ -35,7 +35,7 @@ const loadStyles = (): Promise<void> =>
   template: `
     <div #box class="map-box" role="group" [attr.aria-label]="label()"></div>
     @if (failed()) {
-      <p class="small muted" role="status">
+      <p class="small muted" role="status" i18n>
         The map pictures did not load. Check your connection. The coordinates still work.
       </p>
     }
@@ -48,7 +48,7 @@ const loadStyles = (): Promise<void> =>
 export class MapPinComponent {
   readonly lat = input.required<number>();
   readonly lng = input.required<number>();
-  readonly label = input('Map');
+  readonly label = input($localize`Map`);
   readonly readonly = input(false, { transform: booleanAttribute });
   readonly zoom = input(15);
   readonly moved = output<{ lat: number; lng: number }>();
@@ -75,7 +75,11 @@ export class MapPinComponent {
       const map = L.map(this.box().nativeElement, {
         // The page keeps scrolling when the pointer passes over the map.
         scrollWheelZoom: false,
+        zoomControl: false,
       }).setView(at, this.zoom());
+      L.control
+        .zoom({ zoomInTitle: $localize`Zoom in`, zoomOutTitle: $localize`Zoom out` })
+        .addTo(map);
       let loaded = false;
       L.tileLayer(MAP_TILES.url, MAP_TILES)
         .on('tileload', () => {

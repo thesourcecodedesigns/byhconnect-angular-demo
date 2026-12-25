@@ -27,10 +27,12 @@ import { MapPinComponent } from '../../ui/map-pin.component';
 import { mask } from '../../ui/mask';
 import { StatusTagComponent } from '../../ui/status-tag.component';
 import { ClockPipe } from '../../ui/time.pipe';
+import { TermPipe } from '../../ui/term.pipe';
 
 @Component({
   selector: 'app-review-detail-page',
   imports: [
+    TermPipe,
     ClockPipe,
     DatePipe,
     IconComponent,
@@ -47,6 +49,45 @@ import { ClockPipe } from '../../ui/time.pipe';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReviewDetailPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    untitled: (type: unknown) => $localize`Untitled ${type}:type:`,
+    inText: (city: unknown) => $localize` in ${city}:city:`,
+    noDescription: $localize`No description.`,
+    notGiven: $localize`Not given`,
+    newText: $localize`New`,
+    aBusiness: $localize`A business`,
+    anIndividual: $localize`An individual`,
+    whoLivesThere: $localize` who lives there`,
+    verified: $localize` (verified)`,
+    star: $localize` star`,
+    stars: $localize` stars`,
+    noStarRating: $localize`No star rating`,
+    unit: $localize`unit`,
+    units: $localize`units`,
+    bedsNotGiven: $localize`beds not given`,
+    problem: $localize`problem`,
+    problems: $localize`problems`,
+    spaces: $localize`spaces`,
+    tables: $localize`tables`,
+    space: $localize`space`,
+    table: $localize`table`,
+    noneChosen: $localize`None chosen`,
+    none: $localize`None`,
+    allowed: $localize`Allowed`,
+    notAllowed: $localize`Not allowed`,
+    withBreakfast: $localize`, with breakfast`,
+    noPriceYet: $localize`No price yet`,
+    aDay: (amount: unknown) => $localize`${amount}:amount: a day`,
+    noRateYet: $localize`No rate yet`,
+    vegetarian: $localize`Vegetarian`,
+    nonVegetarian: $localize`Non-vegetarian`,
+    notAdded: $localize`Not added`,
+    notRegistered: $localize`Not registered`,
+    comment: $localize`comment`,
+    comments: $localize`comments`,
+  };
+
   readonly id = input.required<string>();
 
   private readonly service = inject(PropertiesService);
@@ -141,48 +182,50 @@ export class ReviewDetailPage {
     const p = this.property()!;
     const notes = this.commentList().length;
     const ok = await this.confirm.ask({
-      title: `Approve ${p.name}?`,
-      body: `Guests can find and book it at once.${notes ? ' Your comments are not sent.' : ''}`,
-      action: 'Approve and go live',
+      title: $localize`Approve ${p.name}:name:?`,
+      body: $localize`Guests can find and book it at once.${notes ? $localize` Your comments are not sent.` : ''}:word:`,
+      action: $localize`Approve and go live`,
     });
     if (!ok) return;
     if (this.view() && !this.view()!.versions.length) this.views.publish(p.id);
     if (this.seated()) this.events.publishNew(p.id);
     this.service.approve(p.id);
     this.comments.set({});
-    this.toast.show(`${p.name} is live`);
+    this.toast.show($localize`${p.name}:name: is live`);
   }
 
   protected requestChanges(): void {
     const p = this.property()!;
     this.service.requestChanges(p.id, this.commentList());
     this.comments.set({});
-    this.toast.show(`Comments sent. ${p.name} is back with the partner.`);
+    this.toast.show($localize`Comments sent. ${p.name}:name: is back with the partner.`);
   }
 
   protected async suspend(): Promise<void> {
     const p = this.property()!;
     const reason = await this.confirm.ask({
-      title: `Suspend ${p.name}?`,
-      body: 'Guests can no longer find it. Existing bookings still stand.',
-      action: 'Suspend listing',
+      title: $localize`Suspend ${p.name}:name:?`,
+      body: $localize`Guests can no longer find it. Existing bookings still stand.`,
+      action: $localize`Suspend listing`,
       danger: true,
-      reasonLabel: 'Reason, shown in the history',
+      reasonLabel: $localize`Reason, shown in the history`,
     });
     if (!reason) return;
     this.service.suspend(p.id, reason);
-    this.toast.show(`${p.name} is suspended`);
+    this.toast.show($localize`${p.name}:name: is suspended`);
   }
 
   protected reinstate(): void {
     this.service.reinstate(this.id());
-    this.toast.show('The listing is live again');
+    this.toast.show($localize`The listing is live again`);
   }
 
   protected decideEdit(approved: boolean): void {
     this.service.decideEdit(this.id(), approved);
     this.toast.show(
-      approved ? 'Edit approved. Guests see it now.' : 'Edit turned down. The old details stay.',
+      approved
+        ? $localize`Edit approved. Guests see it now.`
+        : $localize`Edit turned down. The old details stay.`,
     );
   }
 }

@@ -103,7 +103,9 @@ export class EventsService {
   /** What the rooms with seats are called here. */
   readonly roomWord = computed(() => {
     const kind = this.session.property()?.kind;
-    return isSeated(kind) ? ROOM_WORDS[kind] : { one: 'seat map', many: 'seat maps' };
+    return isSeated(kind)
+      ? ROOM_WORDS[kind]
+      : { one: $localize`seat map`, many: $localize`seat maps` };
   });
   readonly maxTickets = computed(() =>
     maxTickets(this.session.property()?.kind, this.settings.tickets()),
@@ -207,7 +209,7 @@ export class EventsService {
     this.activity.logFor(
       this.propertyId(),
       'selling',
-      'Changed which seats are out of service at {name}',
+      $localize`Changed which seats are out of service at {name}`,
     );
   }
 
@@ -246,7 +248,7 @@ export class EventsService {
           number,
           layout: structuredClone(m.draft),
           publishedAt: new Date().toISOString(),
-          publishedBy: this.session.account()?.name ?? 'Unknown',
+          publishedBy: this.session.account()?.name ?? $localize`Unknown`,
         },
         ...m.versions,
       ],
@@ -282,7 +284,7 @@ export class EventsService {
     for (const show of this.showsOf(eventId)) {
       if (show.status !== 'on-sale' || show.date < today()) continue;
       const clash = this.clash(show, event);
-      if (clash) return `With this running time, a show clashes with ${clash}.`;
+      if (clash) return $localize`With this running time, a show clashes with ${clash}:clash:.`;
     }
     return null;
   }
@@ -307,28 +309,28 @@ export class EventsService {
 
   /** Why tickets cannot go on sale, or null when they can. */
   saleProblem(show: EventShow): string | null {
-    if (show.date < today()) return 'This date has passed.';
+    if (show.date < today()) return $localize`This date has passed.`;
     const early = openingProblem(this.session.property()!, show.date);
     if (early) return early;
     if (this.session.property()?.status !== 'live')
-      return 'Your listing must be live before tickets go on sale.';
+      return $localize`Your listing must be live before tickets go on sale.`;
     const map = this.mapOf(show);
     if (!map.versions.length)
-      return `Publish the ${this.seated() ? 'seats of' : 'seat map'} “${map.name}” first.`;
+      return $localize`Publish the ${this.seated() ? $localize`seats of` : $localize`seat map`}:word: “${map.name}:name:” first.`;
     const unpriced = tiersOf(this.layoutOf(show)).find((t) => !(show.prices[t.id] > 0));
-    if (unpriced) return `Set a price for ${unpriced.label}.`;
+    if (unpriced) return $localize`Set a price for ${unpriced.label}:label:.`;
     const space = this.spaces().find((s) => s.unitId === map.spaceId);
-    if (!space) return 'The space for this seat map is no longer on your space plan.';
-    if (hasStarted(show)) return 'This show has started.';
+    if (!space) return $localize`The space for this seat map is no longer on your space plan.`;
+    if (hasStarted(show)) return $localize`This show has started.`;
     const view = this.views().find((v) => v.propertyId === this.propertyId());
-    if (isUnitOut(view, map.spaceId)) return `${space.label} is out of service.`;
+    if (isUnitOut(view, map.spaceId)) return $localize`${space.label}:label: is out of service.`;
     if (
       view &&
       isSpaceClosed(view, map.spaceId, show.date, showSlot(show, this.event(show.eventId)!))
     )
-      return `${space.label} is closed at that time.`;
+      return $localize`${space.label}:label: is closed at that time.`;
     const clash = this.clash(show, this.event(show.eventId)!);
-    return clash ? `${space.label} is already in use then: ${clash}.` : null;
+    return clash ? $localize`${space.label}:label: is already in use then: ${clash}:clash:.` : null;
   }
 
   /** Puts tickets on sale and fixes the seat map version. Returns the reason when it cannot. */
@@ -344,7 +346,7 @@ export class EventsService {
       mapVersion: map.versions[0].number,
       heldSeats: s.heldSeats.filter((seat) => seats.has(seat)),
     }));
-    this.logShow(show, 'Put on sale');
+    this.logShow(show, $localize`Put on sale`);
     return null;
   }
 
@@ -403,7 +405,7 @@ export class EventsService {
       this.activity.logFor(
         this.propertyId(),
         'selling',
-        `Added ${shows.length} ${shows.length === 1 ? 'showtime' : 'showtimes'} of ${title} at {name}`,
+        $localize`Added ${shows.length}:count: ${shows.length === 1 ? $localize`showtime` : $localize`showtimes`}:word: of ${title}:title: at {name}`,
       );
     }
     return { added: shows.length, onSale };
@@ -425,7 +427,7 @@ export class EventsService {
   /** Cancels a show and refunds every open order in full. */
   cancelShow(id: string, reason: string): void {
     const orders = new Set(this.openOrders(id).map((b) => b.id));
-    const me = this.session.account()?.name ?? 'Unknown';
+    const me = this.session.account()?.name ?? $localize`Unknown`;
     const at = new Date().toISOString();
     this.updates.save((list) =>
       list.map((b) =>
@@ -434,13 +436,16 @@ export class EventsService {
               ...b,
               status: 'cancelled',
               paymentStatus: 'refunded',
-              cancelled: { by: me, reason: `Show cancelled: ${reason}` },
-              events: [...b.events, { at, text: `Show cancelled by ${me}: ${reason}` }],
+              cancelled: { by: me, reason: $localize`Show cancelled: ${reason}:reason:` },
+              events: [
+                ...b.events,
+                { at, text: $localize`Show cancelled by ${me}:me:: ${reason}:reason:` },
+              ],
             }
           : b,
       ),
     );
-    this.logShow(this.show(id)!, 'Cancelled');
+    this.logShow(this.show(id)!, $localize`Cancelled`);
     this.changeShow(id, (s) => ({ ...s, status: 'cancelled' }));
   }
 
@@ -535,33 +540,34 @@ export class EventsService {
   buy(
     showId: string,
     seatIds: string[],
-    guestName = 'Demo guest',
+    guestName = $localize`Demo guest`,
     drinks: Record<string, number> = {},
     tokens = 0,
   ): { bookingId: string } | { problem: string } {
     const blocked = guestProblem(this.store.select('guests')(), DEMO_GUEST.id);
     if (blocked) return { problem: blocked };
     const show = this.show(showId);
-    if (!show || show.status !== 'on-sale') return { problem: 'Tickets are not on sale.' };
-    if (show.date < today()) return { problem: 'This show has passed.' };
-    if (hasStarted(show)) return { problem: 'This show has started.' };
+    if (!show || show.status !== 'on-sale') return { problem: $localize`Tickets are not on sale.` };
+    if (show.date < today()) return { problem: $localize`This show has passed.` };
+    if (hasStarted(show)) return { problem: $localize`This show has started.` };
     const wanted = [...new Set(seatIds)];
     if (!wanted.length || wanted.length > this.maxTickets())
-      return { problem: `Choose 1 to ${this.maxTickets()} seats.` };
+      return { problem: $localize`Choose 1 to ${this.maxTickets()}:maxTickets: seats.` };
     const layout = this.layoutOf(show);
     const seats = allUnits(layout).filter((u) => wanted.includes(u.unitId));
-    if (seats.length !== wanted.length) return { problem: 'One of these seats does not exist.' };
+    if (seats.length !== wanted.length)
+      return { problem: $localize`One of these seats does not exist.` };
     const out = outOfServiceIds(layout, this.outOfService(show));
     const broken = seats.filter((u) => out.has(u.unitId)).map((u) => u.label);
     if (broken.length)
       return {
-        problem: `${broken.join(', ')} ${broken.length === 1 ? 'is' : 'are'} out of service. Nothing was charged.`,
+        problem: $localize`${broken.join(', ')}:broken: ${broken.length === 1 ? $localize`is` : $localize`are`}:word: out of service. Nothing was charged.`,
       };
     const statuses = this.statuses(show);
     const gone = seats.filter((u) => statuses[u.unitId]).map((u) => u.label);
     if (gone.length)
       return {
-        problem: `${gone.join(', ')} ${gone.length === 1 ? 'has' : 'have'} just been taken. Nothing was charged.`,
+        problem: $localize`${gone.join(', ')}:gone: ${gone.length === 1 ? $localize`has` : $localize`have`}:word: just been taken. Nothing was charged.`,
       };
     const order = pickDrinks(this.menu(), drinks);
     if ('problem' in order) return order;
@@ -604,7 +610,11 @@ export class EventsService {
 
   private logShow(show: EventShow, verb: string): void {
     const title = this.event(show.eventId)!.title;
-    this.activity.logFor(this.propertyId(), 'selling', `${verb}: ${title} at {name}`);
+    this.activity.logFor(
+      this.propertyId(),
+      'selling',
+      $localize`${verb}:verb:: ${title}:title: at {name}`,
+    );
   }
 
   private changeMap(id: string, fn: (m: SeatMap) => SeatMap): void {

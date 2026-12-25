@@ -1,8 +1,8 @@
 <div class="page">
   <div class="page-head">
     <div>
-      <h1>Rates and availability</h1>
-      <p>
+      <h1 i18n>Rates and availability</h1>
+      <p i18n>
         Choose one night, or a first and last night, then set the price or take rooms off sale.
         Changes go live at once.
       </p>
@@ -10,7 +10,7 @@
   </div>
 
   @if (room(); as r) {
-    <div class="row" role="group" aria-label="Room type">
+    <div class="row" role="group" aria-label="Room type" i18n-aria-label>
       @for (x of rooms(); track x.id) {
         <button
           type="button"
@@ -32,6 +32,7 @@
               type="button"
               class="btn btn--outline btn--icon"
               aria-label="Previous month"
+              i18n-aria-label
               [disabled]="!canGoBack()"
               (click)="goMonth(-1)"
             >
@@ -41,17 +42,14 @@
               type="button"
               class="btn btn--outline btn--icon"
               aria-label="Next month"
+              i18n-aria-label
               (click)="goMonth(1)"
             >
               <app-icon name="chevron-right" />
             </button>
           </div>
         </div>
-        <div
-          class="grid"
-          role="group"
-          [attr.aria-label]="'Nights in ' + (month() | date: 'MMMM y')"
-        >
+        <div class="grid" role="group" [attr.aria-label]="texts.nightsIn(month() | date: 'MMMM y')">
           @for (w of weekdayNames; track w) {
             <span class="weekday" aria-hidden="true">{{ w }}</span>
           }
@@ -76,19 +74,19 @@
                   }}</span>
                   <span class="free">{{
                     d.free
-                      ? d.free + ' free'
+                      ? texts.free(d.free)
                       : d.outside
-                        ? 'On ' + d.outside
+                        ? texts.onText(d.outside)
                         : d.blocked && !d.sold
-                          ? 'Blocked'
-                          : 'Full'
+                          ? texts.blocked
+                          : texts.full
                   }}</span>
                   <span class="flags">
                     @if (d.minStay > 1) {
-                      <span>Min {{ d.minStay }}</span>
+                      <span i18n>Min {{ d.minStay }}</span>
                     }
                     @if (d.closedToArrival) {
-                      <span>No arrival</span>
+                      <span i18n>No arrival</span>
                     }
                   </span>
                 }
@@ -98,23 +96,26 @@
             }
           }
         </div>
-        <p class="small muted">
+        <p class="small muted" i18n>
           Bold prices differ from the base price of {{ r.basePrice | inr }}. This type has
-          {{ r.units }} {{ r.units === 1 ? 'room' : 'rooms' }}.
+          {{ r.units }} {{ r.units === 1 ? texts.room : texts.rooms }}.
         </p>
       </section>
 
       <form class="panel edit" (submit)="$event.preventDefault(); apply()">
         <h2>
           @if (nights()) {
-            {{ nights() }} {{ nights() === 1 ? 'night' : 'nights' }} selected
+            <ng-container i18n
+              >{{ nights() }}
+              {{ nights() === 1 ? texts.night : texts.nights }} selected</ng-container
+            >
           } @else {
-            Edit nights
+            <ng-container i18n>Edit nights</ng-container>
           }
         </h2>
         <div class="pair">
           <mat-form-field>
-            <mat-label>First night</mat-label>
+            <mat-label i18n>First night</mat-label>
             <input
               matInput
               type="date"
@@ -124,7 +125,7 @@
             />
           </mat-form-field>
           <mat-form-field>
-            <mat-label>Last night</mat-label>
+            <mat-label i18n>Last night</mat-label>
             <input
               matInput
               type="date"
@@ -135,7 +136,7 @@
           </mat-form-field>
         </div>
         <fieldset>
-          <legend>Only on these days (none means every day)</legend>
+          <legend i18n>Only on these days (none means every day)</legend>
           <div class="weekdays">
             @for (w of weekdayNames; track w; let i = $index) {
               <button
@@ -150,50 +151,54 @@
           </div>
         </fieldset>
         <mat-form-field>
-          <mat-label>Price per night</mat-label>
+          <mat-label i18n>Price per night</mat-label>
           <span matTextPrefix>₹&nbsp;</span>
           <input
             matInput
             type="number"
             min="100"
             placeholder="No change"
+            i18n-placeholder
             [value]="price()"
             (input)="price.set($any($event.target).value)"
           />
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Rooms to block</mat-label>
+          <mat-label i18n>Rooms to block</mat-label>
           <input
             matInput
             type="number"
             min="0"
             [max]="r.units"
             placeholder="No change"
+            i18n-placeholder
             [value]="blocked()"
             (input)="blocked.set($any($event.target).value)"
           />
-          <mat-hint>0 puts them back on sale</mat-hint>
+          <mat-hint i18n>0 puts them back on sale</mat-hint>
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Minimum stay (nights)</mat-label>
+          <mat-label i18n>Minimum stay (nights)</mat-label>
           <input
             matInput
             type="number"
             min="1"
             max="30"
             placeholder="No change"
+            i18n-placeholder
             [value]="minStay()"
             (input)="minStay.set($any($event.target).value)"
           />
         </mat-form-field>
         <fieldset>
-          <legend>Arrivals on these days</legend>
+          <legend i18n>Arrivals on these days</legend>
           <div class="row">
             <button
               type="button"
               class="chip"
               [attr.aria-pressed]="closedToArrival() === null"
               (click)="closedToArrival.set(null)"
+              i18n
             >
               No change
             </button>
@@ -202,6 +207,7 @@
               class="chip"
               [attr.aria-pressed]="closedToArrival() === false"
               (click)="closedToArrival.set(false)"
+              i18n
             >
               Allowed
             </button>
@@ -210,6 +216,7 @@
               class="chip"
               [attr.aria-pressed]="closedToArrival() === true"
               (click)="closedToArrival.set(true)"
+              i18n
             >
               Closed
             </button>
@@ -221,11 +228,16 @@
           </p>
         }
         <div class="row">
-          <button type="submit" class="btn" [disabled]="!nights() || !hasEdit() || !!problem()">
+          <button
+            type="submit"
+            class="btn"
+            [disabled]="!nights() || !hasEdit() || !!problem()"
+            i18n
+          >
             Update nights
           </button>
           @if (from()) {
-            <button type="button" class="btn btn--text" (click)="clear()">Clear</button>
+            <button type="button" class="btn btn--text" (click)="clear()" i18n>Clear</button>
           }
         </div>
       </form>

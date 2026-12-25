@@ -41,25 +41,26 @@ export class StaysService {
   problem(r: StayRequest): string | null {
     const property = this.property(r);
     const room = this.room(r);
-    if (!property || !room) return 'This room is no longer on the listing.';
-    if (!r.start || r.start < today()) return 'Choose a check-in date from today onwards.';
+    if (!property || !room) return $localize`This room is no longer on the listing.`;
+    if (!r.start || r.start < today()) return $localize`Choose a check-in date from today onwards.`;
     const early = openingProblem(property, r.start);
     if (early) return early;
-    if (!r.end || r.end <= r.start) return 'Check-out must be after check-in.';
+    if (!r.end || r.end <= r.start) return $localize`Check-out must be after check-in.`;
     if (
       r.payMethod ? property.policies.payment === 'property' : property.policies.payment === 'now'
     )
       return r.payMethod
-        ? 'Guests pay at the property here.'
-        : 'This property takes payment in the app only.';
+        ? $localize`Guests pay at the property here.`
+        : $localize`This property takes payment in the app only.`;
     if (r.guests > room.maxGuests * r.units)
-      return `${room.name} sleeps ${countOf(room.maxGuests * r.units, 'guest')}.`;
+      return $localize`${room.name}:name: sleeps ${countOf(room.maxGuests * r.units, $localize`guest`)}:units:.`;
     const nights = eachDate(r.start, r.end).map((d) => this.rates.night(room, d));
     const [first] = nights;
-    if (nights.some((n) => n.free < r.units)) return `${room.name} is sold out on these dates.`;
-    if (first.closedToArrival) return 'Nobody can check in on this date.';
+    if (nights.some((n) => n.free < r.units))
+      return $localize`${room.name}:name: is sold out on these dates.`;
+    if (first.closedToArrival) return $localize`Nobody can check in on this date.`;
     return nights.length < first.minStay
-      ? `Stay at least ${countOf(first.minStay, 'night')} from this date.`
+      ? $localize`Stay at least ${countOf(first.minStay, $localize`night`)}:minStay: from this date.`
       : null;
   }
 
@@ -106,7 +107,7 @@ export class StaysService {
             expiresAt: new Date(
               Date.now() + this.settings.all().acceptHours * 3_600_000,
             ).toISOString(),
-            events: [{ at: base.createdAt, text: 'Requested in the Book Your Hour app' }],
+            events: [{ at: base.createdAt, text: $localize`Requested in the Book Your Hour app` }],
           }
         : {}),
     };

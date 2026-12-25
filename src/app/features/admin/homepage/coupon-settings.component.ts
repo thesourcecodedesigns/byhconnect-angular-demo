@@ -69,6 +69,21 @@ const required = (text: string): number => (text.trim() ? Number(text) : NaN);
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CouponSettingsComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    edit: (code: unknown) => $localize`Edit ${code}:code:`,
+    newCoupon: $localize`New coupon`,
+    discountIn: $localize`Discount in %`,
+    discountIn2: $localize`Discount in ₹`,
+    saveCoupon: $localize`Save coupon`,
+    createCoupon: $localize`Create coupon`,
+    worksNow: $localize`Works now`,
+    time: $localize`time`,
+    of: (totalUses: unknown) => $localize` of ${totalUses}:totalUses:`,
+    resume: $localize`Resume`,
+    pause: $localize`Pause`,
+  };
+
   protected readonly service = inject(HomepageService);
   private readonly session = inject(SessionService);
   private readonly confirm = inject(ConfirmService);
@@ -109,7 +124,7 @@ export class CouponSettingsComponent {
       ? { good: false, text: r.problem }
       : {
           good: true,
-          text: `${inr(r.off)} off. The price before tax becomes ${inr(amount - r.off)}.`,
+          text: $localize`${inr(r.off)}:amount: off. The price before tax becomes ${inr(amount - r.off)}:amount2:.`,
         };
   });
 
@@ -134,24 +149,26 @@ export class CouponSettingsComponent {
     if (this.problem()) return;
     this.service.saveCoupon(d);
     this.draft.set(null);
-    this.toast.show(d.id ? 'Coupon saved' : `${d.code.trim().toUpperCase()} created`);
+    this.toast.show(
+      d.id ? $localize`Coupon saved` : $localize`${d.code.trim().toUpperCase()}:code: created`,
+    );
   }
 
   protected pause(c: Coupon): void {
     this.service.pauseCoupon(c, !c.paused);
-    this.toast.show(`${c.code} ${c.paused ? 'works again' : 'is paused'}`);
+    this.toast.show(`${c.code} ${c.paused ? $localize`works again` : $localize`is paused`}`);
   }
 
   protected async remove(c: Coupon): Promise<void> {
     const ok = await this.confirm.ask({
-      title: `Delete ${c.code}?`,
-      body: 'Nobody has used it yet. A banner that shows it is hidden until you change the banner.',
-      action: 'Delete coupon',
+      title: $localize`Delete ${c.code}:code:?`,
+      body: $localize`Nobody has used it yet. A banner that shows it is hidden until you change the banner.`,
+      action: $localize`Delete coupon`,
       danger: true,
     });
     if (!ok) return;
     this.service.removeCoupon(c);
     if (this.draft()?.id === c.id) this.draft.set(null);
-    this.toast.show(`${c.code} deleted`);
+    this.toast.show($localize`${c.code}:code: deleted`);
   }
 }

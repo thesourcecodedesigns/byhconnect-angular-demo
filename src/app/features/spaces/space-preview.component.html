@@ -2,7 +2,7 @@
   <header>
     <h2>{{ data.name }}</h2>
     <label
-      >Date
+      ><ng-container i18n>Date</ng-container>
       <select (change)="date.set($any($event.target).value)">
         @for (d of dates; track d) {
           <option [value]="d">{{ d | date: 'EEE, d MMM' }}</option>
@@ -10,7 +10,7 @@
       </select>
     </label>
     <label
-      >Length
+      ><ng-container i18n>Length</ng-container>
       <select (change)="duration.set($any($event.target).value)">
         @for (d of durations; track d.id) {
           <option [value]="d.id">{{ d.label }}</option>
@@ -18,7 +18,7 @@
       </select>
     </label>
     <label
-      >Starts
+      ><ng-container i18n>Starts</ng-container>
       <select (change)="time.set($any($event.target).value)">
         @for (t of times(); track t) {
           <option [value]="t" [selected]="t === time()">{{ t | clock }}</option>
@@ -26,23 +26,23 @@
       </select>
     </label>
     <label
-      >Guests
+      ><ng-container i18n>Guests</ng-container>
       <select (change)="guests.set(+$any($event.target).value)">
         @for (n of guestChoices; track n) {
-          <option [value]="n" [selected]="n === guests()">Up to {{ n }}</option>
+          <option [value]="n" [selected]="n === guests()" i18n>Up to {{ n }}</option>
         }
       </select>
     </label>
     <label
-      >Event
+      ><ng-container i18n>Event</ng-container>
       <select (change)="eventType.set($any($event.target).value)">
         @for (t of eventTypes; track t) {
-          <option [value]="t">{{ t }}</option>
+          <option [value]="t">{{ t | term }}</option>
         }
       </select>
     </label>
     <label
-      >Coupon code
+      ><ng-container i18n>Coupon code</ng-container>
       <input
         type="text"
         maxlength="20"
@@ -54,18 +54,18 @@
       />
     </label>
     <label class="wide"
-      >ID for faster check-in
+      ><ng-container i18n>ID for faster check-in</ng-container>
       <select (change)="shareId.set($any($event.target).value === 'share')">
         <option value="share">{{ savedId }}</option>
-        <option value="later">Show my ID at check-in</option>
+        <option value="later" i18n>Show my ID at check-in</option>
       </select>
     </label>
     @if (tokens()) {
       <label class="wide"
-        >Tokens
+        ><ng-container i18n>Tokens</ng-container>
         <select (change)="useTokens.set($any($event.target).value === 'use')">
-          <option value="keep">Keep my tokens</option>
-          <option value="use">Use {{ tokens() }} tokens</option>
+          <option value="keep" i18n>Keep my tokens</option>
+          <option value="use" i18n>Use {{ tokens() }} tokens</option>
         </select>
       </label>
     }
@@ -103,17 +103,11 @@
       <p class="small">
         {{
           p.quote.couponProblem ??
-            'Pay ' +
-              (p.quote.now | inr) +
-              ' now (' +
-              advancePart +
-              ') and ' +
-              (p.quote.total - p.quote.now | inr) +
-              ' at the venue'
+            texts.payNowAndAt(p.quote.now | inr, advancePart, p.quote.total - p.quote.now | inr)
         }}
       </p>
     } @else {
-      <p>Choose a free space</p>
+      <p i18n>Choose a free space</p>
     }
   </footer>
 </div>
@@ -124,9 +118,10 @@
       class="btn"
       [disabled]="!picked() || !!picked()?.quote?.couponProblem"
       (click)="book()"
+      i18n
     >
       Demo: book as a guest
     </button>
   }
-  <button type="button" class="btn btn--outline" mat-dialog-close>Close preview</button>
+  <button type="button" class="btn btn--outline" mat-dialog-close i18n>Close preview</button>
 </mat-dialog-actions>

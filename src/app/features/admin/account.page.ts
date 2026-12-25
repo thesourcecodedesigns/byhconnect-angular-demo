@@ -16,7 +16,7 @@ import { ActivityListComponent } from './activity-list.component';
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>My account</h1>
+          <h1 i18n>My account</h1>
           <p>{{ session.account()?.email }}</p>
         </div>
       </div>
@@ -24,8 +24,8 @@ import { ActivityListComponent } from './activity-list.component';
         <section class="panel panel--flush">
           <div class="panel-head">
             <div>
-              <h2>Sign-in history</h2>
-              <p class="small muted">
+              <h2 i18n>Sign-in history</h2>
+              <p class="small muted" i18n>
                 A sign-in you do not recognise means someone else may know your password.
               </p>
             </div>
@@ -33,19 +33,19 @@ import { ActivityListComponent } from './activity-list.component';
           <app-activity-list [entries]="signIns()" />
         </section>
         <form class="panel" [formGroup]="form" (ngSubmit)="save()">
-          <h2>Your details</h2>
+          <h2 i18n>Your details</h2>
           <mat-form-field>
-            <mat-label>Name</mat-label>
+            <mat-label i18n>Name</mat-label>
             <input matInput formControlName="name" maxlength="80" autocomplete="name" />
-            <mat-error>Enter your name</mat-error>
+            <mat-error i18n>Enter your name</mat-error>
           </mat-form-field>
           <mat-form-field>
-            <mat-label>Mobile</mat-label>
+            <mat-label i18n>Mobile</mat-label>
             <input matInput type="tel" formControlName="mobile" maxlength="16" autocomplete="tel" />
-            <mat-error>Enter a mobile number of 10 digits or more</mat-error>
+            <mat-error i18n>Enter a mobile number of 10 digits or more</mat-error>
           </mat-form-field>
-          <div><button type="submit" class="btn">Save</button></div>
-          <p class="small muted">The demo password cannot be changed.</p>
+          <div><button type="submit" class="btn" i18n>Save</button></div>
+          <p class="small muted" i18n>The demo password cannot be changed.</p>
         </form>
       </div>
     </div>
@@ -84,6 +84,6 @@ export class AccountPage {
     }
     const { name, mobile } = this.form.getRawValue();
     this.users.saveContact(user, name.trim(), mobile.trim());
-    this.toast.show('Details saved');
+    this.toast.show($localize`Details saved`);
   }
 }

@@ -8,7 +8,7 @@ import type { Crumb } from './breadcrumbs.service';
   selector: 'app-breadcrumbs',
   imports: [IconComponent, RouterLink],
   template: `
-    <nav aria-label="Breadcrumb">
+    <nav aria-label="Breadcrumb" i18n-aria-label>
       <ol>
         @for (c of trail(); track $index) {
           <li>

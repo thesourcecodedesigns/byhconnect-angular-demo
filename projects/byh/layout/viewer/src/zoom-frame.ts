@@ -15,7 +15,7 @@ import {
 } from '@angular/core';
 import { layoutText } from '@byh/layout';
 
-import { VIEWER_ENGLISH } from './english';
+import { viewerEnglish } from './english';
 
 /** The smallest size in pixels that is easy enough to tap. WCAG 2.2 asks for this too. */
 const TAP_SIZE = 24;
@@ -82,7 +82,7 @@ export class ZoomFrame {
   readonly pinched = output<void>();
 
   private readonly injector = inject(Injector);
-  protected readonly text = layoutText('viewer', VIEWER_ENGLISH);
+  protected readonly text = layoutText('viewer', viewerEnglish);
   private readonly frame = viewChild.required<ElementRef<HTMLElement>>('frame');
   private readonly width = signal(0);
   protected readonly step = STEP;

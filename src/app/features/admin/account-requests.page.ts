@@ -11,24 +11,25 @@ import { PrivacyService } from '../../core/services/privacy.service';
 import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../ui/confirm.service';
+import { TermPipe } from '../../ui/term.pipe';
 
 /** Guests who asked to delete their account, and how long shared IDs are kept. */
 @Component({
   selector: 'app-account-requests-page',
-  imports: [DatePipe, MatFormFieldModule, MatInputModule, RouterLink],
+  imports: [TermPipe, DatePipe, MatFormFieldModule, MatInputModule, RouterLink],
   template: `
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Account requests</h1>
-          <p>Guests who asked to delete their account, and how long shared IDs are kept.</p>
+          <h1 i18n>Account requests</h1>
+          <p i18n>Guests who asked to delete their account, and how long shared IDs are kept.</p>
         </div>
       </div>
       <section class="panel panel--flush">
         <div class="panel-head">
           <div>
-            <h2>Delete an account</h2>
-            <p class="small muted">
+            <h2 i18n>Delete an account</h2>
+            <p class="small muted" i18n>
               Removes the name, mobile number, email, city, tokens, chats and support tickets.
               Bookings and amounts stay for the accounts, and reviews stay, without the name.
             </p>
@@ -39,15 +40,15 @@ import { ConfirmService } from '../../ui/confirm.service';
             <li>
               <div class="grow">
                 <a class="link" [routerLink]="['/admin/guests', r.guest.id]">{{ r.guest.name }}</a>
-                <p class="small muted">
+                <p class="small muted" i18n>
                   Asked {{ r.guest.deletion!.askedAt | date: 'd MMM y' }}, {{ r.waited }}.
-                  {{ r.guest.deletion!.via }}
+                  {{ r.guest.deletion!.via | term }}
                 </p>
                 <p class="small">
                   {{
                     r.blockers.length
-                      ? 'Finish first: ' + r.blockers.join(', ') + '.'
-                      : 'Nothing is open, so the account can be deleted now.'
+                      ? texts.finishFirst(r.blockers.join(', '))
+                      : texts.nothingIsOpenSo
                   }}
                 </p>
               </div>
@@ -57,39 +58,40 @@ import { ConfirmService } from '../../ui/confirm.service';
                   class="btn btn--danger btn--sm"
                   [disabled]="r.blockers.length > 0"
                   (click)="remove(r.guest)"
+                  i18n
                 >
                   Delete account<span class="sr-only"> of {{ r.guest.name }}</span>
                 </button>
-                <button type="button" class="btn btn--text btn--sm" (click)="keep(r.guest)">
+                <button type="button" class="btn btn--text btn--sm" (click)="keep(r.guest)" i18n>
                   Guest wants to stay<span class="sr-only">: {{ r.guest.name }}</span>
                 </button>
               }
             </li>
           } @empty {
-            <li class="empty">Nobody is waiting.</li>
+            <li class="empty" i18n>Nobody is waiting.</li>
           }
         </ul>
       </section>
       @if (service.deleted().length) {
         <section class="panel">
-          <h2>Deleted</h2>
+          <h2 i18n>Deleted</h2>
           <ul class="stack">
             @for (g of service.deleted(); track g.id) {
-              <li>Guest account deleted on {{ g.deletedAt | date: 'd MMM y, h:mm a' }}</li>
+              <li i18n>Guest account deleted on {{ g.deletedAt | date: 'd MMM y, h:mm a' }}</li>
             }
           </ul>
         </section>
       }
       <form class="panel" (submit)="$event.preventDefault(); save()">
         <div>
-          <h2>Shared IDs</h2>
-          <p class="small muted">
+          <h2 i18n>Shared IDs</h2>
+          <p class="small muted" i18n>
             Properties see the type, the last 4 digits and the name.
             {{ service.idsKept() }} bookings hold one now.
           </p>
         </div>
         <mat-form-field style="max-width: 20rem">
-          <mat-label>Remove after a visit</mat-label>
+          <mat-label i18n>Remove after a visit</mat-label>
           <input
             matInput
             inputmode="numeric"
@@ -99,27 +101,27 @@ import { ConfirmService } from '../../ui/confirm.service';
             [value]="days()"
             (input)="days.set($any($event.target).value)"
           />
-          <span matTextSuffix>&nbsp;days</span>
+          <span matTextSuffix i18n>&nbsp;days</span>
         </mat-form-field>
         <p class="small" role="status">
           @if (problem(); as why) {
             {{ why }}
           } @else if (changed()) {
             {{
-              would()
-                ? 'Removes ' + count(would(), 'ID') + ' as soon as you save.'
-                : 'Removes nothing today.'
+              would() ? texts.removesAsSoonAs(count(would(), texts.id)) : texts.removesNothingToday
             }}
           } @else {
-            IDs of older visits are already gone.
+            <ng-container i18n>IDs of older visits are already gone.</ng-container>
           }
         </p>
         @if (canChange()) {
           <div>
-            <button type="submit" class="btn" [disabled]="!changed() || !!problem()">Save</button>
+            <button type="submit" class="btn" [disabled]="!changed() || !!problem()" i18n>
+              Save
+            </button>
           </div>
         }
-        <p class="small muted">
+        <p class="small muted" i18n>
           90 days is a sample. Ask a lawyer how long hotels have to keep guest records in each
           state.
         </p>
@@ -129,6 +131,15 @@ import { ConfirmService } from '../../ui/confirm.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AccountRequestsPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    finishFirst: (blockers: unknown) => $localize`Finish first: ${blockers}:blockers:.`,
+    nothingIsOpenSo: $localize`Nothing is open, so the account can be deleted now.`,
+    removesAsSoonAs: (would: unknown) => $localize`Removes ${would}:would: as soon as you save.`,
+    id: $localize`ID`,
+    removesNothingToday: $localize`Removes nothing today.`,
+  };
+
   protected readonly service = inject(PrivacyService);
   private readonly session = inject(SessionService);
   private readonly confirm = inject(ConfirmService);
@@ -142,7 +153,7 @@ export class AccountRequestsPage {
       return {
         guest,
         blockers: this.service.blockers(guest.id),
-        waited: days ? `${countOf(days, 'day')} ago` : 'today',
+        waited: days ? $localize`${countOf(days, $localize`day`)}:days: ago` : $localize`today`,
       };
     }),
   );
@@ -155,17 +166,17 @@ export class AccountRequestsPage {
 
   protected async remove(g: Guest): Promise<void> {
     const ok = await this.confirm.ask({
-      title: `Delete ${g.name}’s account?`,
-      body: 'Their details, tokens, chats and tickets are removed for good. This cannot be undone.',
-      action: 'Delete account',
+      title: $localize`Delete ${g.name}:name:’s account?`,
+      body: $localize`Their details, tokens, chats and tickets are removed for good. This cannot be undone.`,
+      action: $localize`Delete account`,
       danger: true,
     });
-    if (ok) this.toast.show(this.service.remove(g.id) ?? 'The account is deleted');
+    if (ok) this.toast.show(this.service.remove(g.id) ?? $localize`The account is deleted`);
   }
 
   protected keep(g: Guest): void {
     this.service.keep(g.id);
-    this.toast.show(`${g.name} keeps their account`);
+    this.toast.show($localize`${g.name}:name: keeps their account`);
   }
 
   protected async save(): Promise<void> {
@@ -173,14 +184,14 @@ export class AccountRequestsPage {
     const n = this.would();
     if (n) {
       const ok = await this.confirm.ask({
-        title: `Remove ${countOf(n, 'ID')} now?`,
-        body: 'They belong to visits that ended before the new limit. This cannot be undone.',
-        action: 'Save and remove',
+        title: $localize`Remove ${countOf(n, $localize`ID`)}:n: now?`,
+        body: $localize`They belong to visits that ended before the new limit. This cannot be undone.`,
+        action: $localize`Save and remove`,
         danger: true,
       });
       if (!ok) return;
     }
     this.service.setIdDays(this.wanted());
-    this.toast.show('Saved');
+    this.toast.show($localize`Saved`);
   }
 }

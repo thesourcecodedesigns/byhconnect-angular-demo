@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { type Layout, type LayoutCategory, type TableCount, layoutText, newId } from '@byh/layout';
 
-import { EDITOR_ENGLISH } from './english';
+import { editorEnglish } from './english';
 import { NumberField } from './fields';
 import { Icon } from './icon';
 
@@ -52,7 +52,7 @@ import { Icon } from './icon';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LayoutStart {
-  protected readonly text = layoutText('editor', EDITOR_ENGLISH);
+  protected readonly text = layoutText('editor', editorEnglish);
   readonly category = input.required<LayoutCategory>();
   readonly started = output<Layout>();
 

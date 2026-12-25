@@ -60,6 +60,13 @@ type Tab = 'balances' | 'transactions' | 'attempts' | 'refunds' | 'payouts';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminPaymentsPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    noneOnFile: $localize`None on file`,
+    booking: $localize`booking`,
+    bookings: $localize`bookings`,
+  };
+
   /** A tab to start on, from the address. */
   readonly open = input<string>();
 
@@ -71,11 +78,11 @@ export class AdminPaymentsPage {
   private readonly toast = inject(ToastService);
 
   protected readonly tabs: { id: Tab; label: string }[] = [
-    { id: 'balances', label: 'Owed to vendors' },
-    { id: 'transactions', label: 'Guest payments' },
-    { id: 'attempts', label: 'Failed and pending' },
-    { id: 'refunds', label: 'Refunds' },
-    { id: 'payouts', label: 'Payout history' },
+    { id: 'balances', label: $localize`Owed to vendors` },
+    { id: 'transactions', label: $localize`Guest payments` },
+    { id: 'attempts', label: $localize`Failed and pending` },
+    { id: 'refunds', label: $localize`Refunds` },
+    { id: 'payouts', label: $localize`Payout history` },
   ];
   protected readonly tab = linkedSignal<Tab>(
     () => this.tabs.find((t) => t.id === this.open())?.id ?? 'balances',
@@ -84,10 +91,10 @@ export class AdminPaymentsPage {
   protected readonly states = Object.keys(MONEY_LABELS) as MoneyState[];
   protected readonly paidInApp = paidInApp;
   protected readonly methods: Record<Booking['payment'], string> = {
-    prepaid: 'Prepaid',
-    hold: 'Table hold',
-    advance: 'Advance',
-    'at-property': 'At the property',
+    prepaid: $localize`Prepaid`,
+    hold: $localize`Table hold`,
+    advance: $localize`Advance`,
+    'at-property': $localize`At the property`,
   };
   protected readonly state = signal<MoneyState | null>(null);
   protected readonly search = signal('');
@@ -97,15 +104,19 @@ export class AdminPaymentsPage {
     const t = this.service.totals();
     return [
       {
-        label: 'Taken in the app',
+        label: $localize`Taken in the app`,
         value: t.takenInApp,
-        hint: 'not counting refunds',
+        hint: $localize`not counting refunds`,
       },
-      { label: 'Your commission', value: t.earned, hint: `plus ${inr(t.gst)} GST` },
-      { label: 'Owed to vendors', value: t.toPay, hint: 'for finished visits' },
-      { label: 'Held', value: t.held, hint: 'for current and later visits' },
-      { label: 'Paid out', value: t.paidOut, hint: 'sent to vendors' },
-      { label: 'Refunded', value: t.refunded, hint: 'returned to guests' },
+      {
+        label: $localize`Your commission`,
+        value: t.earned,
+        hint: $localize`plus ${inr(t.gst)}:amount: GST`,
+      },
+      { label: $localize`Owed to vendors`, value: t.toPay, hint: $localize`for finished visits` },
+      { label: $localize`Held`, value: t.held, hint: $localize`for current and later visits` },
+      { label: $localize`Paid out`, value: t.paidOut, hint: $localize`sent to vendors` },
+      { label: $localize`Refunded`, value: t.refunded, hint: $localize`returned to guests` },
     ];
   });
 
@@ -124,16 +135,18 @@ export class AdminPaymentsPage {
   protected readonly rows = computed(() => this.found().slice(0, this.limit()));
 
   protected vendorName(id: string): string {
-    return this.vendors.byId(id)?.businessName ?? 'Unknown vendor';
+    return this.vendors.byId(id)?.businessName ?? $localize`Unknown vendor`;
   }
 
   protected propertyName(p: Payout): string {
-    return this.properties.byId(p.propertyId)?.name ?? 'Unknown property';
+    return this.properties.byId(p.propertyId)?.name ?? $localize`Unknown property`;
   }
 
   protected account(b: Balance): string {
     const { accountName, accountNumber } = b.property.documents;
-    return accountNumber ? `${accountName}, account ending ${accountNumber.slice(-4)}` : '';
+    return accountNumber
+      ? $localize`${accountName}:accountName:, account ending ${accountNumber.slice(-4)}:accountNumber:`
+      : '';
   }
 
   protected show(state: MoneyState | null): void {
@@ -148,17 +161,17 @@ export class AdminPaymentsPage {
 
   protected async payOut(b: Balance): Promise<void> {
     const reference = await this.confirm.ask({
-      title: `Record a payout to ${b.property.name}?`,
-      body: `Transfer ${inr(b.toPay)} to ${this.account(b)} at your bank first. This only records it. It does not move money.`,
-      action: 'Record payout',
-      reasonLabel: 'Bank transfer reference',
+      title: $localize`Record a payout to ${b.property.name}:name:?`,
+      body: $localize`Transfer ${inr(b.toPay)}:amount: to ${this.account(b)}:b: at your bank first. This only records it. It does not move money.`,
+      action: $localize`Record payout`,
+      reasonLabel: $localize`Bank transfer reference`,
     });
     if (!reference) return;
     const payout = this.service.record(b.property.id, reference);
     this.toast.show(
       payout
-        ? `${inr(payout.amount)} recorded as paid to ${b.property.name}`
-        : 'Nothing was recorded, because nothing is owed any more.',
+        ? $localize`${inr(payout.amount)}:amount: recorded as paid to ${b.property.name}:name:`
+        : $localize`Nothing was recorded, because nothing is owed any more.`,
     );
   }
 }

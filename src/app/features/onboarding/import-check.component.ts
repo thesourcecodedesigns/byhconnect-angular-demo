@@ -17,6 +17,7 @@ import { SettingsService } from '../../core/services/settings.service';
 import { IconComponent } from '../../ui/icon.component';
 import { InrPipe } from '../../ui/inr.pipe';
 import { ClockPipe } from '../../ui/time.pipe';
+import { TermPipe } from '../../ui/term.pipe';
 
 export interface ImportChoice {
   type: PropertyType;
@@ -24,19 +25,20 @@ export interface ImportChoice {
 }
 
 const PARTS: { id: ImportPart; title: string }[] = [
-  { id: 'about', title: 'Name and description' },
-  { id: 'photos', title: 'Photos' },
-  { id: 'location', title: 'Location' },
-  { id: 'rooms', title: 'Rooms' },
-  { id: 'prices', title: 'Prices' },
-  { id: 'amenities', title: 'Amenities' },
-  { id: 'policies', title: 'Rules' },
+  { id: 'about', title: $localize`Name and description` },
+  { id: 'photos', title: $localize`Photos` },
+  { id: 'location', title: $localize`Location` },
+  { id: 'rooms', title: $localize`Rooms` },
+  { id: 'prices', title: $localize`Prices` },
+  { id: 'amenities', title: $localize`Amenities` },
+  { id: 'policies', title: $localize`Rules` },
 ];
 
 /** Shows what was fetched, so the partner can leave parts out before the listing is created. */
 @Component({
   selector: 'app-import-check',
   imports: [
+    TermPipe,
     ClockPipe,
     IconComponent,
     InrPipe,
@@ -47,13 +49,13 @@ const PARTS: { id: ImportPart; title: string }[] = [
   template: `
     <div class="page-head">
       <div>
-        <h1>Check what we found</h1>
-        <p>Untick anything you do not want. You can change every detail in the next steps.</p>
+        <h1 i18n>Check what we found</h1>
+        <p i18n>Untick anything you do not want. You can change every detail in the next steps.</p>
       </div>
     </div>
     <p class="notice notice--wait">
       <app-icon name="info" />
-      <span
+      <span i18n
         >Demo: these are sample details. The app did not open the
         {{ listing().siteName }} page.</span
       >
@@ -61,10 +63,10 @@ const PARTS: { id: ImportPart; title: string }[] = [
     <section class="panel panel--flush">
       <div class="part">
         <mat-form-field subscriptSizing="dynamic">
-          <mat-label>Type of place</mat-label>
+          <mat-label i18n>Type of place</mat-label>
           <mat-select [value]="type()" (valueChange)="type.set($event)">
             @for (t of types(); track t.type) {
-              <mat-option [value]="t.type">{{ t.type }}</mat-option>
+              <mat-option [value]="t.type">{{ t.type | term }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
@@ -86,14 +88,14 @@ const PARTS: { id: ImportPart; title: string }[] = [
               @case ('photos') {
                 <div class="photos">
                   @for (photo of listing().photos; track photo.id; let i = $index) {
-                    <img [src]="photo.src" [alt]="photo.category + ' photo ' + (i + 1)" />
+                    <img [src]="photo.src" [alt]="texts.photo(photo.category | term, i + 1)" />
                   }
                 </div>
               }
               @case ('location') {
                 <p>{{ place() }}</p>
                 @if (!listing().location.address) {
-                  <p class="small muted">
+                  <p class="small muted" i18n>
                     {{ listing().siteName }} does not show the full address. Add it in the Location
                     step.
                   </p>
@@ -102,9 +104,9 @@ const PARTS: { id: ImportPart; title: string }[] = [
               @case ('rooms') {
                 <ul>
                   @for (r of listing().roomTypes; track r.id) {
-                    <li>
-                      {{ r.name }}{{ r.units > 1 ? ', ' + r.units + ' rooms' : '' }}. {{ r.beds }},
-                      up to {{ r.maxGuests }} guests
+                    <li i18n>
+                      {{ r.name }}{{ r.units > 1 ? texts.rooms(r.units) : '' }}. {{ r.beds }}, up to
+                      {{ r.maxGuests }} guests
                     </li>
                   }
                 </ul>
@@ -112,25 +114,25 @@ const PARTS: { id: ImportPart; title: string }[] = [
               @case ('prices') {
                 <ul>
                   @for (r of listing().roomTypes; track r.id) {
-                    <li>
+                    <li i18n>
                       {{ r.name }}: <span class="num">{{ r.basePrice | inr }}</span> a night{{
-                        r.breakfastIncluded ? ', with breakfast' : ''
+                        r.breakfastIncluded ? texts.withBreakfast : ''
                       }}
                     </li>
                   }
                 </ul>
-                <p class="small muted">
+                <p class="small muted" i18n>
                   Prices on other sites change by date, so check these before you go live.
                 </p>
               }
               @case ('amenities') {
-                <p>{{ listing().amenities.join(', ') }}</p>
+                <p>{{ listing().amenities | term }}</p>
               }
               @case ('policies') {
-                <p>
+                <p i18n>
                   Check-in from {{ listing().policies.checkIn | clock }}, check-out by
                   {{ listing().policies.checkOut | clock }}.
-                  {{ listing().policies.petsAllowed ? 'Pets allowed.' : 'No pets.' }}
+                  {{ listing().policies.petsAllowed ? texts.petsAllowed : texts.noPets }}
                   {{ listing().policies.houseRules }}
                 </p>
               }
@@ -139,11 +141,11 @@ const PARTS: { id: ImportPart; title: string }[] = [
         </div>
       }
     </section>
-    <p class="small muted">
+    <p class="small muted" i18n>
       Guest reviews are never brought in. You add your contact numbers, documents and bank details
       yourself.
     </p>
-    <mat-checkbox [checked]="mine()" (change)="mine.set($event.checked)"
+    <mat-checkbox [checked]="mine()" (change)="mine.set($event.checked)" i18n
       >I manage this listing and may use its photos and text here</mat-checkbox
     >
     <div class="row">
@@ -152,10 +154,11 @@ const PARTS: { id: ImportPart; title: string }[] = [
         class="btn btn--accent"
         [disabled]="!mine() || !kept().size"
         (click)="use()"
+        i18n
       >
         Use these details
       </button>
-      <button type="button" class="btn btn--text" (click)="cancelled.emit()">
+      <button type="button" class="btn btn--text" (click)="cancelled.emit()" i18n>
         Try another link
       </button>
     </div>
@@ -205,6 +208,15 @@ const PARTS: { id: ImportPart; title: string }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ImportCheckComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    photo: (category: unknown, i: unknown) => $localize`${category}:category: photo ${i}:i:`,
+    rooms: (units: unknown) => $localize`, ${units}:units: rooms`,
+    withBreakfast: $localize`, with breakfast`,
+    petsAllowed: $localize`Pets allowed.`,
+    noPets: $localize`No pets.`,
+  };
+
   readonly listing = input.required<ImportedListing>();
   readonly accepted = output<ImportChoice>();
   readonly cancelled = output<void>();

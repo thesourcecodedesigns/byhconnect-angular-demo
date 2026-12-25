@@ -1,12 +1,12 @@
 <div class="page">
   <div class="page-head">
     <div>
-      <h1>{{ property().name || 'New ' + property().type.toLowerCase() }}</h1>
+      <h1>{{ property().name || texts.newText((property().type | term).toLowerCase()) }}</h1>
     </div>
     <app-status-tag [status]="saved().status" />
   </div>
 
-  <nav aria-label="Listing steps">
+  <nav aria-label="Listing steps" i18n-aria-label>
     <ol class="steps" #stepBar>
       @for (s of steps; track s.id; let i = $index) {
         <li>
@@ -27,9 +27,9 @@
             </span>
             <span class="name">{{ stepTitle(s.id, saved().kind) }}</span>
             @if (hasComment(s.id)) {
-              <span class="sr-only">, changes requested</span>
+              <span class="sr-only" i18n>, changes requested</span>
             } @else if (isDone(s.id)) {
-              <span class="sr-only">, done</span>
+              <span class="sr-only" i18n>, done</span>
             }
           </button>
         </li>
@@ -41,22 +41,22 @@
     <div class="notice">
       <app-icon name="lock" />
       <div>
-        <strong>In review since {{ saved().submittedAt | date: 'd MMM, h:mm a' }}</strong>
-        <p>You can look, but not edit, while our team checks the listing.</p>
+        <strong i18n>In review since {{ saved().submittedAt | date: 'd MMM, h:mm a' }}</strong>
+        <p i18n>You can look, but not edit, while our team checks the listing.</p>
       </div>
-      <button type="button" class="btn btn--outline btn--sm" (click)="withdraw()">
+      <button type="button" class="btn btn--outline btn--sm" (click)="withdraw()" i18n>
         Take back and edit
       </button>
     </div>
   } @else if (saved().pendingEdit) {
     <p class="notice notice--wait">
       <app-icon name="clock" />
-      <span>{{ pendingText() }} waiting for approval. Guests still see the old details.</span>
+      <span i18n>Waiting for approval: {{ pendingText() }}. Guests still see the old details.</span>
     </p>
   } @else if (saved().status === 'live') {
     <p class="notice">
       <app-icon name="info" />
-      <span
+      <span i18n
         >This listing is live. A new name, address or photos need approval. Everything else changes
         at once.</span
       >
@@ -66,7 +66,7 @@
   @if (toCheck(); as site) {
     <p class="notice notice--good">
       <app-icon name="download" />
-      <span>Filled in from {{ site }}. Check it, then save this step.</span>
+      <span i18n>Filled in from {{ site }}. Check it, then save this step.</span>
     </p>
   }
 
@@ -74,7 +74,7 @@
     <div class="notice notice--wait">
       <app-icon name="message-square" />
       <div>
-        <strong>Our team asked for a change</strong>
+        <strong i18n>Our team asked for a change</strong>
         <p>{{ c.text }}</p>
       </div>
     </div>
@@ -126,25 +126,30 @@
       @if (!locked()) {
         <div class="row">
           @if (next(); as n) {
-            <button type="button" class="btn" (click)="saveAndGo(n)">Save and continue</button>
+            <button type="button" class="btn" (click)="saveAndGo(n)" i18n>Save and continue</button>
           }
           <button
             type="button"
             [class]="next() ? 'btn btn--outline' : 'btn'"
             (click)="saveAndGo(null)"
           >
-            {{ isDraft() ? 'Save draft' : 'Save' }}
+            {{ isDraft() ? texts.saveDraft : texts.save }}
           </button>
         </div>
       }
     </section>
 
-    <aside class="panel" aria-label="Listing quality">
-      <h2>Listing quality</h2>
-      <p>
+    <aside class="panel" aria-label="Listing quality" i18n-aria-label>
+      <h2 i18n>Listing quality</h2>
+      <p i18n>
         <span class="score num">{{ quality().score }}</span> out of 100
       </p>
-      <progress max="100" [value]="quality().score" aria-label="Listing quality"></progress>
+      <progress
+        max="100"
+        [value]="quality().score"
+        aria-label="Listing quality"
+        i18n-aria-label
+      ></progress>
       @if (quality().missing.length) {
         <ul class="stack">
           @for (m of quality().missing; track m.text) {
@@ -153,13 +158,15 @@
                 {{ m.text }}
               </button>
               <span class="small muted">{{
-                m.required ? 'Required' : 'Adds ' + m.points + ' points'
+                m.required ? texts.required : texts.addsPoints(m.points)
               }}</span>
             </li>
           }
         </ul>
       } @else {
-        <p class="row small"><app-icon name="circle-check" /><span>Nothing is missing.</span></p>
+        <p class="row small">
+          <app-icon name="circle-check" /><span i18n>Nothing is missing.</span>
+        </p>
       }
       @if (isDraft()) {
         <button
@@ -167,16 +174,17 @@
           class="btn btn--accent"
           [disabled]="!quality().canSubmit || suspended()"
           (click)="submit()"
+          i18n
         >
           Send for review
         </button>
         @if (suspended()) {
-          <p class="small muted">You can send it once your account is active again.</p>
+          <p class="small muted" i18n>You can send it once your account is active again.</p>
         } @else if (!quality().canSubmit) {
-          <p class="small muted">Finish the required items to send it.</p>
+          <p class="small muted" i18n>Finish the required items to send it.</p>
         }
       }
-      <a class="btn btn--outline" [routerLink]="['/properties', id(), 'preview']"
+      <a class="btn btn--outline" [routerLink]="['/properties', id(), 'preview']" i18n
         ><app-icon name="eye" />Guest preview</a
       >
     </aside>

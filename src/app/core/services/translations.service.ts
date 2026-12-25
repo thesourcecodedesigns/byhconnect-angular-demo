@@ -60,16 +60,16 @@ export class TranslationsService {
               approved,
               source: source.text,
               at: new Date().toISOString(),
-              by: this.session.account()?.name ?? 'Unknown',
+              by: this.session.account()?.name ?? $localize`Unknown`,
             },
           ]
         : others;
     });
-    const verb = !words ? 'Removed' : approved ? 'Approved' : 'Saved';
-    const name = language === 'hi' ? 'Hindi' : 'Malayalam';
+    const verb = !words ? $localize`Removed` : approved ? $localize`Approved` : $localize`Saved`;
+    const name = language === 'hi' ? $localize`Hindi` : $localize`Malayalam`;
     this.activity.log(
       'translations',
-      `${verb} the ${name} text of ${source.owner}: ${source.part.toLowerCase()}`,
+      $localize`${verb}:verb: the ${name}:name: text of ${source.owner}:owner:: ${source.part.toLowerCase()}:part:`,
     );
   }
 

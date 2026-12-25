@@ -1,5 +1,6 @@
 import { Injectable, computed, inject } from '@angular/core';
 
+import { term } from '../data/terms';
 import { PRESETS } from '../data/access';
 import { ROLE_LABELS } from '../data/reference.data';
 import { MockStore } from '../data/mock-store';
@@ -9,9 +10,9 @@ import { ActivityService } from './activity.service';
 import { SessionService } from './session.service';
 
 export const KIND_LABELS: Record<AccountKind, string> = {
-  admin: 'Super admin',
-  staff: 'Book Your Hour staff',
-  partner: 'Partner',
+  admin: $localize`Super admin`,
+  staff: $localize`Book Your Hour staff`,
+  partner: $localize`Partner`,
 };
 
 @Injectable({ providedIn: 'root' })
@@ -28,7 +29,10 @@ export class UsersService {
   /** Everyone, with the places each person works at. */
   readonly withPlaces = computed(() => {
     const names = new Map(
-      this.properties().map((p) => [p.id, p.name || `Untitled ${p.type.toLowerCase()}`]),
+      this.properties().map((p) => [
+        p.id,
+        p.name || $localize`Untitled ${term(p.type).toLowerCase()}:type:`,
+      ]),
     );
     return this.all().map((user) => ({
       user,
@@ -37,7 +41,10 @@ export class UsersService {
       ),
       places: this.members()
         .filter((m) => m.email === user.email)
-        .map((member) => ({ member, name: names.get(member.propertyId) ?? 'Unknown property' })),
+        .map((member) => ({
+          member,
+          name: names.get(member.propertyId) ?? $localize`Unknown property`,
+        })),
     }));
   });
 
@@ -66,16 +73,16 @@ export class UsersService {
   /** Adds a super admin or a member of Book Your Hour staff. */
   addPlatformUser(name: string, email: string, kind: 'admin' | 'staff'): void {
     this.ensure(name, email, '', kind);
-    this.activity.log('users', `Added ${name} as ${KIND_LABELS[kind]}`);
+    this.activity.log('users', $localize`Added ${name}:name: as ${KIND_LABELS[kind]}:kind:`);
   }
 
   /** Why this person cannot join a property's team, or null when they can. */
   teamProblem(email: string, propertyId: string): string | null {
     const wanted = email.trim().toLowerCase();
     if (this.members().some((m) => m.email === wanted && m.propertyId === propertyId))
-      return 'This person is already on the team';
+      return $localize`This person is already on the team`;
     const user = this.byEmail(wanted);
-    return user && user.kind !== 'partner' ? 'This email belongs to Book Your Hour' : null;
+    return user && user.kind !== 'partner' ? $localize`This email belongs to Book Your Hour` : null;
   }
 
   addToTeam(propertyId: string, name: string, email: string, role: Role): void {
@@ -92,7 +99,7 @@ export class UsersService {
         status: user.status === 'invited' ? 'invited' : 'active',
       },
     ]);
-    this.activity.logFor(propertyId, 'users', `Added ${user.name} to {name}`);
+    this.activity.logFor(propertyId, 'users', $localize`Added ${user.name}:name: to {name}`);
   }
 
   changeRole(memberId: string, role: Role): void {
@@ -103,14 +110,14 @@ export class UsersService {
     this.activity.logFor(
       m.propertyId,
       'users',
-      `Made ${m.name} ${ROLE_LABELS[role].toLowerCase()} at {name}`,
+      $localize`Made ${m.name}:name: ${ROLE_LABELS[role].toLowerCase()}:role: at {name}`,
     );
   }
 
   removeFromTeam(memberId: string): void {
     const m = this.members().find((x) => x.id === memberId)!;
     this.store.update('members', (list) => list.filter((x) => x.id !== memberId));
-    this.activity.logFor(m.propertyId, 'users', `Removed ${m.name} from {name}`);
+    this.activity.logFor(m.propertyId, 'users', $localize`Removed ${m.name}:name: from {name}`);
   }
 
   /** A property always keeps at least one owner. */
@@ -134,11 +141,11 @@ export class UsersService {
 
   /** Why the account cannot be removed, or null when it can. */
   removeProblem(user: User): string | null {
-    if (this.isMe(user)) return 'You cannot remove your own account.';
+    if (this.isMe(user)) return $localize`You cannot remove your own account.`;
     if (this.vendors().some((v) => v.ownerEmail === user.email && v.status !== 'declined'))
-      return 'This person owns a business. Remove the vendor instead.';
+      return $localize`This person owns a business. Remove the vendor instead.`;
     if (this.members().some((m) => m.email === user.email && this.isLastOwner(m)))
-      return 'This person is the only owner of a property. Add another owner first.';
+      return $localize`This person is the only owner of a property. Add another owner first.`;
     return null;
   }
 
@@ -150,7 +157,7 @@ export class UsersService {
   setAccess(user: User, access: Access): void {
     if (!this.session.isAdmin() || user.kind !== 'staff') return;
     this.change(user.email, { access });
-    this.activity.log('users', `Changed what ${user.name} can see and do`);
+    this.activity.log('users', $localize`Changed what ${user.name}:name: can see and do`);
   }
 
   setOff(user: User, off: boolean): void {
@@ -158,7 +165,10 @@ export class UsersService {
     this.change(user.email, {
       status: off ? 'off' : user.lastSignInAt ? 'active' : 'invited',
     });
-    this.activity.log('users', `Turned ${off ? 'off' : 'on'} sign-in for ${user.name}`);
+    this.activity.log(
+      'users',
+      $localize`Turned ${off ? $localize`off` : $localize`on`}:word: sign-in for ${user.name}:name:`,
+    );
   }
 
   setKind(user: User, kind: 'admin' | 'staff'): void {
@@ -167,12 +177,12 @@ export class UsersService {
       kind,
       access: kind === 'staff' ? (user.access ?? PRESETS[0].access) : undefined,
     });
-    this.activity.log('users', `Made ${user.name} ${KIND_LABELS[kind]}`);
+    this.activity.log('users', $localize`Made ${user.name}:name: ${KIND_LABELS[kind]}:kind:`);
   }
 
   saveContact(user: User, name: string, mobile: string): void {
     this.setContact(user.email, name, mobile);
-    this.activity.log('users', `Changed the contact details of ${name}`);
+    this.activity.log('users', $localize`Changed the contact details of ${name}:name:`);
   }
 
   /** Keeps the account, the teams and the business in step. */
@@ -190,7 +200,7 @@ export class UsersService {
     if (this.removeProblem(user) || !this.mayChange(user)) return;
     this.store.update('members', (list) => list.filter((m) => m.email !== user.email));
     this.store.update('users', (list) => list.filter((u) => u.email !== user.email));
-    this.activity.log('users', `Removed the account of ${user.name}`);
+    this.activity.log('users', $localize`Removed the account of ${user.name}:name:`);
   }
 
   private change(email: string, patch: Partial<User>): void {

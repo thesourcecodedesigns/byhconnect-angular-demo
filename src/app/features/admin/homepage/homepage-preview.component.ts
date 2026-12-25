@@ -10,15 +10,16 @@ import type { HomeTab } from '../../../core/models';
 import { HomepageService } from '../../../core/services/homepage.service';
 import { IconComponent } from '../../../ui/icon.component';
 import { InrPipe } from '../../../ui/inr.pipe';
+import { TermPipe } from '../../../ui/term.pipe';
 
 /** The homepage of the guest app on a chosen day, at phone size. */
 @Component({
   selector: 'app-homepage-preview',
-  imports: [DecimalPipe, IconComponent, InrPipe, MatFormFieldModule, MatInputModule],
+  imports: [TermPipe, DecimalPipe, IconComponent, InrPipe, MatFormFieldModule, MatInputModule],
   template: `
-    <h2>What guests see</h2>
+    <h2 i18n>What guests see</h2>
     <mat-form-field>
-      <mat-label>On this day</mat-label>
+      <mat-label i18n>On this day</mat-label>
       <input
         matInput
         type="date"
@@ -27,8 +28,8 @@ import { InrPipe } from '../../../ui/inr.pipe';
       />
     </mat-form-field>
     <article class="phone">
-      <p class="brand">Book Your Hour</p>
-      <div class="row tabs" role="group" aria-label="Tab in the app">
+      <p class="brand" i18n>Book Your Hour</p>
+      <div class="row tabs" role="group" aria-label="Tab in the app" i18n-aria-label>
         @for (t of tabs; track t.id) {
           <button
             type="button"
@@ -40,7 +41,9 @@ import { InrPipe } from '../../../ui/inr.pipe';
           </button>
         }
       </div>
-      <p class="search small muted"><app-icon name="search" [size]="16" />Search a city or area</p>
+      <p class="search small muted" i18n>
+        <app-icon name="search" [size]="16" />Search a city or area
+      </p>
       @if (tiles().length) {
         <ul class="tiles">
           @for (t of tiles(); track t.id) {
@@ -49,7 +52,7 @@ import { InrPipe } from '../../../ui/inr.pipe';
         </ul>
       }
       @if (shown().banners.length) {
-        <div class="strip" tabindex="0" role="group" aria-label="Banners">
+        <div class="strip" tabindex="0" role="group" aria-label="Banners" i18n-aria-label>
           @for (b of shown().banners; track b.id) {
             <div class="banner" [class.only]="shown().banners.length === 1">
               <img [src]="b.image" alt="" />
@@ -62,7 +65,7 @@ import { InrPipe } from '../../../ui/inr.pipe';
         </div>
       }
       @if (shown().coupons.length) {
-        <h3>Offers</h3>
+        <h3 i18n>Offers</h3>
         <ul class="offers">
           @for (c of shown().coupons; track c.id) {
             <li>
@@ -75,7 +78,7 @@ import { InrPipe } from '../../../ui/inr.pipe';
         </ul>
       }
       @if (shown().listings.length) {
-        <h3>Featured</h3>
+        <h3 i18n>Featured</h3>
         <ul class="places">
           @for (x of shown().listings; track x.property.id) {
             <li>
@@ -84,7 +87,9 @@ import { InrPipe } from '../../../ui/inr.pipe';
               }
               <div>
                 <strong>{{ x.property.name }}</strong>
-                <p class="small muted">{{ x.property.type }}, {{ x.property.location.city }}</p>
+                <p class="small muted">
+                  {{ x.property.type | term }}, {{ x.property.location.city }}
+                </p>
                 <p class="small row">
                   @if (x.rating) {
                     <span class="rating"
@@ -103,7 +108,7 @@ import { InrPipe } from '../../../ui/inr.pipe';
         </ul>
       }
       @if (shown().areas.length) {
-        <h3>Popular areas</h3>
+        <h3 i18n>Popular areas</h3>
         <p class="row areas">
           @for (a of shown().areas; track a.id) {
             <span class="tag">{{ a.area }}, {{ a.city }}</span>
@@ -111,7 +116,7 @@ import { InrPipe } from '../../../ui/inr.pipe';
         </p>
       }
       @if (!shown().banners.length && !shown().coupons.length && !shown().listings.length) {
-        <p class="empty">Nothing is set to show on this day.</p>
+        <p class="empty" i18n>Nothing is set to show on this day.</p>
       }
     </article>
   `,

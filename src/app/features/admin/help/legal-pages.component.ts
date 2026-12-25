@@ -20,10 +20,10 @@ import { ToastService } from '../../../core/services/toast.service';
   selector: 'app-legal-pages',
   imports: [DatePipe, MatFormFieldModule, MatInputModule],
   template: `
-    <div class="row" role="group" aria-label="Page">
+    <div class="row" role="group" aria-label="Page" i18n-aria-label>
       @for (p of service.pages(); track p.id) {
         <button type="button" class="chip" [attr.aria-pressed]="id() === p.id" (click)="open(p.id)">
-          {{ names[p.id] }}{{ p.draft === null ? '' : ', draft' }}
+          {{ names[p.id] }}{{ p.draft === null ? '' : texts.draft }}
         </button>
       }
     </div>
@@ -32,12 +32,12 @@ import { ToastService } from '../../../core/services/toast.service';
         <form class="panel" (submit)="$event.preventDefault(); publish()">
           <div>
             <h2>{{ names[id()] }}</h2>
-            <p class="small muted">
+            <p class="small muted" i18n>
               Start a line with # to make it a heading, and leave an empty line between paragraphs.
             </p>
           </div>
           <mat-form-field>
-            <mat-label>Text</mat-label>
+            <mat-label i18n>Text</mat-label>
             <textarea
               matInput
               rows="16"
@@ -50,7 +50,7 @@ import { ToastService } from '../../../core/services/toast.service';
           </mat-form-field>
           @if (canChange()) {
             <mat-form-field>
-              <mat-label>What changed</mat-label>
+              <mat-label i18n>What changed</mat-label>
               <input
                 matInput
                 maxlength="120"
@@ -64,6 +64,7 @@ import { ToastService } from '../../../core/services/toast.service';
                 type="submit"
                 class="btn"
                 [disabled]="!changed() || !note().trim() || !text().trim()"
+                i18n
               >
                 Publish to guests
               </button>
@@ -72,18 +73,19 @@ import { ToastService } from '../../../core/services/toast.service';
                 class="btn btn--text"
                 [disabled]="!changed()"
                 (click)="discard()"
+                i18n
               >
                 Discard draft
               </button>
             </div>
-            <p class="small muted">
+            <p class="small muted" i18n>
               Your draft is saved as you go. Ask a lawyer to check the terms and the privacy policy
               before real guests use the app.
             </p>
           }
         </form>
         <section class="panel panel--flush">
-          <h2>Versions</h2>
+          <h2 i18n>Versions</h2>
           <ul class="list">
             @for (v of versions(); track v.at; let first = $first) {
               <li>
@@ -92,9 +94,14 @@ import { ToastService } from '../../../core/services/toast.service';
                   <p class="small muted">{{ v.by }}, {{ v.at | date: 'd MMM y, h:mm a' }}</p>
                 </div>
                 @if (first) {
-                  <span class="tag tag--good">Guests see this</span>
+                  <span class="tag tag--good" i18n>Guests see this</span>
                 } @else if (canChange()) {
-                  <button type="button" class="btn btn--text btn--sm" (click)="bringBack(v.text)">
+                  <button
+                    type="button"
+                    class="btn btn--text btn--sm"
+                    (click)="bringBack(v.text)"
+                    i18n
+                  >
                     Use as draft<span class="sr-only">: {{ v.note }}</span>
                   </button>
                 }
@@ -104,7 +111,7 @@ import { ToastService } from '../../../core/services/toast.service';
         </section>
       </div>
       <section class="panel">
-        <h2>{{ changed() ? 'Preview of the draft' : 'What guests see' }}</h2>
+        <h2>{{ changed() ? texts.previewOfTheDraft : texts.whatGuestsSee }}</h2>
         <article>
           @for (b of blocks(); track $index) {
             @if (b.heading) {
@@ -136,6 +143,13 @@ import { ToastService } from '../../../core/services/toast.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LegalPagesComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    draft: $localize`, draft`,
+    previewOfTheDraft: $localize`Preview of the draft`,
+    whatGuestsSee: $localize`What guests see`,
+  };
+
   protected readonly service = inject(HelpService);
   private readonly session = inject(SessionService);
   private readonly toast = inject(ToastService);
@@ -177,13 +191,13 @@ export class LegalPagesComponent {
 
   protected bringBack(text: string): void {
     this.service.saveDraft(this.id(), text);
-    this.toast.show('This version is now the draft. Publish it when you are ready.');
+    this.toast.show($localize`This version is now the draft. Publish it when you are ready.`);
   }
 
   protected publish(): void {
     this.keepDraft();
     const problem = this.service.publish(this.id(), this.note());
     if (!problem) this.note.set('');
-    this.toast.show(problem ?? `${LEGAL_NAMES[this.id()]} published`);
+    this.toast.show(problem ?? $localize`${LEGAL_NAMES[this.id()]}:id: published`);
   }
 }

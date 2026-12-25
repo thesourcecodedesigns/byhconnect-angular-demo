@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { layoutText, newLandmark } from '@byh/layout';
 
-import { EDITOR_ENGLISH } from './english';
+import { editorEnglish } from './english';
 import { Icon } from './icon';
 import { LAYOUT_EDITING } from './layout-editing';
 import { Menu } from './menu';
@@ -69,7 +69,7 @@ export class FloorTabs {
 })
 export class FloorLength {
   private readonly editing = inject(LAYOUT_EDITING);
-  protected readonly text = layoutText('editor', EDITOR_ENGLISH);
+  protected readonly text = layoutText('editor', editorEnglish);
   readonly label = input(this.text.length);
   readonly min = input(8);
 
@@ -91,7 +91,7 @@ export class FloorLength {
 })
 export class LandmarkMenu {
   private readonly editing = inject(LAYOUT_EDITING);
-  protected readonly text = layoutText('editor', EDITOR_ENGLISH);
+  protected readonly text = layoutText('editor', editorEnglish);
   protected readonly choices = computed(() =>
     this.editing.category().landmarks.map((l) => ({ id: l.kind, label: l.label })),
   );

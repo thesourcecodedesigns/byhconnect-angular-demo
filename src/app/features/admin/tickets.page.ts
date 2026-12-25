@@ -11,6 +11,7 @@ import { HelpService } from '../../core/services/help.service';
 import { SessionService } from '../../core/services/session.service';
 import { SupportService, TICKET_LABELS } from '../../core/services/support.service';
 import { IconComponent } from '../../ui/icon.component';
+import { TermPipe } from '../../ui/term.pipe';
 
 type Tab = 'open' | 'in-progress' | 'mine' | 'resolved';
 
@@ -18,6 +19,7 @@ type Tab = 'open' | 'in-progress' | 'mine' | 'resolved';
 @Component({
   selector: 'app-tickets-page',
   imports: [
+    TermPipe,
     DatePipe,
     IconComponent,
     MatFormFieldModule,
@@ -29,14 +31,14 @@ type Tab = 'open' | 'in-progress' | 'mine' | 'resolved';
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Support tickets</h1>
-          <p>
+          <h1 i18n>Support tickets</h1>
+          <p i18n>
             Questions from guests. Complaints that need a refund decision belong in Refunds &amp;
             disputes.
           </p>
         </div>
         @if (session.can('support') && !writing()) {
-          <button type="button" class="btn btn--accent" (click)="writing.set(true)">
+          <button type="button" class="btn btn--accent" (click)="writing.set(true)" i18n>
             <app-icon name="plus" />New ticket
           </button>
         }
@@ -44,12 +46,12 @@ type Tab = 'open' | 'in-progress' | 'mine' | 'resolved';
       @if (writing()) {
         <form class="panel" (submit)="$event.preventDefault(); create()">
           <div>
-            <h2>New ticket</h2>
-            <p class="small muted">For a question that came in by phone or email.</p>
+            <h2 i18n>New ticket</h2>
+            <p class="small muted" i18n>For a question that came in by phone or email.</p>
           </div>
           <div class="form-grid">
             <mat-form-field>
-              <mat-label>Guest’s mobile or booking code</mat-label>
+              <mat-label i18n>Guest’s mobile or booking code</mat-label>
               <input
                 matInput
                 maxlength="20"
@@ -57,10 +59,10 @@ type Tab = 'open' | 'in-progress' | 'mine' | 'resolved';
                 [value]="who()"
                 (input)="who.set($any($event.target).value)"
               />
-              <mat-hint>{{ match()?.text ?? 'No guest found yet' }}</mat-hint>
+              <mat-hint>{{ match()?.text ?? texts.noGuestFoundYet }}</mat-hint>
             </mat-form-field>
             <mat-form-field>
-              <mat-label>About</mat-label>
+              <mat-label i18n>About</mat-label>
               <mat-select [value]="topic()" (valueChange)="topic.set($event)">
                 @for (t of help.topics(); track t.id) {
                   <mat-option [value]="t.name">{{ t.name }}</mat-option>
@@ -69,7 +71,7 @@ type Tab = 'open' | 'in-progress' | 'mine' | 'resolved';
             </mat-form-field>
           </div>
           <mat-form-field>
-            <mat-label>Short title</mat-label>
+            <mat-label i18n>Short title</mat-label>
             <input
               matInput
               maxlength="80"
@@ -79,7 +81,7 @@ type Tab = 'open' | 'in-progress' | 'mine' | 'resolved';
             />
           </mat-form-field>
           <mat-form-field>
-            <mat-label>What the guest asks</mat-label>
+            <mat-label i18n>What the guest asks</mat-label>
             <textarea
               matInput
               rows="3"
@@ -93,16 +95,19 @@ type Tab = 'open' | 'in-progress' | 'mine' | 'resolved';
               type="submit"
               class="btn"
               [disabled]="!match() || !title().trim() || !text().trim()"
+              i18n
             >
               Open ticket
             </button>
-            <button type="button" class="btn btn--text" (click)="writing.set(false)">Close</button>
+            <button type="button" class="btn btn--text" (click)="writing.set(false)" i18n>
+              Close
+            </button>
           </div>
         </form>
       }
       <section class="panel panel--flush">
         <div class="panel-head">
-          <div class="row" role="group" aria-label="Show">
+          <div class="row" role="group" aria-label="Show" i18n-aria-label>
             @for (t of tabs(); track t.id) {
               <button
                 type="button"
@@ -125,20 +130,20 @@ type Tab = 'open' | 'in-progress' | 'mine' | 'resolved';
                     labels[t.status].label
                   }}</span>
                   @if (service.waits(t) && t.status !== 'open') {
-                    <span class="tag tag--wait">Guest replied</span>
+                    <span class="tag tag--wait" i18n>Guest replied</span>
                   }
                 </p>
                 <p class="small">{{ t.messages.at(-1)?.text }}</p>
-                <p class="small muted">
-                  <span class="num">{{ t.code }}</span>, {{ service.guestName(t) }}, {{ t.topic }},
-                  opened
+                <p class="small muted" i18n>
+                  <span class="num">{{ t.code }}</span>, {{ service.guestName(t) }},
+                  {{ t.topic | term }}, opened
                   {{ t.openedAt | date: 'd MMM' }}
                 </p>
               </div>
-              <span class="small muted">{{ service.ownerName(t) ?? 'Nobody yet' }}</span>
+              <span class="small muted">{{ service.ownerName(t) ?? texts.nobodyYet }}</span>
             </li>
           } @empty {
-            <li class="empty">Nothing here.</li>
+            <li class="empty" i18n>Nothing here.</li>
           }
         </ul>
       </section>
@@ -147,6 +152,12 @@ type Tab = 'open' | 'in-progress' | 'mine' | 'resolved';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TicketsPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    noGuestFoundYet: $localize`No guest found yet`,
+    nobodyYet: $localize`Nobody yet`,
+  };
+
   /** A guest's mobile number from the address, to start a ticket with. */
   readonly guest = input<string>();
 
@@ -159,7 +170,7 @@ export class TicketsPage {
   protected readonly labels = TICKET_LABELS;
   protected readonly writing = signal(false);
   protected readonly who = signal('');
-  protected readonly topic = signal(this.help.topics()[0]?.name ?? 'Other');
+  protected readonly topic = signal(this.help.topics()[0]?.name ?? $localize`Other`);
   protected readonly title = signal('');
   protected readonly text = signal('');
 
@@ -179,10 +190,10 @@ export class TicketsPage {
   protected readonly tabs = computed(() =>
     (
       [
-        ['open', 'Open'],
-        ['in-progress', 'In progress'],
-        ['mine', 'Mine'],
-        ['resolved', 'Resolved'],
+        ['open', $localize`Open`],
+        ['in-progress', $localize`In progress`],
+        ['mine', $localize`Mine`],
+        ['resolved', $localize`Resolved`],
       ] as [Tab, string][]
     ).map(([id, label]) => ({ id, label, count: this.lists()[id].length })),
   );
@@ -207,7 +218,9 @@ export class TicketsPage {
       ? {
           guestId: guest.id,
           bookingId: booking?.id ?? null,
-          text: booking ? `${guest.name}, booking ${booking.code}` : guest.name,
+          text: booking
+            ? $localize`${guest.name}:name:, booking ${booking.code}:code:`
+            : guest.name,
         }
       : null;
   });

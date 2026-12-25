@@ -24,6 +24,18 @@ import { IconComponent } from '../../ui/icon.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CalendarSyncPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    night: $localize`night`,
+    nights: $localize`nights`,
+    onText: (name: unknown) => $localize`on ${name}:name:`,
+    askedForInOur: (guestName: unknown) =>
+      $localize`asked for in our app by ${guestName}:guestName:`,
+    bookedInOurApp: (guestName: unknown) => $localize`booked in our app by ${guestName}:guestName:`,
+    lastRead: (date: unknown) => $localize`Last read ${date}:date:`,
+    notReadYet: $localize`Not read yet`,
+  };
+
   protected readonly session = inject(SessionService);
   private readonly service = inject(CalendarSyncService);
   private readonly toast = inject(ToastService);
@@ -43,7 +55,10 @@ export class CalendarSyncPage {
           const nights = l.busy
             .filter((s) => s.to > today())
             .reduce((sum, s) => sum + daysBetween(s.from, s.to), 0);
-          return { ...l, nights: `${nights} ${nights === 1 ? 'night' : 'nights'} taken there` };
+          return {
+            ...l,
+            nights: $localize`${nights}:nights: ${nights === 1 ? $localize`night` : $localize`nights`}:word: taken there`,
+          };
         }),
     })),
   );
@@ -60,39 +75,41 @@ export class CalendarSyncPage {
   protected copy(url: string): void {
     this.toast.show(
       this.clipboard.copy(url)
-        ? 'Address copied'
-        : 'Could not copy. Select the address and copy it yourself.',
+        ? $localize`Address copied`
+        : $localize`Could not copy. Select the address and copy it yourself.`,
     );
   }
 
   protected add(roomTypeId: string, name: string, url: string): void {
     if (!/^https:\/\/\S+\.\S+/.test(url.trim()) || !name.trim()) {
-      this.toast.show('Enter the site’s name and a calendar address that starts with https://');
+      this.toast.show(
+        $localize`Enter the site’s name and a calendar address that starts with https://`,
+      );
       return;
     }
     this.service.add(roomTypeId, name.trim(), url.trim());
     this.adding.set(null);
-    this.toast.show(`${name.trim()} calendar added`);
+    this.toast.show($localize`${name.trim()}:name: calendar added`);
   }
 
   protected sync(id: string): void {
     const text = {
-      new: 'Demo reading finished. One night is taken on the other site.',
-      cleared: 'Demo reading finished. The other site has given up the nights sold twice.',
-      same: 'Demo reading finished. Nothing new.',
+      new: $localize`Demo reading finished. One night is taken on the other site.`,
+      cleared: $localize`Demo reading finished. The other site has given up the nights sold twice.`,
+      same: $localize`Demo reading finished. Nothing new.`,
     };
     this.toast.show(text[this.service.sync(id)]);
   }
 
   protected async remove(id: string, name: string): Promise<void> {
     const ok = await this.confirm.ask({
-      title: `Remove the ${name} calendar?`,
-      body: 'Dates it blocked open up again, so check your rates calendar afterwards.',
-      action: 'Remove calendar',
+      title: $localize`Remove the ${name}:name: calendar?`,
+      body: $localize`Dates it blocked open up again, so check your rates calendar afterwards.`,
+      action: $localize`Remove calendar`,
       danger: true,
     });
     if (!ok) return;
     this.service.remove(id);
-    this.toast.show(`${name} calendar removed`);
+    this.toast.show($localize`${name}:name: calendar removed`);
   }
 }

@@ -1,4 +1,4 @@
-<p class="muted">
+<p class="muted" i18n>
   Add at least 3 photos. The first one is the cover guests see in search. Put each photo in the
   group where guests look for it.
 </p>
@@ -7,28 +7,28 @@
     @for (p of photos(); track p.id; let i = $index, first = $first) {
       <li>
         <div class="frame">
-          <img [src]="p.src" [alt]="p.category + ' photo ' + (i + 1)" />
+          <img [src]="p.src" [alt]="texts.photo(p.category | term, i + 1)" />
           @if (first && !isPlan(p)) {
-            <span class="tag cover">Cover</span>
+            <span class="tag cover" i18n>Cover</span>
           }
         </div>
         <select
-          [attr.aria-label]="'Group of photo ' + (i + 1)"
+          [attr.aria-label]="texts.groupOfPhoto(i + 1)"
           (change)="setCategory(p.id, $any($event.target).value)"
         >
           @if (!groups().includes(p.category)) {
-            <option [value]="p.category" selected>{{ p.category }}</option>
+            <option [value]="p.category" selected>{{ p.category | term }}</option>
           }
           @for (c of groups(); track c) {
-            <option [value]="c" [selected]="c === p.category">{{ c }}</option>
+            <option [value]="c" [selected]="c === p.category">{{ c | term }}</option>
           }
         </select>
         @if (rooms().length) {
           <select
-            [attr.aria-label]="'Room shown in photo ' + (i + 1)"
+            [attr.aria-label]="texts.roomShownInPhoto(i + 1)"
             (change)="setRoom(p.id, $any($event.target).value)"
           >
-            <option value="">Whole property</option>
+            <option value="" i18n>Whole property</option>
             @for (r of rooms(); track r.id) {
               <option [value]="r.id" [selected]="r.id === p.roomTypeId">{{ r.name }}</option>
             }
@@ -37,7 +37,7 @@
         <div class="tools">
           <button
             type="button"
-            [attr.aria-label]="'Move photo ' + (i + 1) + ' earlier'"
+            [attr.aria-label]="texts.movePhotoEarlier(i + 1)"
             [disabled]="!canMove(i, i - 1)"
             (click)="move(i, i - 1)"
           >
@@ -45,20 +45,16 @@
           </button>
           <button
             type="button"
-            [attr.aria-label]="'Move photo ' + (i + 1) + ' later'"
+            [attr.aria-label]="texts.movePhotoLater(i + 1)"
             [disabled]="!canMove(i, i + 1)"
             (click)="move(i, i + 1)"
           >
             <app-icon name="arrow-right" [size]="18" />
           </button>
-          <button type="button" [disabled]="first || isPlan(p)" (click)="move(i, 0)">
+          <button type="button" [disabled]="first || isPlan(p)" (click)="move(i, 0)" i18n>
             Make cover
           </button>
-          <button
-            type="button"
-            [attr.aria-label]="'Remove photo ' + (i + 1)"
-            (click)="remove(p.id)"
-          >
+          <button type="button" [attr.aria-label]="texts.removePhoto(i + 1)" (click)="remove(p.id)">
             <app-icon name="trash-2" [size]="18" />
           </button>
         </div>
@@ -68,7 +64,7 @@
 }
 <div class="row">
   <label class="btn file">
-    <app-icon name="upload" />Upload photos
+    <app-icon name="upload" /><ng-container i18n>Upload photos</ng-container>
     <input class="sr-only" type="file" accept="image/*" multiple (change)="upload($event)" />
   </label>
   <button
@@ -76,6 +72,7 @@
     class="btn btn--outline"
     [attr.aria-expanded]="choosing()"
     (click)="choosing.set(!choosing())"
+    i18n
   >
     <app-icon name="image" />Use sample photos
   </button>
@@ -83,11 +80,11 @@
 @if (choosing()) {
   <div class="library">
     @for (src of library(); track src; let i = $index) {
-      <button type="button" [attr.aria-label]="'Add sample photo ' + (i + 1)" (click)="add(src)">
+      <button type="button" [attr.aria-label]="texts.addSamplePhoto(i + 1)" (click)="add(src)">
         <img [src]="src" alt="" loading="lazy" />
       </button>
     } @empty {
-      <p class="muted">You have added every sample photo.</p>
+      <p class="muted" i18n>You have added every sample photo.</p>
     }
   </div>
 }

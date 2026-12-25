@@ -45,6 +45,30 @@ Codes are simulated: email and mobile verification always uses `2468`. Actions m
 To see a suggested description, open a listing's **Basic info** step and choose **Draft with AI**.
 The partner edits the draft, then uses or discards it. Guests see nothing until the listing is saved.
 
+## Languages
+
+The app is in English, Hindi and Malayalam. The menu with the language's name, in the top bar and on the sign-in page, changes it.
+The browser remembers the choice, and the page loads again, because every text is translated once, when the app starts.
+There is one build for all languages.
+
+Texts use Angular's own tools: the `i18n` attribute in templates and `$localize` in code.
+The translations are in `src/locales/hi.json` and `src/locales/ml.json`, by message id.
+The layout library has its own in `projects/byh/layout/locales`.
+
+After you add or change a text:
+
+1. Run `npm run build`, then `npm run test:translations`. It lists each missing or unused id with its English text.
+2. Add those ids to both files. Keep placeholders such as `{$INTERPOLATION}` as they are.
+
+A text without a translation shows in English. The same check runs on every pull request.
+
+- **Choices that are saved**, such as "Hotel" or "Free WiFi", stay in English in the data. Show them with the `term` pipe or `term()`, and add new ones to `terms.ts`.
+- **Counts** go through `countOf(3, word)`, because Hindi and Malayalam do not add an "s".
+- **What people write** stays as they wrote it: names, descriptions, reviews and notes. So do entries in the activity log, in the language they were saved in.
+- **Messages to guests** stay in English, because the guest's language is not known.
+
+To add a language, add its file, then name it in `core/language.ts`, `core/models.ts` and `LANGUAGES` in `core/data/translations.ts`.
+
 ## Importing a listing by link
 
 Sign in as Anjali, choose **Properties**, then **Add a property**, and paste a link such as `https://www.airbnb.co.in/rooms/12345`.

@@ -9,11 +9,12 @@ import { EventsService } from '../../core/services/events.service';
 import { SessionService } from '../../core/services/session.service';
 import { ClockPipe } from '../../ui/time.pipe';
 import { TicketPreviewComponent } from './ticket-preview.component';
+import { TermPipe } from '../../ui/term.pipe';
 
 const STATES: Record<Availability, string> = {
-  available: 'Available',
-  filling: 'Filling fast',
-  'sold-out': 'Sold out',
+  available: $localize`Available`,
+  filling: $localize`Filling fast`,
+  'sold-out': $localize`Sold out`,
 };
 
 interface MovieGroup {
@@ -24,16 +25,16 @@ interface MovieGroup {
 /** What a guest sees of a cinema: a day, its movies and their showtimes. A time opens the seats. */
 @Component({
   selector: 'app-movie-preview',
-  imports: [ClockPipe, DatePipe, MatDialogModule],
+  imports: [TermPipe, ClockPipe, DatePipe, MatDialogModule],
   template: `
     <div class="phone">
       <header>
         <h2>{{ cinema()?.name }}</h2>
       </header>
-      <div class="days" role="group" aria-label="Day">
+      <div class="days" role="group" aria-label="Day" i18n-aria-label>
         @for (d of days(); track d) {
           <button type="button" class="chip" [attr.aria-pressed]="d === day()" (click)="day.set(d)">
-            {{ d === now ? 'Today' : (d | date: 'EEE, d MMM') }}
+            {{ d === now ? texts.today : (d | date: 'EEE, d MMM') }}
           </button>
         }
       </div>
@@ -44,8 +45,9 @@ interface MovieGroup {
             <div class="stack">
               <div>
                 <strong>{{ g.movie.title }}</strong>
-                <p class="small muted">
-                  {{ g.movie.certificate }}, {{ g.movie.genre }}, {{ g.movie.durationMinutes }} min
+                <p class="small muted" i18n>
+                  {{ g.movie.certificate }}, {{ g.movie.genre | term }},
+                  {{ g.movie.durationMinutes }} min
                 </p>
               </div>
               @for (v of g.versions; track v.label) {
@@ -70,7 +72,7 @@ interface MovieGroup {
             </div>
           </article>
         } @empty {
-          <p class="empty">No showtimes on sale on this day.</p>
+          <p class="empty" i18n>No showtimes on sale on this day.</p>
         }
       </div>
       <p class="row small legend">
@@ -80,7 +82,7 @@ interface MovieGroup {
       </p>
     </div>
     <mat-dialog-actions align="end">
-      <button type="button" class="btn btn--outline" mat-dialog-close>Close preview</button>
+      <button type="button" class="btn btn--outline" mat-dialog-close i18n>Close preview</button>
     </mat-dialog-actions>
   `,
   styleUrl: '../spaces/guest-phone.scss',
@@ -150,6 +152,11 @@ interface MovieGroup {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MoviePreviewComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    today: $localize`Today`,
+  };
+
   private readonly service = inject(EventsService);
   private readonly dialog = inject(MatDialog);
 

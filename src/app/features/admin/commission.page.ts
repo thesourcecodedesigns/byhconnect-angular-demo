@@ -24,8 +24,8 @@ const toRate = (text: string): number => (text.trim() ? Number(text) : NaN);
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Commission and tax</h1>
-          <p>What Book Your Hour keeps from each payment made in the app.</p>
+          <h1 i18n>Commission and tax</h1>
+          <p i18n>What Book Your Hour keeps from each payment made in the app.</p>
         </div>
       </div>
       <dl class="stats">
@@ -40,7 +40,7 @@ const toRate = (text: string): number => (text.trim() ? Number(text) : NaN);
       @if (sample()) {
         <p class="notice notice--wait">
           <app-icon name="info" />
-          <span
+          <span i18n
             >These are sample rates until you decide the real ones. Ask your accountant to confirm
             the GST rate.</span
           >
@@ -51,8 +51,8 @@ const toRate = (text: string): number => (text.trim() ? Number(text) : NaN);
         <section class="panel panel--flush">
           <div class="panel-head">
             <div>
-              <h2>Vendor rates</h2>
-              <p class="small muted">
+              <h2 i18n>Vendor rates</h2>
+              <p class="small muted" i18n>
                 Everyone pays the default of {{ fees.defaultRate() }}% unless you give them their
                 own rate.
               </p>
@@ -61,11 +61,11 @@ const toRate = (text: string): number => (text.trim() ? Number(text) : NaN);
           <table class="table table--cards">
             <thead>
               <tr>
-                <th scope="col">Vendor</th>
-                <th scope="col">Commission</th>
-                <th scope="col" class="end">Earned from them</th>
+                <th scope="col" i18n>Vendor</th>
+                <th scope="col" i18n>Commission</th>
+                <th scope="col" class="end" i18n>Earned from them</th>
                 @if (canChange()) {
-                  <th scope="col"><span class="sr-only">Change</span></th>
+                  <th scope="col"><span class="sr-only" i18n>Change</span></th>
                 }
               </tr>
             </thead>
@@ -93,13 +93,14 @@ const toRate = (text: string): number => (text.trim() ? Number(text) : NaN);
                           class="rate num"
                           inputmode="decimal"
                           [value]="fees.rate(r.v.id)"
-                          [attr.aria-label]="'Commission of ' + r.v.businessName + ', in percent'"
+                          [attr.aria-label]="texts.commissionOfInPercent(r.v.businessName)"
                         />
-                        <button type="submit" class="btn btn--sm">Save</button>
+                        <button type="submit" class="btn btn--sm" i18n>Save</button>
                         <button
                           type="button"
                           class="btn btn--text btn--sm"
                           (click)="editing.set(null)"
+                          i18n
                         >
                           Cancel
                         </button>
@@ -107,9 +108,9 @@ const toRate = (text: string): number => (text.trim() ? Number(text) : NaN);
                     } @else {
                       <span class="num strong">{{ fees.rate(r.v.id) }}%</span>&ngsp;
                       @if (r.own !== null) {
-                        <span class="tag tag--info">Own rate</span>
+                        <span class="tag tag--info" i18n>Own rate</span>
                       } @else {
-                        <span class="small muted">Default</span>
+                        <span class="small muted" i18n>Default</span>
                       }
                     }
                   </td>
@@ -122,14 +123,15 @@ const toRate = (text: string): number => (text.trim() ? Number(text) : NaN);
                           class="btn btn--text btn--sm"
                           (click)="editing.set(r.v.id)"
                         >
-                          {{ r.own === null ? 'Set own rate' : 'Change'
-                          }}<span class="sr-only"> for {{ r.v.businessName }}</span>
+                          {{ r.own === null ? texts.setOwnRate : texts.change
+                          }}<span class="sr-only" i18n> for {{ r.v.businessName }}</span>
                         </button>
                         @if (r.own !== null) {
                           <button
                             type="button"
                             class="btn btn--text btn--sm"
                             (click)="useDefault(r.v)"
+                            i18n
                           >
                             Use default<span class="sr-only"> for {{ r.v.businessName }}</span>
                           </button>
@@ -145,9 +147,9 @@ const toRate = (text: string): number => (text.trim() ? Number(text) : NaN);
 
         <div class="stack" style="gap: 1.5rem">
           <form class="panel" (submit)="$event.preventDefault(); save()">
-            <h2>Default rates</h2>
+            <h2 i18n>Default rates</h2>
             <mat-form-field>
-              <mat-label>Commission</mat-label>
+              <mat-label i18n>Commission</mat-label>
               <input
                 matInput
                 inputmode="decimal"
@@ -158,7 +160,7 @@ const toRate = (text: string): number => (text.trim() ? Number(text) : NaN);
               <span matTextSuffix>%</span>
             </mat-form-field>
             <mat-form-field>
-              <mat-label>GST on the commission</mat-label>
+              <mat-label i18n>GST on the commission</mat-label>
               <input
                 matInput
                 inputmode="decimal"
@@ -174,31 +176,31 @@ const toRate = (text: string): number => (text.trim() ? Number(text) : NaN);
               </p>
             } @else {
               <div>
-                <h3 class="small">When a guest pays {{ exampleAmount | inr }}</h3>
+                <h3 class="small" i18n>When a guest pays {{ exampleAmount | inr }}</h3>
                 <dl class="facts num">
-                  <dt>Your commission</dt>
+                  <dt i18n>Your commission</dt>
                   <dd>{{ example().commission | inr }}</dd>
-                  <dt>GST on it</dt>
+                  <dt i18n>GST on it</dt>
                   <dd>{{ example().gst | inr }}</dd>
-                  <dt>The vendor gets</dt>
+                  <dt i18n>The vendor gets</dt>
                   <dd>{{ example().net | inr }}</dd>
                 </dl>
               </div>
             }
             @if (canChange()) {
               <div>
-                <button type="submit" class="btn" [disabled]="!!problem() || !changed()">
+                <button type="submit" class="btn" [disabled]="!!problem() || !changed()" i18n>
                   Save rates
                 </button>
               </div>
             }
-            <p class="small muted">
+            <p class="small muted" i18n>
               A new rate applies to bookings made from now on. Bookings already made keep the rate
               they were made with.
             </p>
           </form>
           <section class="panel panel--flush">
-            <h2>Rate changes</h2>
+            <h2 i18n>Rate changes</h2>
             <ul class="list">
               @for (r of history(); track r.id) {
                 <li>
@@ -233,6 +235,14 @@ const toRate = (text: string): number => (text.trim() ? Number(text) : NaN);
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CommissionPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    commissionOfInPercent: (businessName: unknown) =>
+      $localize`Commission of ${businessName}:businessName:, in percent`,
+    setOwnRate: $localize`Set own rate`,
+    change: $localize`Change`,
+  };
+
   protected readonly fees = inject(FeesService);
   protected readonly session = inject(SessionService);
   private readonly payouts = inject(PayoutsService);
@@ -264,9 +274,21 @@ export class CommissionPage {
   protected readonly stats = computed(() => {
     const t = this.payouts.totals();
     return [
-      { label: 'Commission earned', value: t.earned, hint: 'from finished visits, before GST' },
-      { label: 'Still to come', value: t.expected, hint: 'if booked visits go ahead' },
-      { label: 'GST collected', value: t.gst, hint: 'to pass on to the government' },
+      {
+        label: $localize`Commission earned`,
+        value: t.earned,
+        hint: $localize`from finished visits, before GST`,
+      },
+      {
+        label: $localize`Still to come`,
+        value: t.expected,
+        hint: $localize`if booked visits go ahead`,
+      },
+      {
+        label: $localize`GST collected`,
+        value: t.gst,
+        hint: $localize`to pass on to the government`,
+      },
     ];
   });
 
@@ -287,17 +309,17 @@ export class CommissionPage {
   protected readonly history = computed(() => [...this.fees.rules()].reverse().slice(0, 10));
 
   protected describe(r: FeeRule): string {
-    if (r.scope === 'default') return `Default commission ${r.rate}%`;
-    if (r.scope === 'gst') return `GST on commission ${r.rate}%`;
-    const name = this.vendors.byId(r.scope)?.businessName ?? 'A vendor';
-    return r.rate === null ? `${name}, back to the default` : `${name}, ${r.rate}%`;
+    if (r.scope === 'default') return $localize`Default commission ${r.rate}:rate:%`;
+    if (r.scope === 'gst') return $localize`GST on commission ${r.rate}:rate:%`;
+    const name = this.vendors.byId(r.scope)?.businessName ?? $localize`A vendor`;
+    return r.rate === null ? $localize`${name}:name:, back to the default` : `${name}, ${r.rate}%`;
   }
 
   protected save(): void {
     if (this.problem()) return;
     this.fees.setDefault(toRate(this.commission()));
     this.fees.setGst(toRate(this.gst()));
-    this.toast.show('Saved. The rates apply to bookings made from now on.');
+    this.toast.show($localize`Saved. The rates apply to bookings made from now on.`);
   }
 
   protected saveVendor(v: Vendor, text: string): void {
@@ -309,11 +331,13 @@ export class CommissionPage {
     }
     this.fees.setVendor(v.id, rate);
     this.editing.set(null);
-    this.toast.show(`${v.businessName} pays ${rate}% on bookings made from now on`);
+    this.toast.show(
+      $localize`${v.businessName}:businessName: pays ${rate}:rate:% on bookings made from now on`,
+    );
   }
 
   protected useDefault(v: Vendor): void {
     this.fees.setVendor(v.id, null);
-    this.toast.show(`${v.businessName} is back on the default commission`);
+    this.toast.show($localize`${v.businessName}:businessName: is back on the default commission`);
   }
 }

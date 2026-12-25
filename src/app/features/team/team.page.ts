@@ -14,9 +14,9 @@ import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
 
 const ROLES: { id: Role; can: string }[] = [
-  { id: 'owner', can: 'Everything, including the team, documents and payout account' },
-  { id: 'manager', can: 'Listing, rates, table plans, promotions, payments and bookings' },
-  { id: 'front-desk', can: 'Bookings, check-in, messages and closing tables' },
+  { id: 'owner', can: $localize`Everything, including the team, documents and payout account` },
+  { id: 'manager', can: $localize`Listing, rates, table plans, promotions, payments and bookings` },
+  { id: 'front-desk', can: $localize`Bookings, check-in, messages and closing tables` },
 ];
 
 @Component({
@@ -32,6 +32,14 @@ const ROLES: { id: Role; can: string }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TeamPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    thisProperty: $localize`this property`,
+    taken: $localize`taken`,
+    enterAFullEmail: $localize`Enter a full email address`,
+    you: $localize` (you)`,
+  };
+
   protected readonly session = inject(SessionService);
   protected readonly service = inject(TeamService);
   private readonly users = inject(UsersService);
@@ -73,23 +81,23 @@ export class TeamPage {
     this.service.invite(name.trim(), email.trim().toLowerCase(), role);
     this.form.reset();
     this.inviting.set(false);
-    this.toast.show(`${name.trim()} added. The demo does not send emails.`);
+    this.toast.show($localize`${name.trim()}:name: added. The demo does not send emails.`);
   }
 
   protected changeRole(m: Member, role: Role): void {
     this.service.changeRole(m.id, role);
-    this.toast.show(`${m.name} is now ${ROLE_LABELS[role].toLowerCase()}`);
+    this.toast.show($localize`${m.name}:name: is now ${ROLE_LABELS[role].toLowerCase()}:role:`);
   }
 
   protected async remove(m: Member): Promise<void> {
     const ok = await this.confirm.ask({
-      title: `Remove ${m.name}?`,
-      body: `They lose access to ${this.session.property()!.name || 'this property'} at once.`,
-      action: 'Remove from team',
+      title: $localize`Remove ${m.name}:name:?`,
+      body: $localize`They lose access to ${this.session.property()!.name || $localize`this property`}:property: at once.`,
+      action: $localize`Remove from team`,
       danger: true,
     });
     if (!ok) return;
     this.service.remove(m.id);
-    this.toast.show(`${m.name} removed`);
+    this.toast.show($localize`${m.name}:name: removed`);
   }
 }

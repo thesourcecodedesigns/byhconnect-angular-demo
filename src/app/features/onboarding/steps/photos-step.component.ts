@@ -15,6 +15,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { IconComponent } from '../../../ui/icon.component';
 import { ListingStep } from '../listing-step';
 import { shrinkPhoto } from './shrink-photo';
+import { TermPipe } from '../../../ui/term.pipe';
 
 /** Room plans go last, so that a drawing is never the cover. */
 const plansLast = (list: Photo[]): Photo[] => [
@@ -24,13 +25,24 @@ const plansLast = (list: Photo[]): Photo[] => [
 
 @Component({
   selector: 'app-photos-step',
-  imports: [IconComponent],
+  imports: [TermPipe, IconComponent],
   providers: [{ provide: ListingStep, useExisting: PhotosStepComponent }],
   templateUrl: './photos-step.component.html',
   styleUrl: './photos-step.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PhotosStepComponent extends ListingStep implements OnInit {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    photo: (category: unknown, i: unknown) => $localize`${category}:category: photo ${i}:i:`,
+    groupOfPhoto: (i: unknown) => $localize`Group of photo ${i}:i:`,
+    roomShownInPhoto: (i: unknown) => $localize`Room shown in photo ${i}:i:`,
+    movePhotoEarlier: (i: unknown) => $localize`Move photo ${i}:i: earlier`,
+    movePhotoLater: (i: unknown) => $localize`Move photo ${i}:i: later`,
+    removePhoto: (i: unknown) => $localize`Remove photo ${i}:i:`,
+    addSamplePhoto: (i: unknown) => $localize`Add sample photo ${i}:i:`,
+  };
+
   readonly property = input.required<Property>();
   private readonly toast = inject(ToastService);
 
@@ -64,7 +76,9 @@ export class PhotosStepComponent extends ListingStep implements OnInit {
       try {
         this.add(await shrinkPhoto(file));
       } catch {
-        this.toast.show(`${file.name} could not be read. Use a JPG, PNG or WebP photo.`);
+        this.toast.show(
+          $localize`${file.name}:name: could not be read. Use a JPG, PNG or WebP photo.`,
+        );
       }
     }
   }

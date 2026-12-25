@@ -42,9 +42,9 @@ export class VendorsService {
   /** Why this email cannot start a new business, or null when it can. */
   emailProblem(email: string): string | null {
     const wanted = email.trim().toLowerCase();
-    if (this.users.byEmail(wanted)) return 'This email already has an account';
+    if (this.users.byEmail(wanted)) return $localize`This email already has an account`;
     return this.all().some((v) => v.ownerEmail === wanted && v.status === 'pending')
-      ? 'This email is already waiting for approval'
+      ? $localize`This email is already waiting for approval`
       : null;
   }
 
@@ -53,7 +53,7 @@ export class VendorsService {
     const vendor = this.create(details, 'pending');
     addActivity(this.store, {
       type: 'vendors',
-      text: `Registered ${vendor.businessName}`,
+      text: $localize`Registered ${vendor.businessName}:businessName:`,
       email: vendor.ownerEmail,
       name: vendor.ownerName,
       kind: 'visitor',
@@ -65,7 +65,7 @@ export class VendorsService {
   add(details: VendorDetails): string {
     const vendor = this.create(details, 'active');
     this.users.ensure(vendor.ownerName, vendor.ownerEmail, vendor.mobile);
-    this.activity.log('vendors', `Added ${vendor.businessName}`, vendor.id);
+    this.activity.log('vendors', $localize`Added ${vendor.businessName}:businessName:`, vendor.id);
     return vendor.id;
   }
 
@@ -73,26 +73,38 @@ export class VendorsService {
     // The email is how the owner signs in, so it stays as it is.
     this.change(id, (v) => ({ ...v, ...details, ownerEmail: v.ownerEmail }));
     this.users.setContact(this.byId(id)!.ownerEmail, details.ownerName, details.mobile);
-    this.activity.log('vendors', `Changed the details of ${details.businessName}`, id);
+    this.activity.log(
+      'vendors',
+      $localize`Changed the details of ${details.businessName}:businessName:`,
+      id,
+    );
   }
 
   approve(id: string): void {
     this.change(id, (v) => ({ ...v, status: 'active', reason: '' }));
     const v = this.byId(id)!;
     this.users.ensure(v.ownerName, v.ownerEmail, v.mobile);
-    this.activity.log('vendors', `Approved ${v.businessName}`, id);
+    this.activity.log('vendors', $localize`Approved ${v.businessName}:businessName:`, id);
   }
 
   decline(id: string, reason: string): void {
     this.change(id, (v) => ({ ...v, status: 'declined', reason }));
-    this.activity.log('vendors', `Declined ${this.byId(id)!.businessName}: ${reason}`, id);
+    this.activity.log(
+      'vendors',
+      $localize`Declined ${this.byId(id)!.businessName}:businessName:: ${reason}:reason:`,
+      id,
+    );
   }
 
   /** Takes live listings offline. The team can still sign in to look after open bookings. */
   suspend(id: string, reason: string): void {
     this.change(id, (v) => ({ ...v, status: 'suspended', reason }));
     this.hideListings(id);
-    this.activity.log('vendors', `Suspended ${this.byId(id)!.businessName}: ${reason}`, id);
+    this.activity.log(
+      'vendors',
+      $localize`Suspended ${this.byId(id)!.businessName}:businessName:: ${reason}:reason:`,
+      id,
+    );
   }
 
   /** Closes the account. Returns the number of open bookings when they are in the way. */
@@ -101,7 +113,11 @@ export class VendorsService {
     if (open) return open;
     this.change(id, (v) => ({ ...v, status: 'removed', reason }));
     this.hideListings(id);
-    this.activity.log('vendors', `Removed ${this.byId(id)!.businessName}: ${reason}`, id);
+    this.activity.log(
+      'vendors',
+      $localize`Removed ${this.byId(id)!.businessName}:businessName:: ${reason}:reason:`,
+      id,
+    );
     return 0;
   }
 
@@ -110,10 +126,14 @@ export class VendorsService {
     this.change(id, (v) => ({ ...v, status: 'active', reason: '' }));
     this.changeListings(id, (p) =>
       p.heldWithVendor
-        ? this.withEvent({ ...p, status: 'live', heldWithVendor: false }, 'Live again')
+        ? this.withEvent({ ...p, status: 'live', heldWithVendor: false }, $localize`Live again`)
         : p,
     );
-    this.activity.log('vendors', `Reactivated ${this.byId(id)!.businessName}`, id);
+    this.activity.log(
+      'vendors',
+      $localize`Reactivated ${this.byId(id)!.businessName}:businessName:`,
+      id,
+    );
   }
 
   hasFeature(v: Vendor, feature: FeatureId): boolean {
@@ -129,7 +149,7 @@ export class VendorsService {
     });
     this.activity.log(
       'features',
-      `Turned ${on ? 'on' : 'off'} ${featureName(feature)} for ${this.byId(id)!.businessName}`,
+      $localize`Turned ${on ? $localize`on` : $localize`off`}:word: ${featureName(feature)}:feature: for ${this.byId(id)!.businessName}:businessName:`,
       id,
     );
   }
@@ -156,7 +176,7 @@ export class VendorsService {
       p.status === 'live'
         ? this.withEvent(
             { ...p, status: 'suspended', heldWithVendor: true },
-            'Offline with the vendor account',
+            $localize`Offline with the vendor account`,
           )
         : p,
     );

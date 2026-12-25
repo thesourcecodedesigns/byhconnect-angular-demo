@@ -26,7 +26,7 @@ import {
 } from '@byh/layout';
 
 import { DesignLoader } from './design-loader';
-import { VIEWER_ENGLISH } from './english';
+import { viewerEnglish } from './english';
 import {
   type ItemBox,
   type ItemMenu,
@@ -75,7 +75,7 @@ import { ZoomFrame } from './zoom-frame';
 export class LayoutViewer implements LayoutView {
   private readonly categories = inject(LayoutCategories);
   private readonly loader = inject(DesignLoader);
-  protected readonly text = layoutText('viewer', VIEWER_ENGLISH);
+  protected readonly text = layoutText('viewer', viewerEnglish);
 
   /** The ID of a category the app listed with `provideLayouts`. */
   readonly categoryId = input.required<string>({ alias: 'category' });

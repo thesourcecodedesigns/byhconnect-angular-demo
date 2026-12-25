@@ -19,22 +19,22 @@ export const codeFromQr = (text: string): string | null => {
 export const arrivalProblem = (b: Booking, day: string): string | null => {
   switch (b.status) {
     case 'confirmed':
-      if (b.start > day) return 'This booking is for a later date.';
+      if (b.start > day) return $localize`This booking is for a later date.`;
       return (b.kind === 'stay' ? b.end <= day : b.start < day)
-        ? 'This booking is for an earlier date.'
+        ? $localize`This booking is for an earlier date.`
         : null;
     case 'checked-in':
-      return 'These guests have already checked in.';
+      return $localize`These guests have already checked in.`;
     case 'completed':
       return b.kind === 'ticket'
-        ? 'This ticket has been used and cannot be scanned again.'
-        : 'This visit is over.';
+        ? $localize`This ticket has been used and cannot be scanned again.`
+        : $localize`This visit is over.`;
     case 'no-show':
-      return 'This booking was marked as a no-show.';
+      return $localize`This booking was marked as a no-show.`;
     case 'cancelled':
-      return 'This booking was cancelled.';
+      return $localize`This booking was cancelled.`;
     default:
-      return 'This booking is not confirmed.';
+      return $localize`This booking is not confirmed.`;
   }
 };
 

@@ -49,26 +49,28 @@ export class TablesService {
       f.units.some((u) => u.unitId === r.unitId),
     );
     const table = floor?.units.find((u) => u.unitId === r.unitId);
-    if (!property || property.status !== 'live') return 'This restaurant takes no bookings now.';
-    if (!view || !floor || !table) return 'This table is not on the published plan.';
+    if (!property || property.status !== 'live')
+      return $localize`This restaurant takes no bookings now.`;
+    if (!view || !floor || !table) return $localize`This table is not on the published plan.`;
     const { firstSlot, lastSlot, visitMinutes, minParty, maxParty } = view.options;
-    if (hasPassed(r.date, r.time)) return 'Pick a time later than now.';
+    if (hasPassed(r.date, r.time)) return $localize`Pick a time later than now.`;
     if (r.date > addDays(today(), TABLE_DAYS_AHEAD))
-      return `Tables open ${TABLE_DAYS_AHEAD} days ahead.`;
+      return $localize`Tables open ${TABLE_DAYS_AHEAD}:TABLE_DAYS_AHEAD: days ahead.`;
     const early = openingProblem(property, r.date);
     if (early) return early;
     if (r.time < firstSlot || r.time > lastSlot)
-      return `Choose a time between ${firstSlot} and ${lastSlot}.`;
+      return $localize`Choose a time between ${firstSlot}:firstSlot: and ${lastSlot}:lastSlot:.`;
     if (r.guests < minParty || r.guests > maxParty)
-      return `Book for ${minParty} to ${maxParty} people.`;
-    if (r.guests > table.seats) return `Table ${table.label} seats ${table.seats}.`;
-    if (isUnitOut(view, r.unitId)) return `Table ${table.label} is out of service.`;
+      return $localize`Book for ${minParty}:minParty: to ${maxParty}:maxParty: people.`;
+    if (r.guests > table.seats)
+      return $localize`Table ${table.label}:label: seats ${table.seats}:seats:.`;
+    if (isUnitOut(view, r.unitId)) return $localize`Table ${table.label}:label: is out of service.`;
     const slot = visitSlot(r.time, visitMinutes);
     const section = sectionKey(floor.id, table.sectionId);
     if (isClosed(r.unitId, section, r.date, view.closures, slot))
-      return `Table ${table.label} is closed at that time.`;
+      return $localize`Table ${table.label}:label: is closed at that time.`;
     return isTableTaken(r.unitId, r.date, r.time, visitMinutes, this.bookings())
-      ? `Table ${table.label} has just been booked.`
+      ? $localize`Table ${table.label}:label: has just been booked.`
       : null;
   }
 

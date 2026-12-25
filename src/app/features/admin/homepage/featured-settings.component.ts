@@ -12,6 +12,7 @@ import { IconComponent } from '../../../ui/icon.component';
 import { OrderButtonsComponent } from './order-buttons.component';
 import { ScheduleFieldsComponent } from './schedule-fields.component';
 import { SHOW_LABELS, datesText } from './show-labels';
+import { TermPipe } from '../../../ui/term.pipe';
 
 const start = (): Omit<FeaturedListing, 'id'> => ({
   propertyId: '',
@@ -22,6 +23,7 @@ const start = (): Omit<FeaturedListing, 'id'> => ({
 @Component({
   selector: 'app-featured-settings',
   imports: [
+    TermPipe,
     IconComponent,
     MatFormFieldModule,
     MatSelectModule,
@@ -31,10 +33,10 @@ const start = (): Omit<FeaturedListing, 'id'> => ({
   template: `
     @if (canChange()) {
       <form class="panel" (submit)="$event.preventDefault(); add()">
-        <h2>Feature a listing</h2>
+        <h2 i18n>Feature a listing</h2>
         <div class="form-grid">
           <mat-form-field>
-            <mat-label>Live listing</mat-label>
+            <mat-label i18n>Live listing</mat-label>
             <mat-select
               [value]="draft().propertyId"
               (valueChange)="patch({ propertyId: $event ?? '' })"
@@ -42,7 +44,7 @@ const start = (): Omit<FeaturedListing, 'id'> => ({
               @for (p of choices(); track p.id) {
                 <mat-option [value]="p.id">{{ p.name }}, {{ p.location.city }}</mat-option>
               } @empty {
-                <mat-option disabled>Every live listing is featured</mat-option>
+                <mat-option disabled i18n>Every live listing is featured</mat-option>
               }
             </mat-select>
           </mat-form-field>
@@ -54,7 +56,7 @@ const start = (): Omit<FeaturedListing, 'id'> => ({
           </p>
         }
         <div>
-          <button type="submit" class="btn" [disabled]="!draft().propertyId">
+          <button type="submit" class="btn" [disabled]="!draft().propertyId" i18n>
             Add to the homepage
           </button>
         </div>
@@ -63,8 +65,8 @@ const start = (): Omit<FeaturedListing, 'id'> => ({
     <section class="panel panel--flush">
       <div class="panel-head">
         <div>
-          <h2>Featured listings</h2>
-          <p class="small muted">
+          <h2 i18n>Featured listings</h2>
+          <p class="small muted" i18n>
             Guests see these in this order. A listing that goes offline is left out until it is live
             again.
           </p>
@@ -82,14 +84,14 @@ const start = (): Omit<FeaturedListing, 'id'> => ({
               <p class="row">
                 <strong>{{ r.p?.name }}</strong>
                 @if (r.p?.status !== 'live') {
-                  <span class="tag tag--bad">Not shown: offline</span>
+                  <span class="tag tag--bad" i18n>Not shown: offline</span>
                 } @else {
                   <span class="tag" [class]="labels[r.state].tone">{{
                     labels[r.state].label
                   }}</span>
                 }
               </p>
-              <p class="small muted">{{ r.p?.type }}, {{ r.p?.location?.city }}</p>
+              <p class="small muted">{{ r.p?.type | term }}, {{ r.p?.location?.city }}</p>
               <p class="small muted">{{ dates(r.f) }}</p>
             </div>
             @if (canChange()) {
@@ -99,13 +101,15 @@ const start = (): Omit<FeaturedListing, 'id'> => ({
                 [last]="last"
                 (moved)="service.moveFeatured(r.f.id, $event)"
               />
-              <button type="button" class="btn btn--danger btn--sm" (click)="remove(r.f)">
+              <button type="button" class="btn btn--danger btn--sm" (click)="remove(r.f)" i18n>
                 Remove<span class="sr-only"> {{ r.p?.name }}</span>
               </button>
             }
           </li>
         } @empty {
-          <li class="empty">No featured listings. Guests do not see this part of the homepage.</li>
+          <li class="empty" i18n>
+            No featured listings. Guests do not see this part of the homepage.
+          </li>
         }
       </ul>
     </section>
@@ -153,11 +157,13 @@ export class FeaturedSettingsComponent {
     if (this.problem()) return;
     this.service.addFeatured(d);
     this.draft.set(start());
-    this.toast.show(`${this.service.listing(d.propertyId)!.name} is on the list`);
+    this.toast.show($localize`${this.service.listing(d.propertyId)!.name}:name: is on the list`);
   }
 
   protected remove(f: FeaturedListing): void {
     this.service.removeFeatured(f);
-    this.toast.show(`${this.service.listing(f.propertyId)?.name} is off the homepage`);
+    this.toast.show(
+      $localize`${this.service.listing(f.propertyId)?.name}:name: is off the homepage`,
+    );
   }
 }

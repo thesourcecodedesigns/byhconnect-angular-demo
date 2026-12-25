@@ -56,7 +56,11 @@ export class RatesService {
       .select('properties')()
       .find((p) => p.roomTypes.some((r) => r.id === room.id));
     if (property)
-      this.activity.logFor(property.id, 'selling', `Changed rates for ${room.name} at {name}`);
+      this.activity.logFor(
+        property.id,
+        'selling',
+        $localize`Changed rates for ${room.name}:name: at {name}`,
+      );
     return { nights: dates.length, capped };
   }
 }

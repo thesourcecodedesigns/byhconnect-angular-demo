@@ -340,13 +340,14 @@ export interface LayoutText {
 /** What a category calls its units, and that they cannot be used. */
 export type OutWords = Pick<LayoutWords, 'one' | 'many' | 'outOfService'>;
 
-/** The texts to replace. Anything left out stays English. */
+/** The texts to replace. Anything left out stays as it is. */
 export type LayoutTextChanges = { [Group in keyof LayoutText]?: Partial<LayoutText[Group]> };
 
 const LAYOUT_TEXT = new InjectionToken<LayoutTextChanges>('byh layout text');
 
 /**
- * Translates the library. Pass the texts, or a function that chooses them. The function can use `inject`, for
+ * Changes the wording of the library in this app. Translations come from `@angular/localize` instead, see the README.
+ * Pass the texts, or a function that chooses them. The function can use `inject`, for
  * example for `LOCALE_ID`, and runs once.
  */
 export const provideLayoutText = (
@@ -358,8 +359,11 @@ export const provideLayoutText = (
       : { provide: LAYOUT_TEXT, useValue: text },
   ]);
 
-/** The texts of one group, for a component. The English ones are next to it, so that guests do not download them all. */
+/**
+ * The texts of one group, for a component. The English ones are next to it, so that guests do not download them all. They are
+ * a function, so that translations can be loaded before the first one is read.
+ */
 export const layoutText = <Group extends keyof LayoutText>(
   group: Group,
-  english: LayoutText[Group],
-): LayoutText[Group] => ({ ...english, ...inject(LAYOUT_TEXT, { optional: true })?.[group] });
+  english: () => LayoutText[Group],
+): LayoutText[Group] => ({ ...english(), ...inject(LAYOUT_TEXT, { optional: true })?.[group] });

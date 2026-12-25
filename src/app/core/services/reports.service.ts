@@ -50,10 +50,10 @@ export class ReportsService {
           (!kind || kinds.get(b.propertyId) === kind),
       ).length;
     return [
-      { label: 'Searched', count: sum((d) => d.searches) },
-      { label: 'Opened a listing', count: sum((d) => d.opened) },
-      { label: 'Started to book', count: sum((d) => d.started) },
-      { label: 'Got a confirmed booking', count: confirmed },
+      { label: $localize`Searched`, count: sum((d) => d.searches) },
+      { label: $localize`Opened a listing`, count: sum((d) => d.opened) },
+      { label: $localize`Started to book`, count: sum((d) => d.started) },
+      { label: $localize`Got a confirmed booking`, count: confirmed },
     ];
   }
 

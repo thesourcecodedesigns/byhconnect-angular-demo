@@ -9,7 +9,7 @@ import { InrPipe } from '../../ui/inr.pipe';
   selector: 'app-refund-field',
   imports: [InrPipe, MatFormFieldModule, MatInputModule],
   template: `
-    <div class="row" role="group" aria-label="Refund">
+    <div class="row" role="group" aria-label="Refund" i18n-aria-label>
       @for (c of choices(); track c.label) {
         <button
           type="button"
@@ -22,7 +22,7 @@ import { InrPipe } from '../../ui/inr.pipe';
       }
     </div>
     <mat-form-field>
-      <mat-label>Refund to the guest</mat-label>
+      <mat-label i18n>Refund to the guest</mat-label>
       <span matTextPrefix>₹&nbsp;</span>
       <input
         matInput
@@ -30,7 +30,7 @@ import { InrPipe } from '../../ui/inr.pipe';
         [value]="shown()"
         (input)="type($any($event.target).value)"
       />
-      <mat-hint>Up to {{ most() | inr }}, paid in the app</mat-hint>
+      <mat-hint i18n>Up to {{ most() | inr }}, paid in the app</mat-hint>
     </mat-form-field>
   `,
   styles: `
@@ -56,13 +56,13 @@ export class RefundFieldComponent {
   protected readonly choices = computed(() => {
     const most = this.most();
     const list = [
-      { label: 'Full refund', value: most },
-      { label: 'Half', value: Math.round(most / 2) },
-      ...(this.none() ? [{ label: 'No refund', value: 0 }] : []),
+      { label: $localize`Full refund`, value: most },
+      { label: $localize`Half`, value: Math.round(most / 2) },
+      ...(this.none() ? [{ label: $localize`No refund`, value: 0 }] : []),
     ];
     const asked = this.asked();
     return asked > 0 && asked < most && !list.some((c) => c.value === asked)
-      ? [{ label: 'What they asked', value: asked }, ...list]
+      ? [{ label: $localize`What they asked`, value: asked }, ...list]
       : list;
   });
 

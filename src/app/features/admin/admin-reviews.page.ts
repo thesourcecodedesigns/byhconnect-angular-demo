@@ -18,6 +18,7 @@ import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
 import { ReviewDetailsComponent } from '../../ui/review-details.component';
 import { reviewerName } from '../../core/data/ratings';
+import { TermPipe } from '../../ui/term.pipe';
 
 type Tab = 'reported' | 'all' | 'hidden';
 
@@ -25,6 +26,7 @@ type Tab = 'reported' | 'all' | 'hidden';
 @Component({
   selector: 'app-admin-reviews-page',
   imports: [
+    TermPipe,
     DatePipe,
     IconComponent,
     MatFormFieldModule,
@@ -36,8 +38,8 @@ type Tab = 'reported' | 'all' | 'hidden';
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Guest reviews</h1>
-          <p>
+          <h1 i18n>Guest reviews</h1>
+          <p i18n>
             Hide a review when it is abusive, fake or breaks another rule. A low rating alone is not
             a reason. Hidden reviews do not count in a property’s rating.
           </p>
@@ -45,7 +47,7 @@ type Tab = 'reported' | 'all' | 'hidden';
       </div>
       <section class="panel panel--flush">
         <div class="panel-head">
-          <div class="row" role="group" aria-label="Show">
+          <div class="row" role="group" aria-label="Show" i18n-aria-label>
             @for (t of tabs(); track t.id) {
               <button
                 type="button"
@@ -58,7 +60,7 @@ type Tab = 'reported' | 'all' | 'hidden';
             }
           </div>
           <mat-form-field class="search">
-            <mat-label>Search by guest, property or words</mat-label>
+            <mat-label i18n>Search by guest, property or words</mat-label>
             <input
               matInput
               type="search"
@@ -75,11 +77,11 @@ type Tab = 'reported' | 'all' | 'hidden';
                 <p class="row">
                   <strong
                     ><span aria-hidden="true">{{ r.rating }} ★</span
-                    ><span class="sr-only">{{ r.rating }} out of 5</span></strong
+                    ><span class="sr-only" i18n>{{ r.rating }} out of 5</span></strong
                   >
                   <strong>{{ row.property.name }}</strong>
                   @if (r.hidden) {
-                    <span class="tag tag--bad">Hidden</span>
+                    <span class="tag tag--bad" i18n>Hidden</span>
                   }
                 </p>
                 <p class="said">{{ r.text }}</p>
@@ -90,22 +92,22 @@ type Tab = 'reported' | 'all' | 'hidden';
                   } @else {
                     {{ r.guestName }}
                   }
-                  on {{ r.date | date: 'd MMM y' }}
+                  <ng-container i18n>on {{ r.date | date: 'd MMM y' }}</ng-container>
                   @if (r.hideName) {
-                    (others see “{{ name(r) }}”)
+                    <ng-container i18n>(others see “{{ name(r) }}”)</ng-container>
                   }
                 </p>
                 @if (r.hidden) {
-                  <p class="small">
+                  <p class="small" i18n>
                     Hidden by {{ r.hidden.by }} on {{ r.hidden.at | date: 'd MMM y' }}:
-                    {{ r.hidden.reason }}
+                    {{ r.hidden.reason | term }}
                   </p>
                 } @else if (r.report) {
                   <p class="small report">
                     <app-icon name="flag" [size]="16" />
-                    <span
-                      >{{ r.report.keptAt ? 'Checked and kept. ' : '' }}Reported by
-                      {{ r.report.by }}: {{ r.report.reason }}</span
+                    <span i18n
+                      >{{ r.report.keptAt ? texts.checkedAndKept : '' }}Reported by
+                      {{ r.report.by }}: {{ r.report.reason | term }}</span
                     >
                   </p>
                 }
@@ -113,16 +115,26 @@ type Tab = 'reported' | 'all' | 'hidden';
               @if (canChange()) {
                 <div class="row">
                   @if (r.hidden) {
-                    <button type="button" class="btn btn--outline btn--sm" (click)="restore(row)">
+                    <button
+                      type="button"
+                      class="btn btn--outline btn--sm"
+                      (click)="restore(row)"
+                      i18n
+                    >
                       Put back<span class="sr-only"> the review by {{ r.guestName }}</span>
                     </button>
                   } @else {
                     @if (r.report && !r.report.keptAt) {
-                      <button type="button" class="btn btn--outline btn--sm" (click)="keep(row)">
+                      <button
+                        type="button"
+                        class="btn btn--outline btn--sm"
+                        (click)="keep(row)"
+                        i18n
+                      >
                         Keep<span class="sr-only"> the review by {{ r.guestName }}</span>
                       </button>
                     }
-                    <button type="button" class="btn btn--danger btn--sm" (click)="hide(row)">
+                    <button type="button" class="btn btn--danger btn--sm" (click)="hide(row)" i18n>
                       Hide<span class="sr-only"> the review by {{ r.guestName }}</span>
                     </button>
                   }
@@ -133,10 +145,10 @@ type Tab = 'reported' | 'all' | 'hidden';
             <li class="empty">
               {{
                 words().trim()
-                  ? 'No reviews match.'
+                  ? texts.noReviewsMatch
                   : tab() === 'reported'
-                    ? 'No reported reviews. Vendors can report one from their Reviews page.'
-                    : 'No reviews here.'
+                    ? texts.noReportedReviewsVendors
+                    : texts.noReviewsHere
               }}
             </li>
           }
@@ -164,6 +176,14 @@ type Tab = 'reported' | 'all' | 'hidden';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminReviewsPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    checkedAndKept: $localize`Checked and kept. `,
+    noReviewsMatch: $localize`No reviews match.`,
+    noReportedReviewsVendors: $localize`No reported reviews. Vendors can report one from their Reviews page.`,
+    noReviewsHere: $localize`No reviews here.`,
+  };
+
   /** Set by the link on a guest's page. */
   readonly search = input<string>();
 
@@ -185,9 +205,9 @@ export class AdminReviewsPage {
   protected readonly tabs = computed(() =>
     (
       [
-        ['reported', 'Reported'],
-        ['all', 'All reviews'],
-        ['hidden', 'Hidden'],
+        ['reported', $localize`Reported`],
+        ['all', $localize`All reviews`],
+        ['hidden', $localize`Hidden`],
       ] as [Tab, string][]
     ).map(([id, label]) => ({ id, label, count: this.lists()[id].length })),
   );
@@ -200,24 +220,24 @@ export class AdminReviewsPage {
 
   protected async hide({ review, property }: ReviewRow): Promise<void> {
     const reason = await this.confirm.ask({
-      title: `Hide the review by ${review.guestName}?`,
-      body: `Guests can no longer see it, and it stops counting in the rating of ${property.name}. You can put it back later.`,
-      action: 'Hide review',
+      title: $localize`Hide the review by ${review.guestName}:guestName:?`,
+      body: $localize`Guests can no longer see it, and it stops counting in the rating of ${property.name}:name:. You can put it back later.`,
+      action: $localize`Hide review`,
       danger: true,
       reasons: HIDE_REASONS,
     });
     if (!reason) return;
     this.service.hide(review.id, reason);
-    this.toast.show('Review hidden');
+    this.toast.show($localize`Review hidden`);
   }
 
   protected keep({ review }: ReviewRow): void {
     this.service.keep(review.id);
-    this.toast.show('The review stays, and the report is closed');
+    this.toast.show($localize`The review stays, and the report is closed`);
   }
 
   protected restore({ review }: ReviewRow): void {
     this.service.restore(review.id);
-    this.toast.show('Guests can see the review again');
+    this.toast.show($localize`Guests can see the review again`);
   }
 }

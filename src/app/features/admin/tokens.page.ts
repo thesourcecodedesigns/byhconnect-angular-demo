@@ -19,33 +19,33 @@ type NumberKey = Exclude<keyof TokenRules, 'on'>;
 const FIELDS: { key: NumberKey; label: string; hint: string; unit: string }[] = [
   {
     key: 'perBooking',
-    label: 'On each scratch card',
-    hint: 'One card for every confirmed booking',
-    unit: 'tokens',
+    label: $localize`On each scratch card`,
+    hint: $localize`One card for every confirmed booking`,
+    unit: $localize`tokens`,
   },
   {
     key: 'value',
-    label: 'One token takes off',
-    hint: 'Book Your Hour pays for it',
-    unit: 'rupees',
+    label: $localize`One token takes off`,
+    hint: $localize`Book Your Hour pays for it`,
+    unit: $localize`rupees`,
   },
   {
     key: 'minBalance',
-    label: 'Smallest balance to use them',
-    hint: 'Below this, a guest cannot use tokens yet',
-    unit: 'tokens',
+    label: $localize`Smallest balance to use them`,
+    hint: $localize`Below this, a guest cannot use tokens yet`,
+    unit: $localize`tokens`,
   },
   {
     key: 'maxPerOrder',
-    label: 'Most on one order',
-    hint: 'And never more than the price',
-    unit: 'tokens',
+    label: $localize`Most on one order`,
+    hint: $localize`And never more than the price`,
+    unit: $localize`tokens`,
   },
   {
     key: 'validDays',
-    label: 'Tokens last',
-    hint: 'From the day they are earned',
-    unit: 'days',
+    label: $localize`Tokens last`,
+    hint: $localize`From the day they are earned`,
+    unit: $localize`days`,
   },
 ];
 
@@ -64,8 +64,8 @@ const FIELDS: { key: NumberKey; label: string; hint: string; unit: string }[] = 
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Tokens and scratch cards</h1>
-          <p>
+          <h1 i18n>Tokens and scratch cards</h1>
+          <p i18n>
             Each confirmed booking gives the guest a scratch card with tokens to use on a later one.
           </p>
         </div>
@@ -80,11 +80,12 @@ const FIELDS: { key: NumberKey; label: string; hint: string; unit: string }[] = 
         }
       </dl>
       <form class="panel" (submit)="$event.preventDefault(); save()">
-        <h2>Rules</h2>
+        <h2 i18n>Rules</h2>
         <mat-checkbox
           [disabled]="!canChange()"
           [checked]="draft().on"
           (change)="patch({ on: $event.checked })"
+          i18n
           >Guests earn and use tokens</mat-checkbox
         >
         <div class="form-grid" style="align-items: start">
@@ -112,12 +113,12 @@ const FIELDS: { key: NumberKey; label: string; hint: string; unit: string }[] = 
         }
         @if (canChange()) {
           <div>
-            <button type="submit" class="btn" [disabled]="!changed() || !!problem()">
+            <button type="submit" class="btn" [disabled]="!changed() || !!problem()" i18n>
               Save rules
             </button>
           </div>
         }
-        <p class="small muted">
+        <p class="small muted" i18n>
           New rules apply from now on. Tokens already earned keep their end date, and bookings keep
           what their tokens took off. Tokens work only on what is paid in the app. A cancelled
           booking returns the tokens used on it and takes back the ones it earned.
@@ -125,9 +126,9 @@ const FIELDS: { key: NumberKey; label: string; hint: string; unit: string }[] = 
       </form>
       <section class="panel panel--flush">
         <div class="panel-head">
-          <h2>Guests</h2>
+          <h2 i18n>Guests</h2>
           <mat-form-field style="max-width: 22rem">
-            <mat-label>Search by name or mobile</mat-label>
+            <mat-label i18n>Search by name or mobile</mat-label>
             <input
               matInput
               type="search"
@@ -139,10 +140,10 @@ const FIELDS: { key: NumberKey; label: string; hint: string; unit: string }[] = 
         <table class="table table--cards">
           <thead>
             <tr>
-              <th scope="col">Guest</th>
-              <th scope="col" class="end">Tokens</th>
-              <th scope="col" class="end">Cards to scratch</th>
-              <th scope="col">Next to end</th>
+              <th scope="col" i18n>Guest</th>
+              <th scope="col" class="end" i18n>Tokens</th>
+              <th scope="col" class="end" i18n>Cards to scratch</th>
+              <th scope="col" i18n>Next to end</th>
             </tr>
           </thead>
           <tbody>
@@ -159,16 +160,18 @@ const FIELDS: { key: NumberKey; label: string; hint: string; unit: string }[] = 
                   <div class="small muted num">{{ r.guest.phone }}</div>
                 </td>
                 <td class="end num strong">
-                  {{ r.wallet.balance }}<span class="phone-only"> tokens</span>
+                  {{ r.wallet.balance }}<span class="phone-only" i18n> tokens</span>
                 </td>
                 <td class="end num">
-                  {{ r.wallet.toScratch }}<span class="phone-only"> to scratch</span>
+                  {{ r.wallet.toScratch }}<span class="phone-only" i18n> to scratch</span>
                 </td>
                 <td class="num">
                   @if (r.wallet.next; as n) {
-                    {{ n.tokens }} on {{ n.lastDay | date: 'd MMM y' }}
+                    <ng-container i18n
+                      >{{ n.tokens }} on {{ n.lastDay | date: 'd MMM y' }}</ng-container
+                    >
                   } @else {
-                    <span class="muted">None</span>
+                    <span class="muted" i18n>None</span>
                   }
                 </td>
               </tr>
@@ -176,11 +179,11 @@ const FIELDS: { key: NumberKey; label: string; hint: string; unit: string }[] = 
           </tbody>
         </table>
         @if (!found().length) {
-          <p class="empty">No guests match.</p>
+          <p class="empty" i18n>No guests match.</p>
         }
         @if (found().length > rows().length) {
           <div class="row" style="padding: 1rem 1.25rem">
-            <button type="button" class="btn btn--outline" (click)="limit.set(limit() + 25)">
+            <button type="button" class="btn btn--outline" (click)="limit.set(limit() + 25)" i18n>
               Show more ({{ found().length - rows().length }} left)
             </button>
           </div>
@@ -225,16 +228,20 @@ export class TokensPage {
       .reduce((n, b) => n + tokensOff(b.price), 0);
     return [
       {
-        label: 'Tokens guests hold',
+        label: $localize`Tokens guests hold`,
         value: held.toLocaleString('en-IN'),
-        hint: `worth ${inr(held * this.service.rules().value)}`,
+        hint: $localize`worth ${inr(held * this.service.rules().value)}:amount:`,
       },
       {
-        label: 'Cards to scratch',
+        label: $localize`Cards to scratch`,
         value: sum((w) => w.toScratch).toLocaleString('en-IN'),
-        hint: 'their tokens do not count yet',
+        hint: $localize`their tokens do not count yet`,
       },
-      { label: 'Taken off bookings', value: inr(given), hint: 'paid for by Book Your Hour' },
+      {
+        label: $localize`Taken off bookings`,
+        value: inr(given),
+        hint: $localize`paid for by Book Your Hour`,
+      },
     ];
   });
 
@@ -277,7 +284,7 @@ export class TokensPage {
 
   protected save(): void {
     this.toast.show(
-      this.service.setRules(this.draft()) ?? 'Saved. The new rules apply from now on.',
+      this.service.setRules(this.draft()) ?? $localize`Saved. The new rules apply from now on.`,
     );
   }
 }

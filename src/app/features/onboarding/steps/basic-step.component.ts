@@ -40,6 +40,17 @@ const THIS_YEAR = new Date().getFullYear();
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BasicStepComponent extends ListingStep implements OnInit {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    theDraftIsIn: $localize`The draft is in your description. Guests see it once you save.`,
+    theDraftIsIn2: $localize`The draft is in your description. Save to keep it.`,
+    email: $localize`Email`,
+    mobile: $localize`Mobile`,
+    enterAFullEmail: $localize`Enter a full email address`,
+    enterAtLeast10: $localize`Enter at least 10 digits`,
+    thatCodeIsNot: $localize`That code is not right. `,
+  };
+
   readonly property = input.required<Property>();
 
   protected readonly session = inject(SessionService);

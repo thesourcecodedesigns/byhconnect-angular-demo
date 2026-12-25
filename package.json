@@ -9,6 +9,7 @@
     "watch": "npm run build:layout && ng build byh-partner --watch --configuration development",
     "test": "npm run build:layout && ng test byh-partner",
     "test:layout": "ng test @byh/layout",
+    "test:translations": "node tools/check-translations.mjs",
     "test:browsers": "playwright test"
   },
   "prettier": {
@@ -32,6 +33,7 @@
     "@angular/compiler": "^22.3.4",
     "@angular/core": "^22.3.4",
     "@angular/forms": "^22.3.4",
+    "@angular/localize": "^22.3.4",
     "@angular/material": "^22.3.5",
     "@angular/platform-browser": "^22.3.4",
     "@angular/router": "^22.3.4",

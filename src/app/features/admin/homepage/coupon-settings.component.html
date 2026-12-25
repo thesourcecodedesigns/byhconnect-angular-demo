@@ -1,9 +1,9 @@
 @if (draft(); as d) {
   <form class="panel" (submit)="$event.preventDefault(); save()">
-    <h2>{{ d.id ? 'Edit ' + d.code : 'New coupon' }}</h2>
+    <h2>{{ d.id ? texts.edit(d.code) : texts.newCoupon }}</h2>
     <div class="form-grid">
       <mat-form-field>
-        <mat-label>Code</mat-label>
+        <mat-label i18n>Code</mat-label>
         <input
           matInput
           class="code-input"
@@ -14,11 +14,11 @@
           (input)="patch({ code: $any($event.target).value })"
         />
         @if (d.used) {
-          <mat-hint>Guests have used this code, so it stays</mat-hint>
+          <mat-hint i18n>Guests have used this code, so it stays</mat-hint>
         }
       </mat-form-field>
       <mat-form-field>
-        <mat-label>Title guests see</mat-label>
+        <mat-label i18n>Title guests see</mat-label>
         <input
           matInput
           maxlength="40"
@@ -28,14 +28,14 @@
         />
       </mat-form-field>
       <mat-form-field>
-        <mat-label>Discount type</mat-label>
+        <mat-label i18n>Discount type</mat-label>
         <mat-select [value]="d.type" (valueChange)="patch({ type: $event })">
-          <mat-option value="percent">Percentage</mat-option>
-          <mat-option value="amount">Fixed amount</mat-option>
+          <mat-option value="percent" i18n>Percentage</mat-option>
+          <mat-option value="amount" i18n>Fixed amount</mat-option>
         </mat-select>
       </mat-form-field>
       <mat-form-field>
-        <mat-label>{{ d.type === 'percent' ? 'Discount in %' : 'Discount in ₹' }}</mat-label>
+        <mat-label>{{ d.type === 'percent' ? texts.discountIn : texts.discountIn2 }}</mat-label>
         <input
           matInput
           inputmode="numeric"
@@ -45,7 +45,7 @@
       </mat-form-field>
       @if (d.type === 'percent') {
         <mat-form-field>
-          <mat-label>Most it can take off, in ₹ (optional)</mat-label>
+          <mat-label i18n>Most it can take off, in ₹ (optional)</mat-label>
           <input
             matInput
             inputmode="numeric"
@@ -55,7 +55,7 @@
         </mat-form-field>
       }
       <mat-form-field>
-        <mat-label>Smallest booking, in ₹</mat-label>
+        <mat-label i18n>Smallest booking, in ₹</mat-label>
         <input
           matInput
           inputmode="numeric"
@@ -64,7 +64,7 @@
         />
       </mat-form-field>
       <mat-form-field>
-        <mat-label>Uses for each guest</mat-label>
+        <mat-label i18n>Uses for each guest</mat-label>
         <input
           matInput
           inputmode="numeric"
@@ -73,7 +73,7 @@
         />
       </mat-form-field>
       <mat-form-field>
-        <mat-label>Total uses (optional)</mat-label>
+        <mat-label i18n>Total uses (optional)</mat-label>
         <input
           matInput
           inputmode="numeric"
@@ -84,14 +84,14 @@
       <app-schedule-fields [value]="d" (changed)="patch($event)" />
     </div>
     <fieldset>
-      <legend>Works on (all when none is ticked)</legend>
+      <legend i18n>Works on (all when none is ticked)</legend>
       @for (k of kinds; track k) {
         <mat-checkbox [checked]="d.kinds.includes(k)" (change)="toggleKind(k, $event.checked)">{{
           names[k]
         }}</mat-checkbox>
       }
     </fieldset>
-    <mat-checkbox [checked]="d.onHomepage" (change)="patch({ onHomepage: $event.checked })"
+    <mat-checkbox [checked]="d.onHomepage" (change)="patch({ onHomepage: $event.checked })" i18n
       >Show it on the homepage. Otherwise guests need to know the code.</mat-checkbox
     >
     @if (problem()) {
@@ -100,22 +100,22 @@
       </p>
     }
     <div class="row">
-      <button type="submit" class="btn">{{ d.id ? 'Save coupon' : 'Create coupon' }}</button>
-      <button type="button" class="btn btn--text" (click)="draft.set(null)">Cancel</button>
+      <button type="submit" class="btn">{{ d.id ? texts.saveCoupon : texts.createCoupon }}</button>
+      <button type="button" class="btn btn--text" (click)="draft.set(null)" i18n>Cancel</button>
     </div>
   </form>
 }
 <section class="panel panel--flush">
   <div class="panel-head">
     <div>
-      <h2>Coupons</h2>
-      <p class="small muted">
+      <h2 i18n>Coupons</h2>
+      <p class="small muted" i18n>
         These work at every vendor. Book Your Hour pays the discount, so vendors still get the full
         amount. Given away so far: {{ given() | inr }}.
       </p>
     </div>
     @if (canChange() && !draft()) {
-      <button type="button" class="btn btn--outline btn--sm" (click)="edit(null)">
+      <button type="button" class="btn btn--outline btn--sm" (click)="edit(null)" i18n>
         <app-icon name="plus" [size]="16" />Create a coupon
       </button>
     }
@@ -127,31 +127,32 @@
           <p class="row">
             <strong class="code">{{ r.c.code }}</strong>
             <span class="tag" [class]="labels[r.state].tone">{{
-              r.state === 'running' ? 'Works now' : labels[r.state].label
+              r.state === 'running' ? texts.worksNow : labels[r.state].label
             }}</span>
             @if (r.c.onHomepage) {
-              <span class="tag">On the homepage</span>
+              <span class="tag" i18n>On the homepage</span>
             }
           </p>
           <p>{{ discount(r.c) }}. {{ condition(r.c) }}.</p>
           <p class="small muted">{{ r.c.title }}. {{ dates(r.c) }}.</p>
-          <p class="small muted num">
-            Used {{ count(r.c.used, 'time')
-            }}{{ r.c.totalUses === null ? '' : ' of ' + r.c.totalUses }}, {{ r.c.given | inr }}
+          <p class="small muted num" i18n>
+            Used {{ count(r.c.used, texts.time)
+            }}{{ r.c.totalUses === null ? '' : texts.of(r.c.totalUses) }}, {{ r.c.given | inr }}
             given away
           </p>
           @if (canChange()) {
             <div class="row tools">
-              <button type="button" class="btn btn--text btn--sm" (click)="edit(r.c)">
+              <button type="button" class="btn btn--text btn--sm" (click)="edit(r.c)" i18n>
                 Edit<span class="sr-only"> {{ r.c.code }}</span>
               </button>
               @if (r.state !== 'ended') {
                 <button type="button" class="btn btn--text btn--sm" (click)="pause(r.c)">
-                  {{ r.c.paused ? 'Resume' : 'Pause' }}<span class="sr-only"> {{ r.c.code }}</span>
+                  {{ r.c.paused ? texts.resume : texts.pause
+                  }}<span class="sr-only"> {{ r.c.code }}</span>
                 </button>
               }
               @if (!r.c.used) {
-                <button type="button" class="btn btn--danger btn--sm" (click)="remove(r.c)">
+                <button type="button" class="btn btn--danger btn--sm" (click)="remove(r.c)" i18n>
                   Delete<span class="sr-only"> {{ r.c.code }}</span>
                 </button>
               }
@@ -160,21 +161,21 @@
         </div>
       </li>
     } @empty {
-      <li class="empty">No coupons yet.</li>
+      <li class="empty" i18n>No coupons yet.</li>
     }
   </ul>
 </section>
 <section class="panel">
   <div>
-    <h2>Try a code</h2>
-    <p class="small muted">
+    <h2 i18n>Try a code</h2>
+    <p class="small muted" i18n>
       See what a guest would get. A code works on rooms, tables and halls paid in the app, not on
       tickets.
     </p>
   </div>
   <div class="form-grid">
     <mat-form-field>
-      <mat-label>Coupon</mat-label>
+      <mat-label i18n>Coupon</mat-label>
       <mat-select [value]="tryId()" (valueChange)="tryId.set($event)">
         @for (r of rows(); track r.c.id) {
           <mat-option [value]="r.c.id">{{ r.c.code }}</mat-option>
@@ -182,7 +183,7 @@
       </mat-select>
     </mat-form-field>
     <mat-form-field>
-      <mat-label>Booking at</mat-label>
+      <mat-label i18n>Booking at</mat-label>
       <mat-select [value]="tryKind()" (valueChange)="tryKind.set($event)">
         @for (k of kinds; track k) {
           <mat-option [value]="k">{{ names[k] }}</mat-option>
@@ -190,7 +191,7 @@
       </mat-select>
     </mat-form-field>
     <mat-form-field>
-      <mat-label>Price before tax, in ₹</mat-label>
+      <mat-label i18n>Price before tax, in ₹</mat-label>
       <input
         matInput
         inputmode="numeric"

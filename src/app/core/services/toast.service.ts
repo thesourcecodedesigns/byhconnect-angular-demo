@@ -11,7 +11,7 @@ export class ToastService {
   show(message: string): void {
     const text = this.store.saved()
       ? message
-      : 'This browser is out of storage, so the change will be lost when you close the page. Remove an uploaded photo or reset the demo data.';
-    this.snackBar.open(text, 'Close', { duration: this.store.saved() ? 4000 : 10000 });
+      : $localize`This browser is out of storage, so the change will be lost when you close the page. Remove an uploaded photo or reset the demo data.`;
+    this.snackBar.open(text, $localize`Close`, { duration: this.store.saved() ? 4000 : 10000 });
   }
 }

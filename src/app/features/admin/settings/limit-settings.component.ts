@@ -9,27 +9,27 @@ import { ToastService } from '../../../core/services/toast.service';
 const FIELDS: { key: keyof Limits; label: string; hint: string; unit: string }[] = [
   {
     key: 'tableHold',
-    label: 'Table hold',
-    hint: 'Taken in the app for each table booking',
-    unit: 'rupees',
+    label: $localize`Table hold`,
+    hint: $localize`Taken in the app for each table booking`,
+    unit: $localize`rupees`,
   },
   {
     key: 'acceptHours',
-    label: 'Time to accept a request',
-    hint: 'After this, an unanswered request expires',
-    unit: 'hours',
+    label: $localize`Time to accept a request`,
+    hint: $localize`After this, an unanswered request expires`,
+    unit: $localize`hours`,
   },
   {
     key: 'payHours',
-    label: 'Time for the guest to pay',
-    hint: 'Starts when the vendor accepts',
-    unit: 'hours',
+    label: $localize`Time for the guest to pay`,
+    hint: $localize`Starts when the vendor accepts`,
+    unit: $localize`hours`,
   },
   {
     key: 'alertDays',
-    label: 'Document alerts',
-    hint: 'Before a licence or lease ends',
-    unit: 'days',
+    label: $localize`Document alerts`,
+    hint: $localize`Before a licence or lease ends`,
+    unit: $localize`days`,
   },
 ];
 
@@ -38,7 +38,7 @@ const FIELDS: { key: keyof Limits; label: string; hint: string; unit: string }[]
   imports: [MatFormFieldModule, MatInputModule],
   template: `
     <form class="panel" (submit)="$event.preventDefault(); save()">
-      <h2>Amounts and time limits</h2>
+      <h2 i18n>Amounts and time limits</h2>
       <div class="form-grid">
         @for (f of fields; track f.key) {
           <div>
@@ -65,12 +65,12 @@ const FIELDS: { key: keyof Limits; label: string; hint: string; unit: string }[]
       </div>
       @if (canChange()) {
         <div>
-          <button type="submit" class="btn" [disabled]="!changed() || hasProblem()">
+          <button type="submit" class="btn" [disabled]="!changed() || hasProblem()" i18n>
             Save changes
           </button>
         </div>
       }
-      <p class="small muted">
+      <p class="small muted" i18n>
         Changes apply from now on. Bookings already made keep the hold that was paid, and requests
         already waiting keep their deadline.
       </p>
@@ -113,7 +113,7 @@ export class LimitSettingsComponent {
       payHours: this.toNumber('payHours'),
       alertDays: this.toNumber('alertDays'),
     });
-    this.toast.show('Saved. The new values apply from now on.');
+    this.toast.show($localize`Saved. The new values apply from now on.`);
   }
 
   private toNumber(key: keyof Limits): number {

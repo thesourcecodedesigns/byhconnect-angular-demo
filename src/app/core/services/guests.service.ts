@@ -21,11 +21,11 @@ export interface GuestRow {
 }
 
 export const BLOCK_REASONS = [
-  'Keeps missing bookings',
-  'Abusive to staff or other guests',
-  'Fake or abusive reviews',
-  'Damage or unpaid charges',
-  'Suspected fraud',
+  $localize`Keeps missing bookings`,
+  $localize`Abusive to staff or other guests`,
+  $localize`Fake or abusive reviews`,
+  $localize`Damage or unpaid charges`,
+  $localize`Suspected fraud`,
 ];
 
 /** Not Map.groupBy: some phones still in use do not have it. */
@@ -68,9 +68,9 @@ export class GuestsService {
       const noShows = mine.filter((b) => b.status === 'no-show').length;
       const bad = written.filter((r) => r.hidden || (r.report && !r.report.keptAt)).length;
       const signs = [
-        noShows > 1 && countOf(noShows, 'no-show'),
-        against.length > 0 && countOf(against.length, 'vendor complaint'),
-        bad > 0 && `${countOf(bad, 'review')} reported or hidden`,
+        noShows > 1 && countOf(noShows, $localize`no-show`),
+        against.length > 0 && countOf(against.length, $localize`vendor complaint`),
+        bad > 0 && $localize`${countOf(bad, $localize`review`)}:bad: reported or hidden`,
       ].filter((s) => s !== false);
       return {
         guest,
@@ -95,14 +95,14 @@ export class GuestsService {
 
   /** Stops new bookings and reviews. Bookings already made still stand. */
   block(id: string, reason: string): void {
-    const by = this.session.account()?.name ?? 'Unknown';
+    const by = this.session.account()?.name ?? $localize`Unknown`;
     this.change(id, (g) => ({ ...g, blocked: { at: new Date().toISOString(), by, reason } }));
-    this.activity.log('guests', `Blocked guest ${this.name(id)}: ${reason}`);
+    this.activity.log('guests', $localize`Blocked guest ${this.name(id)}:id:: ${reason}:reason:`);
   }
 
   unblock(id: string): void {
     this.change(id, (g) => ({ ...g, blocked: null }));
-    this.activity.log('guests', `Unblocked guest ${this.name(id)}`);
+    this.activity.log('guests', $localize`Unblocked guest ${this.name(id)}:id:`);
   }
 
   private name(id: string): string {

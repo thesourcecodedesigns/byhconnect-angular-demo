@@ -28,9 +28,9 @@ export const pickDrinks = (
   for (const [id, quantity] of Object.entries(wanted)) {
     if (!quantity) continue;
     if (!Number.isInteger(quantity) || quantity < 0 || quantity > MAX_DRINKS)
-      return { problem: `Order up to ${MAX_DRINKS} of each drink.` };
+      return { problem: $localize`Order up to ${MAX_DRINKS}:MAX_DRINKS: of each drink.` };
     const drink = menu.find((d) => d.id === id);
-    if (!drink?.on) return { problem: 'One of these drinks is no longer on the menu.' };
+    if (!drink?.on) return { problem: $localize`One of these drinks is no longer on the menu.` };
     drinks.push(orderedDrink(drink, quantity));
   }
   return { drinks };
@@ -41,10 +41,10 @@ export const handOverProblem = (b: Pick<Booking, 'status'>): string | null =>
   b.status === 'checked-in'
     ? null
     : b.status === 'confirmed'
-      ? 'Check the group in first. Drinks are handed over after entry.'
+      ? $localize`Check the group in first. Drinks are handed over after entry.`
       : b.status === 'completed'
-        ? 'This group has checked out.'
-        : 'This ticket is not valid.';
+        ? $localize`This group has checked out.`
+        : $localize`This ticket is not valid.`;
 
 /** What the bar has to prepare for one show, and how much of it is gone. */
 export const drinksOfShow = (

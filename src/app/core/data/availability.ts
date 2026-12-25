@@ -1,3 +1,4 @@
+import { locale } from '../language';
 import type {
   Booking,
   BookingStatus,
@@ -23,7 +24,7 @@ export const holdsStock = (b: Booking): boolean => HOLDING.has(b.status);
 /** Why a property cannot be booked for a date because it opens later, or null when it can. */
 export const openingProblem = (property: Pick<Property, 'opensOn'>, date: string): string | null =>
   date < property.opensOn
-    ? `Bookings start on ${parseIsoDate(property.opensOn).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}.`
+    ? $localize`Bookings start on ${parseIsoDate(property.opensOn).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })}:year:.`
     : null;
 
 export const rateKey = (roomTypeId: string, date: string): string => `${roomTypeId}|${date}`;

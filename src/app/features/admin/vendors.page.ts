@@ -21,11 +21,11 @@ type Shown = Exclude<VendorStatus, 'pending' | 'declined'>;
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Vendors</h1>
-          <p>Owners of hotels, restaurants and halls. Open one to manage its account.</p>
+          <h1 i18n>Vendors</h1>
+          <p i18n>Owners of hotels, restaurants and halls. Open one to manage its account.</p>
         </div>
         @if (session.can('vendors')) {
-          <a class="btn btn--accent" routerLink="/admin/vendors/new"
+          <a class="btn btn--accent" routerLink="/admin/vendors/new" i18n
             ><app-icon name="plus" />Add a vendor</a
           >
         }
@@ -44,7 +44,7 @@ type Shown = Exclude<VendorStatus, 'pending' | 'declined'>;
               </button>
             }
           </div>
-          <div class="row" role="group" aria-label="What they list">
+          <div class="row" role="group" aria-label="What they list" i18n-aria-label>
             @for (k of kinds; track k) {
               <button
                 type="button"
@@ -57,7 +57,7 @@ type Shown = Exclude<VendorStatus, 'pending' | 'declined'>;
             }
           </div>
           <mat-form-field>
-            <mat-label>Search by business, owner, email or city</mat-label>
+            <mat-label i18n>Search by business, owner, email or city</mat-label>
             <input
               matInput
               type="search"
@@ -69,13 +69,13 @@ type Shown = Exclude<VendorStatus, 'pending' | 'declined'>;
         <table class="table table--cards">
           <thead>
             <tr>
-              <th scope="col">Business</th>
-              <th scope="col">Owner</th>
-              <th scope="col">Listings</th>
-              <th scope="col">Plan</th>
-              <th scope="col">Status</th>
+              <th scope="col" i18n>Business</th>
+              <th scope="col" i18n>Owner</th>
+              <th scope="col" i18n>Listings</th>
+              <th scope="col" i18n>Plan</th>
+              <th scope="col" i18n>Status</th>
               @if (session.can('payments', 'see')) {
-                <th scope="col" class="end">Owed</th>
+                <th scope="col" class="end" i18n>Owed</th>
               }
             </tr>
           </thead>
@@ -92,11 +92,11 @@ type Shown = Exclude<VendorStatus, 'pending' | 'declined'>;
                   {{ r.v.ownerName }}
                   <div class="small muted">{{ r.v.ownerEmail }}</div>
                 </td>
-                <td>{{ r.live }} live of {{ r.total }}</td>
+                <td i18n>{{ r.live }} live of {{ r.total }}</td>
                 <td>
                   {{ plans.of(r.v).name }}
                   @if (r.v.status === 'active' && r.v.planRequest) {
-                    <span class="tag tag--wait">Asked to change</span>
+                    <span class="tag tag--wait" i18n>Asked to change</span>
                   }
                 </td>
                 <td>
@@ -112,7 +112,7 @@ type Shown = Exclude<VendorStatus, 'pending' | 'declined'>;
           </tbody>
         </table>
         @if (!rows().length) {
-          <p class="empty">No vendors match.</p>
+          <p class="empty" i18n>No vendors match.</p>
         }
       </section>
     </div>

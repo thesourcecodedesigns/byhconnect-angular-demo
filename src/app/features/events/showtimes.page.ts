@@ -26,11 +26,13 @@ import { ClockPipe } from '../../ui/time.pipe';
 import { MoviePreviewComponent } from './movie-preview.component';
 import { MAX_TICKET_PRICE } from './seat-prices.component';
 import { showState } from './show-state';
+import { TermPipe } from '../../ui/term.pipe';
 
 /** One day of a cinema, screen by screen, and a form that adds many showtimes at once. */
 @Component({
   selector: 'app-showtimes-page',
   imports: [
+    TermPipe,
     ClockPipe,
     DatePipe,
     IconComponent,
@@ -44,6 +46,23 @@ import { showState } from './show-state';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShowtimesPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    remove: (clock: unknown) => $localize`Remove ${clock}:clock:`,
+    showtime: $localize`showtime`,
+    showtimes: $localize`showtimes`,
+    andGoOnSale: $localize` and go on sale at once.`,
+    asDrafts: $localize` as drafts.`,
+    does: $localize`does`,
+    do: $localize`do`,
+    is: $localize`is`,
+    are: $localize`are`,
+    today: $localize`Today`,
+    show: $localize`show`,
+    shows: $localize`shows`,
+    seatsSoldFor: (title: unknown) => $localize`Seats sold for ${title}:title:`,
+  };
+
   /** The movie to add showtimes for, from the address. */
   readonly movie = input<string>();
 
@@ -96,8 +115,8 @@ export class ShowtimesPage {
     const done = drafts.length - problems.length;
     this.toast.show(
       problems.length
-        ? `${done} of ${drafts.length} went on sale. ${problems[0]}`
-        : `${done} ${done === 1 ? 'show is' : 'shows are'} on sale`,
+        ? $localize`${done}:done: of ${drafts.length}:count: went on sale. ${problems[0]}:problems:`
+        : $localize`${done}:done: ${done === 1 ? $localize`show is` : $localize`shows are`}:word: on sale`,
     );
   }
 
@@ -132,12 +151,12 @@ export class ShowtimesPage {
   protected readonly runProblem = computed(() => {
     const run = this.run();
     if (!run) return null;
-    if (!run.from || !run.to) return 'Choose the first and the last day.';
-    if (run.from < this.now) return 'Choose today or a later first day.';
-    if (run.to < run.from) return 'The last day is before the first one.';
+    if (!run.from || !run.to) return $localize`Choose the first and the last day.`;
+    if (run.from < this.now) return $localize`Choose today or a later first day.`;
+    if (run.to < run.from) return $localize`The last day is before the first one.`;
     if (run.to > addDays(run.from, MAX_RUN_DAYS - 1))
-      return `Add up to ${MAX_RUN_DAYS} days at a time.`;
-    if (!run.times.length) return 'Add at least one time.';
+      return $localize`Add up to ${MAX_RUN_DAYS}:MAX_RUN_DAYS: days at a time.`;
+    if (!run.times.length) return $localize`Add at least one time.`;
     return null;
   });
   protected readonly ready = computed(() => {
@@ -189,7 +208,7 @@ export class ShowtimesPage {
   protected setPrice(tierId: string, label: string, field: HTMLInputElement): void {
     const price = Number(field.value);
     if (!Number.isInteger(price) || price < 1 || price > MAX_TICKET_PRICE) {
-      this.toast.show(`Enter the ${label} price in whole rupees, up to ₹1,00,000`);
+      this.toast.show($localize`Enter the ${label}:label: price in whole rupees, up to ₹1,00,000`);
       field.value = String(this.run()!.prices[tierId] || '');
       return;
     }
@@ -203,7 +222,7 @@ export class ShowtimesPage {
     this.day.set(run.from);
     this.run.set(null);
     this.toast.show(
-      `${added} ${added === 1 ? 'showtime' : 'showtimes'} added${onSale ? ' and on sale' : '. Put them on sale when you are ready.'}`,
+      $localize`${added}:added: ${added === 1 ? $localize`showtime` : $localize`showtimes`}:word: added${onSale ? $localize` and on sale` : $localize`. Put them on sale when you are ready.`}:word2:`,
     );
   }
 }

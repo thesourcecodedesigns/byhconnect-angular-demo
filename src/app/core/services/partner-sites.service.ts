@@ -20,16 +20,16 @@ export class PartnerSitesService {
   /** Explains why a site cannot be added, or returns null when it can. */
   problem(name: string, domains: string[]): string | null {
     if (this.all().some((s) => s.name.toLowerCase() === name.trim().toLowerCase()))
-      return `${name.trim()} is already on the list`;
+      return $localize`${name.trim()}:name: is already on the list`;
     for (const d of domains) {
       const domain = cleanDomain(d);
-      if (!domain) return `“${d}” is not a web address`;
+      if (!domain) return $localize`“${d}:d:” is not a web address`;
       const taken =
         siteFor(new URL(`https://${domain}`), this.all()) ??
         this.all().find((s) => s.domains.some((own) => own.endsWith(`.${domain}`)));
-      if (taken) return `${domain} already belongs to ${taken.name}`;
+      if (taken) return $localize`${domain}:domain: already belongs to ${taken.name}:name:`;
     }
-    return domains.length ? null : 'Enter at least one web address';
+    return domains.length ? null : $localize`Enter at least one web address`;
   }
 
   add(name: string, domains: string[]): void {
@@ -39,10 +39,10 @@ export class PartnerSitesService {
       domains: [...new Set(domains.map((d) => cleanDomain(d)!))],
       active: true,
       addedAt: new Date().toISOString(),
-      addedBy: this.session.account()?.name ?? 'Unknown',
+      addedBy: this.session.account()?.name ?? $localize`Unknown`,
     };
     this.store.update('partnerSites', (list) => [...list, site]);
-    this.activity.log('websites', `Added the partner website ${site.name}`);
+    this.activity.log('websites', $localize`Added the partner website ${site.name}:name:`);
   }
 
   setActive(id: string, active: boolean): void {
@@ -51,13 +51,13 @@ export class PartnerSitesService {
     );
     this.activity.log(
       'websites',
-      `Turned importing from ${this.nameOf(id)} ${active ? 'on' : 'off'}`,
+      $localize`Turned importing from ${this.nameOf(id)}:id: ${active ? $localize`on` : $localize`off`}:word:`,
     );
   }
 
   /** Listings already imported from the site keep their details and link. */
   remove(id: string): void {
-    this.activity.log('websites', `Removed the partner website ${this.nameOf(id)}`);
+    this.activity.log('websites', $localize`Removed the partner website ${this.nameOf(id)}:id:`);
     this.store.update('partnerSites', (list) => list.filter((s) => s.id !== id));
   }
 

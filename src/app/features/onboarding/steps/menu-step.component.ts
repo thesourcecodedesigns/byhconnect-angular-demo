@@ -44,79 +44,93 @@ const required = (value: string) =>
     <div class="panel" [formGroup]="dining">
       <div class="form-grid">
         <mat-form-field>
-          <mat-label>Usual price per person</mat-label>
+          <mat-label i18n>Usual price per person</mat-label>
           <span matTextPrefix>₹&nbsp;</span>
           <input matInput type="number" formControlName="pricePerPerson" min="0" />
-          <mat-error>Enter whole rupees</mat-error>
+          <mat-error i18n>Enter whole rupees</mat-error>
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Minimum spend per table</mat-label>
+          <mat-label i18n>Minimum spend per table</mat-label>
           <span matTextPrefix>₹&nbsp;</span>
           <input matInput type="number" formControlName="minimumSpend" min="0" />
-          <mat-error>Enter whole rupees</mat-error>
+          <mat-error i18n>Enter whole rupees</mat-error>
         </mat-form-field>
       </div>
       <p class="muted small">
         @if (views.forProperty(property().id)) {
-          Time slots, visit length and party size are in
-          <a class="link" routerLink="/booking-view">Booking view</a>, under Booking options.
+          <ng-container i18n
+            >Time slots, visit length and party size are in
+            <a class="link" routerLink="/booking-view">Booking view</a>, under Booking
+            options.</ng-container
+          >
         } @else {
-          Time slots, visit length and party size open once you draw a table plan in step 3.
+          <ng-container i18n
+            >Time slots, visit length and party size open once you draw a table plan in step
+            3.</ng-container
+          >
         }
       </p>
     </div>
     <div class="panel">
-      <h3>Menu</h3>
-      <p class="small muted">Guests do not see a dish while it is off.</p>
+      <h3 i18n>Menu</h3>
+      <p class="small muted" i18n>Guests do not see a dish while it is off.</p>
       @for (g of items.controls; track g.controls.id.value; let i = $index) {
         <div class="item" [formGroup]="g">
           <mat-form-field>
-            <mat-label>Section</mat-label>
-            <input matInput formControlName="section" maxlength="30" placeholder="Starters" />
-            <mat-error>Add a section</mat-error>
+            <mat-label i18n>Section</mat-label>
+            <input
+              matInput
+              formControlName="section"
+              maxlength="30"
+              placeholder="Starters"
+              i18n-placeholder
+            />
+            <mat-error i18n>Add a section</mat-error>
           </mat-form-field>
           <mat-form-field>
-            <mat-label>Dish</mat-label>
+            <mat-label i18n>Dish</mat-label>
             <input matInput formControlName="name" maxlength="60" />
-            <mat-error>Name the dish</mat-error>
+            <mat-error i18n>Name the dish</mat-error>
           </mat-form-field>
           <mat-form-field>
-            <mat-label>Price</mat-label>
+            <mat-label i18n>Price</mat-label>
             <span matTextPrefix>₹&nbsp;</span>
             <input matInput type="number" formControlName="price" min="1" />
-            <mat-error>Enter rupees</mat-error>
+            <mat-error i18n>Enter rupees</mat-error>
           </mat-form-field>
           <mat-form-field class="wide">
-            <mat-label>Description (optional)</mat-label>
+            <mat-label i18n>Description (optional)</mat-label>
             <input
               matInput
               formControlName="description"
               maxlength="160"
               placeholder="What is in it, and allergens"
+              i18n-placeholder
             />
           </mat-form-field>
           <div class="row wide">
             <mat-slide-toggle
               formControlName="on"
-              [aria-label]="(g.controls.name.value || 'This dish') + ' on the menu'"
+              [aria-label]="texts.onTheMenu(g.controls.name.value || texts.thisDish)"
+              i18n
               >On the menu</mat-slide-toggle
             >
             <mat-button-toggle-group
               formControlName="veg"
-              [attr.aria-label]="'Food type of ' + (g.controls.name.value || 'this dish')"
+              [attr.aria-label]="texts.foodTypeOf(g.controls.name.value || texts.thisDish2)"
               hideSingleSelectionIndicator
             >
-              <mat-button-toggle [value]="true"
+              <mat-button-toggle [value]="true" i18n
                 ><span class="veg-mark"></span> Veg</mat-button-toggle
               >
-              <mat-button-toggle [value]="false"
+              <mat-button-toggle [value]="false" i18n
                 ><span class="veg-mark non-veg"></span> Non-veg</mat-button-toggle
               >
             </mat-button-toggle-group>
             <button
               type="button"
               class="btn btn--danger btn--icon"
-              [attr.aria-label]="'Remove ' + (g.controls.name.value || 'dish')"
+              [attr.aria-label]="texts.remove(g.controls.name.value || 'dish')"
               (click)="items.removeAt(i)"
             >
               <app-icon name="trash-2" />
@@ -125,7 +139,7 @@ const required = (value: string) =>
         </div>
       }
       <div>
-        <button type="button" class="btn btn--outline" (click)="add()">
+        <button type="button" class="btn btn--outline" (click)="add()" i18n>
           <app-icon name="plus" />Add a dish
         </button>
       </div>
@@ -154,6 +168,15 @@ const required = (value: string) =>
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MenuStepComponent extends ListingStep implements OnInit {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    onTheMenu: (controls: unknown) => $localize`${controls}:controls: on the menu`,
+    thisDish: $localize`This dish`,
+    foodTypeOf: (controls: unknown) => $localize`Food type of ${controls}:controls:`,
+    thisDish2: $localize`this dish`,
+    remove: (controls: unknown) => $localize`Remove ${controls}:controls:`,
+  };
+
   readonly property = input.required<Property>();
   protected readonly views = inject(BookingViewService);
 

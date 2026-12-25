@@ -1,3 +1,4 @@
+import { countOf } from '../language';
 import { inr } from '../../ui/inr.pipe';
 import type {
   AppSettings,
@@ -95,17 +96,19 @@ export const buildSettings = (from: string): AppSettings => ({
   cities: buildCities(),
 });
 
-export const STAY_CHARGES: Record<StayCharge, string> = {
-  'one-night': 'one night is charged',
-  half: 'half the stay is charged',
-  full: 'the full stay is charged',
-};
+export { countOf };
 
-export const countOf = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
+export const STAY_CHARGES: Record<StayCharge, string> = {
+  'one-night': $localize`one night is charged`,
+  half: $localize`half the stay is charged`,
+  full: $localize`the full stay is charged`,
+};
 
 /** 24 hours stays in hours, as guests know it. Longer whole days read as days. */
 const before = (hours: number): string =>
-  hours > 24 && hours % 24 === 0 ? countOf(hours / 24, 'day') : countOf(hours, 'hour');
+  hours > 24 && hours % 24 === 0
+    ? countOf(hours / 24, $localize`day`)
+    : countOf(hours, $localize`hour`);
 
 /** The rule as guests and vendors read it. */
 export const policyText = (
@@ -115,21 +118,24 @@ export const policyText = (
   tickets: TicketRules,
 ): string => {
   if (kind === 'stay') {
-    const middle = p.stayHalfHours
-      ? `, half the stay is charged until ${before(p.stayHalfHours)} before`
-      : '';
-    return `Free until ${before(p.stayHours)} before check-in${middle}, then ${STAY_CHARGES[p.stayCharge]}`;
+    const free = before(p.stayHours);
+    const charge = STAY_CHARGES[p.stayCharge];
+    return p.stayHalfHours
+      ? $localize`Free until ${free}:time: before check-in, half the stay is charged until ${before(p.stayHalfHours)}:time2: before, then ${charge}:charge:`
+      : $localize`Free until ${free}:time: before check-in, then ${charge}:charge:`;
   }
   if (isSeated(kind)) return ticketRules(kind, tickets);
   if (kind === 'restaurant') {
     const late =
-      p.tableLateHours < p.tableHours ? ` (${before(p.tableLateHours)} when booked later)` : '';
-    const middle = p.tableHalfHours
-      ? `, half the ${inr(hold)} hold back until ${before(p.tableHalfHours)} before`
-      : '';
-    return `Free until ${before(p.tableHours)} before the booking${late}${middle}, then the ${middle ? '' : `${inr(hold)} `}hold is kept`;
+      p.tableLateHours < p.tableHours
+        ? $localize` (${before(p.tableLateHours)}:time: when booked later)`
+        : '';
+    const free = $localize`Free until ${before(p.tableHours)}:time: before the booking${late}:late:`;
+    return p.tableHalfHours
+      ? $localize`${free}:free:, half the ${inr(hold)}:hold: hold back until ${before(p.tableHalfHours)}:time: before, then the hold is kept`
+      : $localize`${free}:free:, then the ${inr(hold)}:hold: hold is kept`;
   }
-  return `Free until ${countOf(p.hallDays, 'day')} before the event, half the advance back until ${countOf(p.hallHalfDays, 'day')} before`;
+  return $localize`Free until ${countOf(p.hallDays, $localize`day`)}:time: before the event, half the advance back until ${countOf(p.hallHalfDays, $localize`day`)}:time2: before`;
 };
 
 /** What was in force at a moment, or the latest when no moment is given. */

@@ -10,14 +10,14 @@ import { ListingStep } from '../listing-step';
   imports: [SeatPricesComponent],
   providers: [{ provide: ListingStep, useExisting: TicketPricesStepComponent }],
   template: `
-    <p class="muted">
+    <p class="muted" i18n>
       The usual price of each seat type, before tax. You can change the prices of any single show
       later.
     </p>
     @for (m of service.maps(); track m.id) {
       <app-seat-prices [mapId]="m.id" />
     } @empty {
-      <p class="empty">Draw the seats first. Each seat type gets its own price.</p>
+      <p class="empty" i18n>Draw the seats first. Each seat type gets its own price.</p>
     }
   `,
   styles: `

@@ -20,10 +20,12 @@ export const MAX_TICKET_PRICE = 100_000;
           <li>
             <div class="grow">
               <strong>{{ t.label }}</strong>
-              <p class="small muted">{{ t.seats }} {{ t.seats === 1 ? 'seat' : 'seats' }}</p>
+              <p class="small muted">
+                {{ t.seats }} {{ t.seats === 1 ? texts.seat : texts.seats }}
+              </p>
             </div>
             <mat-form-field class="price" subscriptSizing="dynamic">
-              <mat-label>{{ t.label }} price</mat-label>
+              <mat-label i18n>{{ t.label }} price</mat-label>
               <span matTextPrefix>₹&nbsp;</span>
               <input
                 matInput
@@ -35,7 +37,7 @@ export const MAX_TICKET_PRICE = 100_000;
             </mat-form-field>
           </li>
         } @empty {
-          <li class="muted">Draw the seats first. Each seat type gets its own price.</li>
+          <li class="muted" i18n>Draw the seats first. Each seat type gets its own price.</li>
         }
       </ul>
     </section>
@@ -48,6 +50,12 @@ export const MAX_TICKET_PRICE = 100_000;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SeatPricesComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    seat: $localize`seat`,
+    seats: $localize`seats`,
+  };
+
   readonly mapId = input.required<string>();
   private readonly service = inject(EventsService);
   private readonly toast = inject(ToastService);
@@ -67,11 +75,11 @@ export class SeatPricesComponent {
   protected save(tierId: string, label: string, field: HTMLInputElement): void {
     const price = Number(field.value);
     if (!Number.isInteger(price) || price < 1 || price > MAX_TICKET_PRICE) {
-      this.toast.show(`Enter the ${label} price in whole rupees, up to ₹1,00,000`);
+      this.toast.show($localize`Enter the ${label}:label: price in whole rupees, up to ₹1,00,000`);
       field.value = String(this.map()?.prices?.[tierId] || '');
       return;
     }
     this.service.setMapPrice(this.mapId(), tierId, price);
-    this.toast.show(`${label} price saved. New shows start with it.`);
+    this.toast.show($localize`${label}:label: price saved. New shows start with it.`);
   }
 }

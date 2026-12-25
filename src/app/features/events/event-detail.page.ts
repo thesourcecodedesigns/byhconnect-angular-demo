@@ -29,11 +29,13 @@ import { ClockPipe } from '../../ui/time.pipe';
 import { MAX_TICKET_PRICE } from './seat-prices.component';
 import { showState } from './show-state';
 import { TicketPreviewComponent } from './ticket-preview.component';
+import { TermPipe } from '../../ui/term.pipe';
 
 /** One event: its shows, ticket sales, prices and who sits where. */
 @Component({
   selector: 'app-event-detail-page',
   imports: [
+    TermPipe,
     ClockPipe,
     DatePipe,
     IconComponent,
@@ -48,6 +50,44 @@ import { TicketPreviewComponent } from './ticket-preview.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventDetailPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    andOver: (minAge: unknown) => $localize`${minAge}:minAge: and over`,
+    allAges: $localize`all ages`,
+    today: $localize`Today`,
+    showtimes: $localize`Showtimes`,
+    shows: $localize`Shows`,
+    doorsOpen: $localize`Doors open`,
+    gatesOpen: $localize`Gates open`,
+    starts: $localize`Starts`,
+    showStarts: $localize`Show starts`,
+    whenTicketsGoOn: $localize`When tickets go on sale, the seats stay as they are drawn now.`,
+    whenTicketsGoOn2: $localize`When tickets go on sale, the show takes its space and keeps this seat map.`,
+    haveLeft: (left: unknown) => $localize`${left}:left: have left`,
+    guests: $localize`guests`,
+    moreOutOfService: (out: unknown) => $localize`${out}:out: more out of service`,
+    notOnSale: $localize`not on sale`,
+    heldBack: (held: unknown) => $localize`, ${held}:held: held back`,
+    outOfService: (out: unknown) => $localize`, ${out}:out: out of service`,
+    heldBack2: $localize`Held back`,
+    free: $localize`Free`,
+    putBackOnSale: $localize`Put back on sale`,
+    holdBack: $localize`Hold back`,
+    heldBack3: $localize`held back`,
+    notSet: $localize`Not set`,
+    screen: $localize`Screen`,
+    ground: $localize`Ground`,
+    room: $localize`Room`,
+    seats: $localize`Seats`,
+    seatMap: $localize`Seat map`,
+    noShowtimesYetAdd: $localize`No showtimes yet. Add them for one screen and several days at once.`,
+    noSYetAdd: (word: unknown) =>
+      $localize`No ${word}:word:s yet. Add a date and time, set prices, then put tickets on sale.`,
+    movie: $localize`movie`,
+    match: $localize`match`,
+    event: $localize`event`,
+  };
+
   readonly id = input.required<string>();
   /** The show to open, from the address. */
   readonly show = input<string>();
@@ -64,11 +104,13 @@ export class EventDetailPage {
   protected readonly seated = this.service.seated;
   protected readonly stadium = this.service.isStadium;
   /** What a show is called here, inside a sentence. */
-  protected readonly word = computed(() => (this.seated() && !this.cinema() ? 'date' : 'show'));
+  protected readonly word = computed(() =>
+    this.seated() && !this.cinema() ? $localize`date` : $localize`show`,
+  );
   protected readonly max = this.service.maxTickets;
   protected readonly refunds = computed(() => {
     const rules = ticketRules(this.session.property()?.kind, this.settings.tickets());
-    return this.cinema() ? rules : `${rules}, then no refund`;
+    return this.cinema() ? rules : $localize`${rules}:rules:, then no refund`;
   });
   protected readonly event = computed(() => this.service.event(this.id()));
   protected readonly shows = computed(() =>
@@ -157,7 +199,9 @@ export class EventDetailPage {
     const stand = this.openedStand()!;
     this.service.holdStand(this.current()!.id, stand.id, hold);
     this.toast.show(
-      hold ? `The free seats of ${stand.label} are held back` : `${stand.label} is on sale again`,
+      hold
+        ? $localize`The free seats of ${stand.label}:label: are held back`
+        : $localize`${stand.label}:label: is on sale again`,
     );
   }
 
@@ -194,29 +238,35 @@ export class EventDetailPage {
     const show = this.current()!;
     const price = Number(field.value);
     if (!Number.isInteger(price) || price < 1 || price > MAX_TICKET_PRICE) {
-      this.toast.show(`Enter the ${label} price in whole rupees, up to ₹1,00,000`);
+      this.toast.show($localize`Enter the ${label}:label: price in whole rupees, up to ₹1,00,000`);
       field.value = String(show.prices[tierId] || '');
       return;
     }
     this.service.setPrice(show.id, tierId, price);
     this.toast.show(
       show.status === 'on-sale'
-        ? `${label} is now ${inr(price)}. Tickets already sold keep their price.`
-        : `${label} price saved`,
+        ? $localize`${label}:label: is now ${inr(price)}:amount:. Tickets already sold keep their price.`
+        : $localize`${label}:label: price saved`,
     );
   }
 
   protected putOnSale(): void {
     this.toast.show(
       this.service.putOnSale(this.current()!.id) ??
-        (this.seated() ? 'Tickets are on sale' : 'Tickets are on sale. The space is taken too.'),
+        (this.seated()
+          ? $localize`Tickets are on sale`
+          : $localize`Tickets are on sale. The space is taken too.`),
     );
   }
 
   protected toggleHeld(): void {
     const seat = this.seat()!;
     this.service.toggleHeld(this.current()!.id, seat.unitId);
-    this.toast.show(seat.held ? `${seat.label} is on sale again` : `${seat.label} is held back`);
+    this.toast.show(
+      seat.held
+        ? $localize`${seat.label}:label: is on sale again`
+        : $localize`${seat.label}:label: is held back`,
+    );
   }
 
   protected async cancel(): Promise<void> {
@@ -224,35 +274,37 @@ export class EventDetailPage {
     const orders = this.service.openOrders(show.id);
     const refund = orders.reduce((sum, b) => sum + b.amount, 0);
     const reason = await this.confirm.ask({
-      title: `Cancel this ${this.word()}?`,
+      title: $localize`Cancel this ${this.word()}:word:?`,
       body: orders.length
-        ? `${orders.length} ${orders.length === 1 ? 'order is' : 'orders are'} refunded in full, ${inr(refund)} in all. This cannot be undone.`
-        : 'No tickets are sold. This cannot be undone.',
-      action: `Cancel ${this.word()}`,
-      keep: `Keep ${this.word()}`,
+        ? $localize`${orders.length}:count: ${orders.length === 1 ? $localize`order is` : $localize`orders are`}:word: refunded in full, ${inr(refund)}:amount: in all. This cannot be undone.`
+        : $localize`No tickets are sold. This cannot be undone.`,
+      action: $localize`Cancel ${this.word()}:word:`,
+      keep: $localize`Keep ${this.word()}:word:`,
       danger: true,
       reasons: [
         this.cinema()
-          ? 'Projector or sound fault'
+          ? $localize`Projector or sound fault`
           : this.stadium()
-            ? 'Rain, or the ground is not fit to play'
+            ? $localize`Rain, or the ground is not fit to play`
             : this.seated()
-              ? 'Speaker cannot attend'
-              : 'Performer cannot attend',
-        ...(this.stadium() ? ['A team cannot play'] : []),
-        'Too few tickets sold',
-        'Problem at the venue',
+              ? $localize`Speaker cannot attend`
+              : $localize`Performer cannot attend`,
+        ...(this.stadium() ? [$localize`A team cannot play`] : []),
+        $localize`Too few tickets sold`,
+        $localize`Problem at the venue`,
       ],
     });
     if (!reason) return;
     this.service.cancelShow(show.id, reason);
-    this.toast.show(orders.length ? 'Show cancelled and guests refunded' : 'Show cancelled');
+    this.toast.show(
+      orders.length ? $localize`Show cancelled and guests refunded` : $localize`Show cancelled`,
+    );
   }
 
   protected removeDraft(): void {
     this.service.removeDraftShow(this.current()!.id);
     this.showId.set('');
-    this.toast.show('Show removed');
+    this.toast.show($localize`Show removed`);
   }
 
   protected preview(): void {
@@ -272,14 +324,14 @@ export class EventDetailPage {
   protected readonly addProblem = computed(() => {
     const a = this.adding();
     if (!a) return null;
-    if (!a.date || !a.time || !a.gatesOpen) return 'Fill in the date and both times.';
-    if (a.date < this.day) return 'Choose today or a later date.';
+    if (!a.date || !a.time || !a.gatesOpen) return $localize`Fill in the date and both times.`;
+    if (a.date < this.day) return $localize`Choose today or a later date.`;
     if (a.gatesOpen > a.time)
-      return `${this.stadium() ? 'Gates' : 'Doors'} must open before the start.`;
+      return $localize`${this.stadium() ? $localize`Gates` : $localize`Doors`}:word: must open before the start.`;
     if (
       this.shows().some((s) => s.status !== 'cancelled' && s.date === a.date && s.time === a.time)
     )
-      return `This ${this.stadium() ? 'match' : 'event'} already has a ${this.word()} at that time.`;
+      return $localize`This ${this.stadium() ? $localize`match` : $localize`event`}:word: already has a ${this.word()}:word2: at that time.`;
     return null;
   });
 
@@ -311,8 +363,8 @@ export class EventDetailPage {
     this.showId.set(id);
     this.toast.show(
       this.stadium()
-        ? 'Date added. Check the prices, then put it on sale.'
-        : 'Show added. Check the prices, then put it on sale.',
+        ? $localize`Date added. Check the prices, then put it on sale.`
+        : $localize`Show added. Check the prices, then put it on sale.`,
     );
   }
 }

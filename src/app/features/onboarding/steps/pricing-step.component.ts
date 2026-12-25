@@ -23,7 +23,7 @@ const rupees = (value: number) =>
   imports: [MatCheckboxModule, MatFormFieldModule, MatInputModule, ReactiveFormsModule],
   providers: [{ provide: ListingStep, useExisting: PricingStepComponent }],
   template: `
-    <p class="muted">
+    <p class="muted" i18n>
       Set the usual price here. Change single nights later in Rates and availability.
     </p>
     @for (g of prices.controls; track g.controls.id.value; let i = $index) {
@@ -31,29 +31,29 @@ const rupees = (value: number) =>
         <h3>{{ property().roomTypes[i].name }}</h3>
         <div class="form-grid">
           <mat-form-field>
-            <mat-label>Base price per night</mat-label>
+            <mat-label i18n>Base price per night</mat-label>
             <span matTextPrefix>₹&nbsp;</span>
             <input matInput type="number" formControlName="basePrice" min="0" />
-            <mat-error>Enter whole rupees</mat-error>
+            <mat-error i18n>Enter whole rupees</mat-error>
           </mat-form-field>
           <mat-form-field>
-            <mat-label>Extra guest, per night</mat-label>
+            <mat-label i18n>Extra guest, per night</mat-label>
             <span matTextPrefix>₹&nbsp;</span>
             <input matInput type="number" formControlName="extraGuestCharge" min="0" />
-            <mat-error>Enter whole rupees</mat-error>
+            <mat-error i18n>Enter whole rupees</mat-error>
           </mat-form-field>
         </div>
-        <mat-checkbox formControlName="breakfastIncluded">Breakfast is included</mat-checkbox>
+        <mat-checkbox formControlName="breakfastIncluded" i18n>Breakfast is included</mat-checkbox>
       </div>
     } @empty {
-      <p class="panel">Add your rooms in step 3 first.</p>
+      <p class="panel" i18n>Add your rooms in step 3 first.</p>
     }
     <div class="panel">
       <mat-form-field style="max-width: 16rem">
-        <mat-label>Take bookings from</mat-label>
+        <mat-label i18n>Take bookings from</mat-label>
         <input matInput type="date" [formControl]="opensOn" />
       </mat-form-field>
-      <p class="small muted">Guests cannot check in before this date.</p>
+      <p class="small muted" i18n>Guests cannot check in before this date.</p>
     </div>
   `,
   styles: `

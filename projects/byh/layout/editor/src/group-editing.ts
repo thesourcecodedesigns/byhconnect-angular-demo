@@ -1,14 +1,14 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { type Edge, alignItems, layoutText } from '@byh/layout';
 
-import { EDITOR_ENGLISH } from './english';
+import { editorEnglish } from './english';
 import { LAYOUT_EDITING } from './layout-editing';
 
 /** What can be done with several items that are selected together. The frame of the editor provides it. */
 @Injectable()
 export class GroupEditing {
   private readonly editing = inject(LAYOUT_EDITING);
-  private readonly text = layoutText('editor', EDITOR_ENGLISH);
+  private readonly text = layoutText('editor', editorEnglish);
 
   readonly on = computed(() => this.editing.group().size > 0);
   readonly units = computed(() =>

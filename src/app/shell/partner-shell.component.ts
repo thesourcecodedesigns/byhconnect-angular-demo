@@ -21,10 +21,12 @@ import { SessionService } from '../core/services/session.service';
 import { IconComponent } from '../ui/icon.component';
 import { AppShellComponent } from './app-shell.component';
 import { NAV_GROUPS, canOpen } from './nav-items';
+import { TermPipe } from '../ui/term.pipe';
 
 @Component({
   selector: 'app-partner-shell',
   imports: [
+    TermPipe,
     AppShellComponent,
     IconComponent,
     MatMenuModule,
@@ -37,6 +39,15 @@ import { NAV_GROUPS, canOpen } from './nav-items';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PartnerShellComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    newProperty: $localize`New property`,
+    noPropertyYet: $localize`No property yet`,
+    untitled: (type: unknown) => $localize`Untitled ${type}:type:`,
+    draft: $localize`draft`,
+    notLive: $localize`not live`,
+  };
+
   protected readonly session = inject(SessionService);
   private readonly bookings = inject(BookingsService);
   private readonly engagement = inject(EngagementService);

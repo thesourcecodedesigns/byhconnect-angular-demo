@@ -20,6 +20,7 @@ import { SessionService } from '../../../core/services/session.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmService } from '../../../ui/confirm.service';
 import { IconComponent } from '../../../ui/icon.component';
+import { TermPipe } from '../../../ui/term.pipe';
 
 /** Fewer votes than this say little about an answer. */
 const ENOUGH = 20;
@@ -28,6 +29,7 @@ const ENOUGH = 20;
 @Component({
   selector: 'app-help-answers',
   imports: [
+    TermPipe,
     DatePipe,
     IconComponent,
     MatCheckboxModule,
@@ -38,10 +40,10 @@ const ENOUGH = 20;
   template: `
     @if (draft(); as d) {
       <form class="panel" #form (submit)="$event.preventDefault(); save()">
-        <h2>{{ d.id ? 'Edit answer' : 'New answer' }}</h2>
+        <h2>{{ d.id ? texts.editAnswer : texts.newAnswer }}</h2>
         <div class="form-grid">
           <mat-form-field>
-            <mat-label>Topic</mat-label>
+            <mat-label i18n>Topic</mat-label>
             <mat-select [value]="d.topicId" (valueChange)="setTopic($event)">
               @for (t of service.topics(); track t.id) {
                 <mat-option [value]="t.id">{{ t.name }}</mat-option>
@@ -49,16 +51,16 @@ const ENOUGH = 20;
             </mat-select>
           </mat-form-field>
           <mat-form-field>
-            <mat-label>Group</mat-label>
+            <mat-label i18n>Group</mat-label>
             <mat-select [value]="d.group" (valueChange)="patch({ group: $event })">
               @for (g of groups(); track g) {
-                <mat-option [value]="g">{{ g }}</mat-option>
+                <mat-option [value]="g">{{ g | term }}</mat-option>
               }
             </mat-select>
           </mat-form-field>
         </div>
         <mat-form-field>
-          <mat-label>Question</mat-label>
+          <mat-label i18n>Question</mat-label>
           <input
             matInput
             maxlength="120"
@@ -68,7 +70,7 @@ const ENOUGH = 20;
           />
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Answer</mat-label>
+          <mat-label i18n>Answer</mat-label>
           <textarea
             matInput
             rows="5"
@@ -77,14 +79,14 @@ const ENOUGH = 20;
             (input)="patch({ answer: $any($event.target).value })"
           ></textarea>
           @if (d.yes + d.no) {
-            <mat-hint>A new answer starts with no votes</mat-hint>
+            <mat-hint i18n>A new answer starts with no votes</mat-hint>
           }
         </mat-form-field>
         <div class="row">
-          <mat-checkbox [checked]="d.on" (change)="patch({ on: $event.checked })"
+          <mat-checkbox [checked]="d.on" (change)="patch({ on: $event.checked })" i18n
             >Guests can see it</mat-checkbox
           >
-          <mat-checkbox [checked]="d.frequent" (change)="patch({ frequent: $event.checked })"
+          <mat-checkbox [checked]="d.frequent" (change)="patch({ frequent: $event.checked })" i18n
             >List it under “Frequently asked”</mat-checkbox
           >
         </div>
@@ -94,19 +96,20 @@ const ENOUGH = 20;
           </p>
         }
         <div class="row">
-          <button type="submit" class="btn">Save answer</button>
-          <button type="button" class="btn btn--text" (click)="draft.set(null)">Cancel</button>
+          <button type="submit" class="btn" i18n>Save answer</button>
+          <button type="button" class="btn btn--text" (click)="draft.set(null)" i18n>Cancel</button>
         </div>
       </form>
     }
     <section class="panel panel--flush">
       <div class="panel-head">
-        <div class="row" role="group" aria-label="Topic">
+        <div class="row" role="group" aria-label="Topic" i18n-aria-label>
           <button
             type="button"
             class="chip"
             [attr.aria-pressed]="!topic()"
             (click)="topic.set(null)"
+            i18n
           >
             All
           </button>
@@ -123,7 +126,7 @@ const ENOUGH = 20;
         </div>
         <div class="row">
           <mat-form-field style="max-width: 20rem">
-            <mat-label>Search the answers</mat-label>
+            <mat-label i18n>Search the answers</mat-label>
             <input
               matInput
               type="search"
@@ -131,11 +134,11 @@ const ENOUGH = 20;
               (input)="search.set($any($event.target).value)"
             />
           </mat-form-field>
-          <mat-checkbox [checked]="weakFirst()" (change)="weakFirst.set($event.checked)"
+          <mat-checkbox [checked]="weakFirst()" (change)="weakFirst.set($event.checked)" i18n
             >Least helpful first</mat-checkbox
           >
           @if (canChange() && !draft()) {
-            <button type="button" class="btn btn--outline btn--sm" (click)="edit(null)">
+            <button type="button" class="btn btn--outline btn--sm" (click)="edit(null)" i18n>
               <app-icon name="plus" [size]="16" />Add an answer
             </button>
           }
@@ -148,23 +151,23 @@ const ENOUGH = 20;
               <p class="row">
                 <strong>{{ r.a.question }}</strong>
                 @if (!r.a.on) {
-                  <span class="tag">Hidden</span>
+                  <span class="tag" i18n>Hidden</span>
                 }
                 @if (r.a.frequent) {
-                  <span class="tag">Frequently asked</span>
+                  <span class="tag" i18n>Frequently asked</span>
                 }
                 @if (r.weak) {
-                  <span class="tag tag--wait">Improve this</span>
+                  <span class="tag tag--wait" i18n>Improve this</span>
                 }
               </p>
               <p class="answer">{{ r.a.answer }}</p>
-              <p class="small muted">
-                {{ r.topic }}, {{ r.a.group }}. {{ r.votes }}. Changed
+              <p class="small muted" i18n>
+                {{ r.topic | term }}, {{ r.a.group }}. {{ r.votes }}. Changed
                 {{ r.a.updatedAt | date: 'd MMM y' }} by {{ r.a.updatedBy }}
               </p>
               @if (canChange()) {
                 <div class="row tools">
-                  <button type="button" class="btn btn--text btn--sm" (click)="edit(r.a)">
+                  <button type="button" class="btn btn--text btn--sm" (click)="edit(r.a)" i18n>
                     Edit<span class="sr-only"> {{ r.a.question }}</span>
                   </button>
                   <button
@@ -172,9 +175,10 @@ const ENOUGH = 20;
                     class="btn btn--text btn--sm"
                     (click)="service.showArticle(r.a, !r.a.on)"
                   >
-                    {{ r.a.on ? 'Hide' : 'Show' }}<span class="sr-only"> {{ r.a.question }}</span>
+                    {{ r.a.on ? texts.hide : texts.show
+                    }}<span class="sr-only"> {{ r.a.question }}</span>
                   </button>
-                  <button type="button" class="btn btn--danger btn--sm" (click)="remove(r.a)">
+                  <button type="button" class="btn btn--danger btn--sm" (click)="remove(r.a)" i18n>
                     Delete<span class="sr-only"> {{ r.a.question }}</span>
                   </button>
                 </div>
@@ -182,7 +186,7 @@ const ENOUGH = 20;
             </div>
           </li>
         } @empty {
-          <li class="empty">No answers match.</li>
+          <li class="empty" i18n>No answers match.</li>
         }
       </ul>
     </section>
@@ -205,6 +209,14 @@ const ENOUGH = 20;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HelpAnswersComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    editAnswer: $localize`Edit answer`,
+    newAnswer: $localize`New answer`,
+    hide: $localize`Hide`,
+    show: $localize`Show`,
+  };
+
   protected readonly service = inject(HelpService);
   private readonly session = inject(SessionService);
   private readonly confirm = inject(ConfirmService);
@@ -238,8 +250,8 @@ export class HelpAnswersComponent {
           topic: this.service.topics().find((t) => t.id === a.topicId)?.name ?? '',
           weak: all >= ENOUGH && share! < 0.7,
           votes: all
-            ? `Helpful for ${Math.round(share! * 100)}% of ${all.toLocaleString('en-IN')}`
-            : 'No votes yet',
+            ? $localize`Helpful for ${Math.round(share! * 100)}:share:% of ${all.toLocaleString('en-IN')}:all:`
+            : $localize`No votes yet`,
         };
       });
     return this.weakFirst() ? list.sort((x, y) => (x.share ?? 2) - (y.share ?? 2)) : list;
@@ -270,19 +282,19 @@ export class HelpAnswersComponent {
     this.problem.set(this.service.saveArticle(this.draft()!));
     if (this.problem()) return;
     this.draft.set(null);
-    this.toast.show('Answer saved');
+    this.toast.show($localize`Answer saved`);
   }
 
   protected async remove(a: HelpArticle): Promise<void> {
     const ok = await this.confirm.ask({
-      title: `Delete “${a.question}”?`,
-      body: 'The answer and its votes are gone for good. You can hide it instead.',
-      action: 'Delete answer',
+      title: $localize`Delete “${a.question}:question:”?`,
+      body: $localize`The answer and its votes are gone for good. You can hide it instead.`,
+      action: $localize`Delete answer`,
       danger: true,
     });
     if (!ok) return;
     this.service.removeArticle(a);
     if (this.draft()?.id === a.id) this.draft.set(null);
-    this.toast.show('Answer deleted');
+    this.toast.show($localize`Answer deleted`);
   }
 }

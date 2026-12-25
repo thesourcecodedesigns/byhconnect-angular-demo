@@ -7,12 +7,12 @@ export const reviewRoutes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    title: 'Property reviews',
+    title: $localize`Property reviews`,
     loadComponent: () => import('./review-queue.page').then((m) => m.ReviewQueuePage),
   },
   {
     path: 'properties/:id',
-    title: 'Review a property',
+    title: $localize`Review a property`,
     data: { crumbs: reviewCrumbs },
     loadComponent: () => import('./review-detail.page').then((m) => m.ReviewDetailPage),
   },

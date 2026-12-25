@@ -22,14 +22,14 @@ import { IconComponent } from '../../../ui/icon.component';
       <section class="draft" aria-labelledby="draft-title">
         <div class="row">
           <app-icon name="sparkles" />
-          <h3 id="draft-title">Suggested description</h3>
-          <span class="tag tag--info">Sample AI text</span>
+          <h3 id="draft-title" i18n>Suggested description</h3>
+          <span class="tag tag--info" i18n>Sample AI text</span>
         </div>
-        <p class="small muted">
+        <p class="small muted" i18n>
           Written from your listing details. Guests cannot see it. Check the facts and edit anything
           before you use it.
         </p>
-        <div class="row" role="group" aria-label="Writing style">
+        <div class="row" role="group" aria-label="Writing style" i18n-aria-label>
           @for (s of styles; track s.id) {
             <button
               type="button"
@@ -42,7 +42,7 @@ import { IconComponent } from '../../../ui/icon.component';
           }
         </div>
         <mat-form-field>
-          <mat-label>Draft</mat-label>
+          <mat-label i18n>Draft</mat-label>
           <textarea
             matInput
             rows="6"
@@ -50,23 +50,30 @@ import { IconComponent } from '../../../ui/icon.component';
             [value]="d.text"
             (input)="edit($any($event.target).value)"
           ></textarea>
-          <mat-hint align="end">{{ d.text.length }} of {{ limit }}</mat-hint>
+          <mat-hint align="end" i18n>{{ d.text.length }} of {{ limit }}</mat-hint>
         </mat-form-field>
         @if (missing()) {
-          <p class="small muted">For a fuller draft, add {{ missing() }}, then write another.</p>
+          <p class="small muted" i18n>
+            For a fuller draft, add {{ missing() }}, then write another.
+          </p>
         }
         <div class="row">
-          <button type="button" class="btn" [disabled]="!d.text.trim()" (click)="accept()">
+          <button type="button" class="btn" [disabled]="!d.text.trim()" (click)="accept()" i18n>
             Use this text
           </button>
-          <button type="button" class="btn btn--outline" (click)="write(d.style, d.variant + 1)">
+          <button
+            type="button"
+            class="btn btn--outline"
+            (click)="write(d.style, d.variant + 1)"
+            i18n
+          >
             <app-icon name="refresh-cw" [size]="16" />Write another
           </button>
-          <button type="button" class="btn btn--text" (click)="discard()">Discard</button>
+          <button type="button" class="btn btn--text" (click)="discard()" i18n>Discard</button>
         </div>
       </section>
     } @else {
-      <button type="button" class="btn btn--outline" (click)="write('friendly', 0)">
+      <button type="button" class="btn btn--outline" (click)="write('friendly', 0)" i18n>
         <app-icon name="sparkles" [size]="16" />Draft with AI
       </button>
     }
@@ -103,7 +110,8 @@ export class DescriptionDraftComponent {
   protected async write(style: DescriptionStyle, variant: number): Promise<void> {
     const draft = this.draft();
     if (draft?.style === style && draft.variant === variant) return;
-    if (!(await this.mayDropEdits('Replace your edited draft?', 'Replace draft'))) return;
+    if (!(await this.mayDropEdits($localize`Replace your edited draft?`, $localize`Replace draft`)))
+      return;
     const text = writeDescription(this.property(), style, variant);
     this.service.setDescriptionDraft(this.property().id, { text, style, variant, edited: false });
   }
@@ -118,7 +126,8 @@ export class DescriptionDraftComponent {
   }
 
   protected async discard(): Promise<void> {
-    if (!(await this.mayDropEdits('Discard your edited draft?', 'Discard draft'))) return;
+    if (!(await this.mayDropEdits($localize`Discard your edited draft?`, $localize`Discard draft`)))
+      return;
     this.service.setDescriptionDraft(this.property().id, null);
   }
 
@@ -126,9 +135,9 @@ export class DescriptionDraftComponent {
     if (!this.draft()?.edited) return true;
     const answer = await this.confirm.ask({
       title,
-      body: 'The changes you typed in the draft are lost. Your current description stays as it is.',
+      body: $localize`The changes you typed in the draft are lost. Your current description stays as it is.`,
       action,
-      keep: 'Keep editing',
+      keep: $localize`Keep editing`,
     });
     return !!answer;
   }

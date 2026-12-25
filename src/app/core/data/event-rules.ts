@@ -11,6 +11,7 @@ import {
 } from '@byh/layout';
 
 import { toIsoDate, toMinutes } from '../dates';
+import { countOf } from '../language';
 import type {
   Booking,
   EventShow,
@@ -25,13 +26,11 @@ import type {
 import { holdsStock } from './availability';
 import { isSeated } from './reference.data';
 
-const count = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
-
 /** The refund steps as guests read them. Nobody plans a movie a week ahead, so it has its own rule. */
 export const ticketRules = (kind: PropertyKind | undefined, rules: TicketRules): string =>
   kind === 'cinema'
-    ? `Full refund until ${count(rules.movieHours, 'hour')} before the show, then no refund`
-    : `Full refund until ${count(rules.fullDays, 'day')} before, half until ${count(rules.halfDays, 'day')} before`;
+    ? $localize`Full refund until ${countOf(rules.movieHours, $localize`hour`)}:movieHours: before the show, then no refund`
+    : $localize`Full refund until ${countOf(rules.fullDays, $localize`day`)}:fullDays: before, half until ${countOf(rules.halfDays, $localize`day`)}:halfDays: before`;
 
 /** Seats one guest can buy in one order. */
 export const maxTickets = (kind: PropertyKind | undefined, rules: TicketRules): number =>
@@ -51,8 +50,8 @@ export const tagsFrom = (typed: string): string[] => {
 
 export const tagsProblem = (typed: string): string | null => {
   const tags = tagsFrom(typed);
-  if (tags.length > MAX_TAGS) return `Use up to ${MAX_TAGS} tags.`;
-  return tags.some((t) => t.length > 20) ? 'Keep each tag to 20 letters.' : null;
+  if (tags.length > MAX_TAGS) return $localize`Use up to ${MAX_TAGS}:MAX_TAGS: tags.`;
+  return tags.some((t) => t.length > 20) ? $localize`Keep each tag to 20 letters.` : null;
 };
 
 /** The seat map of a show. A movie names its screen on each show, other events have one map. */
@@ -193,9 +192,9 @@ export const ticketTotal = (layout: Layout, show: EventShow, seatIds: string[]):
 export const spaceProblems = (draft: Layout, space: LayoutUnit | undefined): LayoutProblem[] => {
   const seats = allUnits(draft).length;
   const message = !space
-    ? 'Choose the space these seats are in.'
+    ? $localize`Choose the space these seats are in.`
     : seats > space.seats
-      ? `${seats} seats are more than ${space.label} holds (${space.seats}).`
+      ? $localize`${seats}:seats: seats are more than ${space.label}:label: holds (${space.seats}:seats2:).`
       : null;
   return message ? [{ floorId: draft.floors[0]?.id ?? '', itemId: null, message }] : [];
 };

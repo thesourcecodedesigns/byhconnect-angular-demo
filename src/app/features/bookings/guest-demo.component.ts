@@ -27,7 +27,7 @@ type Mode = 'edit' | 'extend';
     @let b = booking();
     @if (canEdit() || canExtend()) {
       <section class="panel">
-        <h2>Demo: act as the guest</h2>
+        <h2 i18n>Demo: act as the guest</h2>
         <div class="row">
           @if (canEdit()) {
             <button
@@ -35,6 +35,7 @@ type Mode = 'edit' | 'extend';
               class="chip"
               [attr.aria-pressed]="mode() === 'edit'"
               (click)="show('edit')"
+              i18n
             >
               Change the booking
             </button>
@@ -45,6 +46,7 @@ type Mode = 'edit' | 'extend';
               class="chip"
               [attr.aria-pressed]="mode() === 'extend'"
               (click)="show('extend')"
+              i18n
             >
               Ask to stay longer
             </button>
@@ -53,7 +55,7 @@ type Mode = 'edit' | 'extend';
         @if (mode() === 'edit' && canEdit()) {
           <form class="stack" (submit)="$event.preventDefault(); change()">
             <mat-form-field>
-              <mat-label>{{ b.kind === 'stay' ? 'Check-in' : 'Date' }}</mat-label>
+              <mat-label>{{ b.kind === 'stay' ? texts.checkIn : texts.date }}</mat-label>
               <input
                 matInput
                 type="date"
@@ -64,7 +66,7 @@ type Mode = 'edit' | 'extend';
             </mat-form-field>
             @if (b.kind === 'stay') {
               <mat-form-field>
-                <mat-label>Check-out</mat-label>
+                <mat-label i18n>Check-out</mat-label>
                 <input
                   matInput
                   type="date"
@@ -75,7 +77,7 @@ type Mode = 'edit' | 'extend';
               </mat-form-field>
             } @else {
               <mat-form-field>
-                <mat-label>Time</mat-label>
+                <mat-label i18n>Time</mat-label>
                 <input
                   matInput
                   type="time"
@@ -86,7 +88,7 @@ type Mode = 'edit' | 'extend';
               </mat-form-field>
             }
             <mat-form-field>
-              <mat-label>Guests</mat-label>
+              <mat-label i18n>Guests</mat-label>
               <input
                 matInput
                 type="number"
@@ -96,7 +98,7 @@ type Mode = 'edit' | 'extend';
               />
             </mat-form-field>
             <p class="small muted" role="status">{{ editProblem() ?? editText() }}</p>
-            <button type="submit" class="btn" [disabled]="!!editProblem()">
+            <button type="submit" class="btn" [disabled]="!!editProblem()" i18n>
               Change as the guest
             </button>
           </form>
@@ -105,7 +107,7 @@ type Mode = 'edit' | 'extend';
           <form class="stack" (submit)="$event.preventDefault(); ask()">
             @if (b.kind === 'stay') {
               <mat-form-field>
-                <mat-label>New check-out</mat-label>
+                <mat-label i18n>New check-out</mat-label>
                 <input
                   matInput
                   type="date"
@@ -116,7 +118,7 @@ type Mode = 'edit' | 'extend';
               </mat-form-field>
             } @else {
               <mat-form-field>
-                <mat-label>Hours in all</mat-label>
+                <mat-label i18n>Hours in all</mat-label>
                 <input
                   matInput
                   type="number"
@@ -127,7 +129,7 @@ type Mode = 'edit' | 'extend';
               </mat-form-field>
             }
             <p class="small muted" role="status">{{ extendProblem() ?? extendText() }}</p>
-            <button type="submit" class="btn" [disabled]="!!extendProblem()">
+            <button type="submit" class="btn" [disabled]="!!extendProblem()" i18n>
               Ask as the guest
             </button>
           </form>
@@ -143,6 +145,12 @@ type Mode = 'edit' | 'extend';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GuestDemoComponent {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    checkIn: $localize`Check-in`,
+    date: $localize`Date`,
+  };
+
   readonly booking = input.required<Booking>();
   private readonly service = inject(GuestChangesService);
   private readonly toast = inject(ToastService);
@@ -164,10 +172,11 @@ export class GuestDemoComponent {
   );
   protected readonly editText = computed(() => {
     const { difference } = this.service.editQuote(this.booking(), this.draft());
-    if (difference > 0) return `The guest pays ${inr(difference)} more in the app.`;
+    if (difference > 0)
+      return $localize`The guest pays ${inr(difference)}:amount: more in the app.`;
     return difference < 0
-      ? `The guest gets ${inr(-difference)} back.`
-      : 'Nothing more to pay in the app.';
+      ? $localize`The guest gets ${inr(-difference)}:amount: back.`
+      : $localize`Nothing more to pay in the app.`;
   });
 
   protected readonly longer = linkedSignal(() => {
@@ -180,7 +189,8 @@ export class GuestDemoComponent {
     this.service.extendProblem(this.booking(), this.longer()),
   );
   protected readonly extendText = computed(
-    () => `Adds ${inr(this.service.extendPrice(this.booking(), this.longer()).extra)}.`,
+    () =>
+      $localize`Adds ${inr(this.service.extendPrice(this.booking(), this.longer()).extra)}:amount:.`,
   );
 
   protected show(mode: Mode): void {
@@ -205,13 +215,15 @@ export class GuestDemoComponent {
       return;
     }
     this.mode.set(null);
-    this.toast.show('Changed. This new booking takes the place of the old one.');
+    this.toast.show($localize`Changed. This new booking takes the place of the old one.`);
     void this.router.navigate(['/bookings', result.bookingId]);
   }
 
   protected ask(): void {
     const problem = this.service.askLonger(this.booking().id, this.longer());
-    this.toast.show(problem ?? 'Asked. The property can now answer at the top of this page.');
+    this.toast.show(
+      problem ?? $localize`Asked. The property can now answer at the top of this page.`,
+    );
     if (!problem) this.mode.set(null);
   }
 }

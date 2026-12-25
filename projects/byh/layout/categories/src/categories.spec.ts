@@ -1,9 +1,9 @@
 import {
-  LANDMARKS,
   LayoutCategories,
   LayoutHistory,
   allUnits,
   checkLayout,
+  landmarks,
   provideLayouts,
 } from '@byh/layout';
 import { TestBed } from '@angular/core/testing';
@@ -33,7 +33,7 @@ describe('categories', () => {
     expect(own.words.status).toEqual({ ...base.words.status, closed: 'held back' });
     expect(own.words.many).toBe('seats');
     expect(own.limits).toEqual({ ...base.limits, tiers: 3 });
-    expect(own.landmarks).toBe(LANDMARKS);
+    expect(own.landmarks).toEqual(landmarks());
     expect(base.limits.tiers).toBe(6);
   });
 

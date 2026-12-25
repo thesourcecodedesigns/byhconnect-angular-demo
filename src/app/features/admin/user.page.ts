@@ -34,7 +34,7 @@ import { USER_STATUS } from './admin-labels';
           <div class="stack" style="gap: 1.5rem">
             @if (r.user.kind === 'partner') {
               <section class="panel panel--flush">
-                <h2>Properties</h2>
+                <h2 i18n>Properties</h2>
                 <ul class="list">
                   @for (p of r.places; track p.member.id) {
                     <li>
@@ -42,10 +42,10 @@ import { USER_STATUS } from './admin-labels';
                       @if (!service.mayChange(r.user)) {
                         <span class="small muted">{{ roleLabels[p.member.role] }}</span>
                       } @else if (service.isLastOwner(p.member)) {
-                        <span class="small muted">Only owner</span>
+                        <span class="small muted" i18n>Only owner</span>
                       } @else {
                         <mat-form-field style="width: 10rem">
-                          <mat-label>Role</mat-label>
+                          <mat-label i18n>Role</mat-label>
                           <mat-select
                             [value]="p.member.role"
                             (valueChange)="changeRole(p.member, $event)"
@@ -59,13 +59,14 @@ import { USER_STATUS } from './admin-labels';
                           type="button"
                           class="btn btn--danger btn--sm"
                           (click)="leave(p.member, p.name)"
+                          i18n
                         >
                           Remove<span class="sr-only"> from {{ p.name }}</span>
                         </button>
                       }
                     </li>
                   } @empty {
-                    <li class="empty">Not on any property’s team.</li>
+                    <li class="empty" i18n>Not on any property’s team.</li>
                   }
                 </ul>
               </section>
@@ -73,12 +74,13 @@ import { USER_STATUS } from './admin-labels';
             @if (r.user.kind === 'staff') {
               <section class="panel panel--flush">
                 <div class="panel-head">
-                  <h2>Permissions</h2>
+                  <h2 i18n>Permissions</h2>
                   @if (session.isAdmin()) {
                     <a
                       class="link small"
                       routerLink="/admin/access"
                       [queryParams]="{ person: r.user.email }"
+                      i18n
                       >Change</a
                     >
                   }
@@ -89,7 +91,7 @@ import { USER_STATUS } from './admin-labels';
                       <li>
                         <span class="grow">{{ a.name }}</span>
                         <span class="tag" [class.tag--good]="level === 'change'">{{
-                          level === 'change' ? 'Can change' : 'Can see'
+                          level === 'change' ? texts.canChange : texts.canSee
                         }}</span>
                       </li>
                     }
@@ -99,32 +101,35 @@ import { USER_STATUS } from './admin-labels';
             }
             @if (session.can('activity', 'see')) {
               <section class="panel panel--flush">
-                <h2>Activity</h2>
+                <h2 i18n>Activity</h2>
                 <app-activity-list
                   [entries]="log()"
                   empty="Nothing recorded for this person yet."
+                  i18n-empty
                 />
               </section>
             }
           </div>
           <div class="stack" style="gap: 1.5rem">
             <section class="panel">
-              <h2>Details</h2>
+              <h2 i18n>Details</h2>
               <dl class="facts">
-                <dt>Email</dt>
+                <dt i18n>Email</dt>
                 <dd>{{ r.user.email }}</dd>
-                <dt>Mobile</dt>
-                <dd>{{ r.user.mobile || 'Not given' }}</dd>
-                <dt>Added</dt>
+                <dt i18n>Mobile</dt>
+                <dd>{{ r.user.mobile || texts.notGiven }}</dd>
+                <dt i18n>Added</dt>
                 <dd>{{ r.user.addedAt | date: 'd MMM y' }}</dd>
-                <dt>Last sign-in</dt>
+                <dt i18n>Last sign-in</dt>
                 <dd>
                   {{
-                    r.user.lastSignInAt ? (r.user.lastSignInAt | date: 'd MMM y, h:mm a') : 'Never'
+                    r.user.lastSignInAt
+                      ? (r.user.lastSignInAt | date: 'd MMM y, h:mm a')
+                      : texts.never
                   }}
                 </dd>
                 @for (v of r.owns; track v.id) {
-                  <dt>Owns</dt>
+                  <dt i18n>Owns</dt>
                   <dd>
                     @if (session.can('vendors', 'see')) {
                       <a class="link" [routerLink]="['/admin/vendors', v.id]">{{
@@ -138,26 +143,27 @@ import { USER_STATUS } from './admin-labels';
               </dl>
             </section>
             <section class="panel">
-              <h2>Access</h2>
+              <h2 i18n>Access</h2>
               @if (service.isMe(r.user)) {
-                <p class="muted">This is your account.</p>
-                <a class="btn btn--outline" routerLink="/admin/account">Open my account</a>
+                <p class="muted" i18n>This is your account.</p>
+                <a class="btn btn--outline" routerLink="/admin/account" i18n>Open my account</a>
               } @else if (!service.mayChange(r.user)) {
-                <p class="muted">You can see this account, but not change it.</p>
+                <p class="muted" i18n>You can see this account, but not change it.</p>
               } @else {
                 @if (r.user.kind !== 'partner') {
                   <button type="button" class="btn btn--outline" (click)="switchKind(r.user)">
-                    {{ r.user.kind === 'staff' ? 'Make super admin' : 'Change to staff' }}
+                    {{ r.user.kind === 'staff' ? texts.makeSuperAdmin : texts.changeToStaff }}
                   </button>
                 }
                 <button type="button" class="btn btn--outline" (click)="toggle(r.user)">
-                  {{ r.user.status === 'off' ? 'Turn sign-in on' : 'Turn sign-in off' }}
+                  {{ r.user.status === 'off' ? texts.turnSignInOn : texts.turnSignInOff }}
                 </button>
                 <button
                   type="button"
                   class="btn btn--danger"
                   [disabled]="!!service.removeProblem(r.user)"
                   (click)="remove(r.user)"
+                  i18n
                 >
                   Remove account
                 </button>
@@ -171,14 +177,26 @@ import { USER_STATUS } from './admin-labels';
       </div>
     } @else {
       <div class="page">
-        <h1>User not found</h1>
-        <p><a class="link" routerLink="/admin/users">All users</a></p>
+        <h1 i18n>User not found</h1>
+        <p><a class="link" routerLink="/admin/users" i18n>All users</a></p>
       </div>
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    canChange: $localize`Can change`,
+    canSee: $localize`Can see`,
+    notGiven: $localize`Not given`,
+    never: $localize`Never`,
+    makeSuperAdmin: $localize`Make super admin`,
+    changeToStaff: $localize`Change to staff`,
+    turnSignInOn: $localize`Turn sign-in on`,
+    turnSignInOff: $localize`Turn sign-in off`,
+  };
+
   readonly email = input.required<string>();
 
   protected readonly service = inject(UsersService);
@@ -205,19 +223,19 @@ export class UserPage {
 
   protected changeRole(m: Member, role: Role): void {
     this.service.changeRole(m.id, role);
-    this.toast.show(`${m.name} is now ${ROLE_LABELS[role].toLowerCase()}`);
+    this.toast.show($localize`${m.name}:name: is now ${ROLE_LABELS[role].toLowerCase()}:role:`);
   }
 
   protected async leave(m: Member, place: string): Promise<void> {
     const ok = await this.confirm.ask({
-      title: `Remove ${m.name} from ${place}?`,
-      body: 'They lose access to this property at once. Their account stays.',
-      action: 'Remove from team',
+      title: $localize`Remove ${m.name}:name: from ${place}:place:?`,
+      body: $localize`They lose access to this property at once. Their account stays.`,
+      action: $localize`Remove from team`,
       danger: true,
     });
     if (!ok) return;
     this.service.removeFromTeam(m.id);
-    this.toast.show(`${m.name} removed from ${place}`);
+    this.toast.show($localize`${m.name}:name: removed from ${place}:place:`);
   }
 
   protected async switchKind(user: User): Promise<void> {
@@ -225,37 +243,39 @@ export class UserPage {
     const ok = await this.confirm.ask(
       kind === 'admin'
         ? {
-            title: `Make ${user.name} a super admin?`,
-            body: 'They can see and change everything, the same as you.',
-            action: 'Make super admin',
+            title: $localize`Make ${user.name}:name: a super admin?`,
+            body: $localize`They can see and change everything, the same as you.`,
+            action: $localize`Make super admin`,
           }
         : {
-            title: `Change ${user.name} to staff?`,
-            body: 'They can only open what you allow on the Staff permissions page.',
-            action: 'Change to staff',
+            title: $localize`Change ${user.name}:name: to staff?`,
+            body: $localize`They can only open what you allow on the Staff permissions page.`,
+            action: $localize`Change to staff`,
           },
     );
     if (!ok) return;
     this.service.setKind(user, kind);
-    this.toast.show(`${user.name} is now ${KIND_LABELS[kind]}`);
+    this.toast.show($localize`${user.name}:name: is now ${KIND_LABELS[kind]}:kind:`);
   }
 
   protected toggle(user: User): void {
     const off = user.status !== 'off';
     this.service.setOff(user, off);
-    this.toast.show(`${user.name} ${off ? 'can no longer sign in' : 'can sign in again'}`);
+    this.toast.show(
+      `${user.name} ${off ? $localize`can no longer sign in` : $localize`can sign in again`}`,
+    );
   }
 
   protected async remove(user: User): Promise<void> {
     const ok = await this.confirm.ask({
-      title: `Remove ${user.name}?`,
-      body: 'Their account and every team role are deleted. The activity log keeps their name.',
-      action: 'Remove account',
+      title: $localize`Remove ${user.name}:name:?`,
+      body: $localize`Their account and every team role are deleted. The activity log keeps their name.`,
+      action: $localize`Remove account`,
       danger: true,
     });
     if (!ok) return;
     this.service.remove(user);
     await this.router.navigateByUrl('/admin/users');
-    this.toast.show(`${user.name} removed`);
+    this.toast.show($localize`${user.name}:name: removed`);
   }
 }

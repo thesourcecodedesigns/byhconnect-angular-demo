@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { allUnits } from '@byh/layout';
-import { SEAT_TEMPLATES } from '@byh/layout/categories';
+import { seatTemplates } from '@byh/layout/categories';
 
 import { defaultTickets } from '../data/app-settings';
 import { availability, hasStarted, pickTogether, ticketRules } from '../data/event-rules';
@@ -45,7 +45,9 @@ describe('showtimes and seats', () => {
   });
 
   it('chooses seats side by side and stops at an aisle or a taken seat', () => {
-    const layout = SEAT_TEMPLATES.find((t) => t.id === 'multiplex')!.build('x');
+    const layout = seatTemplates()
+      .find((t) => t.id === 'multiplex')!
+      .build('x');
     const row = allUnits(layout)
       .filter((u) => u.row === 'A')
       .sort((a, b) => a.x - b.x);
@@ -175,7 +177,9 @@ describe('cinemas and seminar halls', () => {
         (m) => m.required && (m.step === 'units' || m.step === 'pricing'),
       );
     expect(required()).toEqual([]);
-    const layout = SEAT_TEMPLATES.find((t) => t.id === 'small-screen')!.build('new');
+    const layout = seatTemplates()
+      .find((t) => t.id === 'small-screen')!
+      .build('new');
     const id = events.createMap('Screen 4', null, layout);
     expect(events.map(id)!.spaceId).toBe(id);
     expect(events.mapProblems(events.map(id)!)).toEqual([]);

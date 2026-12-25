@@ -25,13 +25,15 @@ type Tab = 'alerts' | ExpiryState;
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Document expiry</h1>
+          <h1 i18n>Document expiry</h1>
           <p>
-            FSSAI licences and leases of listings that have been approved. Alerts start
-            {{ settings.all().alertDays }} days before the end date, here and on the vendor’s first
-            screen.
+            <ng-container i18n
+              >FSSAI licences and leases of listings that have been approved. Alerts start
+              {{ settings.all().alertDays }} days before the end date, here and on the vendor’s
+              first screen.</ng-container
+            >
             @if (session.can('settings', 'see')) {
-              <a class="link" routerLink="/admin/settings"
+              <a class="link" routerLink="/admin/settings" i18n
                 >Change the {{ settings.all().alertDays }} days</a
               >
             }
@@ -40,7 +42,7 @@ type Tab = 'alerts' | ExpiryState;
       </div>
       <section class="panel panel--flush">
         <div class="panel-head">
-          <div class="row" role="group" aria-label="Show">
+          <div class="row" role="group" aria-label="Show" i18n-aria-label>
             @for (t of tabs(); track t.id) {
               <button
                 type="button"
@@ -56,13 +58,13 @@ type Tab = 'alerts' | ExpiryState;
         <table class="table table--cards">
           <thead>
             <tr>
-              <th scope="col">Document</th>
-              <th scope="col">Vendor</th>
-              <th scope="col">End date</th>
-              <th scope="col">Status</th>
-              <th scope="col">Last reminder</th>
+              <th scope="col" i18n>Document</th>
+              <th scope="col" i18n>Vendor</th>
+              <th scope="col" i18n>End date</th>
+              <th scope="col" i18n>Status</th>
+              <th scope="col" i18n>Last reminder</th>
               @if (session.can('documents')) {
-                <th scope="col"><span class="sr-only">Remind</span></th>
+                <th scope="col"><span class="sr-only" i18n>Remind</span></th>
               }
             </tr>
           </thead>
@@ -93,7 +95,7 @@ type Tab = 'alerts' | ExpiryState;
                   }
                 </td>
                 <td class="num">
-                  {{ r.d.expires ? (r.d.expires | date: 'd MMM y') : 'Not given' }}
+                  {{ r.d.expires ? (r.d.expires | date: 'd MMM y') : texts.notGiven }}
                   <div class="small muted">{{ text(r.d) }}</div>
                 </td>
                 <td>
@@ -105,7 +107,7 @@ type Tab = 'alerts' | ExpiryState;
                   @if (r.reminded) {
                     {{ r.reminded | date: 'd MMM, h:mm a' }}
                   } @else {
-                    <span class="muted">Not sent</span>
+                    <span class="muted" i18n>Not sent</span>
                   }
                 </td>
                 @if (session.can('documents')) {
@@ -115,16 +117,11 @@ type Tab = 'alerts' | ExpiryState;
                         type="button"
                         class="btn btn--outline btn--sm"
                         [attr.aria-label]="
-                          'Remind ' +
-                          r.vendor +
-                          ' about ' +
-                          r.d.property.name +
-                          ', ' +
-                          names[r.d.type]
+                          texts.remindAbout(r.vendor, r.d.property.name, names[r.d.type])
                         "
                         (click)="remind(r.d, r.vendor)"
                       >
-                        {{ r.reminded ? 'Remind again' : 'Remind vendor' }}
+                        {{ r.reminded ? texts.remindAgain : texts.remindVendor }}
                       </button>
                     }
                   </td>
@@ -134,10 +131,10 @@ type Tab = 'alerts' | ExpiryState;
           </tbody>
         </table>
         @if (!rows().length) {
-          <p class="empty">Nothing here.</p>
+          <p class="empty" i18n>Nothing here.</p>
         }
       </section>
-      <p class="small muted">
+      <p class="small muted" i18n>
         A listing stays live after a document ends. To take it offline, open the listing and suspend
         it.
       </p>
@@ -146,6 +143,15 @@ type Tab = 'alerts' | ExpiryState;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DocumentsPage {
+  /** Texts inside the expressions of the template. */
+  protected readonly texts = {
+    notGiven: $localize`Not given`,
+    remindAbout: (vendor: unknown, name: unknown, type: unknown) =>
+      $localize`Remind ${vendor}:vendor: about ${name}:name:, ${type}:type:`,
+    remindAgain: $localize`Remind again`,
+    remindVendor: $localize`Remind vendor`,
+  };
+
   protected readonly session = inject(SessionService);
   protected readonly settings = inject(SettingsService);
   private readonly service = inject(DocumentsService);
@@ -160,7 +166,7 @@ export class DocumentsPage {
   protected readonly tabs = computed(() =>
     (
       [
-        ['alerts', 'Needs attention'],
+        ['alerts', $localize`Needs attention`],
         ['expired', EXPIRY_LABELS.expired.label],
         ['soon', EXPIRY_LABELS.soon.label],
         ['missing', EXPIRY_LABELS.missing.label],
@@ -179,8 +185,8 @@ export class DocumentsPage {
   protected remind(d: ExpiringDocument, vendor: string): void {
     this.toast.show(
       this.service.remind(d)
-        ? `Reminder sent to ${vendor}`
-        : `${vendor} cannot sign in, so the reminder was not sent`,
+        ? $localize`Reminder sent to ${vendor}:vendor:`
+        : $localize`${vendor}:vendor: cannot sign in, so the reminder was not sent`,
     );
   }
 
