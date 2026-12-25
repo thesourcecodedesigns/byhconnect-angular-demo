@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { standsOf } from '@byh/layout';
-import { LAYOUT_VIEW, isRightClick } from '@byh/layout/viewer';
+import { LAYOUT_VIEW, focusItem, isRightClick, itemOf } from '@byh/layout/viewer';
 
 const TIER_COLOURS = 6;
 /** The drawing is a little wider than it is high. */
@@ -38,7 +38,14 @@ const wedge = (inner: number, outer: number, from: number, to: number): string =
 @Component({
   selector: 'byh-stadium-map',
   template: `
-    <svg viewBox="-50 -44 100 88" role="group" aria-label="Stands around the ground">
+    <svg
+      #svg
+      viewBox="-50 -44 100 88"
+      role="group"
+      aria-label="Stands around the ground"
+      aria-description="Arrow keys go from one stand to the next."
+      (focusin)="focused.set(itemId($event))"
+    >
       <ellipse class="grass" [attr.rx]="field()" [attr.ry]="field() * flatten" />
       <ellipse class="rope" [attr.rx]="field() - 1.5" [attr.ry]="(field() - 1.5) * flatten" />
       @if (cricket()) {
@@ -52,7 +59,8 @@ const wedge = (inner: number, outer: number, from: number, to: number): string =
       @for (s of shapes(); track s.id) {
         <g
           class="stand"
-          tabindex="0"
+          [attr.data-item]="s.id"
+          [attr.tabindex]="tabStop() === s.id ? 0 : -1"
           role="button"
           [class.selected]="s.id === view.openedId()"
           [class.full]="!s.free"
@@ -66,6 +74,7 @@ const wedge = (inner: number, outer: number, from: number, to: number): string =
           [attr.aria-disabled]="s.closed && !view.pickAny()"
           (click)="open(s)"
           (contextmenu)="openMenu($event, s.id)"
+          (keydown)="step($event, svg, s.id)"
           (keydown.enter)="open(s)"
           (keydown.space)="$event.preventDefault(); open(s)"
         >
@@ -146,6 +155,34 @@ export class StadiumMap {
       };
     }),
   );
+
+  protected readonly itemId = itemOf;
+  protected readonly focused = signal<string | null>(null);
+  /** The Tab key stops at one stand only. */
+  protected readonly tabStop = computed(() => {
+    const ids = this.stands().map((s) => s.id);
+    return [this.focused(), this.view.openedId()].find((id) => id && ids.includes(id)) ?? ids[0];
+  });
+
+  /** Goes around the ground, and from the last stand to the first. */
+  protected step(event: KeyboardEvent, map: Element, id: string): void {
+    const ids = this.stands().map((s) => s.id);
+    const last = ids.length - 1;
+    const at = ids.indexOf(id);
+    const after = at === last ? 0 : at + 1;
+    const before = at ? at - 1 : last;
+    const next = {
+      ArrowRight: after,
+      ArrowDown: after,
+      ArrowLeft: before,
+      ArrowUp: before,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (next === undefined || event.altKey || event.metaKey) return;
+    event.preventDefault();
+    focusItem(map, ids[next]);
+  }
 
   protected openMenu(event: MouseEvent, id: string): void {
     if (this.view.openId() === undefined || !isRightClick(event)) return;

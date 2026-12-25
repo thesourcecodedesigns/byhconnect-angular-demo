@@ -17,13 +17,22 @@ export interface LayoutLimits {
   capacity: number;
   /** Most tables, spaces or seats on one floor, level or stand. */
   unitsPerFloor: number;
+  /** Most seats in one row. */
+  seatsPerRow: number;
   /** Most price tiers. */
   tiers: number;
   /** Most stands around one ground. */
   stands: number;
 }
 
-const LIMITS: LayoutLimits = { label: 6, capacity: 24, unitsPerFloor: 1000, tiers: 6, stands: 40 };
+const LIMITS: LayoutLimits = {
+  label: 6,
+  capacity: 24,
+  unitsPerFloor: 1000,
+  seatsPerRow: 60,
+  tiers: 6,
+  stands: 40,
+};
 
 export const DEFAULT_LIMITS: Record<ViewType, LayoutLimits> = {
   tablePlan: LIMITS,

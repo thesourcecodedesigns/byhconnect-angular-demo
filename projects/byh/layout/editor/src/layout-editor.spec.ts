@@ -281,6 +281,7 @@ describe('LayoutEditor', () => {
     const start = seats();
     await select(3);
     await press(`Remove seat ${row}4`);
+    await select(0);
     await key(page().querySelector('.unit')!, 'ArrowLeft');
     await select(0);
     const other = aisles().value === '1' ? '2' : '1';
@@ -329,6 +330,7 @@ describe('LayoutEditor', () => {
       await settle();
     };
     const before = layout();
+    await select(0);
     await key(page().querySelector('.unit')!, 'ArrowRight');
     const after = layout();
     expect(after).not.toEqual(before);
@@ -536,6 +538,99 @@ describe('LayoutEditor', () => {
     expect(host.out().units).toEqual({});
     await undoMessage();
     expect(host.out().units).toEqual({ [unitId]: 'Broken' });
+  });
+
+  describe('several items', () => {
+    const units = () => [...page().querySelectorAll('.lv-canvas .unit')];
+    const add = async (index: number) => {
+      units()[index].dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true }),
+      );
+      await settle();
+    };
+    const bar = () => page().querySelector('.lv-group strong')?.textContent;
+
+    it('are selected, moved, copied and removed, each as one step to undo', async () => {
+      await show(restaurant());
+      const start = layout();
+      const [a, b] = start.floors[0].units;
+      const now = (id: string) => layout().floors[0].units.find((u) => u.unitId === id)!;
+      await select(0);
+      await add(1);
+      expect(popover()).toBeNull();
+      expect(bar()).toBe('2 tables selected');
+      await key(units()[0], 'ArrowRight');
+      expect([now(a.unitId).x, now(b.unitId).x]).toEqual([a.x + 1, b.x + 1]);
+      await press('Undo');
+      expect(layout()).toEqual(start);
+
+      await press('Copy');
+      expect(layout().floors[0].units.length).toBe(start.floors[0].units.length + 2);
+      expect(new Set(layout().floors[0].units.map((u) => u.label)).size).toBe(
+        layout().floors[0].units.length,
+      );
+      const [c, d] = layout().floors[0].units.slice(-2);
+      expect([d.x - c.x, d.y - c.y]).toEqual([b.x - a.x, b.y - a.y]);
+      expect(bar()).toBe('2 tables selected');
+      await key(units()[0], 'Delete');
+      expect(layout().floors[0].units).toEqual(start.floors[0].units);
+      expect(bar()).toBeUndefined();
+    });
+
+    it('are disabled together, and keep the reasons they had', async () => {
+      await show(restaurant());
+      const ids = layout().floors[0].units.map((u) => u.unitId);
+      host.out.set({ units: { [ids[0]]: 'Broken' }, floors: {} });
+      await add(0);
+      await add(1);
+      await rightClick(units()[1]);
+      expect(choices()).toEqual(['Disable all', 'Copy', 'Remove 2 tables']);
+      await press('Disable all');
+      expect(host.out().units).toEqual({ [ids[0]]: 'Broken', [ids[1]]: '' });
+      expect(page().textContent).toContain('2 tables are out of service.');
+      expect(button('Enable all')).toBeDefined();
+      await undoMessage();
+      expect(host.out().units).toEqual({ [ids[0]]: 'Broken' });
+      await rightClick(units()[3]);
+      expect(choices()[0]).toMatch(/^Edit table/);
+    });
+
+    it('can be every seat, whole rows, or nothing again with Esc', async () => {
+      await show(cinema());
+      const { units: seats } = layout().floors[0];
+      const inRow = (row: string) => seats.filter((u) => u.row === row).length;
+      await add(0);
+      await add(seats.findIndex((u) => u.row === 'B'));
+      await press('Select whole rows');
+      expect(bar()).toBe(`${inRow('A') + inRow('B')} seats selected`);
+      expect(button('Select whole rows')).toBeUndefined();
+      expect(button('Line up')).toBeUndefined();
+      await key(units()[0], 'Escape');
+      expect(bar()).toBeUndefined();
+      units()[0].dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'a', ctrlKey: true, bubbles: true, cancelable: true }),
+      );
+      await settle();
+      expect(bar()).toBe(`${seats.length} seats selected`);
+    });
+
+    it('join with a click while “Select several” is on', async () => {
+      await show(restaurant());
+      await press('Select several');
+      for (const i of [0, 1, 2])
+        units()[i].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await settle();
+      expect(bar()).toBe('3 tables selected');
+      expect(popover()).toBeNull();
+    });
+  });
+
+  it('curves the rows of a level, and undoes it', async () => {
+    await show(cinema());
+    await fill('Shape of the rows', 'strong');
+    expect(layout().floors[0].rowShape).toBe('strong');
+    await press('Undo');
+    expect(layout().floors[0].rowShape).toBeUndefined();
   });
 
   it('opens the menu for a mouse only', async () => {

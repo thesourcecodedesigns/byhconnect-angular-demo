@@ -1,6 +1,11 @@
 @let f = editing.floor();
 @let w = editing.category().words;
-<byh-editor-frame [open]="open()" (unitMoved)="move($event)" (unitRemoved)="remove()">
+<byh-editor-frame
+  [open]="open()"
+  (unitMoved)="move($event)"
+  (unitRemoved)="remove()"
+  (unitsCopied)="copyAll($event)"
+>
   <ng-template #bar><byh-floor-tabs label="Floors" one="Floor" (added)="addFloor()" /></ng-template>
 
   <ng-template #add>
@@ -134,7 +139,8 @@
   <ng-template #place>
     <h2>{{ isSpaces() ? f.label : 'Floor ' + f.label }}</h2>
     <p class="lv-muted lv-small">
-      Select a {{ w.one }} to change it. Drag it, or use the arrow keys, to move it.
+      Select a {{ w.one }} to change it. Drag it, or use the arrow keys once it is selected, to move
+      it. Hold Shift, or draw a box, to select several.
     </p>
     <byh-floor-length label="Floor length" [min]="12" />
   </ng-template>

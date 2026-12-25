@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { newId, newLevel } from '@byh/layout';
 import { EditorFrame, FloorLength, FloorTabs, LAYOUT_EDITING, TextField } from '@byh/layout/editor';
 
-import { AddRows, RowActions, RowEditing, RowForm, RowList } from './rows';
+import { AddRows, RowActions, RowEditing, RowForm, RowList, RowShapeField } from './rows';
 import { Tiers } from './tiers';
 
 /** Changes the levels, rows and price tiers of a seat map. */
@@ -16,6 +16,7 @@ import { Tiers } from './tiers';
     RowActions,
     RowForm,
     RowList,
+    RowShapeField,
     TextField,
     Tiers,
   ],
@@ -25,6 +26,7 @@ import { Tiers } from './tiers';
       [open]="rows.open()"
       (unitMoved)="rows.move($event)"
       (unitRemoved)="rows.removeSeat()"
+      (unitsCopied)="rows.copy($event)"
     >
       <ng-template #bar>
         <byh-floor-tabs label="Levels" one="Level" (added)="addLevel()" />
@@ -37,7 +39,8 @@ import { Tiers } from './tiers';
       <ng-template #place>
         <h2>{{ f.label }}</h2>
         <p class="lv-muted lv-small">
-          Select a seat to change its row. Drag a row, or use the arrow keys, to move it.
+          Select a seat to change its row. Drag a row, or use the arrow keys once a seat is
+          selected, to move it. Hold Shift, or draw a box, to select several seats.
         </p>
         <byh-text-field
           label="Level name"
@@ -45,6 +48,7 @@ import { Tiers } from './tiers';
           [value]="f.label"
           (changed)="rename($event)"
         />
+        <byh-row-shape />
         <div class="lv-row">
           <byh-floor-length />
           @if (editing.layout().floors.length > 1) {

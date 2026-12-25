@@ -117,13 +117,23 @@ export class LayoutEditor implements Omit<LayoutEditing, 'layout'> {
     const floors = this.layout()?.floors ?? [];
     return (floors.find((f) => f.id === this.openId()) ?? floors[0]) as LayoutFloor;
   });
-  private readonly chosen = signal<string | null>(null);
-  readonly selectedId = this.chosen.asReadonly();
+  private readonly selection = signal<readonly string[]>([]);
+  readonly selectedId = computed(() =>
+    this.selection().length === 1 ? this.selection()[0] : null,
+  );
+  readonly group = computed<ReadonlySet<string>>(() => {
+    if (this.selection().length < 2) return new Set();
+    // Undo can take some of them away.
+    const { units, landmarks } = this.floor();
+    const there = new Set([...units.map((u) => u.unitId), ...landmarks.map((l) => l.id)]);
+    return new Set(this.selection().filter((id) => there.has(id)));
+  });
+  readonly selectMany = signal(false);
   readonly unit = computed(
-    () => this.floor().units.find((u) => u.unitId === this.chosen()) ?? null,
+    () => this.floor().units.find((u) => u.unitId === this.selectedId()) ?? null,
   );
   readonly landmark = computed(
-    () => this.floor().landmarks.find((l) => l.id === this.chosen()) ?? null,
+    () => this.floor().landmarks.find((l) => l.id === this.selectedId()) ?? null,
   );
   readonly problems = computed(() => {
     const layout = this.layout();
@@ -213,9 +223,20 @@ export class LayoutEditor implements Omit<LayoutEditing, 'layout'> {
   }
 
   select(id: string | null): void {
-    this.chosen.set(id);
+    this.selection.set(id ? [id] : []);
     if (!id) this.close();
     this.hush();
+  }
+
+  toggle(id: string): void {
+    const list = this.selection();
+    this.selectAll(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+  }
+
+  selectAll(ids: readonly string[], add = false): void {
+    this.close();
+    this.hush();
+    this.selection.update((list) => [...new Set(add ? [...list, ...ids] : ids)]);
   }
 
   open(id: string): void {
@@ -234,7 +255,7 @@ export class LayoutEditor implements Omit<LayoutEditing, 'layout'> {
 
   openMenu(kind: 'item' | 'stand', id: string, at: { x: number; y: number }): void {
     if (kind === 'stand') this.openFloor(id);
-    else this.select(id);
+    else if (!this.group().has(id)) this.select(id);
     this.opened.set(kind);
     this.menuAt.set(at);
   }

@@ -1,4 +1,4 @@
-import { InjectionToken, type Signal, type TemplateRef } from '@angular/core';
+import { InjectionToken, type Signal, type TemplateRef, type WritableSignal } from '@angular/core';
 import type {
   Landmark,
   Layout,
@@ -23,7 +23,12 @@ export interface LayoutEditing {
   /** The open floor, level or stand. */
   readonly floor: Signal<LayoutFloor>;
   readonly outOfService: Signal<OutOfService>;
+  /** The item that is selected by itself. Null while several are. */
   readonly selectedId: Signal<string | null>;
+  /** Several items of the open floor that are selected together. Empty when it is one or none. */
+  readonly group: Signal<ReadonlySet<string>>;
+  /** Every click adds an item to the selection or takes it away, without holding Shift. */
+  readonly selectMany: WritableSignal<boolean>;
   readonly unit: Signal<LayoutUnit | null>;
   readonly landmark: Signal<Landmark | null>;
   readonly problems: Signal<LayoutProblem[]>;
@@ -54,11 +59,15 @@ export interface LayoutEditing {
 
   /** Chooses an item without opening it. An open popover moves along, and closes on null. */
   select(id: string | null): void;
+  /** Adds an item to the selection, or takes it away. */
+  toggle(id: string): void;
+  /** Selects several items. With `add`, what was selected before stays selected. */
+  selectAll(ids: readonly string[], add?: boolean): void;
   /** Chooses an item and opens its popover, for example after adding it. */
   open(id: string): void;
   /** Opens the popover of a stand, which is a floor. */
   openStand(floorId: string): void;
-  /** Chooses an item or stand and opens its menu at a place in the window. */
+  /** Opens the menu of an item or stand at a place in the window. A group that has the item stays selected. */
   openMenu(kind: 'item' | 'stand', id: string, at: { x: number; y: number }): void;
   close(): void;
   /** Takes something out of service, or puts it back. It counts at once and is not a step to undo. */

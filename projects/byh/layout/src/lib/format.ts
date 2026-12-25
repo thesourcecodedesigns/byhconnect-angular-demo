@@ -16,6 +16,9 @@ export interface Stand {
   gate: string;
 }
 
+/** How the rows of seats run. `angled` turns the blocks at the sides to the stage. */
+export type RowShape = 'straight' | 'gentle' | 'strong' | 'angled';
+
 export interface LayoutFloor {
   id: string;
   label: string;
@@ -26,6 +29,8 @@ export interface LayoutFloor {
   units: LayoutUnit[];
   /** Stadiums only: each floor is one stand, and its rows are named from A again. */
   stand?: Stand;
+  /** Seat maps only. Straight when it is left out. Positions are always the ones of straight rows. */
+  rowShape?: RowShape;
 }
 
 export interface Box {

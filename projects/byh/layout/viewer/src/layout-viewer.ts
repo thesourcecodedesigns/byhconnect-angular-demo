@@ -19,11 +19,13 @@ import {
   type OutOfService,
   type UnitStatus,
   isOutOfService,
+  placementOf,
   withOverrides,
 } from '@byh/layout';
 
 import { DesignLoader } from './design-loader';
 import {
+  type ItemBox,
   type ItemMenu,
   type ItemMove,
   LAYOUT_VIEW,
@@ -84,18 +86,26 @@ export class LayoutViewer implements LayoutView {
   /** What is broken or under repair, such as a damaged seat or a whole stand. */
   readonly outOfService = input<OutOfService>(ALL_IN_SERVICE);
   readonly selectedId = input<string | null>(null);
+  /** While editing: several items that are selected together. */
+  readonly selectedIds = input<ReadonlySet<string>>(new Set());
+  /** While editing: every click adds an item or takes it away, without holding Shift. */
+  readonly selectMany = input(false);
   /** The item or stand whose popover is open. Leave it out when items open neither a popover nor a menu. */
   readonly openId = input<string | null>();
   readonly problemIds = input<ReadonlySet<string>>(new Set());
   /** Lets a partner choose taken units too. */
   readonly pickAny = input(false);
-  /** Items can be dragged, or moved with the arrow keys. */
+  /** Items can be dragged, or moved with the arrow keys once they are selected. */
   readonly editable = input(false);
   /** A photo to trace over. It is never part of the layout. */
   readonly backdrop = input<string | null>(null);
 
   /** The unit or landmark that was chosen, or null after a click on empty floor while editing. */
   readonly pick = output<string | null>();
+  /** While editing, an item must join the selection or leave it. */
+  readonly toggled = output<string>();
+  /** While editing, a box was drawn around items. */
+  readonly boxed = output<ItemBox>();
   /** While editing, a unit or landmark was clicked without dragging it, or Enter was pressed on it. */
   readonly opened = output<string>();
   /** An item or stand was right clicked. Only sent while `openId` is set, so that others keep the menu of the browser. */
@@ -128,7 +138,7 @@ export class LayoutViewer implements LayoutView {
   readonly pinches = signal(0);
   protected readonly next = (n: number): number => n + 1;
   protected readonly ratio = computed(() =>
-    this.overview() ? 100 / 88 : this.floor().width / this.floor().height,
+    this.overview() ? 100 / 88 : this.floor().width / placementOf(this.floor()).height,
   );
   /** The smallest item on show, as a part of the width of the drawing. */
   protected readonly smallest = computed(() => {
@@ -176,6 +186,14 @@ export class LayoutViewer implements LayoutView {
 
   choose(id: string | null): void {
     this.pick.emit(id);
+  }
+
+  toggle(id: string): void {
+    this.toggled.emit(id);
+  }
+
+  chooseMany(box: ItemBox): void {
+    this.boxed.emit(box);
   }
 
   openItem(id: string): void {

@@ -3,13 +3,16 @@
   class="plan"
   [class.editable]="editable()"
   [class.any]="view.pickAny()"
-  [attr.viewBox]="'0 0 ' + floor().width + ' ' + floor().height"
+  [class.many]="view.selectMany()"
+  [attr.viewBox]="'0 0 ' + floor().width + ' ' + height()"
   role="group"
   [attr.aria-label]="'Floor ' + floor().label"
+  [attr.aria-description]="help()"
+  (focusin)="focusIn($event)"
   (pointermove)="moveDrag($event)"
   (pointerup)="endDrag()"
   (pointercancel)="cancelDrag()"
-  (pointerdown)="clear($event)"
+  (pointerdown)="startBox($event)"
 >
   @if (editable()) {
     <defs>
@@ -19,24 +22,25 @@
     </defs>
   }
   @if (view.backdrop()) {
-    <image [attr.href]="view.backdrop()" x="0" y="0" [attr.width]="floor().width" [attr.height]="floor().height" opacity="0.4" />
+    <image [attr.href]="view.backdrop()" x="0" y="0" [attr.width]="floor().width" [attr.height]="height()" opacity="0.4" />
   }
   @if (editable()) {
-    <rect [attr.width]="floor().width" [attr.height]="floor().height" fill="url(#layout-grid)" />
+    <rect [attr.width]="floor().width" [attr.height]="height()" fill="url(#layout-grid)" />
   }
 
   @for (s of sectionLabels(); track s.id) {
-    <text class="section" [attr.x]="s.x" [attr.y]="s.y">{{ s.label }}</text>
+    <text class="section" [attr.transform]="s.transform">{{ s.label }}</text>
   }
 
   @for (l of landmarks(); track l.id) {
     <g
       class="landmark"
+      [attr.data-item]="l.id"
       [class]="'landmark--' + l.kind"
-      [class.selected]="selectedId() === l.id"
+      [class.selected]="isSelected(l.id)"
       [class.problem]="view.problemIds().has(l.id)"
       [attr.transform]="'translate(' + l.x + ' ' + l.y + ')'"
-      [attr.tabindex]="editable() ? 0 : null"
+      [attr.tabindex]="editable() ? (tabStop() === l.id ? 0 : -1) : null"
       [attr.role]="editable() ? 'button' : 'img'"
       [attr.aria-label]="l.label"
       [attr.aria-haspopup]="popup(l.id) === null ? null : 'dialog'"
@@ -54,18 +58,19 @@
   @for (u of units(); track u.unitId) {
     <g
       class="unit"
+      [attr.data-item]="u.unitId"
       [class]="'unit--' + u.status"
       [class.out]="u.out"
       [class.space]="u.shape === 'space'"
-      [class.selected]="selectedId() === u.unitId"
+      [class.selected]="isSelected(u.unitId)"
       [class.problem]="view.problemIds().has(u.unitId)"
-      [attr.transform]="'translate(' + u.x + ' ' + u.y + ')'"
-      tabindex="0"
+      [attr.transform]="spots().get(u.unitId)!.transform"
+      [attr.tabindex]="tabStop() === u.unitId ? 0 : -1"
       role="button"
       [attr.aria-label]="u.text"
       [attr.aria-haspopup]="popup(u.unitId) === null ? null : 'dialog'"
       [attr.aria-expanded]="popup(u.unitId)"
-      [attr.aria-pressed]="selectedId() === u.unitId || u.status === 'selected'"
+      [attr.aria-pressed]="isSelected(u.unitId) || u.status === 'selected'"
       [attr.aria-disabled]="blocked(u)"
       (pointerdown)="startDrag($event, u.unitId, u)"
       (contextmenu)="openMenu($event, u.unitId)"
@@ -105,5 +110,8 @@
         }
       }
     </g>
+  }
+  @if (box(); as b) {
+    <rect class="marquee" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.h" />
   }
 </svg>

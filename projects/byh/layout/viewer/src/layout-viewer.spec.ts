@@ -14,6 +14,9 @@ import { type LayoutPart, LayoutViewer } from '@byh/layout/viewer';
       [statuses]="statuses()"
       [pickAny]="pickAny()"
       [editable]="editable()"
+      [selectedId]="selectedId()"
+      [selectedIds]="selectedIds()"
+      (toggled)="toggles.push($event)"
       [(floorId)]="floorId"
       (pick)="picked.push($event)"
       (moved)="moves.push($event)"
@@ -28,6 +31,9 @@ class Host {
   readonly pickAny = signal(false);
   readonly editable = signal(false);
   readonly floorId = signal('');
+  readonly selectedId = signal<string | null>(null);
+  readonly selectedIds = signal<ReadonlySet<string>>(new Set());
+  readonly toggles: string[] = [];
   readonly picked: (string | null)[] = [];
   readonly moves: unknown[] = [];
 }
@@ -181,7 +187,103 @@ describe('LayoutViewer', () => {
     });
   });
 
-  it('moves a whole row with the arrow keys, only while editing', async () => {
+  describe('arrow keys', () => {
+    const key = async (name: string, options: KeyboardEventInit = {}) => {
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...options }),
+      );
+      await fixture.whenStable();
+    };
+    const at = () => document.activeElement!.getAttribute('aria-label')!.split(',')[0];
+    const stops = () => page().querySelectorAll('svg [tabindex="0"]').length;
+
+    it('go through the seats, which are one stop for the Tab key', async () => {
+      document.body.append(page());
+      await show(cinema());
+      expect(stops()).toBe(1);
+      all('.unit')[0].focus();
+      await key('ArrowRight');
+      expect(at()).toBe('Seat A2');
+      await key('ArrowDown');
+      expect(at()).toMatch(/^Seat B/);
+      await key('End');
+      const { units } = fixture.componentInstance.layout().floors[0];
+      expect(at()).toBe(`Seat ${units.filter((u) => u.row === 'B').at(-1)!.label}`);
+      await key('ArrowRight');
+      expect(at()).toBe('Seat C1');
+      await key('Home', { ctrlKey: true });
+      expect(at()).toBe('Seat A1');
+      await key('ArrowLeft');
+      expect(at()).toBe('Seat A1');
+      await key('End', { ctrlKey: true });
+      expect(stops()).toBe(1);
+      expect(document.activeElement!.getAttribute('tabindex')).toBe('0');
+    });
+
+    it('reach every table, and landmarks only while editing', async () => {
+      document.body.append(page());
+      await show(restaurant());
+      const { units, landmarks } = fixture.componentInstance.layout().floors[0];
+      const reached = async () => {
+        await key('Home', { ctrlKey: true });
+        const seen = new Set<Element>();
+        while (!seen.has(document.activeElement!)) {
+          seen.add(document.activeElement!);
+          await key('ArrowRight');
+        }
+        return seen.size;
+      };
+      all('.unit')[0].focus();
+      expect(await reached()).toBe(units.length);
+      fixture.componentInstance.editable.set(true);
+      await fixture.whenStable();
+      expect(await reached()).toBe(units.length + landmarks.length);
+    });
+
+    it('go around the stands', async () => {
+      document.body.append(page());
+      await show(stadium());
+      expect(stops()).toBe(1);
+      all('.stand')[0].focus();
+      await key('ArrowLeft');
+      expect(document.activeElement).toBe([...all('.stand')].at(-1));
+      await key('ArrowRight');
+      expect(document.activeElement).toBe(all('.stand')[0]);
+    });
+  });
+
+  it('moves everything that is selected together', async () => {
+    await show(restaurant());
+    const host = fixture.componentInstance;
+    const [a, b] = host.layout().floors[0].units;
+    host.editable.set(true);
+    host.selectedIds.set(new Set([a.unitId, b.unitId]));
+    await fixture.whenStable();
+    all('.unit')[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    expect(host.moves).toEqual([{ id: a.unitId, dx: 0, dy: 1, ids: [a.unitId, b.unitId] }]);
+    all('.unit')[2].dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true }),
+    );
+    expect(host.toggles).toEqual([host.layout().floors[0].units[2].unitId]);
+  });
+
+  it('draws curved rows in a taller drawing, and turns the seats at the ends', async () => {
+    const straight = build(cinema());
+    await show(cinema());
+    const box = () =>
+      page().querySelector('svg.plan')!.getAttribute('viewBox')!.split(' ').map(Number);
+    const height = box()[3];
+    expect(all('.unit')[0].getAttribute('transform')).not.toContain('rotate');
+    fixture.componentInstance.layout.set({
+      ...straight,
+      floors: straight.floors.map((f) => ({ ...f, rowShape: 'strong' as const })),
+    });
+    await fixture.whenStable();
+    expect(box()[3]).toBeGreaterThan(height);
+    expect(all('.unit')[0].getAttribute('transform')).toContain('rotate(');
+  });
+
+  it('moves a whole row with the arrow keys, only while it is selected', async () => {
     await show(cinema());
     const host = fixture.componentInstance;
     const right = () =>
@@ -189,6 +291,10 @@ describe('LayoutViewer', () => {
     right();
     expect(host.moves).toEqual([]);
     host.editable.set(true);
+    await fixture.whenStable();
+    right();
+    expect(host.moves).toEqual([]);
+    host.selectedId.set(host.layout().floors[0].units[0].unitId);
     await fixture.whenStable();
     right();
     expect(host.moves).toEqual([

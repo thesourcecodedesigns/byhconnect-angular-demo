@@ -24,9 +24,19 @@
   </div>
 </div>
 @let trace = editing.category().features.trace && !editing.phone();
-@if (add() || trace) {
+@if (add() || !editing.phone()) {
   <div class="lv-row">
     <ng-container [ngTemplateOutlet]="add() ?? null" />
+    @if (!editing.phone()) {
+      <button
+        type="button"
+        class="lv-btn"
+        [attr.aria-pressed]="editing.selectMany()"
+        (click)="selectMany(!editing.selectMany())"
+      >
+        <byh-icon name="select" />Select several
+      </button>
+    }
     @if (trace) {
       @if (photo()) {
         <button type="button" class="lv-btn" (click)="clearPhoto()">
@@ -46,14 +56,57 @@
     }
   </div>
 }
-<div role="status">
-  @if (editing.message(); as m) {
-    <p class="lv-note">
-      <byh-icon name="alert" />{{ m }}
-      @if (editing.undoMessage(); as undo) {
-        <button type="button" class="lv-link" (click)="undo()">Undo</button>
-      }
-    </p>
+<div class="lv-notices">
+  <div role="status">
+    @if (editing.message(); as m) {
+      <p class="lv-note">
+        <byh-icon name="alert" />{{ m }}
+        @if (editing.undoMessage(); as undo) {
+          <button type="button" class="lv-link" (click)="undo()">Undo</button>
+        }
+      </p>
+    }
+  </div>
+  @if (group.on() && !editing.phone()) {
+    <section class="lv-group" aria-label="Selection">
+      <strong role="status">{{ group.title() }} selected</strong>
+      <div class="lv-row">
+        @if (group.rows().length && !group.hasWholeRows()) {
+          <button type="button" class="lv-btn" (click)="group.selectWholeRows()">
+            Select whole rows
+          </button>
+        }
+        @if (group.canAlign()) {
+          <byh-menu [choices]="edges" (chosen)="group.align($event)">
+            <byh-icon name="align" />Line up
+          </byh-menu>
+        }
+        @if (group.units().length) {
+          <button type="button" class="lv-btn" (click)="copyGroup()">
+            <byh-icon name="copy" />{{ group.rows().length ? 'Copy rows' : 'Copy' }}
+          </button>
+          <byh-choice-field
+            class="lv-beside"
+            placeholder="Different"
+            [label]="group.sectionWord()"
+            [choices]="f.sections"
+            [value]="group.sectionId()"
+            (changed)="group.setSection($event)"
+          />
+        }
+        @if (group.canDisable()) {
+          <button type="button" class="lv-btn" (click)="serviceGroup()">
+            <byh-icon [name]="group.out() ? 'check' : 'ban'" />{{
+              group.out() ? 'Enable all' : 'Disable all'
+            }}
+          </button>
+        }
+        <button type="button" class="lv-btn lv-btn--danger" (click)="removeGroup()">
+          <byh-icon name="remove" />Remove all
+        </button>
+        <button type="button" class="lv-btn lv-btn--text" (click)="clearGroup()">Clear</button>
+      </div>
+    </section>
   }
 </div>
 
@@ -91,6 +144,10 @@
           [floorId]="f.id"
           [editable]="true"
           [selectedId]="editing.selectedId()"
+          [selectedIds]="editing.group()"
+          [selectMany]="editing.selectMany()"
+          (toggled)="toggle($event)"
+          (boxed)="editing.selectAll($event.ids, $event.add)"
           [problemIds]="editing.problemIds()"
           [backdrop]="photo()"
           [openId]="popover() && editing.openKind() !== 'stand' ? editing.selectedId() : null"

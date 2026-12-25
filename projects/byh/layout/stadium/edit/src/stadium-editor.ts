@@ -25,6 +25,7 @@ import {
   RowEditing,
   RowForm,
   RowList,
+  RowShapeField,
   SeatsEditor,
   Tiers,
 } from '@byh/layout/seats/edit';
@@ -46,6 +47,7 @@ const RINGS: { id: StandRing; label: string }[] = [
     RowActions,
     RowForm,
     RowList,
+    RowShapeField,
     TextField,
     Tiers,
     Toolbar,
@@ -57,6 +59,7 @@ const RINGS: { id: StandRing; label: string }[] = [
       [open]="open()"
       (unitMoved)="rows.move($event)"
       (unitRemoved)="rows.removeSeat()"
+      (unitsCopied)="rows.copy($event)"
     >
       <ng-template #bar>
         <div class="lv-row">
@@ -144,8 +147,10 @@ const RINGS: { id: StandRing; label: string }[] = [
         <h2>{{ f.label }}</h2>
         <p class="lv-muted lv-small">
           Choose the stand above to change its name, gate and category. Select a seat to change its
-          row. Drag a row, or use the arrow keys, to move it.
+          row. Drag a row, or use the arrow keys once a seat is selected, to move it. Hold Shift, or
+          draw a box, to select several seats.
         </p>
+        <byh-row-shape />
         <div class="lv-row">
           <byh-floor-length />
         </div>
