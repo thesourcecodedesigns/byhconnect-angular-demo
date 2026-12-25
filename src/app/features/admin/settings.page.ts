@@ -5,9 +5,11 @@ import { IconComponent } from '../../ui/icon.component';
 import { AmenitySettingsComponent } from './settings/amenity-settings.component';
 import { LimitSettingsComponent } from './settings/limit-settings.component';
 import { PolicySettingsComponent } from './settings/policy-settings.component';
+import { PriceSettingsComponent } from './settings/price-settings.component';
+import { TicketSettingsComponent } from './settings/ticket-settings.component';
 import { TypeSettingsComponent } from './settings/type-settings.component';
 
-type Tab = 'limits' | 'policies' | 'amenities' | 'types';
+type Tab = 'limits' | 'prices' | 'policies' | 'amenities' | 'types';
 
 /** The rules and lists that apply to every vendor. */
 @Component({
@@ -17,6 +19,8 @@ type Tab = 'limits' | 'policies' | 'amenities' | 'types';
     IconComponent,
     LimitSettingsComponent,
     PolicySettingsComponent,
+    PriceSettingsComponent,
+    TicketSettingsComponent,
     TypeSettingsComponent,
   ],
   template: `
@@ -48,8 +52,12 @@ type Tab = 'limits' | 'policies' | 'amenities' | 'types';
         @case ('limits') {
           <app-limit-settings />
         }
+        @case ('prices') {
+          <app-price-settings />
+        }
         @case ('policies') {
           <app-policy-settings />
+          <app-ticket-settings />
         }
         @case ('amenities') {
           <app-amenity-settings />
@@ -67,7 +75,8 @@ export class SettingsPage {
   protected readonly tab = signal<Tab>('limits');
   protected readonly tabs: { id: Tab; label: string }[] = [
     { id: 'limits', label: 'Amounts and time limits' },
-    { id: 'policies', label: 'Cancellation policies' },
+    { id: 'prices', label: 'Prices and taxes' },
+    { id: 'policies', label: 'Cancellation and tickets' },
     { id: 'amenities', label: 'Amenities' },
     { id: 'types', label: 'Property types' },
   ];

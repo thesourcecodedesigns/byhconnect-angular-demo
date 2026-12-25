@@ -2,10 +2,11 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 
-import { pickTogether, ticketTotal } from '../../core/data/event-rules';
+import { pickTogether } from '../../core/data/event-rules';
 import type { UnitStatus, VenueEvent } from '../../core/models';
 import { EventsService } from '../../core/services/events.service';
 import { ToastService } from '../../core/services/toast.service';
+import { PriceBreakdownComponent } from '../../ui/price-breakdown.component';
 import { LayoutViewComponent } from '../../layout-view/layout-view.component';
 import { InrPipe } from '../../ui/inr.pipe';
 import { ClockPipe } from '../../ui/time.pipe';
@@ -13,7 +14,14 @@ import { ClockPipe } from '../../ui/time.pipe';
 /** The guest's seat picker at phone size. */
 @Component({
   selector: 'app-ticket-preview',
-  imports: [ClockPipe, DatePipe, InrPipe, LayoutViewComponent, MatDialogModule],
+  imports: [
+    ClockPipe,
+    DatePipe,
+    InrPipe,
+    LayoutViewComponent,
+    MatDialogModule,
+    PriceBreakdownComponent,
+  ],
   template: `
     @let s = show();
     <div class="phone">
@@ -74,11 +82,13 @@ import { ClockPipe } from '../../ui/time.pipe';
       </div>
       <footer aria-live="polite">
         @if (picked().length) {
-          <p>
-            <strong>{{ total() | inr }}</strong> for {{ picked().length }}
-            {{ picked().length === 1 ? 'seat' : 'seats' }}
-          </p>
           <p class="small">{{ seatsText() }}</p>
+          <app-price-breakdown
+            class="small"
+            kind="ticket"
+            [parts]="quote().parts"
+            [detail]="picked().length + (picked().length === 1 ? ' seat' : ' seats')"
+          />
         } @else {
           <p>
             {{
@@ -167,7 +177,7 @@ export class TicketPreviewComponent {
     ...this.taken(),
     ...Object.fromEntries(this.picked().map((id) => [id, 'selected' as const])),
   }));
-  protected readonly total = computed(() => ticketTotal(this.layout(), this.show(), this.picked()));
+  protected readonly quote = computed(() => this.service.quote(this.show(), this.picked()));
   protected readonly seatsText = computed(() => this.service.seatsText(this.show(), this.picked()));
 
   protected tierIndex(id: string): number {

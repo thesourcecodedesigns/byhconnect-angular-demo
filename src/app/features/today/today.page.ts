@@ -21,6 +21,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { KIND_TEXT } from '../../ui/booking-text';
 import type { IconName } from '../../ui/icons';
 import { IconComponent } from '../../ui/icon.component';
+import { CollectService } from '../bookings/collect.service';
 import { StatusTagComponent } from '../../ui/status-tag.component';
 import { ClockPipe } from '../../ui/time.pipe';
 
@@ -46,6 +47,7 @@ export class TodayPage {
   private readonly spaces = inject(SpacesService);
   private readonly announcements = inject(AnnouncementsService);
   private readonly documents = inject(DocumentsService);
+  private readonly collect = inject(CollectService);
   private readonly toast = inject(ToastService);
 
   /** Important notices stay at the top until this person reads them. */
@@ -256,8 +258,7 @@ export class TodayPage {
   }
 
   protected checkOut(b: Booking): void {
-    this.bookings.complete(b.id);
-    this.toast.show(`${b.guestName} ${KIND_TEXT[b.kind].left}`);
+    void this.collect.finish(b);
   }
 
   private waiting(list: Booking[]): number {

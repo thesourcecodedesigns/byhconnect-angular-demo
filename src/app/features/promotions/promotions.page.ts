@@ -73,6 +73,12 @@ export class PromotionsPage {
     return p?.kind === 'stay' ? (p.roomTypes[0]?.basePrice ?? 0) : (p?.dining.pricePerPerson ?? 0);
   });
 
+  protected readonly rule = computed(() =>
+    this.session.property()?.kind === 'restaurant'
+      ? 'Guests who book a table for a date in this period get the discount on their food bill.'
+      : 'It comes off the price before tax, for visits that start in this period. When two offers run on the same day, guests get the larger one.',
+  );
+
   protected state(p: Promotion): { label: string; tone: string } {
     if (p.to < this.day) return { label: 'Ended', tone: '' };
     if (p.paused) return { label: 'Paused', tone: 'tag--wait' };

@@ -1,20 +1,21 @@
 import { formatDate } from '@angular/common';
 import { Pipe, type PipeTransform } from '@angular/core';
 
-import { SPACE_DURATIONS } from '../core/data/spaces';
+import { durationLabel } from '../core/data/spaces';
 import type { Booking, BookingKind } from '../core/models';
 import { clock } from './time.pipe';
 
 /** The words that change with what was booked. */
 export const KIND_TEXT: Record<
   BookingKind,
-  { unit: string; amount: string; arrive: string; arrived: string; left: string }
+  { unit: string; amount: string; arrive: string; arrived: string; finish: string; left: string }
 > = {
   stay: {
     unit: 'Room',
     amount: 'Total',
     arrive: 'Check in',
     arrived: 'checked in',
+    finish: 'Check out',
     left: 'checked out',
   },
   table: {
@@ -22,31 +23,34 @@ export const KIND_TEXT: Record<
     amount: 'Hold',
     arrive: 'Seat guests',
     arrived: 'seated',
+    finish: 'Free table',
     left: 'has left. The table is free',
   },
   space: {
     unit: 'Space',
-    amount: 'Rental',
+    amount: 'Total',
     arrive: 'Hand over space',
     arrived: 'has the space now',
+    finish: 'Finish',
     left: 'has finished. The space is free',
   },
   ticket: {
     unit: 'Seats',
-    amount: 'Tickets',
+    amount: 'Total',
     arrive: 'Admit',
     arrived: 'admitted',
+    finish: 'Finish',
     left: 'has left',
   },
 };
 
 /** For example "25 Dec to 27 Dec", or "Fri, 25 Dec, 7:30 PM". */
 export const bookingWhen = (
-  b: Pick<Booking, 'kind' | 'start' | 'end' | 'time' | 'duration'>,
+  b: Pick<Booking, 'kind' | 'start' | 'end' | 'time' | 'duration' | 'hours'>,
 ): string => {
   const day = (iso: string, format: string) => formatDate(iso, format, 'en-IN');
   if (b.kind === 'stay') return `${day(b.start, 'd MMM')} to ${day(b.end, 'd MMM')}`;
-  const length = b.duration ? `, ${SPACE_DURATIONS[b.duration].label.toLowerCase()}` : '';
+  const length = b.duration ? `, ${durationLabel(b.duration, b.hours ?? 0).toLowerCase()}` : '';
   return `${day(b.start, 'EEE, d MMM')}, ${clock(b.time)}${length}`;
 };
 

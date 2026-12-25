@@ -75,12 +75,25 @@
           <dd>{{ unit() }}</dd>
           <dt>Guests</dt>
           <dd>{{ b.guests }}, {{ b.group.toLowerCase() }}</dd>
-          <dt>{{ text[b.kind].amount }}</dt>
-          <dd class="num">{{ b.amount | inr }}</dd>
-          <dt>Payment</dt>
-          <dd>{{ payment() }}</dd>
-          <dt>Cancellation</dt>
-          <dd>{{ policy() }}</dd>
+          @if (b.eventType) {
+            <dt>Event type</dt>
+            <dd>{{ b.eventType }}</dd>
+          }
+          <dt>Booked</dt>
+          <dd>{{ b.createdAt | date: 'd MMM y, h:mm a' }}</dd>
+          @if (b.cancelled; as c) {
+            <dt>{{ b.status === 'declined' ? 'Declined' : 'Cancelled' }} by</dt>
+            <dd>{{ c.by }}</dd>
+            <dt>Reason</dt>
+            <dd>{{ c.reason }}</dd>
+          }
+          <dt>If the guest cancels</dt>
+          <dd>
+            {{ policy() }}
+            @if (cancelSteps(); as steps) {
+              <app-cancel-steps [steps]="steps" [paid]="paid()" />
+            }
+          </dd>
           @if (b.note) {
             <dt>Guest’s note</dt>
             <dd>{{ b.note }}</dd>
@@ -173,6 +186,19 @@
       </section>
 
       <div class="stack" style="gap: 1.5rem">
+        <section class="panel">
+          <h2>Price and payment</h2>
+          <app-booking-money [booking]="b" viewer="vendor" />
+          @if (b.status === 'checked-in') {
+            <button type="button" class="btn" (click)="collect.finish(b)">
+              {{ text[b.kind].finish }}
+            </button>
+          } @else if (canCollect()) {
+            <button type="button" class="btn" (click)="collect.record(b)">
+              {{ b.kind === 'table' ? 'Enter the food bill' : 'Record the payment' }}
+            </button>
+          }
+        </section>
         <section class="panel">
           <h2>Contact</h2>
           <p class="row">

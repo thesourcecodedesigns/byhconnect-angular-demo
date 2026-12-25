@@ -145,13 +145,14 @@ export class PayoutsService {
   record(propertyId: string, reference: string): Payout | null {
     const line = this.balanceOf(propertyId);
     if (!line || this.problem(line)) return null;
-    const { paid, commission, gst } = line.sums.owed;
+    const { paid, topUp, commission, gst } = line.sums.owed;
     const payout: Payout = {
       id: newId('po'),
       propertyId,
       vendorId: line.vendor.id,
       amount: line.toPay,
       paid,
+      topUp,
       commission,
       gst,
       takenBack: line.takeBack,

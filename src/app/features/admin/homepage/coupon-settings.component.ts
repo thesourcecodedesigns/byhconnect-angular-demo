@@ -5,6 +5,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 
 import { conditionText, couponState, discountText, tryCoupon } from '../../../core/data/homepage';
+import { isSeated } from '../../../core/data/reference.data';
 import { countOf } from '../../../core/data/app-settings';
 import { today } from '../../../core/dates';
 import type { Coupon, PropertyKind } from '../../../core/models';
@@ -75,7 +76,10 @@ export class CouponSettingsComponent {
 
   protected readonly canChange = computed(() => this.session.can('homepage'));
   protected readonly names = KIND_NAMES;
-  protected readonly kinds = Object.keys(KIND_NAMES) as PropertyKind[];
+  /** Tickets are left out, because codes do not work on them. */
+  protected readonly kinds = (Object.keys(KIND_NAMES) as PropertyKind[]).filter(
+    (k) => !isSeated(k),
+  );
   protected readonly labels = SHOW_LABELS;
   protected readonly dates = datesText;
   protected readonly discount = discountText;
@@ -103,7 +107,10 @@ export class CouponSettingsComponent {
     const r = tryCoupon(c, { kind: this.tryKind(), amount, day: today(), usedByGuest: 0 });
     return 'problem' in r
       ? { good: false, text: r.problem }
-      : { good: true, text: `${inr(r.off)} off. The guest pays ${inr(amount - r.off)}.` };
+      : {
+          good: true,
+          text: `${inr(r.off)} off. The price before tax becomes ${inr(amount - r.off)}.`,
+        };
   });
 
   protected edit(c: Coupon | null): void {

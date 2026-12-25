@@ -5,6 +5,7 @@ import {
   checkSeatMap,
   hasStarted,
   mapIdOf,
+  maxTickets,
   seatStatuses,
   seatsLabel,
   showLayout,
@@ -13,7 +14,8 @@ import {
   tierSales,
   tiersOf,
 } from '../data/event-rules';
-import { ROOM_WORDS, isSeated, maxTickets } from '../data/reference.data';
+import { ROOM_WORDS, isSeated } from '../data/reference.data';
+import { openingProblem } from '../data/availability';
 import { type ShowtimePlan, datesOfRun, doorsOpen, planShowtimes } from '../data/showtimes';
 import { type LayoutProblem, allUnits } from '../data/layout-checks';
 import { guestProblem } from '../data/guests';
@@ -33,7 +35,9 @@ import type {
   VenueEvent,
 } from '../models';
 import { ActivityService } from './activity.service';
+import { PricingService, type Quote } from './pricing.service';
 import { SessionService } from './session.service';
+import { SettingsService } from './settings.service';
 
 export interface MovieRun {
   eventId: string;
@@ -52,6 +56,8 @@ export class EventsService {
   private readonly store = inject(MockStore);
   private readonly session = inject(SessionService);
   private readonly activity = inject(ActivityService);
+  private readonly pricing = inject(PricingService);
+  private readonly settings = inject(SettingsService);
   private readonly allMaps = this.store.select('seatMaps');
   private readonly allEvents = this.store.select('events');
   private readonly allShows = this.store.select('shows');
@@ -79,7 +85,9 @@ export class EventsService {
     const kind = this.session.property()?.kind;
     return isSeated(kind) ? ROOM_WORDS[kind] : { one: 'seat map', many: 'seat maps' };
   });
-  readonly maxTickets = computed(() => maxTickets(this.session.property()?.kind));
+  readonly maxTickets = computed(() =>
+    maxTickets(this.session.property()?.kind, this.settings.tickets()),
+  );
   readonly spaces = computed(() =>
     this.seated()
       ? this.maps().map(
@@ -238,6 +246,8 @@ export class EventsService {
   /** Why tickets cannot go on sale, or null when they can. */
   saleProblem(show: EventShow): string | null {
     if (show.date < today()) return 'This date has passed.';
+    const early = openingProblem(this.session.property()!, show.date);
+    if (early) return early;
     if (this.session.property()?.status !== 'live')
       return 'Your listing must be live before tickets go on sale.';
     const map = this.mapOf(show);
@@ -358,6 +368,7 @@ export class EventsService {
               ...b,
               status: 'cancelled',
               paymentStatus: 'refunded',
+              cancelled: { by: me, reason: `Show cancelled: ${reason}` },
               events: [...b.events, { at, text: `Show cancelled by ${me}: ${reason}` }],
             }
           : b,
@@ -404,6 +415,18 @@ export class EventsService {
     };
   }
 
+  /** What these seats cost with tax, and with the offer that runs on the day of the show. */
+  quote(show: EventShow, seatIds: string[]): Quote {
+    return this.pricing.quote({
+      propertyId: this.propertyId(),
+      guestId: DEMO_GUEST.id,
+      kind: 'ticket',
+      start: show.date,
+      day: today(),
+      base: ticketTotal(this.layoutOf(show), show, seatIds),
+    });
+  }
+
   /**
    * Demo only: a guest buys seats in the Book Your Hour app. All the seats are sold or none are.
    * The real rule belongs in the database, as a unique index on show and seat.
@@ -432,6 +455,7 @@ export class EventsService {
         problem: `${gone.join(', ')} ${gone.length === 1 ? 'has' : 'have'} just been taken. Nothing was charged.`,
       };
     const id = newId('b');
+    const quote = this.quote(show, wanted);
     const booking: Booking = {
       ...emptyBooking(id, this.propertyId(), 'ticket', show.date),
       guestName,
@@ -439,11 +463,13 @@ export class EventsService {
       time: show.time,
       showId,
       seatIds: wanted,
-      amount: ticketTotal(layout, show, wanted),
+      amount: quote.total,
+      price: quote.parts,
       payment: 'prepaid',
+      payMethod: 'UPI',
       paymentStatus: 'paid',
     };
-    this.store.update('bookings', (list) => [...list, booking]);
+    this.pricing.save(booking);
     return { bookingId: id };
   }
 

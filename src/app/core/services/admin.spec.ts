@@ -128,10 +128,10 @@ describe('super admin', () => {
       .select('bookings')()
       .filter((b) => b.propertyId === 'marina' && moneyState(b) === 'owed')
       .reduce((sum, b) => sum + keptInApp(b), 0);
-    const { paid, commission, gst } = line.sums.owed;
+    const { paid, topUp, commission, gst } = line.sums.owed;
     expect(paid).toBe(owed);
     expect(commission).toBeGreaterThan(0);
-    expect(line.toPay).toBe(paid - commission - gst);
+    expect(line.toPay).toBe(paid + topUp - commission - gst);
     const before = payouts.totals();
     expect(payouts.record('marina', 'UTR1')!.amount).toBe(line.toPay);
     expect(payouts.record('marina', 'UTR2')).toBeNull();
@@ -147,7 +147,7 @@ describe('super admin', () => {
       const covered = bookings.filter((b) => b.payoutId === p.id);
       expect(covered.length).toBe(p.bookings);
       expect(covered.reduce((sum, b) => sum + keptInApp(b), 0)).toBe(p.paid);
-      expect(p.amount).toBe(p.paid - p.commission - p.gst - p.takenBack);
+      expect(p.amount).toBe(p.paid + p.topUp - p.commission - p.gst - p.takenBack);
     }
   });
 });

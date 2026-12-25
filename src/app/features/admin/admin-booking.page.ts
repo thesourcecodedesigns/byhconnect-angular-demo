@@ -5,8 +5,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 
-import { ticketRules } from '../../core/data/event-rules';
-import { moneyState, paidInApp, refundable, refundedInApp } from '../../core/data/money-state';
+import { stepNow } from '../../core/data/cancellation';
+import { moneyState, refundable } from '../../core/data/money-state';
 import type { Dispute, DisputeTopic } from '../../core/models';
 import { AdminBookingsService, type Correction } from '../../core/services/admin-bookings.service';
 import { BookingsService } from '../../core/services/bookings.service';
@@ -17,6 +17,8 @@ import { SessionService } from '../../core/services/session.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { ToastService } from '../../core/services/toast.service';
 import { BookingWhenPipe, KIND_TEXT } from '../../ui/booking-text';
+import { BookingMoneyComponent } from '../../ui/booking-money.component';
+import { CancelStepsComponent } from '../../ui/cancel-steps.component';
 import { IconComponent } from '../../ui/icon.component';
 import { InrPipe, inr } from '../../ui/inr.pipe';
 import { StatusTagComponent } from '../../ui/status-tag.component';
@@ -28,7 +30,9 @@ type Panel = 'correct' | 'cancel' | 'refund' | 'case';
 @Component({
   selector: 'app-admin-booking-page',
   imports: [
+    BookingMoneyComponent,
     BookingWhenPipe,
+    CancelStepsComponent,
     DatePipe,
     IconComponent,
     InrPipe,
@@ -58,8 +62,6 @@ export class AdminBookingPage {
   protected readonly text = KIND_TEXT;
   protected readonly moneyLabels = MONEY_LABELS;
   protected readonly topics = DISPUTE_TOPICS;
-  protected readonly paidInApp = paidInApp;
-  protected readonly refundedInApp = refundedInApp;
 
   protected readonly row = computed(() => this.service.byId(this.id()));
   private readonly booking = computed(() => this.row()!.booking);
@@ -75,10 +77,14 @@ export class AdminBookingPage {
   protected readonly hasOpenCase = computed(() => this.cases().some((d) => !d.outcome));
   protected readonly policy = computed(() => {
     const { booking, property } = this.row()!;
-    if (booking.kind === 'ticket') return `Ticket rules: ${ticketRules(property.kind)}.`;
     const policy = this.settings.policyOf(property, booking);
+    if (booking.kind === 'ticket') return `Ticket rules: ${policy.text}.`;
     return `The property’s policy is ${policy.name.toLowerCase()}: ${policy.text}.`;
   });
+
+  protected readonly steps = computed(() =>
+    this.settings.cancelSteps(this.row()!.property, this.booking()),
+  );
 
   /** The form that is open. One at a time. */
   protected readonly panel = signal<Panel | null>(null);
@@ -104,7 +110,8 @@ export class AdminBookingPage {
   protected open(panel: Panel): void {
     const { guestName, guestPhone, guests, start, end, time } = this.booking();
     this.draft.set({ guestName, guestPhone, guests, start, end, time });
-    this.amount.set(this.most());
+    // A cancellation starts at what the policy gives back today.
+    this.amount.set(panel === 'cancel' && this.most() ? stepNow(this.steps()).back : this.most());
     this.reason.set('');
     this.panel.set(panel);
   }

@@ -44,13 +44,17 @@
             </dd>
             <dt>Guests</dt>
             <dd>{{ b.guests }}</dd>
-            @if (b.payment === 'advance' && b.status === 'confirmed') {
-              <dt>To collect</dt>
-              <dd class="num">{{ b.amount - b.advance | inr }}</dd>
+            @if (b.eventType) {
+              <dt>Event type</dt>
+              <dd>{{ b.eventType }}</dd>
             }
-            @if (b.paymentStatus === 'due') {
+            @if (b.payment === 'hold' && b.status === 'confirmed') {
+              <dt>Hold paid</dt>
+              <dd class="num">{{ b.amount | inr }}, to take off the food bill</dd>
+            }
+            @if (pending()) {
               <dt>To collect</dt>
-              <dd class="num">{{ b.amount | inr }}</dd>
+              <dd class="num">{{ pending() | inr }}</dd>
             }
           </dl>
           @if (problem(); as why) {

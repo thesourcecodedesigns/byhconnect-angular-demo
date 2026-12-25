@@ -56,6 +56,11 @@
                 <td class="small">{{ account(b) || 'None on file' }}</td>
                 <td class="end num">
                   <span class="cell-label">Guests paid </span>{{ b.sums.owed.paid | inr }}
+                  @if (b.sums.owed.topUp) {
+                    <div class="small muted">
+                      and {{ b.sums.owed.topUp | inr }} we pay for discounts
+                    </div>
+                  }
                   @if (b.owedBookings) {
                     <div class="small muted nowrap">
                       {{ b.owedBookings }} {{ b.owedBookings === 1 ? 'booking' : 'bookings' }}
@@ -162,6 +167,11 @@
                   @if (t.booking.refunded && t.state !== 'refunded') {
                     <div class="small muted">after {{ t.booking.refunded | inr }} refund</div>
                   }
+                  @if (t.split.topUp) {
+                    <div class="small muted">
+                      and {{ t.split.topUp | inr }} we pay for discounts
+                    </div>
+                  }
                 </td>
                 <td class="end num">
                   <span class="cell-label">Commission </span>{{ t.split.commission | inr }}
@@ -215,6 +225,9 @@
                 </td>
                 <td class="end num strong">
                   {{ p.amount | inr }}
+                  @if (p.topUp) {
+                    <div class="small muted">with {{ p.topUp | inr }} for discounts</div>
+                  }
                   <div class="small muted">
                     {{ p.bookings }} {{ p.bookings === 1 ? 'booking' : 'bookings' }}
                   </div>

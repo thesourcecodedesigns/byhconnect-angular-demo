@@ -3,6 +3,7 @@ import { Injectable, computed, inject } from '@angular/core';
 import { couponState, showState } from '../data/homepage';
 import { BANNER_IMAGES } from '../data/homepage-seed';
 import { MockStore } from '../data/mock-store';
+import { offerPrice, promotionOn } from '../data/price';
 import { shownRating } from '../data/ratings';
 import { isSeated } from '../data/reference.data';
 import { addDays, today } from '../dates';
@@ -38,6 +39,7 @@ export class HomepageService {
   private readonly reviews = this.store.select('reviews');
   private readonly views = this.store.select('views');
   private readonly seatMaps = this.store.select('seatMaps');
+  private readonly promotions = this.store.select('promotions');
 
   readonly banners = computed(() => this.homepage().banners);
   readonly featured = computed(() => this.homepage().featured);
@@ -253,7 +255,9 @@ export class HomepageService {
                 'a day',
               ];
     const prices = list.filter((n) => n > 0);
-    return prices.length ? { amount: Math.min(...prices), per } : null;
+    // Today's offer, as on the listing. For a restaurant this is a guide price and stays as it is.
+    const offer = p.kind === 'restaurant' ? null : promotionOn(this.promotions(), p.id, today());
+    return prices.length ? { amount: offerPrice(Math.min(...prices), offer), per } : null;
   }
 
   private changeBanners(fn: (list: Banner[]) => Banner[]): void {

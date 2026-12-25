@@ -80,3 +80,18 @@
   gap: 0.625rem;
   align-items: center;
 }
+
+.room .end .btn {
+  display: flex;
+  margin: 0.5rem 0 0 auto;
+}
+
+.offer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: var(--byh-radius-md);
+  background: var(--byh-bg-olive-subtle);
+}

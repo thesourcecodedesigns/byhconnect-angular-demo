@@ -3,8 +3,10 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 
 import { allUnits } from '../../core/data/layout-checks';
-import { DURATION_IDS, SPACE_DURATIONS, spaceAdvance, spacePrice } from '../../core/data/spaces';
+import { ADVANCE_PARTS, priceOf, spaceAdvance, spacePrice, totalOf } from '../../core/data/price';
+import { DURATION_IDS, durationLabel } from '../../core/data/spaces';
 import { BookingViewService } from '../../core/services/booking-view.service';
+import { SettingsService } from '../../core/services/settings.service';
 import { ToastService } from '../../core/services/toast.service';
 import { InrPipe } from '../../ui/inr.pipe';
 
@@ -55,8 +57,9 @@ const MAX_RATE = 5_000_000;
       </ul>
     </section>
     <p class="muted small">
-      Four hours cost 40% of the day rate and half a day 60%. Guests pay a third in the app to hold
-      the date and the rest at the venue. Rates are before tax, and new rates apply to new bookings.
+      Rates are before tax. Guests pay {{ rules().spaceTax }}% tax on top, then
+      {{ advancePart() }} of the total in the app to hold the date, and the rest at the venue. New
+      rates apply to new bookings.
     </p>
   `,
   styles: `
@@ -88,20 +91,27 @@ export class SpaceRatesComponent {
   private readonly service = inject(BookingViewService);
   private readonly toast = inject(ToastService);
 
+  protected readonly rules = inject(SettingsService).prices;
+  protected readonly advancePart = computed(() => ADVANCE_PARTS[this.rules().advancePart]);
+
   protected readonly spaces = computed(() => {
     const view = this.service.forProperty(this.propertyId());
+    const rules = this.rules();
     return (view ? allUnits(view.draft) : []).map((u) => {
       const rate = view!.dayRates[u.unitId] ?? 0;
       return {
         ...u,
         rate,
-        advance: spaceAdvance(rate),
+        advance: spaceAdvance(
+          totalOf(priceOf({ base: rate, taxRate: rules.spaceTax, promotion: null }).parts),
+          rules,
+        ),
         prices: DURATION_IDS.map((d) => ({
-          label: `${SPACE_DURATIONS[d].label} (${SPACE_DURATIONS[d].hours} hours)`.replace(
-            '4 hours (4 hours)',
-            '4 hours',
-          ),
-          price: spacePrice(rate, d),
+          label:
+            d === '4-hours'
+              ? durationLabel(d, rules.durations[d].hours)
+              : `${durationLabel(d, 0)} (${rules.durations[d].hours} hours)`,
+          price: spacePrice(rate, d, rules),
         })),
       };
     });
