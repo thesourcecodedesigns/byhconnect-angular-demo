@@ -56,19 +56,26 @@ const text = (max: number) =>
               <input matInput type="time" formControlName="closes" />
             </mat-form-field>
           </div>
-          <mat-form-field>
-            <mat-label>Cuisines</mat-label>
-            <input
-              matInput
-              formControlName="cuisines"
-              maxlength="120"
-              placeholder="Kerala, Seafood"
-            />
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>Dress or age rules (optional)</mat-label>
-            <input matInput formControlName="dressCode" maxlength="120" />
-          </mat-form-field>
+          @if (property().kind === 'hall') {
+            <mat-form-field>
+              <mat-label>Venue rules</mat-label>
+              <textarea matInput formControlName="houseRules" rows="3" maxlength="400"></textarea>
+            </mat-form-field>
+          } @else {
+            <mat-form-field>
+              <mat-label>Cuisines</mat-label>
+              <input
+                matInput
+                formControlName="cuisines"
+                maxlength="120"
+                placeholder="Kerala, Seafood"
+              />
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Dress or age rules (optional)</mat-label>
+              <input matInput formControlName="dressCode" maxlength="120" />
+            </mat-form-field>
+          }
         }
       </div>
       <div class="panel">
@@ -81,9 +88,7 @@ const text = (max: number) =>
           @for (c of policies; track c.id) {
             <mat-radio-button [value]="c.id">
               <strong>{{ c.name }}</strong><br />
-              <span class="muted small">{{
-                property().kind === 'stay' ? c.stay : c.restaurant
-              }}</span>
+              <span class="muted small">{{ c[property().kind] }}</span>
             </mat-radio-button>
           }
         </mat-radio-group>

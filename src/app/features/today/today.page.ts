@@ -10,8 +10,11 @@ import type { Booking } from '../../core/models';
 import { BookingViewService } from '../../core/services/booking-view.service';
 import { BookingsService } from '../../core/services/bookings.service';
 import { EngagementService } from '../../core/services/engagement.service';
+import { EventsService } from '../../core/services/events.service';
 import { SessionService } from '../../core/services/session.service';
+import { SpacesService } from '../../core/services/spaces.service';
 import { ToastService } from '../../core/services/toast.service';
+import { KIND_TEXT } from '../../ui/booking-text';
 import type { IconName } from '../../ui/icons';
 import { IconComponent } from '../../ui/icon.component';
 import { StatusTagComponent } from '../../ui/status-tag.component';
@@ -35,17 +38,20 @@ export class TodayPage {
   private readonly bookings = inject(BookingsService);
   private readonly engagement = inject(EngagementService);
   private readonly views = inject(BookingViewService);
+  private readonly events = inject(EventsService);
+  private readonly spaces = inject(SpacesService);
   private readonly toast = inject(ToastService);
 
   protected readonly day = today();
   protected readonly property = this.session.property;
   protected readonly isStay = computed(() => this.property()?.kind === 'stay');
+  protected readonly isHall = computed(() => this.property()?.kind === 'hall');
   protected readonly takesBookings = computed(() =>
     ['live', 'suspended'].includes(this.property()?.status ?? ''),
   );
   protected readonly quality = computed(() => {
     const p = this.property();
-    return p ? listingQuality(p, this.views.tableCount(p.id)) : null;
+    return p ? listingQuality(p, this.views.unitCount(p.id), this.views.unpriced(p.id)) : null;
   });
   protected readonly stepTitle = stepTitle;
 
@@ -55,6 +61,19 @@ export class TodayPage {
       .filter((b) => ['confirmed', 'checked-in', 'completed', 'no-show'].includes(b.status)),
   );
   protected readonly arrivals = computed(() => this.active().filter((b) => b.start === this.day));
+  /** Ticket orders are counted per show instead of listed one by one. */
+  protected readonly arrivalList = computed(() =>
+    this.arrivals().filter((b) => b.kind !== 'ticket'),
+  );
+  protected readonly shows = computed(() =>
+    this.events
+      .shows()
+      .filter((s) => s.date === this.day && s.status === 'on-sale')
+      .map((s) => ({ ...s, event: this.events.event(s.eventId)!, sales: this.events.sales(s) })),
+  );
+  private readonly spacesToday = computed(
+    () => this.events.spaces().filter((s) => this.spaces.slots(s.unitId, this.day).length).length,
+  );
   protected readonly departures = computed(() =>
     this.active().filter((b) => b.end === this.day && b.status !== 'no-show'),
   );
@@ -88,6 +107,26 @@ export class TodayPage {
       ];
     }
     const list = this.arrivals().filter((b) => b.status !== 'no-show');
+    if (p.kind === 'hall') {
+      const spaces = list.filter((b) => b.kind === 'space');
+      const shows = this.shows();
+      const sold = shows.reduce((sum, s) => sum + s.sales.sold, 0);
+      const admitted = shows.reduce((sum, s) => sum + s.sales.admitted, 0);
+      return [
+        {
+          label: 'Space bookings',
+          value: spaces.length,
+          hint: `${this.waiting(spaces)} still to start`,
+        },
+        {
+          label: 'Spaces in use today',
+          value: `${this.spacesToday()} of ${this.events.spaces().length}`,
+          hint: 'bookings and shows',
+        },
+        { label: 'Shows', value: shows.length, hint: `${sold} tickets sold` },
+        { label: 'Admitted', value: admitted, hint: `${sold - admitted} still to arrive` },
+      ];
+    }
     return [
       {
         label: 'Table bookings',
@@ -137,12 +176,17 @@ export class TodayPage {
         out.push({
           icon: 'layout-grid',
           link: '/booking-view',
-          text: 'Table plan changes not published yet',
+          text: `${this.isHall() ? 'Space' : 'Table'} plan changes not published yet`,
         });
       }
     }
+    if (this.session.canManage() && this.isHall()) {
+      const drafts = this.events.shows().filter((s) => s.status === 'draft' && s.date >= this.day);
+      add(drafts.length, 'ticket', '/events', 'show not on sale yet', 'shows not on sale yet');
+    }
     return out;
   });
+  protected readonly text = KIND_TEXT;
 
   protected unit(b: Booking): string {
     return this.bookings.unitName(b);
@@ -150,14 +194,12 @@ export class TodayPage {
 
   protected checkIn(b: Booking): void {
     this.bookings.checkIn(b.id);
-    this.toast.show(`${b.guestName} ${b.kind === 'stay' ? 'checked in' : 'seated'}`);
+    this.toast.show(`${b.guestName} ${KIND_TEXT[b.kind].arrived}`);
   }
 
   protected checkOut(b: Booking): void {
     this.bookings.complete(b.id);
-    this.toast.show(
-      `${b.guestName} ${b.kind === 'stay' ? 'checked out' : 'has left. The table is free'}`,
-    );
+    this.toast.show(`${b.guestName} ${KIND_TEXT[b.kind].left}`);
   }
 
   private waiting(list: Booking[]): number {

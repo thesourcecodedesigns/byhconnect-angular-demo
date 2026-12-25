@@ -1,0 +1,30 @@
+.section-row {
+  align-items: center;
+}
+
+.row-pick {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row-form {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+}
+
+@media (min-width: 48rem) {
+  .work {
+    grid-template-columns: minmax(0, 1fr) 19rem;
+  }
+}

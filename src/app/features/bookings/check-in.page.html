@@ -33,21 +33,21 @@
               <h2>{{ b.guestName }}</h2>
               <p class="small muted num">{{ b.code }}</p>
             </div>
-            <app-status-tag [status]="b.status" [table]="b.kind === 'table'" />
+            <app-status-tag [status]="b.status" [kind]="b.kind" />
           </div>
           <dl class="facts">
-            <dt>{{ b.kind === 'stay' ? 'Room' : 'Table' }}</dt>
+            <dt>{{ text[b.kind].unit }}</dt>
             <dd>{{ unit(b) }}</dd>
             <dt>{{ b.kind === 'stay' ? 'Dates' : 'Time' }}</dt>
             <dd>
-              @if (b.kind === 'stay') {
-                {{ b.start | date: 'EEE, d MMM' }} to {{ b.end | date: 'EEE, d MMM' }}
-              } @else {
-                {{ b.start | date: 'EEE, d MMM' }}, {{ b.time | clock }}
-              }
+              {{ b | bookingWhen }}
             </dd>
             <dt>Guests</dt>
             <dd>{{ b.guests }}</dd>
+            @if (b.payment === 'advance' && b.status === 'confirmed') {
+              <dt>To collect</dt>
+              <dd class="num">{{ b.amount - b.advance | inr }}</dd>
+            }
             @if (b.paymentStatus === 'due') {
               <dt>To collect</dt>
               <dd class="num">{{ b.amount | inr }}</dd>
@@ -67,7 +67,7 @@
             }
             <div class="row">
               <button type="button" class="btn btn--accent" (click)="arrive(b)">
-                {{ b.kind === 'stay' ? 'Check in' : 'Seat guests' }}
+                {{ text[b.kind].arrive }}
               </button>
               <button type="button" class="btn btn--outline" (click)="noShow(b)">No-show</button>
             </div>
@@ -89,7 +89,7 @@
   <section class="panel panel--flush">
     <h2>Expected today</h2>
     <ul class="list">
-      @for (b of expected(); track b.id) {
+      @for (b of expected().slice(0, limit()); track b.id) {
         <li>
           <div class="grow">
             <strong>{{ b.guestName }}</strong>
@@ -108,5 +108,12 @@
         <li class="muted">Everyone expected today has arrived.</li>
       }
     </ul>
+    @if (expected().length > limit()) {
+      <div class="row" style="padding: 1rem 1.25rem">
+        <button type="button" class="btn btn--outline" (click)="limit.set(limit() + 25)">
+          Show more ({{ expected().length - limit() }} left)
+        </button>
+      </div>
+    }
   </section>
 </div>

@@ -74,7 +74,7 @@
     </div>
   }
 
-  <div [class]="current() === 'units' && saved().kind === 'restaurant' ? 'stack' : 'cols-main'">
+  <div [class]="current() === 'units' && saved().kind !== 'stay' ? 'stack' : 'cols-main'">
     <section [attr.inert]="locked() ? '' : null" class="stack">
       <h2>{{ title() }}</h2>
       @switch (current()) {
@@ -103,6 +103,8 @@
         @case ('pricing') {
           @if (saved().kind === 'stay') {
             <app-pricing-step [property]="property()" />
+          } @else if (saved().kind === 'hall') {
+            <app-space-rates-step [property]="property()" />
           } @else {
             <app-menu-step [property]="property()" />
           }

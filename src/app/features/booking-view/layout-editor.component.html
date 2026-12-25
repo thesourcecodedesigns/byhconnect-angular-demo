@@ -2,7 +2,7 @@
   <section class="panel">
     <h2>Start with a template</h2>
     <div class="choices">
-      @for (t of templates; track t.id) {
+      @for (t of templates(); track t.id) {
         <button type="button" class="choice" (click)="useTemplate(t.id)">
           <app-icon name="layout-grid" />
           <span>
@@ -12,27 +12,29 @@
         </button>
       }
     </div>
-    <h2>Or tell us what you have</h2>
-    <div class="form-grid">
-      @for (c of counts(); track c.seats) {
-        <mat-form-field>
-          <mat-label>Tables that seat {{ c.seats }}</mat-label>
-          <input
-            matInput
-            type="number"
-            min="0"
-            max="40"
-            [value]="c.count"
-            (input)="setCount(c.seats, $any($event.target).value)"
-          />
-        </mat-form-field>
-      }
-    </div>
-    <div>
-      <button type="button" class="btn" [disabled]="!countTotal()" (click)="useCounts()">
-        Create plan with {{ countTotal() }} tables
-      </button>
-    </div>
+    @if (!isSpaces()) {
+      <h2>Or tell us what you have</h2>
+      <div class="form-grid">
+        @for (c of counts(); track c.seats) {
+          <mat-form-field>
+            <mat-label>Tables that seat {{ c.seats }}</mat-label>
+            <input
+              matInput
+              type="number"
+              min="0"
+              max="40"
+              [value]="c.count"
+              (input)="setCount(c.seats, $any($event.target).value)"
+            />
+          </mat-form-field>
+        }
+      </div>
+      <div>
+        <button type="button" class="btn" [disabled]="!countTotal()" (click)="useCounts()">
+          Create plan with {{ countTotal() }} tables
+        </button>
+      </div>
+    }
   </section>
 } @else if (floor(); as f) {
   <div class="toolbar">
@@ -59,8 +61,8 @@
         type="button"
         class="btn btn--outline btn--icon"
         aria-label="Undo"
-        [disabled]="!canUndo()"
-        (click)="undo()"
+        [disabled]="!history.canUndo()"
+        (click)="history.undo()"
       >
         <app-icon name="undo-2" />
       </button>
@@ -68,8 +70,8 @@
         type="button"
         class="btn btn--outline btn--icon"
         aria-label="Redo"
-        [disabled]="!canRedo()"
-        (click)="redo()"
+        [disabled]="!history.canRedo()"
+        (click)="history.redo()"
       >
         <app-icon name="redo-2" />
       </button>
@@ -77,12 +79,18 @@
   </div>
 
   <div class="toolbar add">
-    <button type="button" class="btn btn--outline btn--sm" (click)="addTables(1, 2, 'square')">
-      <app-icon name="plus" [size]="16" />Table
-    </button>
-    <button type="button" class="btn btn--outline btn--sm" [matMenuTriggerFor]="gridMenu">
-      <app-icon name="layout-grid" [size]="16" />Grid of tables
-    </button>
+    @if (isSpaces()) {
+      <button type="button" class="btn btn--outline btn--sm" (click)="addSpace()">
+        <app-icon name="plus" [size]="16" />Space
+      </button>
+    } @else {
+      <button type="button" class="btn btn--outline btn--sm" (click)="addTables(1, 2, 'square')">
+        <app-icon name="plus" [size]="16" />Table
+      </button>
+      <button type="button" class="btn btn--outline btn--sm" [matMenuTriggerFor]="gridMenu">
+        <app-icon name="layout-grid" [size]="16" />Grid of tables
+      </button>
+    }
     <button type="button" class="btn btn--outline btn--sm" [matMenuTriggerFor]="landmarkMenu">
       <app-icon name="flag" [size]="16" />Landmark
     </button>
@@ -114,27 +122,27 @@
   <div class="work">
     @if (isPhone()) {
       <section class="panel panel--flush">
-        <h2>Tables on {{ f.label }}</h2>
+        <h2>{{ isSpaces() ? 'Spaces' : 'Tables' }} on {{ f.label }}</h2>
         <ul class="list">
           @for (u of f.units; track u.unitId) {
             <li [class.problem]="problemIds().has(u.unitId)">
               <div class="phone-table">
                 <mat-form-field>
-                  <mat-label>Number</mat-label>
+                  <mat-label>{{ words().label }}</mat-label>
                   <input
                     matInput
-                    [attr.maxlength]="maxLabel"
+                    [attr.maxlength]="maxLabel()"
                     [value]="u.label"
                     (change)="editUnit(u.unitId, { label: $any($event.target).value.trim() })"
                   />
                 </mat-form-field>
                 <mat-form-field>
-                  <mat-label>Seats</mat-label>
+                  <mat-label>{{ words().seats }}</mat-label>
                   <input
                     matInput
                     type="number"
                     min="1"
-                    max="24"
+                    [max]="maxSeats()"
                     [value]="u.seats"
                     (change)="setSeats(u.unitId, $any($event.target).value)"
                   />
@@ -153,7 +161,7 @@
                 <button
                   type="button"
                   class="btn btn--danger btn--icon"
-                  [attr.aria-label]="'Remove table ' + u.label"
+                  [attr.aria-label]="'Remove ' + words().one + ' ' + u.label"
                   (click)="remove(u.unitId)"
                 >
                   <app-icon name="trash-2" />
@@ -161,12 +169,13 @@
               </div>
             </li>
           } @empty {
-            <li class="muted">No tables on this floor yet.</li>
+            <li class="muted">No {{ words().many }} on this floor yet.</li>
           }
         </ul>
         <p class="notice hint">
           <app-icon name="info" /><span
-            >Open this page on a tablet or computer to drag tables around the floor.</span
+            >Open this page on a tablet or computer to drag {{ words().many }} around the
+            floor.</span
           >
         </p>
       </section>
@@ -188,24 +197,24 @@
       @if (!isPhone()) {
         <section class="panel">
           @if (unit(); as u) {
-            <h2>Table {{ u.label }}</h2>
+            <h2>{{ isSpaces() ? u.label : 'Table ' + u.label }}</h2>
             <div class="pair">
               <mat-form-field>
-                <mat-label>Number</mat-label>
+                <mat-label>{{ words().label }}</mat-label>
                 <input
                   matInput
-                  [attr.maxlength]="maxLabel"
+                  [attr.maxlength]="maxLabel()"
                   [value]="u.label"
                   (change)="editUnit(u.unitId, { label: $any($event.target).value.trim() })"
                 />
               </mat-form-field>
               <mat-form-field>
-                <mat-label>Seats</mat-label>
+                <mat-label>{{ words().seats }}</mat-label>
                 <input
                   matInput
                   type="number"
                   min="1"
-                  max="24"
+                  [max]="maxSeats()"
                   [value]="u.seats"
                   (change)="setSeats(u.unitId, $any($event.target).value)"
                 />
@@ -222,19 +231,46 @@
                 }
               </mat-select>
             </mat-form-field>
-            <mat-form-field>
-              <mat-label>Shape</mat-label>
-              <mat-select [value]="u.shape" (valueChange)="editUnit(u.unitId, { shape: $event })">
-                <mat-option value="square">Square</mat-option>
-                <mat-option value="round">Round</mat-option>
-                <mat-option value="long">Long</mat-option>
-              </mat-select>
-            </mat-form-field>
+            @if (isSpaces()) {
+              <div class="pair">
+                <mat-form-field>
+                  <mat-label>Width</mat-label>
+                  <input
+                    matInput
+                    type="number"
+                    min="1"
+                    [max]="f.width"
+                    [value]="u.w"
+                    (change)="resizeUnit(u.unitId, { w: +$any($event.target).value })"
+                  />
+                </mat-form-field>
+                <mat-form-field>
+                  <mat-label>Depth</mat-label>
+                  <input
+                    matInput
+                    type="number"
+                    min="1"
+                    [max]="f.height"
+                    [value]="u.h"
+                    (change)="resizeUnit(u.unitId, { h: +$any($event.target).value })"
+                  />
+                </mat-form-field>
+              </div>
+            } @else {
+              <mat-form-field>
+                <mat-label>Shape</mat-label>
+                <mat-select [value]="u.shape" (valueChange)="editUnit(u.unitId, { shape: $event })">
+                  <mat-option value="square">Square</mat-option>
+                  <mat-option value="round">Round</mat-option>
+                  <mat-option value="long">Long</mat-option>
+                </mat-select>
+              </mat-form-field>
+            }
             <div class="row">
               <button type="button" class="btn btn--outline btn--sm" (click)="duplicate()">
                 <app-icon name="copy" [size]="16" />Duplicate
               </button>
-              @if (u.shape === 'long') {
+              @if (u.shape === 'long' || isSpaces()) {
                 <button type="button" class="btn btn--outline btn--sm" (click)="turn()">
                   <app-icon name="rotate-cw" [size]="16" />Turn
                 </button>
@@ -244,52 +280,17 @@
               </button>
             </div>
           } @else if (landmark(); as l) {
-            <h2>{{ l.label }}</h2>
-            <mat-form-field>
-              <mat-label>Label</mat-label>
-              <input
-                matInput
-                maxlength="24"
-                [value]="l.label"
-                (change)="editLandmark(l.id, { label: $any($event.target).value.trim() })"
-              />
-            </mat-form-field>
-            <div class="pair">
-              <mat-form-field>
-                <mat-label>Width</mat-label>
-                <input
-                  matInput
-                  type="number"
-                  min="1"
-                  [max]="f.width"
-                  [value]="l.w"
-                  (change)="editLandmark(l.id, { w: +$any($event.target).value })"
-                />
-              </mat-form-field>
-              <mat-form-field>
-                <mat-label>Depth</mat-label>
-                <input
-                  matInput
-                  type="number"
-                  min="1"
-                  [max]="f.height"
-                  [value]="l.h"
-                  (change)="editLandmark(l.id, { h: +$any($event.target).value })"
-                />
-              </mat-form-field>
-            </div>
-            <div class="row">
-              <button type="button" class="btn btn--outline btn--sm" (click)="turn()">
-                <app-icon name="rotate-cw" [size]="16" />Turn
-              </button>
-              <button type="button" class="btn btn--danger btn--sm" (click)="remove()">
-                <app-icon name="trash-2" [size]="16" />Remove
-              </button>
-            </div>
+            <app-landmark-panel
+              [landmark]="l"
+              [floor]="f"
+              (edited)="editLandmark(l.id, $event)"
+              (turned)="turn()"
+              (removed)="remove()"
+            />
           } @else {
-            <h2>Floor {{ f.label }}</h2>
+            <h2>{{ isSpaces() ? f.label : 'Floor ' + f.label }}</h2>
             <p class="muted small">
-              Select a table to change it. Drag it, or use the arrow keys, to move it.
+              Select a {{ words().one }} to change it. Drag it, or use the arrow keys, to move it.
             </p>
             <div class="row">
               <span class="small">Floor length</span>
@@ -345,7 +346,7 @@
             #name
             class="plain"
             maxlength="30"
-            placeholder="New section, such as Terrace"
+            [placeholder]="'Such as ' + words().section"
             aria-label="New section name"
           />
           <button type="submit" class="btn btn--outline btn--sm">Add</button>

@@ -1,0 +1,40 @@
+.back {
+  justify-self: start;
+}
+
+.title {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.seat-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  min-height: 2.25rem;
+}
+
+// Seats stay large enough to tap on a phone, so the map scrolls sideways there.
+.seats {
+  overflow-x: auto;
+
+  app-layout-view {
+    min-width: 34rem;
+    max-width: 44rem;
+    margin: 0 auto;
+  }
+}
+
+.tier {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+
+  mat-form-field {
+    width: 8.5rem;
+  }
+}

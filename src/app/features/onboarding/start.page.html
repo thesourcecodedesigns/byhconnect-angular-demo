@@ -12,7 +12,7 @@
       <div class="page-head">
         <div>
           <h1>What do you want to list?</h1>
-          <p>Choose the closest match. Halls and event venues join later.</p>
+          <p>Choose the closest match.</p>
         </div>
       </div>
       <h2>Places to stay</h2>
@@ -30,6 +30,18 @@
       <h2>Places to eat and drink</h2>
       <div class="choices">
         @for (t of restaurants; track t.type) {
+          <button type="button" class="choice" (click)="chooseType(t)">
+            <app-icon [name]="t.icon" />
+            <span>
+              <strong>{{ t.type }}</strong>
+              <span>{{ t.hint }}</span>
+            </span>
+          </button>
+        }
+      </div>
+      <h2>Halls and meeting venues</h2>
+      <div class="choices">
+        @for (t of halls; track t.type) {
           <button type="button" class="choice" (click)="chooseType(t)">
             <app-icon [name]="t.icon" />
             <span>

@@ -4,23 +4,28 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 
+import { TICKET_REFUNDS } from '../../core/data/event-rules';
 import { CANCELLATION_POLICIES } from '../../core/data/reference.data';
 import { daysBetween, today } from '../../core/dates';
 import type { Booking } from '../../core/models';
 import { BookingsService } from '../../core/services/bookings.service';
 import { EngagementService } from '../../core/services/engagement.service';
+import { EventsService } from '../../core/services/events.service';
 import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
+import { BookingWhenPipe, KIND_TEXT } from '../../ui/booking-text';
 import { InrPipe, inr } from '../../ui/inr.pipe';
 import { StatusTagComponent } from '../../ui/status-tag.component';
 import { ClockPipe } from '../../ui/time.pipe';
+import { paidInApp } from '../payments/money-state';
 import { downloadVoucher } from './voucher';
 
 @Component({
   selector: 'app-booking-detail-page',
   imports: [
+    BookingWhenPipe,
     ClockPipe,
     DatePipe,
     IconComponent,
@@ -38,6 +43,7 @@ export class BookingDetailPage {
 
   protected readonly session = inject(SessionService);
   private readonly service = inject(BookingsService);
+  private readonly events = inject(EventsService);
   private readonly engagement = inject(EngagementService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
@@ -47,22 +53,33 @@ export class BookingDetailPage {
   protected readonly unit = computed(() =>
     this.booking() ? this.service.unitName(this.booking()!) : '',
   );
+  protected readonly eventId = computed(
+    () => this.events.show(this.booking()?.showId ?? '')?.eventId ?? '',
+  );
   protected readonly nights = computed(() =>
     daysBetween(this.booking()!.start, this.booking()!.end),
   );
   protected readonly day = today();
+  protected readonly text = KIND_TEXT;
 
   protected readonly policy = computed(() => {
     const p = this.session.property()!;
     const policy = CANCELLATION_POLICIES.find((c) => c.id === p.policies.cancellation)!;
-    return p.kind === 'stay' ? policy.stay : policy.restaurant;
+    return this.booking()?.kind === 'ticket' ? TICKET_REFUNDS : policy[p.kind];
   });
 
   protected readonly payment = computed(() => {
     const b = this.booking()!;
-    const how = { prepaid: 'Prepaid', 'at-property': 'Pay at the property', hold: 'Table hold' }[
-      b.payment
-    ];
+    if (b.payment === 'advance' && b.paymentStatus === 'paid')
+      return b.status === 'completed'
+        ? 'Paid in full'
+        : `${inr(b.advance)} advance paid, ${inr(b.amount - b.advance)} to collect at the venue`;
+    const how = {
+      prepaid: 'Prepaid',
+      'at-property': 'Pay at the property',
+      hold: 'Table hold',
+      advance: `${inr(b.advance)} advance`,
+    }[b.payment];
     const state = {
       due: 'not paid yet',
       paid: 'paid',
@@ -76,7 +93,10 @@ export class BookingDetailPage {
     ['confirmed', 'awaiting-payment'].includes(this.booking()!.status),
   );
   protected readonly canChange = computed(
-    () => this.booking()!.status === 'confirmed' && !this.booking()!.change,
+    () =>
+      this.booking()!.status === 'confirmed' &&
+      !this.booking()!.change &&
+      this.booking()!.kind !== 'ticket',
   );
 
   /** The change form, or null while it is closed. */
@@ -121,7 +141,7 @@ export class BookingDetailPage {
   protected async cancel(b: Booking): Promise<void> {
     const refund =
       b.paymentStatus === 'paid'
-        ? `The guest gets a full refund of ${inr(b.amount)}.`
+        ? `The guest gets a full refund of ${inr(paidInApp(b))}.`
         : 'The guest has not paid anything.';
     const reason = await this.confirm.ask({
       title: `Cancel ${b.guestName}’s booking?`,
@@ -158,7 +178,7 @@ export class BookingDetailPage {
   protected editDraft(patch: Partial<{ start: string; end: string; time: string }>): void {
     this.draft.update((d) => {
       const next = { ...d!, ...patch };
-      return this.booking()!.kind === 'table' ? { ...next, end: next.start } : next;
+      return this.booking()!.kind === 'stay' ? next : { ...next, end: next.start };
     });
   }
 

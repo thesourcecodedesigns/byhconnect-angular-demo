@@ -9,6 +9,11 @@ export type BookingStatus =
   | 'declined'
   | 'expired';
 
+export type BookingKind = 'stay' | 'table' | 'space' | 'ticket';
+
+/** How long a hall space is booked for. The lengths match the guest app. */
+export type SpaceDuration = '4-hours' | 'half-day' | 'full-day';
+
 export type PaymentStatus = 'due' | 'paid' | 'refunded' | 'none';
 export type GuestGroup = 'Solo' | 'Business' | 'Group' | 'Family';
 
@@ -29,22 +34,30 @@ export interface Booking {
   /** The code the guest shows at check-in. */
   code: string;
   propertyId: string;
-  kind: 'stay' | 'table';
+  kind: BookingKind;
   guestName: string;
   guestPhone: string;
   group: GuestGroup;
   guests: number;
-  /** Local dates, `yyyy-mm-dd`. For a table, start and end are the same day. */
+  /** Local dates, `yyyy-mm-dd`. Only stays end on a later day. */
   start: string;
   end: string;
-  /** Table bookings only, `HH:mm`. */
+  /** Start time, `HH:mm`. Null for stays. */
   time: string | null;
   roomTypeId: string | null;
   units: number;
+  /** The table or space booked. */
   unitId: string | null;
-  /** Room total for stays, or the table hold for restaurants, in whole rupees. */
+  /** Space bookings only. */
+  duration: SpaceDuration | null;
+  /** Ticket bookings only: the show and the seats bought together. */
+  showId: string | null;
+  seatIds: string[];
+  /** Room total, table hold, space rental or ticket total, in whole rupees. */
   amount: number;
-  payment: 'prepaid' | 'at-property' | 'hold';
+  /** Space bookings only: the part paid in the app. The rest is paid at the venue. */
+  advance: number;
+  payment: 'prepaid' | 'at-property' | 'hold' | 'advance';
   paymentStatus: PaymentStatus;
   status: BookingStatus;
   createdAt: string;

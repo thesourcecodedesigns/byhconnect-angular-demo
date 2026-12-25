@@ -1,6 +1,6 @@
 # BYHConnect partner demo
 
-A static Angular 22 app for Book Your Hour partners: hotels, homestays, restaurants, cafés and bars.
+A static Angular 22 app for Book Your Hour partners: hotels, homestays, restaurants, cafés, bars and event halls.
 All data is made up and saved in the browser. There is no backend.
 
 ## Run it
@@ -20,11 +20,11 @@ To host the build, serve `dist/byh-partner/browser` and send unknown paths to `i
 
 Choose one on the sign-in screen. There are no passwords.
 
-| Account      | Role                                         | Try                                              |
-| ------------ | -------------------------------------------- | ------------------------------------------------ |
-| Anjali Nair  | Owner of a hotel, a homestay and restaurants | Switch property at the top of the menu           |
-| Rahul Das    | Front desk at the hotel and one restaurant   | Check in a guest. Prices and payments are hidden |
-| Meera Thomas | Book Your Hour staff                         | Approve a listing or ask for changes             |
+| Account      | Role                                                 | Try                                              |
+| ------------ | ---------------------------------------------------- | ------------------------------------------------ |
+| Anjali Nair  | Owner of a hotel, a homestay, restaurants and a hall | Switch property at the top of the menu           |
+| Rahul Das    | Front desk at the hotel, a restaurant and the hall   | Check in a guest. Prices and payments are hidden |
+| Meera Thomas | Book Your Hour staff                                 | Approve a listing or ask for changes             |
 
 To see the whole path, sign in as Anjali, finish the Vembanad Lake Villa draft and send it for review.
 Then approve it as Meera. **Reset demo data** in the menu brings the samples back.
@@ -34,16 +34,29 @@ Codes are simulated: email and mobile verification always uses `2468`. Actions m
 To see a suggested description, open a listing's **Basic info** step and choose **Draft with AI**.
 The partner edits the draft, then uses or discards it. Guests see nothing until the listing is saved.
 
+## Halls and ticketed events
+
+Sign in as Anjali and open **The Amber Hall**.
+
+- **Booking view** holds the space plan, the day rate of each space, and closures. Guests book each space on its own.
+  Choose **Preview** to book one as a guest.
+- **Space calendar** shows a week of every space. Shows with tickets on sale take their space too, so the two never clash.
+- **Events and tickets** holds seat maps, events and shows. Choose **Guest preview** on a show to pick seats as a guest.
+  A show keeps the seat map version it went on sale with, and an order sells all its seats or none.
+
+Hall durations, advances and ticket refund steps follow the guest app. The product plan has not decided the ticket and refund rules yet.
+In the real app, the database must stop double sales, for example with a unique index on show and seat.
+
 ## Structure
 
-| Folder                  | What is in it                                                                   |
-| ----------------------- | ------------------------------------------------------------------------------- |
-| `src/app/core/models`   | Data types                                                                      |
-| `src/app/core/data`     | Sample data, the browser store, and rules for availability, tables and listings |
-| `src/app/core/services` | What the screens call. Replace `MockStore` behind these with the real API       |
-| `src/app/layout-view`   | The table plan drawing, with no app dependencies so the guest app can reuse it  |
-| `src/app/features`      | One folder for each screen area                                                 |
-| `src/styles`            | Colours, fonts and shared classes, taken from the guest app                     |
+| Folder                  | What is in it                                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `src/app/core/models`   | Data types                                                                                                    |
+| `src/app/core/data`     | Sample data, the browser store, and rules for availability, layouts, tickets and listings                     |
+| `src/app/core/services` | What the screens call. Replace `MockStore` behind these with the real API                                     |
+| `src/app/layout-view`   | The drawing of table plans, space plans and seat maps, with no app dependencies so the guest app can reuse it |
+| `src/app/features`      | One folder for each screen area                                                                               |
+| `src/styles`            | Colours, fonts and shared classes, taken from the guest app                                                   |
 
 Sample dates move forward each day, so there are always arrivals today.
 

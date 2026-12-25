@@ -7,7 +7,7 @@ import { BookingsService } from '../../core/services/bookings.service';
 import { SessionService } from '../../core/services/session.service';
 import { IconComponent } from '../../ui/icon.component';
 import { InrPipe } from '../../ui/inr.pipe';
-import { type MoneyState, moneyState } from './money-state';
+import { type MoneyState, moneyState, paidInApp } from './money-state';
 
 const LABELS: Record<MoneyState, { label: string; tone: string }> = {
   owed: { label: 'Owed to you', tone: 'tag--good' },
@@ -30,6 +30,21 @@ export class PaymentsPage {
   protected readonly filter = signal<MoneyState | null>(null);
   protected readonly limit = signal(25);
   protected readonly labels = LABELS;
+  protected readonly paidInApp = paidInApp;
+  protected readonly methods: Record<Booking['payment'], string> = {
+    prepaid: 'Prepaid',
+    hold: 'Table hold',
+    advance: 'Advance',
+    'at-property': 'At the property',
+  };
+  protected readonly paidFor = computed(
+    () =>
+      ({
+        stay: 'for their stays',
+        restaurant: 'in ₹200 table holds',
+        hall: 'in space advances and for tickets',
+      })[this.session.property()?.kind ?? 'stay'],
+  );
   protected readonly states = Object.keys(LABELS) as MoneyState[];
 
   private readonly rowsAll = computed(() =>
@@ -48,7 +63,7 @@ export class PaymentsPage {
     const sum = (s: MoneyState) =>
       this.rowsAll()
         .filter((r) => r.state === s)
-        .reduce((t, r) => t + r.b.amount, 0);
+        .reduce((t, r) => t + paidInApp(r.b), 0);
     return [
       { label: 'Owed to you', value: sum('owed'), hint: 'app payments for finished visits' },
       { label: 'Held', value: sum('held'), hint: 'app payments for current and later visits' },

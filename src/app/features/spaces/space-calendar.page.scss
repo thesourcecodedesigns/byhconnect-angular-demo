@@ -1,0 +1,97 @@
+.scroll {
+  overflow-x: auto;
+  border: 1px solid var(--byh-border-cream);
+  border-radius: var(--byh-radius-lg);
+  background: var(--byh-bg-surface);
+}
+
+table {
+  width: 100%;
+  min-width: 62rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+th,
+td {
+  padding: 0.5rem;
+  border-top: 1px solid var(--byh-border-subtle);
+  border-left: 1px solid var(--byh-border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+
+thead th {
+  border-top: 0;
+  color: var(--byh-text-secondary);
+  font-size: var(--byh-text-sm);
+  font-weight: 600;
+
+  &.now {
+    color: var(--byh-text-primary);
+    background: var(--byh-bg-olive-subtle);
+  }
+}
+
+// The space names stay in view while the days scroll sideways on a phone.
+th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 8rem;
+  padding-left: 1rem;
+  border-left: 0;
+  background: var(--byh-bg-surface);
+  font-size: var(--byh-text-md);
+
+  span {
+    display: block;
+    font-weight: 400;
+  }
+}
+
+.slot {
+  display: grid;
+  margin-bottom: 0.375rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: var(--byh-radius-sm);
+  background: var(--byh-bg-success-subtle);
+  color: var(--byh-text-success);
+  font-size: var(--byh-text-xs);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+a.slot:hover strong {
+  text-decoration: underline;
+}
+
+.slot.show {
+  background: var(--byh-bg-info-subtle);
+  color: var(--byh-text-info);
+}
+
+.slot.closed {
+  background: var(--byh-bg-surface-muted);
+  color: var(--byh-text-secondary);
+}
+
+.free {
+  color: var(--byh-text-secondary);
+  font-size: var(--byh-text-xs);
+}
+
+.key {
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 0.25rem;
+  border: 1px solid currentcolor;
+  background: var(--byh-bg-success-subtle);
+  color: var(--byh-text-success);
+
+  &.show {
+    margin-left: 0.75rem;
+    background: var(--byh-bg-info-subtle);
+    color: var(--byh-text-info);
+  }
+}

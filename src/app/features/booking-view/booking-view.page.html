@@ -4,9 +4,14 @@
       <h1>Booking view</h1>
       <p>
         @if (!session.canManage()) {
-          Close a table or a section for some dates. Owners and managers change the plan itself.
+          Close a {{ word() }} or a section for some dates. Owners and managers change the plan
+          itself.
         } @else if (!view()) {
-          Draw your floors and tables. Guests pick a table from this plan.
+          {{
+            isHall()
+              ? 'Draw your spaces. Guests book each one on its own.'
+              : 'Draw your floors and tables. Guests pick a table from this plan.'
+          }}
         } @else if (!isLive()) {
           This plan goes live when our team approves {{ property()!.name || 'your property' }}.
         } @else if (hasChanges()) {
@@ -37,7 +42,7 @@
 
   @if (view() && session.canManage()) {
     <div class="row" role="group" aria-label="Booking view settings">
-      @for (t of tabs; track t.id) {
+      @for (t of tabs(); track t.id) {
         <button
           type="button"
           class="chip"
@@ -52,7 +57,13 @@
 
   @switch (tab()) {
     @case ('plan') {
-      <app-layout-editor [propertyId]="property()!.id" />
+      <app-layout-editor
+        [propertyId]="property()!.id"
+        [viewType]="isHall() ? 'spacePlan' : 'tablePlan'"
+      />
+    }
+    @case ('rates') {
+      <app-space-rates [propertyId]="property()!.id" />
     }
     @case ('options') {
       @if (options(); as o) {
@@ -155,18 +166,18 @@
                 </button>
               </li>
             } @empty {
-              <li class="muted">Every table is open.</li>
+              <li class="muted">Every {{ word() }} is open.</li>
             }
           </ul>
         </section>
         @if (view()) {
           <form class="panel" (submit)="$event.preventDefault(); close()">
-            <h2>Close a table or section</h2>
+            <h2>Close a {{ word() }} or section</h2>
             <mat-form-field>
-              <mat-label>Table or section</mat-label>
+              <mat-label>{{ isHall() ? 'Space' : 'Table' }} or section</mat-label>
               <mat-select [value]="closing().target" (valueChange)="setClosing({ target: $event })">
                 @for (f of closable(); track f.label) {
-                  <mat-optgroup [label]="'Floor ' + f.label">
+                  <mat-optgroup [label]="isHall() ? f.label : 'Floor ' + f.label">
                     @for (s of f.sections; track s.value) {
                       <mat-option [value]="s.value">{{ s.label }}</mat-option>
                     }
@@ -225,7 +236,7 @@
                 <strong>Version {{ v.number }}</strong>
                 <p class="small muted">
                   {{ v.publishedAt | date: 'd MMM y, h:mm a' }} by {{ v.publishedBy }}.
-                  {{ tableCount(v) }} tables on {{ v.layout.floors.length }}
+                  {{ unitCount(v) }} {{ word() }}s on {{ v.layout.floors.length }}
                   {{ v.layout.floors.length === 1 ? 'floor' : 'floors' }}.
                 </p>
               </div>

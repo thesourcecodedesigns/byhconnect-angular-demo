@@ -23,6 +23,21 @@
     </p>
   }
 
+  @if (session.property()?.kind === 'hall') {
+    <div class="row" role="group" aria-label="What was booked">
+      @for (k of hallKinds; track k.label) {
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-pressed]="only() === k.id"
+          (click)="only.set(k.id)"
+        >
+          {{ k.label }}
+        </button>
+      }
+    </div>
+  }
+
   <section class="panel panel--flush">
     <div class="panel-head">
       <div class="row">
@@ -53,8 +68,8 @@
         <tr>
           <th scope="col">Guest</th>
           <th scope="col">{{ isStay() ? 'Dates' : 'Date and time' }}</th>
-          <th scope="col">{{ isStay() ? 'Room' : 'Table' }}</th>
-          <th scope="col" class="end">{{ isStay() ? 'Total' : 'Hold' }}</th>
+          <th scope="col">{{ words().unit }}</th>
+          <th scope="col" class="end">{{ words().amount }}</th>
           <th scope="col">Status</th>
         </tr>
       </thead>
@@ -66,11 +81,7 @@
               <div class="small muted num">{{ b.code }}</div>
             </td>
             <td class="num">
-              @if (b.kind === 'stay') {
-                {{ b.start | date: 'd MMM' }} to {{ b.end | date: 'd MMM' }}
-              } @else {
-                {{ b.start | date: 'EEE, d MMM' }}, {{ b.time | clock }}
-              }
+              {{ b | bookingWhen }}
             </td>
             <td>
               {{ unit(b) }}
@@ -79,7 +90,7 @@
               </div>
             </td>
             <td class="end num">{{ b.amount | inr }}</td>
-            <td><app-status-tag [status]="b.status" [table]="b.kind === 'table'" /></td>
+            <td><app-status-tag [status]="b.status" [kind]="b.kind" /></td>
           </tr>
         }
       </tbody>

@@ -22,9 +22,11 @@ import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
 import { GuestPreviewComponent } from './guest-preview.component';
+import { SpacePreviewComponent } from '../spaces/space-preview.component';
+import { SpaceRatesComponent } from '../spaces/space-rates.component';
 import { LayoutEditorComponent } from './layout-editor.component';
 
-type Tab = 'plan' | 'options' | 'closures' | 'versions';
+type Tab = 'plan' | 'rates' | 'options' | 'closures' | 'versions';
 
 @Component({
   selector: 'app-booking-view-page',
@@ -35,6 +37,7 @@ type Tab = 'plan' | 'options' | 'closures' | 'versions';
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    SpaceRatesComponent,
   ],
   templateUrl: './booking-view.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,17 +55,26 @@ export class BookingViewPage {
   protected readonly isLive = computed(() => this.property()?.status === 'live');
   protected readonly day = today();
 
-  private readonly chosenTab = signal<Tab>('plan');
+  private readonly propertyId = computed(() => this.property()?.id);
+  /** Goes back to the plan when another property is opened. */
+  private readonly chosenTab = linkedSignal<string | undefined, Tab>({
+    source: this.propertyId,
+    computation: () => 'plan',
+  });
   /** Front desk staff may only close tables. */
   protected readonly tab = computed<Tab>(() =>
     this.session.canManage() ? (this.view() ? this.chosenTab() : 'plan') : 'closures',
   );
-  protected readonly tabs: { id: Tab; label: string }[] = [
-    { id: 'plan', label: 'Table plan' },
-    { id: 'options', label: 'Booking options' },
-    { id: 'closures', label: 'Closed tables' },
+  protected readonly isHall = computed(() => this.property()?.kind === 'hall');
+  protected readonly word = computed(() => (this.isHall() ? 'space' : 'table'));
+  protected readonly tabs = computed<{ id: Tab; label: string }[]>(() => [
+    { id: 'plan', label: this.isHall() ? 'Space plan' : 'Table plan' },
+    this.isHall()
+      ? { id: 'rates', label: 'Space rates' }
+      : { id: 'options', label: 'Booking options' },
+    { id: 'closures', label: `Closed ${this.word()}s` },
     { id: 'versions', label: 'Versions' },
-  ];
+  ]);
 
   protected readonly problemCount = computed(() => {
     const v = this.view();
@@ -96,7 +108,10 @@ export class BookingViewPage {
           value: `section:${sectionKey(f.id, s.id)}`,
           label: `${s.label}, ${f.label}`,
         })),
-      units: f.units.map((u) => ({ value: `unit:${u.unitId}`, label: `Table ${u.label}` })),
+      units: f.units.map((u) => ({
+        value: `unit:${u.unitId}`,
+        label: this.isHall() ? u.label : `Table ${u.label}`,
+      })),
     }));
   });
   protected readonly closing = signal({ target: '', from: today(), to: today(), reason: '' });
@@ -113,8 +128,9 @@ export class BookingViewPage {
   }
 
   protected preview(): void {
-    this.dialog.open(GuestPreviewComponent, {
-      data: { name: this.property()!.name, view: this.view() },
+    const data = { name: this.property()!.name, view: this.view() };
+    this.dialog.open<unknown>(this.isHall() ? SpacePreviewComponent : GuestPreviewComponent, {
+      data,
       width: '28rem',
       maxWidth: '96vw',
       autoFocus: 'dialog',
@@ -165,7 +181,7 @@ export class BookingViewPage {
     this.toast.show(`${label} is open again`);
   }
 
-  protected tableCount(v: ViewVersion): number {
+  protected unitCount(v: ViewVersion): number {
     return v.layout.floors.reduce((sum, f) => sum + f.units.length, 0);
   }
 

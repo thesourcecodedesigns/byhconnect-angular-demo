@@ -6,7 +6,10 @@ import { MockStore } from '../data/mock-store';
 import { ACCEPT_WINDOW_HOURS } from '../data/reference.data';
 import { eachDate, today } from '../dates';
 import type { Booking, ChangeProposal } from '../models';
+import { SPACE_DURATIONS } from '../data/spaces';
+import { seatsLabel, showLayout } from '../data/event-rules';
 import { SessionService } from './session.service';
+import { SpacesService } from './spaces.service';
 
 const now = (): string => new Date().toISOString();
 
@@ -14,6 +17,7 @@ const now = (): string => new Date().toISOString();
 export class BookingsService {
   private readonly store = inject(MockStore);
   private readonly session = inject(SessionService);
+  private readonly spaces = inject(SpacesService);
   private readonly bookings = this.store.select('bookings');
   private readonly properties = this.store.select('properties');
   private readonly views = this.store.select('views');
@@ -43,9 +47,22 @@ export class BookingsService {
     return this.mine().find((b) => b.code === wanted);
   }
 
-  /** The room type or table a booking is for. */
+  /** The room type, table, space or seats a booking is for. */
   unitName(b: Booking): string {
-    if (b.kind === 'table') {
+    if (b.kind === 'ticket') {
+      const show = this.store
+        .select('shows')()
+        .find((s) => s.id === b.showId);
+      const event = this.store
+        .select('events')()
+        .find((e) => e.id === show?.eventId);
+      const map = this.store
+        .select('seatMaps')()
+        .find((m) => m.id === event?.seatMapId);
+      if (!show || !event || !map) return 'Tickets';
+      return `${event.title}: ${seatsLabel(showLayout(show, map), b.seatIds)}`;
+    }
+    if (b.kind === 'table' || b.kind === 'space') {
       const view = this.views().find((v) => v.propertyId === b.propertyId);
       const layouts = [
         view?.versions[0]?.layout,
@@ -54,9 +71,9 @@ export class BookingsService {
       ];
       for (const layout of layouts) {
         const unit = layout && allUnits(layout).find((u) => u.unitId === b.unitId);
-        if (unit) return `Table ${unit.label}`;
+        if (unit) return b.kind === 'space' ? unit.label : `Table ${unit.label}`;
       }
-      return 'Table';
+      return b.kind === 'space' ? 'Space' : 'Table';
     }
     const room = this.properties()
       .find((p) => p.id === b.propertyId)
@@ -147,7 +164,15 @@ export class BookingsService {
       paymentStatus: b.payment === 'at-property' ? 'paid' : b.paymentStatus,
       events: [
         ...b.events,
-        { at: now(), text: b.kind === 'stay' ? 'Checked out' : 'Visit finished' },
+        {
+          at: now(),
+          text:
+            b.kind === 'stay'
+              ? 'Checked out'
+              : b.payment === 'advance'
+                ? 'Finished. The balance was paid at the venue.'
+                : 'Visit finished',
+        },
       ],
     }));
   }
@@ -166,6 +191,23 @@ export class BookingsService {
         (d) => nightState(room, d, this.store.select('rates')(), others).free < b.units,
       );
       return full ? `${room.name} is full on ${full.split('-').reverse().join('/')}.` : null;
+    }
+    if (b.kind === 'ticket') return 'Tickets are for one show and cannot move.';
+    if (b.kind === 'space') {
+      if (!SPACE_DURATIONS[b.duration!] || !time) return 'Choose a time.';
+      return (
+        this.spaces.problem(
+          {
+            propertyId: b.propertyId,
+            spaceId: b.unitId!,
+            date: start,
+            time,
+            duration: b.duration!,
+            guests: b.guests,
+          },
+          b.id,
+        )?.text ?? null
+      );
     }
     const view = this.views().find((v) => v.propertyId === b.propertyId);
     if (!view || !time || !b.unitId) return 'Choose a time.';

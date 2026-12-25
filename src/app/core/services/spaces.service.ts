@@ -1,0 +1,119 @@
+import { Injectable, computed, inject } from '@angular/core';
+
+import { MockStore } from '../data/mock-store';
+import { emptyBooking } from '../data/seed.data';
+import {
+  SPACE_DURATIONS,
+  type SpaceSlot,
+  isSpaceClosed,
+  slotsOverlap,
+  spaceAdvance,
+  spacePrice,
+  spaceSlots,
+  spacesOf,
+} from '../data/spaces';
+import { toMinutes, toTime, today } from '../dates';
+import { newId } from '../ids';
+import type { Booking, SpaceDuration } from '../models';
+
+export interface SpaceRequest {
+  propertyId: string;
+  spaceId: string;
+  date: string;
+  time: string;
+  duration: SpaceDuration;
+  guests: number;
+}
+
+/** When each space of a hall is free, and what it costs. */
+@Injectable({ providedIn: 'root' })
+export class SpacesService {
+  private readonly store = inject(MockStore);
+  private readonly views = this.store.select('views');
+  private readonly bookings = this.store.select('bookings');
+  private readonly use = computed(() => ({
+    bookings: this.bookings(),
+    shows: this.store.select('shows')(),
+    events: this.store.select('events')(),
+    seatMaps: this.store.select('seatMaps')(),
+  }));
+
+  slots(spaceId: string, date: string): SpaceSlot[] {
+    return spaceSlots(spaceId, date, this.use());
+  }
+
+  isClosed(propertyId: string, spaceId: string, date: string): boolean {
+    const view = this.views().find((v) => v.propertyId === propertyId);
+    return !!view && isSpaceClosed(view, spaceId, date);
+  }
+
+  dayRate(propertyId: string, spaceId: string): number {
+    return this.views().find((v) => v.propertyId === propertyId)?.dayRates[spaceId] ?? 0;
+  }
+
+  /** Why this space cannot be booked then, or null when it can. `ignore` is a booking that is moving. */
+  problem(
+    r: SpaceRequest,
+    ignore?: string,
+  ): { kind: 'busy' | 'closed' | 'other'; text: string } | null {
+    const other = (text: string) => ({ kind: 'other' as const, text });
+    if (r.date < today()) return other('Choose a date from today onwards.');
+    if (!r.time) return other('Choose a time.');
+    const property = this.store
+      .select('properties')()
+      .find((p) => p.id === r.propertyId);
+    const from = toMinutes(r.time);
+    const to = from + SPACE_DURATIONS[r.duration].hours * 60;
+    if (
+      property &&
+      (r.time < property.policies.opens || to > this.closing(property.policies.closes))
+    )
+      return other(
+        `The venue is open from ${property.policies.opens} to ${property.policies.closes}.`,
+      );
+    const view = this.views().find((v) => v.propertyId === r.propertyId);
+    const space = spacesOf(view).find((s) => s.unitId === r.spaceId);
+    if (!view || !space) return other('This space is no longer on the plan.');
+    if (r.guests > space.seats) return other(`${space.label} holds up to ${space.seats} guests.`);
+    if (this.isClosed(r.propertyId, r.spaceId, r.date))
+      return { kind: 'closed', text: `${space.label} is closed on that date.` };
+    const clash = this.slots(r.spaceId, r.date).find(
+      (s) => s.bookingId !== ignore && slotsOverlap(s, { from, to }),
+    );
+    return clash
+      ? {
+          kind: 'busy',
+          text: `${space.label} is in use from ${toTime(clash.from)} to ${clash.to === 1440 ? 'midnight' : toTime(clash.to)}.`,
+        }
+      : null;
+  }
+
+  /** Demo only: a guest books one space in the Book Your Hour app. */
+  book(r: SpaceRequest, guestName = 'Demo guest'): { bookingId: string } | { problem: string } {
+    const problem = this.problem(r);
+    if (problem) return { problem: problem.text };
+    const rate = this.dayRate(r.propertyId, r.spaceId);
+    if (!rate) return { problem: 'This space has no day rate yet.' };
+    const id = newId('b');
+    const amount = spacePrice(rate, r.duration);
+    const booking: Booking = {
+      ...emptyBooking(id, r.propertyId, 'space', r.date),
+      guestName,
+      group: 'Group',
+      guests: r.guests,
+      time: r.time,
+      unitId: r.spaceId,
+      duration: r.duration,
+      amount,
+      advance: spaceAdvance(amount),
+      payment: 'advance',
+      paymentStatus: 'paid',
+    };
+    this.store.update('bookings', (list) => [...list, booking]);
+    return { bookingId: id };
+  }
+
+  private closing(time: string): number {
+    return time === '00:00' ? 1440 : toMinutes(time);
+  }
+}

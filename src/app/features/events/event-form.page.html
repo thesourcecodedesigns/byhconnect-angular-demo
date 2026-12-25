@@ -1,0 +1,100 @@
+<div class="page page--narrow">
+  <a class="btn btn--text back" [routerLink]="id() ? ['/events', id()] : '/events'"
+    ><app-icon name="arrow-left" />{{ event()?.title ?? 'Events' }}</a
+  >
+  <h1>{{ id() ? 'Edit event' : 'New event' }}</h1>
+  @if (id() && !event()) {
+    <p class="empty">This event is not part of the property that is open now.</p>
+  } @else if (!service.maps().length) {
+    <section class="panel">
+      <p>Tickets are sold from a seat map. Draw one first.</p>
+      <div><a class="btn" routerLink="/events/seat-maps/new">New seat map</a></div>
+    </section>
+  } @else {
+    <form class="stack" [formGroup]="form" (ngSubmit)="save()">
+      <section class="panel">
+        <h2>Event details</h2>
+        <div class="form-grid">
+          <mat-form-field>
+            <mat-label>Event name</mat-label>
+            <input matInput formControlName="title" maxlength="60" />
+            <mat-error>Enter a name</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Performer or host</mat-label>
+            <input matInput formControlName="performer" maxlength="60" />
+            <mat-error>Enter who is performing</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Type</mat-label>
+            <mat-select formControlName="category">
+              @for (c of categories; track c) {
+                <mat-option [value]="c">{{ c }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Language</mat-label>
+            <input matInput formControlName="language" maxlength="30" />
+            <mat-error>Enter a language</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Ages</mat-label>
+            <mat-select formControlName="minAge">
+              @for (a of ages; track a) {
+                <mat-option [value]="a">{{ a ? a + ' and over' : 'All ages' }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Running time</mat-label>
+            <mat-select formControlName="durationMinutes">
+              @for (m of lengths; track m) {
+                <mat-option [value]="m">{{ m }} minutes</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <mat-form-field>
+          <mat-label>About the event</mat-label>
+          <textarea matInput rows="4" formControlName="description" maxlength="500"></textarea>
+          <mat-error>Tell guests what to expect</mat-error>
+        </mat-form-field>
+      </section>
+      <section class="panel">
+        <h2>Seat map</h2>
+        <mat-form-field>
+          <mat-label>Seat map</mat-label>
+          <mat-select formControlName="seatMapId">
+            @for (m of service.maps(); track m.id) {
+              <mat-option [value]="m.id">{{ m.name }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>Choose a seat map</mat-error>
+        </mat-form-field>
+        @if (event()) {
+          <p class="muted small">The seat map cannot change once the event exists.</p>
+        }
+      </section>
+      <section class="panel">
+        <h2>Photo</h2>
+        <div class="photos">
+          @for (p of photos; track p; let i = $index) {
+            <button
+              type="button"
+              class="photo"
+              [attr.aria-pressed]="p === image()"
+              [attr.aria-label]="'Photo ' + (i + 1)"
+              (click)="image.set(p)"
+            >
+              <img [src]="p" alt="" />
+            </button>
+          }
+        </div>
+      </section>
+      <div>
+        <button type="submit" class="btn">{{ event() ? 'Save event' : 'Create event' }}</button>
+      </div>
+    </form>
+  }
+</div>

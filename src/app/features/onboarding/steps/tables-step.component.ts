@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 import type { Property } from '../../../core/models';
 import { LayoutEditorComponent } from '../../booking-view/layout-editor.component';
@@ -16,12 +16,16 @@ import { ListingStep } from '../listing-step';
           : 'Our team checks this first plan with your property. Later changes go live when you publish them.'
       }}
     </p>
-    <app-layout-editor [propertyId]="property().id" />
+    <app-layout-editor [propertyId]="property().id" [viewType]="viewType()" />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TablesStepComponent extends ListingStep {
   readonly property = input.required<Property>();
+
+  protected readonly viewType = computed(() =>
+    this.property().kind === 'hall' ? 'spacePlan' : 'tablePlan',
+  );
 
   /** The editor saves every change itself. */
   collect(): Partial<Property> {

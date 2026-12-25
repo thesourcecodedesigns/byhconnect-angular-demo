@@ -1,4 +1,4 @@
-import type { Booking, Box, Layout, LayoutFloor, LayoutUnit } from '../models';
+import type { Booking, Box, Layout, LayoutFloor, LayoutUnit, ViewType } from '../models';
 import { holdsStock } from './availability';
 
 export interface LayoutProblem {
@@ -8,7 +8,11 @@ export interface LayoutProblem {
   message: string;
 }
 
-export const MAX_LABEL = 6;
+/** Longest table number or space name. */
+export const MAX_LABEL: Record<Exclude<ViewType, 'seatMap'>, number> = {
+  tablePlan: 6,
+  spacePlan: 24,
+};
 export const MAX_UNITS_PER_FLOOR = 1000;
 
 export const boxesOverlap = (a: Box, b: Box): boolean =>
@@ -36,6 +40,10 @@ export const checkLayout = (
   todayIso: string,
 ): LayoutProblem[] => {
   const problems: LayoutProblem[] = [];
+  const spaces = draft.viewType === 'spacePlan';
+  const word = spaces ? 'space' : 'table';
+  const called = (label: string) => (spaces ? label : `Table ${label}`);
+  const maxLabel = MAX_LABEL[spaces ? 'spacePlan' : 'tablePlan'];
   const labels = new Map<string, number>();
   for (const u of allUnits(draft)) {
     const key = u.label.trim().toLowerCase();
@@ -46,7 +54,7 @@ export const checkLayout = (
     problems.push({
       floorId: draft.floors[0]?.id ?? '',
       itemId: null,
-      message: 'Add at least one table.',
+      message: `Add at least one ${word}.`,
     });
   }
 
@@ -55,24 +63,26 @@ export const checkLayout = (
       problems.push({ floorId: floor.id, itemId, message });
 
     if (floor.units.length > MAX_UNITS_PER_FLOOR) {
-      add(null, `Floor ${floor.label} has more than ${MAX_UNITS_PER_FLOOR} tables.`);
+      add(null, `Floor ${floor.label} has more than ${MAX_UNITS_PER_FLOOR} ${word}s.`);
     }
 
     floor.units.forEach((u, i) => {
       const label = u.label.trim();
-      const name = label ? `Table ${label}` : 'A table without a number';
-      if (!label) add(u.unitId, 'A table has no number.');
-      else if (label.length > MAX_LABEL)
-        add(u.unitId, `${name}: use ${MAX_LABEL} characters or fewer.`);
+      const name = label ? called(label) : `A ${word} without a ${spaces ? 'name' : 'number'}`;
+      if (!label) add(u.unitId, `A ${word} has no ${spaces ? 'name' : 'number'}.`);
+      else if (label.length > maxLabel)
+        add(u.unitId, `${name}: use ${maxLabel} characters or fewer.`);
       else if (labels.get(label.toLowerCase())! > 1)
-        add(u.unitId, `${name}: this number is used more than once.`);
-      if (!(u.seats >= 1)) add(u.unitId, `${name} needs at least one seat.`);
+        add(u.unitId, `${name}: this ${spaces ? 'name' : 'number'} is used more than once.`);
+      if (!(u.seats >= 1))
+        add(u.unitId, spaces ? `${name} needs a capacity.` : `${name} needs at least one seat.`);
       if (!floor.sections.some((s) => s.id === u.sectionId))
         add(u.unitId, `${name} needs a section.`);
       if (!isInside(u, floor)) add(u.unitId, `${name} is outside the floor.`);
 
       const other = floor.units.slice(i + 1).find((o) => boxesOverlap(u, o));
-      if (other) add(u.unitId, `${name} overlaps table ${other.label}.`);
+      if (other)
+        add(u.unitId, `${name} overlaps ${spaces ? other.label : `table ${other.label}`}.`);
       const landmark = floor.landmarks.find((l) => boxesOverlap(u, l));
       if (landmark) add(u.unitId, `${name} overlaps ${landmark.label || 'a landmark'}.`);
     });
@@ -99,7 +109,7 @@ export const checkLayout = (
         problems.push({
           floorId: draft.floors[0]?.id ?? '',
           itemId: null,
-          message: `Table ${before.label} has upcoming bookings (${codes}). Cancel them or put the table back.`,
+          message: `${called(before.label)} has upcoming bookings (${codes}). Cancel them or put the ${word} back.`,
         });
       } else {
         const tooBig = upcoming.filter((b) => b.guests > now.seats);
@@ -107,7 +117,7 @@ export const checkLayout = (
           problems.push({
             floorId: floorOf(draft, now.unitId) ?? '',
             itemId: now.unitId,
-            message: `Table ${now.label} is too small for ${tooBig.map((b) => `${b.code} (${b.guests} guests)`).join(', ')}.`,
+            message: `${called(now.label)} is too small for ${tooBig.map((b) => `${b.code} (${b.guests} guests)`).join(', ')}.`,
           });
         }
       }

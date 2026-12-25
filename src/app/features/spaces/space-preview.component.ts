@@ -1,0 +1,133 @@
+import { DatePipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
+import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+
+import { allUnits } from '../../core/data/layout-checks';
+import { DURATION_IDS, SPACE_DURATIONS, spaceAdvance, spacePrice } from '../../core/data/spaces';
+import { addDays, toMinutes, toTime, today } from '../../core/dates';
+import type { BookingView, SpaceDuration, UnitStatus } from '../../core/models';
+import { PropertiesService } from '../../core/services/properties.service';
+import { SpacesService } from '../../core/services/spaces.service';
+import { ToastService } from '../../core/services/toast.service';
+import { LayoutViewComponent } from '../../layout-view/layout-view.component';
+import { InrPipe } from '../../ui/inr.pipe';
+import { ClockPipe } from '../../ui/time.pipe';
+
+/** The guest's space picker at phone size. Each space is free or taken on its own. */
+@Component({
+  selector: 'app-space-preview',
+  imports: [ClockPipe, DatePipe, InrPipe, LayoutViewComponent, MatDialogModule],
+  templateUrl: './space-preview.component.html',
+  styleUrl: './guest-phone.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class SpacePreviewComponent {
+  protected readonly data = inject<{ name: string; view: BookingView }>(MAT_DIALOG_DATA);
+  private readonly spaces = inject(SpacesService);
+  private readonly toast = inject(ToastService);
+  private readonly property = inject(PropertiesService).byId(this.data.view.propertyId)!;
+
+  protected readonly dates = Array.from({ length: 21 }, (_, i) => addDays(today(), i));
+  protected readonly durations = DURATION_IDS.map((id) => ({ id, ...SPACE_DURATIONS[id] }));
+  protected readonly guestChoices = [10, 20, 40, 60, 80, 100, 150, 200, 300, 500];
+
+  protected readonly date = signal(today());
+  protected readonly duration = signal<SpaceDuration>('4-hours');
+  protected readonly guests = signal(20);
+  /** Start times that finish before the venue closes. */
+  protected readonly times = computed(() => {
+    const { opens, closes } = this.property.policies;
+    const last =
+      (closes === '00:00' ? 24 * 60 : toMinutes(closes)) -
+      SPACE_DURATIONS[this.duration()].hours * 60;
+    const out: string[] = [];
+    for (let m = Math.ceil(toMinutes(opens) / 60) * 60; m <= last; m += 60) out.push(toTime(m));
+    return out;
+  });
+  protected readonly time = linkedSignal<string[], string>({
+    source: this.times,
+    computation: (times, before) =>
+      before && times.includes(before.value)
+        ? before.value
+        : (times.find((t) => t === '10:00') ?? times[0] ?? ''),
+  });
+  protected readonly floorId = signal('');
+  protected readonly floor = computed(
+    () =>
+      this.data.view.draft.floors.find((f) => f.id === this.floorId()) ??
+      this.data.view.draft.floors[0],
+  );
+
+  private readonly problems = computed(
+    () =>
+      new Map(
+        allUnits(this.data.view.draft).map((u) => [
+          u.unitId,
+          this.spaces.problem(this.request(u.unitId)),
+        ]),
+      ),
+  );
+  /** Spaces too small for the party are shown as closed. */
+  protected readonly statuses = computed<Record<string, UnitStatus>>(() =>
+    Object.fromEntries(
+      [...this.problems()].map(([id, p]): [string, UnitStatus] => [
+        id,
+        p
+          ? p.kind === 'busy'
+            ? 'booked'
+            : 'closed'
+          : id === this.pickedId()
+            ? 'selected'
+            : 'available',
+      ]),
+    ),
+  );
+  /** Clears itself when the date, time or party no longer suits the space. */
+  private readonly pickedId = linkedSignal<ReturnType<typeof this.problems>, string | null>({
+    source: this.problems,
+    computation: (problems, before) =>
+      before?.value && !problems.get(before.value) ? before.value : null,
+  });
+  protected readonly picked = computed(() => {
+    const unit = allUnits(this.data.view.draft).find((u) => u.unitId === this.pickedId());
+    if (!unit) return null;
+    const price = spacePrice(
+      this.spaces.dayRate(this.data.view.propertyId, unit.unitId),
+      this.duration(),
+    );
+    return { ...unit, price, advance: spaceAdvance(price) };
+  });
+  protected readonly canBook = this.property.status === 'live' && !!this.data.view.versions.length;
+
+  protected toggle(id: string | null): void {
+    this.pickedId.update((now) => (now === id ? null : id));
+  }
+
+  protected book(): void {
+    const space = this.picked()!;
+    const result = this.spaces.book(this.request(space.unitId));
+    this.toast.show(
+      'problem' in result
+        ? result.problem
+        : `${space.label} is booked. The other spaces stay free. See it under Bookings.`,
+    );
+  }
+
+  private request(spaceId: string) {
+    return {
+      propertyId: this.data.view.propertyId,
+      spaceId,
+      date: this.date(),
+      time: this.time(),
+      duration: this.duration(),
+      guests: this.guests(),
+    };
+  }
+}

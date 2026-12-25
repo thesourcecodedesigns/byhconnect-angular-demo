@@ -131,14 +131,15 @@
                     @for (f of view()!.draft.floors; track f.id) {
                       <figure>
                         <figcaption class="small strong">
-                          Floor {{ f.label }}, {{ f.units.length }} tables
+                          Floor {{ f.label }}, {{ f.units.length }}
+                          {{ p.kind === 'hall' ? 'spaces' : 'tables' }}
                         </figcaption>
                         <app-layout-view [floor]="f" />
                       </figure>
                     }
                   </div>
                 } @else {
-                  <p class="muted">No table plan yet.</p>
+                  <p class="muted">No {{ p.kind === 'hall' ? 'space' : 'table' }} plan yet.</p>
                 }
               }
               @case ('amenities') {
@@ -171,8 +172,13 @@
                   } @else {
                     <dt>Open</dt>
                     <dd>{{ p.policies.opens | clock }} to {{ p.policies.closes | clock }}</dd>
-                    <dt>Cuisines</dt>
-                    <dd>{{ p.policies.cuisines || 'Not given' }}</dd>
+                    @if (p.kind === 'hall') {
+                      <dt>Venue rules</dt>
+                      <dd>{{ p.policies.houseRules || 'None' }}</dd>
+                    } @else {
+                      <dt>Cuisines</dt>
+                      <dd>{{ p.policies.cuisines || 'Not given' }}</dd>
+                    }
                   }
                   <dt>Cancellation</dt>
                   <dd>{{ policy() }}</dd>
@@ -188,6 +194,13 @@
                           r.breakfastIncluded ? ', with breakfast' : ''
                         }}
                       </dd>
+                    }
+                  </dl>
+                } @else if (p.kind === 'hall') {
+                  <dl class="facts">
+                    @for (s of spaces(); track s.unitId) {
+                      <dt>{{ s.label }}</dt>
+                      <dd class="num">{{ s.rate ? (s.rate | inr) + ' a day' : 'No rate yet' }}</dd>
                     }
                   </dl>
                 } @else {

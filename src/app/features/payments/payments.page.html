@@ -4,8 +4,7 @@
       <h1>Payments</h1>
       <p>
         What guests paid
-        {{ session.property()?.kind === 'stay' ? 'for their stays' : 'in ₹200 table holds' }}, and
-        what you are owed.
+        {{ paidFor() }}, and what you are owed.
       </p>
     </div>
   </div>
@@ -21,8 +20,11 @@
   <p class="notice">
     <app-icon name="info" />
     <span
-      >Amounts are before commission and tax, because the commission rate is not decided yet.</span
-    >
+      >Amounts are before commission and tax, because the commission rate is not decided yet.
+      @if (session.property()?.kind === 'hall') {
+        The balance of a space rental is paid to you at the venue, so it is not listed here.
+      }
+    </span>
   </p>
   <section class="panel panel--flush">
     <div class="panel-head">
@@ -59,18 +61,12 @@
               <div class="small muted">{{ r.unit }}</div>
             </td>
             <td>
-              {{
-                r.b.payment === 'prepaid'
-                  ? 'Prepaid'
-                  : r.b.payment === 'hold'
-                    ? 'Table hold'
-                    : 'At the property'
-              }}
+              {{ methods[r.b.payment] }}
             </td>
             <td>
               <span class="tag" [class]="labels[r.state].tone">{{ labels[r.state].label }}</span>
             </td>
-            <td class="end num strong">{{ r.b.amount | inr }}</td>
+            <td class="end num strong">{{ paidInApp(r.b) | inr }}</td>
           </tr>
         }
       </tbody>

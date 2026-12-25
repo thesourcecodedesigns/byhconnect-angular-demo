@@ -5,7 +5,10 @@ import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 
 import { CANCELLATION_POLICIES } from '../../core/data/reference.data';
+import { spacesOf } from '../../core/data/spaces';
 import { today } from '../../core/dates';
+import { BookingViewService } from '../../core/services/booking-view.service';
+import { EventsService } from '../../core/services/events.service';
 import { PropertiesService } from '../../core/services/properties.service';
 import { RatesService } from '../../core/services/rates.service';
 import { IconComponent } from '../../ui/icon.component';
@@ -33,6 +36,7 @@ export class PreviewPage {
   readonly id = input.required<string>();
   private readonly properties = inject(PropertiesService);
   private readonly rates = inject(RatesService);
+  private readonly views = inject(BookingViewService);
 
   protected readonly day = today();
   protected readonly date = signal(this.day);
@@ -40,10 +44,28 @@ export class PreviewPage {
   protected readonly rooms = computed(() =>
     this.property().roomTypes.map((r) => ({ ...r, night: this.rates.night(r, this.date()) })),
   );
+  private readonly events = inject(EventsService);
+
+  protected readonly spaces = computed(() => {
+    const view = this.views.forProperty(this.id());
+    return spacesOf(view).map((s) => ({ ...s, rate: view?.dayRates[s.unitId] ?? 0 }));
+  });
+  /** The next shows with tickets on sale. The route guard has already opened this property. */
+  protected readonly shows = computed(() =>
+    this.events
+      .shows()
+      .filter((s) => s.status === 'on-sale' && s.date >= this.day)
+      .slice(0, 3)
+      .map((s) => ({
+        ...s,
+        title: this.events.event(s.eventId)!.title,
+        price: Math.min(...this.events.sales(s).tiers.map((t) => t.price)),
+      })),
+  );
   protected readonly policy = computed(() => {
     const p = this.property();
     const policy = CANCELLATION_POLICIES.find((c) => c.id === p.policies.cancellation)!;
-    return p.kind === 'stay' ? policy.stay : policy.restaurant;
+    return policy[p.kind];
   });
   protected readonly menu = computed(() => {
     const sections = new Map<string, ReturnType<typeof this.property>['menu']>();

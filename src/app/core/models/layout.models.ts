@@ -1,7 +1,9 @@
+export type ViewType = 'tablePlan' | 'spacePlan' | 'seatMap';
+
 /** The published drawing format from the booking view builder plan. Positions are grid units. */
 export interface Layout {
   schemaVersion: 1;
-  viewType: 'tablePlan';
+  viewType: ViewType;
   floors: LayoutFloor[];
 }
 
@@ -23,7 +25,7 @@ export interface Box {
 }
 
 export type LandmarkKind =
-  'pool' | 'entrance' | 'bar' | 'stage' | 'kitchen' | 'window' | 'restroom';
+  'pool' | 'entrance' | 'bar' | 'stage' | 'kitchen' | 'window' | 'restroom' | 'lobby';
 
 export interface Landmark extends Box {
   id: string;
@@ -31,20 +33,24 @@ export interface Landmark extends Box {
   label: string;
 }
 
+/** A group of tables or spaces, or the price tier of seats. */
 export interface LayoutSection {
   id: string;
   label: string;
 }
 
-export type UnitShape = 'square' | 'round' | 'long';
+export type UnitShape = 'square' | 'round' | 'long' | 'space' | 'seat';
 
 export interface LayoutUnit extends Box {
   unitId: string;
   label: string;
   sectionId: string;
   shape: UnitShape;
+  /** Seats at a table, or the most guests a space holds. Always 1 for a seat. */
   seats: number;
   rotation: 0 | 90;
+  /** Seat maps only: the row letter, such as C for seat C12. */
+  row?: string;
 }
 
 export type UnitStatus = 'available' | 'selected' | 'booked' | 'closed';
@@ -81,4 +87,6 @@ export interface BookingView {
   draftSavedAt: string;
   versions: ViewVersion[];
   closures: UnitClosure[];
+  /** Halls only: the full-day rate of each space in whole rupees, by unit ID. */
+  dayRates: Record<string, number>;
 }

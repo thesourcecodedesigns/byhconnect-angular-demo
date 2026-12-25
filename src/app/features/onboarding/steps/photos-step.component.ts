@@ -8,9 +8,9 @@ import {
   signal,
 } from '@angular/core';
 
-import { RESTAURANT_LIBRARY, STAY_LIBRARY } from '../../../core/data/reference.data';
+import { PHOTO_LIBRARY } from '../../../core/data/reference.data';
 import { newId } from '../../../core/ids';
-import type { Photo, PhotoCategory, Property } from '../../../core/models';
+import type { Photo, PhotoCategory, Property, PropertyKind } from '../../../core/models';
 import { ToastService } from '../../../core/services/toast.service';
 import { IconComponent } from '../../../ui/icon.component';
 import { ListingStep } from '../listing-step';
@@ -24,6 +24,12 @@ const CATEGORIES: PhotoCategory[] = [
   'Food',
   'Common areas',
 ];
+
+const DEFAULT_CATEGORY: Record<PropertyKind, PhotoCategory> = {
+  stay: 'Rooms',
+  restaurant: 'Dining',
+  hall: 'Common areas',
+};
 
 @Component({
   selector: 'app-photos-step',
@@ -42,9 +48,7 @@ export class PhotosStepComponent extends ListingStep implements OnInit {
   protected readonly choosing = signal(false);
   protected readonly library = computed(() => {
     const used = new Set(this.photos().map((p) => p.src));
-    return (this.property().kind === 'stay' ? STAY_LIBRARY : RESTAURANT_LIBRARY).filter(
-      (src) => !used.has(src),
-    );
+    return PHOTO_LIBRARY[this.property().kind].filter((src) => !used.has(src));
   });
 
   ngOnInit(): void {
@@ -52,7 +56,7 @@ export class PhotosStepComponent extends ListingStep implements OnInit {
   }
 
   protected add(src: string): void {
-    const category: PhotoCategory = this.property().kind === 'stay' ? 'Rooms' : 'Dining';
+    const category = DEFAULT_CATEGORY[this.property().kind];
     this.photos.update((list) => [...list, { id: newId('photo'), src, category }]);
   }
 

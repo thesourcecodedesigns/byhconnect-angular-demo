@@ -18,7 +18,7 @@
     <div class="page-head">
       <div>
         <h1>Add your first property</h1>
-        <p>List a stay, restaurant, café or bar. You can save a draft at any point.</p>
+        <p>List a stay, restaurant, café, bar or hall. You can save a draft at any point.</p>
       </div>
       <a class="btn btn--accent" routerLink="/properties/new">Add a property</a>
     </div>
@@ -130,29 +130,61 @@
 
     <div class="cols-main">
       <div class="stack" style="gap: 1.5rem">
+        @if (isHall() && shows().length) {
+          <section class="panel panel--flush">
+            <h2>Shows today</h2>
+            <ul class="list">
+              @for (s of shows(); track s.id) {
+                <li>
+                  <div class="grow">
+                    <a
+                      class="link"
+                      [routerLink]="['/events', s.eventId]"
+                      [queryParams]="{ show: s.id }"
+                      >{{ s.event.title }}</a
+                    >
+                    <p class="small muted">
+                      {{ s.time | clock }}, gates open {{ s.gatesOpen | clock }}
+                    </p>
+                  </div>
+                  <span class="small num"
+                    >{{ s.sales.admitted }} of {{ s.sales.sold }} admitted</span
+                  >
+                  <a class="btn btn--sm" routerLink="/check-in">Admit guests</a>
+                </li>
+              }
+            </ul>
+          </section>
+        }
         <section class="panel panel--flush">
-          <h2>{{ isStay() ? 'Arriving today' : 'Tables today' }}</h2>
+          <h2>{{ isStay() ? 'Arriving today' : isHall() ? 'Spaces today' : 'Tables today' }}</h2>
           <ul class="list">
-            @for (b of arrivals(); track b.id) {
+            @for (b of arrivalList(); track b.id) {
               <li>
                 <ng-container
                   [ngTemplateOutlet]="guest"
                   [ngTemplateOutletContext]="{ $implicit: b }"
                 />
-                <app-status-tag [status]="b.status" [table]="!isStay()" />
+                <app-status-tag [status]="b.status" [kind]="b.kind" />
                 @if (b.status === 'confirmed') {
                   <button type="button" class="btn btn--sm" (click)="checkIn(b)">
-                    {{ isStay() ? 'Check in' : 'Seat guests' }}
+                    {{ text[b.kind].arrive }}
                   </button>
                 } @else if (b.status === 'checked-in' && !isStay()) {
                   <button type="button" class="btn btn--outline btn--sm" (click)="checkOut(b)">
-                    Free table
+                    {{ isHall() ? 'Finish and collect' : 'Free table' }}
                   </button>
                 }
               </li>
             } @empty {
               <li class="muted">
-                {{ isStay() ? 'No arrivals today.' : 'No table bookings today.' }}
+                {{
+                  isStay()
+                    ? 'No arrivals today.'
+                    : isHall()
+                      ? 'No space bookings today.'
+                      : 'No table bookings today.'
+                }}
               </li>
             }
           </ul>

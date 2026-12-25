@@ -91,7 +91,8 @@ export class PartnerShellComponent {
     if (id === this.session.property()?.id) return;
     this.session.openProperty(id);
     // Detail pages belong to the previous property.
-    if (/^\/(bookings|properties)\/./.test(this.url())) void this.router.navigateByUrl('/today');
+    if (/^\/(bookings|events|properties)\/./.test(this.url()))
+      void this.router.navigateByUrl('/today');
   }
 
   protected async reset(): Promise<void> {

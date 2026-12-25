@@ -6,7 +6,7 @@
         <h1>{{ b.guestName }}</h1>
         <p class="num">{{ b.code }}</p>
       </div>
-      <app-status-tag [status]="b.status" [table]="b.kind === 'table'" />
+      <app-status-tag [status]="b.status" [kind]="b.kind" />
     </div>
 
     @if (b.status === 'awaiting') {
@@ -70,13 +70,13 @@
             <dt>Room</dt>
           } @else {
             <dt>Date and time</dt>
-            <dd>{{ b.start | date: 'EEE, d MMM' }}, {{ b.time | clock }}</dd>
-            <dt>Table</dt>
+            <dd>{{ b | bookingWhen }}</dd>
+            <dt>{{ text[b.kind].unit }}</dt>
           }
           <dd>{{ unit() }}</dd>
           <dt>Guests</dt>
           <dd>{{ b.guests }}, {{ b.group.toLowerCase() }}</dd>
-          <dt>{{ b.kind === 'stay' ? 'Total' : 'Hold' }}</dt>
+          <dt>{{ text[b.kind].amount }}</dt>
           <dd class="num">{{ b.amount | inr }}</dd>
           <dt>Payment</dt>
           <dd>{{ payment() }}</dd>
@@ -152,6 +152,15 @@
               <button type="button" class="btn btn--outline" (click)="voucher(b)">
                 <app-icon name="download" />Voucher
               </button>
+            }
+            @if (b.showId) {
+              <a
+                class="btn btn--outline"
+                [routerLink]="['/events', eventId()]"
+                [queryParams]="{ show: b.showId }"
+              >
+                <app-icon name="ticket" />Open show
+              </a>
             }
             @if (canCancel()) {
               <button type="button" class="btn btn--danger" (click)="cancel(b)">

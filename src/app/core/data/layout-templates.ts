@@ -1,4 +1,4 @@
-import type { Landmark, Layout, LayoutFloor, LayoutUnit, UnitShape } from '../models';
+import type { Landmark, Layout, LayoutFloor, LayoutUnit, UnitShape, ViewType } from '../models';
 
 export interface LayoutTemplate {
   id: string;
@@ -48,9 +48,9 @@ const mark = (
   h,
 });
 
-const layout = (floors: LayoutFloor[]): Layout => ({
+const layout = (floors: LayoutFloor[], viewType: ViewType = 'tablePlan'): Layout => ({
   schemaVersion: 1,
-  viewType: 'tablePlan',
+  viewType,
   floors,
 });
 
@@ -191,3 +191,108 @@ export const layoutFromCounts = (
     },
   ]);
 };
+
+const space = (
+  prefix: string,
+  label: string,
+  sectionId: string,
+  guests: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+): LayoutUnit => ({
+  ...unit(prefix, label, sectionId, guests, x, y, 'space', w, h),
+  unitId: `${prefix}-${label.toLowerCase().replace(/\W+/g, '-')}`,
+});
+
+const HALL_SECTIONS = [
+  { id: 'indoor', label: 'Indoor' },
+  { id: 'outdoor', label: 'Outdoor' },
+];
+
+/** The Amber Hall: four spaces around a lobby on one floor. */
+export const amberHallLayout = (prefix: string): Layout =>
+  layout(
+    [
+      {
+        id: 'ground',
+        label: 'Ground',
+        width: 24,
+        height: 28,
+        landmarks: [
+          mark('lobby', 'lobby', 'Lobby', 1, 19, 14, 4),
+          mark('kitchen', 'kitchen', 'Kitchen', 16, 11, 7, 3),
+          mark('entrance', 'entrance', 'Entrance', 5, 26, 6, 1),
+        ],
+        sections: structuredClone(HALL_SECTIONS),
+        units: [
+          space(prefix, 'Main Hall', 'indoor', 200, 1, 2, 14, 12),
+          space(prefix, 'Screening Room', 'indoor', 80, 16, 2, 7, 8),
+          space(prefix, 'Private Room', 'indoor', 40, 1, 15, 14, 3),
+          space(prefix, 'Terrace', 'outdoor', 60, 16, 16, 7, 10),
+        ],
+      },
+    ],
+    'spacePlan',
+  );
+
+export const SPACE_TEMPLATES: LayoutTemplate[] = [
+  {
+    id: 'banquet',
+    name: 'Banquet venue',
+    hint: 'Main hall, screening room, private room and terrace',
+    build: amberHallLayout,
+  },
+  {
+    id: 'conference',
+    name: 'Meeting centre',
+    hint: 'A conference room and three meeting rooms',
+    build: (p) =>
+      layout(
+        [
+          {
+            id: 'ground',
+            label: 'Ground',
+            width: 24,
+            height: 24,
+            landmarks: [
+              mark('lobby', 'lobby', 'Reception', 1, 17, 22, 3),
+              mark('entrance', 'entrance', 'Entrance', 9, 22, 6, 1),
+            ],
+            sections: [{ id: 'indoor', label: 'Rooms' }],
+            units: [
+              space(p, 'Conference Room', 'indoor', 80, 1, 2, 22, 8),
+              space(p, 'Meeting Room 1', 'indoor', 12, 1, 11, 7, 5),
+              space(p, 'Meeting Room 2', 'indoor', 12, 9, 11, 6, 5),
+              space(p, 'Meeting Room 3', 'indoor', 20, 16, 11, 7, 5),
+            ],
+          },
+        ],
+        'spacePlan',
+      ),
+  },
+  {
+    id: 'lawn',
+    name: 'Hall and lawn',
+    hint: 'One hall that opens onto a lawn',
+    build: (p) =>
+      layout(
+        [
+          {
+            id: 'ground',
+            label: 'Ground',
+            width: 24,
+            height: 26,
+            landmarks: [mark('entrance', 'entrance', 'Entrance', 9, 24, 6, 1)],
+            sections: structuredClone(HALL_SECTIONS),
+            units: [
+              space(p, 'Lawn', 'outdoor', 300, 1, 2, 22, 10),
+              space(p, 'Hall', 'indoor', 150, 1, 13, 22, 10),
+            ],
+          },
+        ],
+        'spacePlan',
+      ),
+  },
+];

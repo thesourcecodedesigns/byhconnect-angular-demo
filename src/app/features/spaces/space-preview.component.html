@@ -1,0 +1,72 @@
+<div class="phone">
+  <header>
+    <h2>{{ data.name }}</h2>
+    <label
+      >Date
+      <select (change)="date.set($any($event.target).value)">
+        @for (d of dates; track d) {
+          <option [value]="d">{{ d | date: 'EEE, d MMM' }}</option>
+        }
+      </select>
+    </label>
+    <label
+      >Length
+      <select (change)="duration.set($any($event.target).value)">
+        @for (d of durations; track d.id) {
+          <option [value]="d.id">{{ d.label }}</option>
+        }
+      </select>
+    </label>
+    <label
+      >Starts
+      <select (change)="time.set($any($event.target).value)">
+        @for (t of times(); track t) {
+          <option [value]="t" [selected]="t === time()">{{ t | clock }}</option>
+        }
+      </select>
+    </label>
+    <label
+      >Guests
+      <select (change)="guests.set(+$any($event.target).value)">
+        @for (n of guestChoices; track n) {
+          <option [value]="n" [selected]="n === guests()">Up to {{ n }}</option>
+        }
+      </select>
+    </label>
+  </header>
+  @if (data.view.draft.floors.length > 1) {
+    <div class="row">
+      @for (f of data.view.draft.floors; track f.id) {
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-pressed]="f.id === floor().id"
+          (click)="floorId.set(f.id)"
+        >
+          {{ f.label }}
+        </button>
+      }
+    </div>
+  }
+  <div class="plan">
+    <app-layout-view [floor]="floor()" [statuses]="statuses()" (pick)="toggle($event)" />
+  </div>
+  <footer aria-live="polite">
+    @if (picked(); as p) {
+      <p>
+        <strong>{{ p.label }}</strong>, {{ p.price | inr }}
+      </p>
+      <p class="small">Pay {{ p.advance | inr }} now and the rest at the venue</p>
+    } @else {
+      <p>Choose a free space</p>
+    }
+  </footer>
+</div>
+<mat-dialog-actions align="end">
+  @if (canBook) {
+    <button type="button" class="btn" [disabled]="!picked()" (click)="book()">
+      Demo: book as a guest
+    </button>
+  }
+  <button type="button" class="btn btn--outline" mat-dialog-close>Close preview</button>
+</mat-dialog-actions>

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-import type { BookingStatus, PropertyStatus } from '../core/models';
+import type { BookingKind, BookingStatus, PropertyStatus } from '../core/models';
 
 type Tone = 'good' | 'wait' | 'info' | 'bad' | '';
 
@@ -21,6 +21,13 @@ const LABELS: Record<BookingStatus | PropertyStatus, [string, Tone]> = {
   expired: ['Expired', ''],
 };
 
+const ARRIVED: Record<BookingKind, string> = {
+  stay: 'Checked in',
+  table: 'Seated',
+  space: 'In use',
+  ticket: 'Admitted',
+};
+
 export const statusLabel = (status: BookingStatus | PropertyStatus): string => LABELS[status][0];
 
 @Component({
@@ -30,10 +37,10 @@ export const statusLabel = (status: BookingStatus | PropertyStatus): string => L
 })
 export class StatusTagComponent {
   readonly status = input.required<BookingStatus | PropertyStatus>();
-  /** Set for restaurants, where a checked-in party is seated. */
-  readonly table = input(false);
+  /** What was booked. It changes the word for guests who have arrived. */
+  readonly kind = input<BookingKind>('stay');
   protected readonly label = computed(() =>
-    this.table() && this.status() === 'checked-in' ? 'Seated' : LABELS[this.status()][0],
+    this.status() === 'checked-in' ? ARRIVED[this.kind()] : LABELS[this.status()][0],
   );
   protected readonly tone = computed(() => LABELS[this.status()][1]);
 }
