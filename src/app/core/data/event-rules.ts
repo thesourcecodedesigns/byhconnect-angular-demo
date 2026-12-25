@@ -1,10 +1,35 @@
-import { addDays } from '../dates';
-import type { Booking, EventShow, Layout, LayoutUnit, SeatMap, UnitStatus } from '../models';
+import { addDays, toIsoDate, toMinutes } from '../dates';
+import type {
+  Booking,
+  EventShow,
+  Layout,
+  LayoutUnit,
+  PropertyKind,
+  SeatMap,
+  UnitStatus,
+  VenueEvent,
+} from '../models';
 import { holdsStock } from './availability';
 import { type LayoutProblem, MAX_UNITS_PER_FLOOR, allUnits } from './layout-checks';
 
 /** The refund steps guests already see in the Book Your Hour app. */
 export const TICKET_REFUNDS = 'Full refund until 7 days before, half until 2 days before';
+/** Nobody plans a movie a week ahead, so a cinema has its own rule. A sample, still to be decided. */
+export const MOVIE_REFUNDS = 'Full refund until 4 hours before the show, then no refund';
+
+export const ticketRules = (kind: PropertyKind | undefined): string =>
+  kind === 'cinema' ? MOVIE_REFUNDS : TICKET_REFUNDS;
+
+/** The seat map of a show. A movie names its screen on each show, other events have one map. */
+export const mapIdOf = (show: EventShow, event: VenueEvent): string =>
+  show.seatMapId ?? event.seatMapId;
+
+/** Online sales for a movie stop when it starts. */
+export const hasStarted = (show: EventShow, now = new Date()): boolean => {
+  if (!show.seatMapId) return false;
+  const day = toIsoDate(now);
+  return show.date === day && toMinutes(show.time) <= now.getHours() * 60 + now.getMinutes();
+};
 
 /** The drawing a show is sold on. A show with tickets on sale keeps its version for good. */
 export const showLayout = (show: EventShow, map: SeatMap): Layout =>
@@ -30,6 +55,40 @@ export const seatStatuses = (show: EventShow, bookings: Booking[]): Record<strin
     [...soldSeats(show.id, bookings).keys()].map((id) => [id, 'booked' as const]),
   ),
 });
+
+export type Availability = 'available' | 'filling' | 'sold-out';
+
+/** How a showtime is coloured for guests. */
+export const availability = (seats: number, taken: number): Availability =>
+  taken >= seats ? 'sold-out' : taken >= seats * 0.6 ? 'filling' : 'available';
+
+/**
+ * What a guest who wants `count` seats has after tapping one. The seats next to it, up to an
+ * aisle or a taken seat, come along until there are enough. A tap when all are chosen starts again.
+ */
+export const pickTogether = (
+  layout: Layout,
+  taken: ReadonlySet<string>,
+  picked: string[],
+  seatId: string,
+  count: number,
+): string[] => {
+  if (picked.includes(seatId)) return picked.filter((id) => id !== seatId);
+  const kept = picked.length >= count ? [] : picked;
+  const all = allUnits(layout);
+  const first = all.find((u) => u.unitId === seatId);
+  if (!first || taken.has(seatId)) return picked;
+  const row = all.filter((u) => u.row === first.row).sort((a, b) => a.x - b.x);
+  const out = [...kept];
+  let last: LayoutUnit | null = null;
+  for (const u of row.slice(row.indexOf(first))) {
+    if (out.length >= count || taken.has(u.unitId) || out.includes(u.unitId)) break;
+    if (last && u.x > last.x + last.w) break;
+    out.push(u.unitId);
+    last = u;
+  }
+  return out;
+};
 
 export interface TierSales {
   id: string;

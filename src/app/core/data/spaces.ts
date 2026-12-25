@@ -9,6 +9,7 @@ import type {
   VenueEvent,
 } from '../models';
 import { holdsStock, isClosed } from './availability';
+import { mapIdOf } from './event-rules';
 import { allUnits, sectionKey } from './layout-checks';
 
 /** Length and share of the day rate, as the guest app charges them. */
@@ -78,7 +79,7 @@ export const spaceSlots = (spaceId: string, date: string, use: SpaceUse): SpaceS
   for (const show of use.shows) {
     if (show.date !== date || show.status !== 'on-sale') continue;
     const event = use.events.find((e) => e.id === show.eventId);
-    if (event && maps.has(event.seatMapId))
+    if (event && maps.has(mapIdOf(show, event)))
       out.push({
         ...showSlot(show, event),
         label: event.title,

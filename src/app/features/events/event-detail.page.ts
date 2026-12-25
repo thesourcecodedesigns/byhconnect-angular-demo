@@ -14,7 +14,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 
-import { TICKET_REFUNDS } from '../../core/data/event-rules';
+import { hasStarted, ticketRules } from '../../core/data/event-rules';
 import { addDays, today } from '../../core/dates';
 import { EventsService } from '../../core/services/events.service';
 import { SessionService } from '../../core/services/session.service';
@@ -24,10 +24,9 @@ import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
 import { InrPipe, inr } from '../../ui/inr.pipe';
 import { ClockPipe } from '../../ui/time.pipe';
+import { MAX_TICKET_PRICE } from './seat-prices.component';
 import { showState } from './show-state';
 import { TicketPreviewComponent } from './ticket-preview.component';
-
-const MAX_PRICE = 100_000;
 
 /** One event: its shows, ticket sales, prices and who sits where. */
 @Component({
@@ -58,10 +57,31 @@ export class EventDetailPage {
   private readonly dialog = inject(MatDialog);
 
   protected readonly day = today();
-  protected readonly refunds = TICKET_REFUNDS;
+  protected readonly cinema = this.service.isCinema;
+  protected readonly seated = this.service.seated;
+  /** What a show is called here, inside a sentence. */
+  protected readonly word = computed(() =>
+    this.session.property()?.kind === 'seminar' ? 'date' : 'show',
+  );
+  protected readonly max = this.service.maxTickets;
+  protected readonly refunds = computed(() => {
+    const rules = ticketRules(this.session.property()?.kind);
+    return this.cinema() ? rules : `${rules}, then no refund`;
+  });
   protected readonly event = computed(() => this.service.event(this.id()));
   protected readonly shows = computed(() =>
-    this.service.showsOf(this.id()).map((s) => ({ ...s, state: showState(s) })),
+    this.service.showsOf(this.id()).map((s) => ({
+      ...s,
+      state: showState(s),
+      room: this.seated() ? this.service.mapOf(s).name : '',
+    })),
+  );
+  /** A movie plays many times a day, so its day comes first and then its time. */
+  protected readonly days = computed(() =>
+    this.cinema() ? [...new Set(this.shows().map((s) => s.date))] : [],
+  );
+  protected readonly choices = computed(() =>
+    this.cinema() ? this.shows().filter((s) => s.date === this.current()?.date) : this.shows(),
   );
 
   /** Opens the show in the address, else the next one, else the last one. */
@@ -74,7 +94,9 @@ export class EventDetailPage {
     return (
       (
         this.shows().find((s) => s.id === this.show()) ??
-        this.shows().find((s) => s.date >= this.day && s.status !== 'cancelled') ??
+        this.shows().find(
+          (s) => s.date >= this.day && s.status !== 'cancelled' && !hasStarted(s),
+        ) ??
         this.shows().at(-1)
       )?.id ?? ''
     );
@@ -82,7 +104,10 @@ export class EventDetailPage {
   protected readonly current = computed(
     () => this.shows().find((s) => s.id === this.showId()) ?? this.shows()[0] ?? null,
   );
-  protected readonly upcoming = computed(() => (this.current()?.date ?? '') >= this.day);
+  protected readonly upcoming = computed(() => {
+    const show = this.current();
+    return !!show && show.date >= this.day && !hasStarted(show);
+  });
 
   protected readonly sales = computed(() => {
     const show = this.current();
@@ -129,10 +154,14 @@ export class EventDetailPage {
     return this.layout()?.floors[0].sections.findIndex((s) => s.id === id) ?? 0;
   }
 
+  protected openDay(date: string): void {
+    this.showId.set(this.shows().find((s) => s.date === date)!.id);
+  }
+
   protected setPrice(tierId: string, label: string, field: HTMLInputElement): void {
     const show = this.current()!;
     const price = Number(field.value);
-    if (!Number.isInteger(price) || price < 1 || price > MAX_PRICE) {
+    if (!Number.isInteger(price) || price < 1 || price > MAX_TICKET_PRICE) {
       this.toast.show(`Enter the ${label} price in whole rupees, up to ₹1,00,000`);
       field.value = String(show.prices[tierId] || '');
       return;
@@ -147,7 +176,8 @@ export class EventDetailPage {
 
   protected putOnSale(): void {
     this.toast.show(
-      this.service.putOnSale(this.current()!.id) ?? 'Tickets are on sale. The space is taken too.',
+      this.service.putOnSale(this.current()!.id) ??
+        (this.seated() ? 'Tickets are on sale' : 'Tickets are on sale. The space is taken too.'),
     );
   }
 
@@ -162,14 +192,22 @@ export class EventDetailPage {
     const orders = this.service.openOrders(show.id);
     const refund = orders.reduce((sum, b) => sum + b.amount, 0);
     const reason = await this.confirm.ask({
-      title: 'Cancel this show?',
+      title: `Cancel this ${this.word()}?`,
       body: orders.length
         ? `${orders.length} ${orders.length === 1 ? 'order is' : 'orders are'} refunded in full, ${inr(refund)} in all. This cannot be undone.`
         : 'No tickets are sold. This cannot be undone.',
-      action: 'Cancel show',
-      keep: 'Keep show',
+      action: `Cancel ${this.word()}`,
+      keep: `Keep ${this.word()}`,
       danger: true,
-      reasons: ['Performer cannot attend', 'Too few tickets sold', 'Problem at the venue'],
+      reasons: [
+        this.cinema()
+          ? 'Projector or sound fault'
+          : this.seated()
+            ? 'Speaker cannot attend'
+            : 'Performer cannot attend',
+        'Too few tickets sold',
+        'Problem at the venue',
+      ],
     });
     if (!reason) return;
     this.service.cancelShow(show.id, reason);
@@ -201,7 +239,7 @@ export class EventDetailPage {
     if (!a) return null;
     if (!a.date || !a.time || !a.gatesOpen) return 'Fill in the date and both times.';
     if (a.date < this.day) return 'Choose today or a later date.';
-    if (a.gatesOpen > a.time) return 'Gates must open before the show starts.';
+    if (a.gatesOpen > a.time) return 'Doors must open before the show starts.';
     if (
       this.shows().some((s) => s.status !== 'cancelled' && s.date === a.date && s.time === a.time)
     )
@@ -210,7 +248,12 @@ export class EventDetailPage {
   });
 
   protected startAdding(): void {
-    this.adding.set({ date: addDays(this.day, 14), time: '19:30', gatesOpen: '18:30' });
+    this.adding.set({
+      date: addDays(this.day, 14),
+      ...(this.seated()
+        ? { time: '10:00', gatesOpen: '09:30' }
+        : { time: '19:30', gatesOpen: '18:30' }),
+    });
   }
 
   protected editNew(patch: Partial<{ date: string; time: string; gatesOpen: string }>): void {
@@ -223,7 +266,8 @@ export class EventDetailPage {
     const id = this.service.addShow({
       ...value,
       eventId: this.id(),
-      prices: { ...this.current()?.prices },
+      // The first date of a seminar starts with the usual prices of its room.
+      prices: { ...(this.current()?.prices ?? this.service.map(this.event()!.seatMapId)?.prices) },
     });
     this.adding.set(null);
     this.showId.set(id);

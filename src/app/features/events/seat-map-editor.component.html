@@ -293,21 +293,23 @@
     </section>
 
     <section class="panel">
-      <mat-form-field>
-        <mat-label>Set up in</mat-label>
-        <mat-select
-          [value]="map().spaceId"
-          [disabled]="service.mapSpaceFixed(map().id)"
-          (valueChange)="service.setMapSpace(map().id, $event)"
-        >
-          @for (s of service.spaces(); track s.unitId) {
-            <mat-option [value]="s.unitId">{{ s.label }}, up to {{ s.seats }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
+      @if (!service.seated()) {
+        <mat-form-field>
+          <mat-label>Set up in</mat-label>
+          <mat-select
+            [value]="map().spaceId"
+            [disabled]="service.mapSpaceFixed(map().id)"
+            (valueChange)="service.setMapSpace(map().id, $event)"
+          >
+            @for (s of service.spaces(); track s.unitId) {
+              <mat-option [value]="s.unitId">{{ s.label }}, up to {{ s.seats }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
       <p class="small">
         <strong class="num">{{ total() }}</strong> seats on this map.
-        @if (service.mapSpaceFixed(map().id)) {
+        @if (!service.seated() && service.mapSpaceFixed(map().id)) {
           The space cannot change while tickets are on sale.
         }
       </p>

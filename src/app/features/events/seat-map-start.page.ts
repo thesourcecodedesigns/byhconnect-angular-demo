@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -7,6 +14,7 @@ import { Router, RouterLink } from '@angular/router';
 import { SEAT_MAP_TEMPLATES } from '../../core/data/seat-map-templates';
 import { newId } from '../../core/ids';
 import { EventsService } from '../../core/services/events.service';
+import { SessionService } from '../../core/services/session.service';
 import { IconComponent } from '../../ui/icon.component';
 
 /** Names a new seat map, puts it in a space and starts from a template. */
@@ -17,11 +25,11 @@ import { IconComponent } from '../../ui/icon.component';
     <div class="page page--narrow">
       <div class="page-head">
         <div>
-          <h1>New seat map</h1>
-          <p>Draw it once and use it for as many events as you like.</p>
+          <h1>{{ words().title }}</h1>
+          <p>{{ words().intro }}</p>
         </div>
       </div>
-      @if (service.spaces().length) {
+      @if (service.seated() || service.spaces().length) {
         <form class="panel" (submit)="$event.preventDefault(); create()">
           <div class="form-grid">
             <mat-form-field>
@@ -29,23 +37,25 @@ import { IconComponent } from '../../ui/icon.component';
               <input
                 matInput
                 maxlength="40"
-                placeholder="Main Hall, theatre style"
+                [placeholder]="words().example"
                 [value]="name()"
                 (input)="name.set($any($event.target).value)"
               />
             </mat-form-field>
-            <mat-form-field>
-              <mat-label>Space</mat-label>
-              <mat-select [value]="spaceId()" (valueChange)="spaceId.set($event)">
-                @for (s of service.spaces(); track s.unitId) {
-                  <mat-option [value]="s.unitId">{{ s.label }}, up to {{ s.seats }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
+            @if (!service.seated()) {
+              <mat-form-field>
+                <mat-label>Space</mat-label>
+                <mat-select [value]="spaceId()" (valueChange)="spaceId.set($event)">
+                  @for (s of service.spaces(); track s.unitId) {
+                    <mat-option [value]="s.unitId">{{ s.label }}, up to {{ s.seats }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            }
           </div>
           <h2>Start with</h2>
           <div class="choices">
-            @for (t of templates; track t.id) {
+            @for (t of templates(); track t.id) {
               <button
                 type="button"
                 class="choice"
@@ -61,7 +71,9 @@ import { IconComponent } from '../../ui/icon.component';
             }
           </div>
           <div>
-            <button type="submit" class="btn" [disabled]="!ready()">Create seat map</button>
+            <button type="submit" class="btn" [disabled]="!ready()">
+              Create {{ service.roomWord().one }}
+            </button>
           </div>
         </form>
       } @else {
@@ -77,20 +89,49 @@ import { IconComponent } from '../../ui/icon.component';
 })
 export class SeatMapStartPage {
   protected readonly service = inject(EventsService);
+  private readonly session = inject(SessionService);
   private readonly router = inject(Router);
 
-  protected readonly templates = SEAT_MAP_TEMPLATES;
+  private readonly kind = computed(() => {
+    const kind = this.session.property()?.kind;
+    return kind === 'cinema' || kind === 'seminar' ? kind : 'hall';
+  });
+  protected readonly templates = computed(() =>
+    SEAT_MAP_TEMPLATES.filter((t) => t.kind === this.kind()),
+  );
+  protected readonly words = computed(
+    () =>
+      ({
+        hall: {
+          title: 'New seat map',
+          intro: 'Draw it once and use it for as many events as you like.',
+          example: 'Main Hall, theatre style',
+        },
+        cinema: {
+          title: 'New screen',
+          intro: 'Draw its seats once. Every showtime on this screen uses them.',
+          example: 'Screen 1',
+        },
+        seminar: {
+          title: 'New room',
+          intro: 'Draw its seats once. Every seminar in this room uses them.',
+          example: 'Main Auditorium',
+        },
+      })[this.kind()],
+  );
   protected readonly name = signal('');
   protected readonly spaceId = signal(this.service.spaces()[0]?.unitId ?? '');
-  protected readonly templateId = signal(SEAT_MAP_TEMPLATES[0].id);
-  protected readonly ready = computed(() => !!this.name().trim() && !!this.spaceId());
+  protected readonly templateId = linkedSignal(() => this.templates()[0].id);
+  protected readonly ready = computed(
+    () => !!this.name().trim() && (this.service.seated() || !!this.spaceId()),
+  );
 
   protected create(): void {
     if (!this.ready()) return;
-    const template = this.templates.find((t) => t.id === this.templateId())!;
+    const template = this.templates().find((t) => t.id === this.templateId())!;
     const id = this.service.createMap(
       this.name().trim(),
-      this.spaceId(),
+      this.service.seated() ? null : this.spaceId(),
       template.build(newId('s')),
     );
     void this.router.navigate(['/events/seat-maps', id]);

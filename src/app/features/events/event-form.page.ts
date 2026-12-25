@@ -6,6 +6,7 @@ import {
   inject,
   input,
   linkedSignal,
+  signal,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -13,10 +14,12 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 
-import { PHOTO_LIBRARY } from '../../core/data/reference.data';
-import type { EventCategory, VenueEvent } from '../../core/models';
+import { PHOTO_LIBRARY, POSTERS } from '../../core/data/reference.data';
+import type { Certificate, EventCategory, VenueEvent } from '../../core/models';
 import { EventsService } from '../../core/services/events.service';
 import { ToastService } from '../../core/services/toast.service';
+import { IconComponent } from '../../ui/icon.component';
+import { shrinkPhoto } from '../onboarding/steps/shrink-photo';
 
 const text = (max: number) =>
   new FormControl('', {
@@ -24,10 +27,41 @@ const text = (max: number) =>
     validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(max)],
   });
 
+const WORDS = {
+  hall: {
+    one: 'event',
+    add: 'New event',
+    create: 'Create event',
+    performer: 'Performer or host',
+    performerError: 'Enter who is performing',
+  },
+  cinema: {
+    one: 'movie',
+    add: 'Add a movie',
+    create: 'Add movie',
+    performer: 'Cast',
+    performerError: 'Enter the main cast',
+  },
+  seminar: {
+    one: 'seminar',
+    add: 'New seminar',
+    create: 'Create seminar',
+    performer: 'Speaker or host',
+    performerError: 'Enter who is speaking',
+  },
+};
+
 /** Creates an event, or changes one when the route has an ID. */
 @Component({
   selector: 'app-event-form-page',
-  imports: [MatFormFieldModule, MatInputModule, MatSelectModule, ReactiveFormsModule, RouterLink],
+  imports: [
+    IconComponent,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    ReactiveFormsModule,
+    RouterLink,
+  ],
   templateUrl: './event-form.page.html',
   styles: `
     .photos {
@@ -52,6 +86,13 @@ const text = (max: number) =>
       aspect-ratio: 4 / 3;
       object-fit: cover;
     }
+    .posters img {
+      aspect-ratio: 2 / 3;
+    }
+    .file:focus-within {
+      outline: 2px solid var(--byh-bg-dark);
+      outline-offset: 2px;
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -63,11 +104,38 @@ export class EventFormPage implements OnInit {
   private readonly router = inject(Router);
 
   protected readonly event = computed(() => this.service.event(this.id() ?? ''));
-  protected readonly categories: EventCategory[] = ['Concert', 'Comedy', 'Theatre', 'Festival'];
+  protected readonly cinema = this.service.isCinema;
+  protected readonly word = computed(
+    () => WORDS[this.cinema() ? 'cinema' : this.service.seated() ? 'seminar' : 'hall'],
+  );
+  protected readonly categories = computed<EventCategory[]>(() =>
+    this.service.seated()
+      ? ['Seminar', 'Workshop', 'Conference', 'Talk']
+      : ['Concert', 'Comedy', 'Theatre', 'Festival'],
+  );
+  protected readonly certificates: { id: Certificate; text: string }[] = [
+    { id: 'U', text: 'for everyone' },
+    { id: 'UA 7+', text: 'with a parent under 7' },
+    { id: 'UA 13+', text: 'with a parent under 13' },
+    { id: 'UA 16+', text: 'with a parent under 16' },
+    { id: 'A', text: 'adults only' },
+  ];
   protected readonly ages = [0, 5, 12, 16, 18, 21];
-  protected readonly lengths = [60, 75, 90, 105, 120, 150, 180, 240];
-  protected readonly photos = PHOTO_LIBRARY.hall;
-  protected readonly image = linkedSignal(() => this.event()?.image ?? this.photos[0]);
+  protected readonly lengths = computed(() => [
+    ...[60, 75, 90, 105, 120, 150, 180, 240],
+    ...(this.service.seated() ? [360, 480] : []),
+  ]);
+  private readonly uploaded = signal<string | null>(null);
+  protected readonly photos = computed(() => {
+    const library = this.cinema()
+      ? POSTERS
+      : PHOTO_LIBRARY[this.service.seated() ? 'seminar' : 'hall'];
+    const own = [this.uploaded(), this.event()?.image].filter((x) => x != null);
+    return [...new Set([...own, ...library])];
+  });
+  protected readonly image = linkedSignal(
+    () => this.event()?.image ?? (this.cinema() ? POSTERS.at(-1)! : this.photos()[0]),
+  );
 
   protected readonly form = new FormGroup({
     title: text(60),
@@ -75,12 +143,32 @@ export class EventFormPage implements OnInit {
     category: new FormControl<EventCategory>('Concert', { nonNullable: true }),
     language: text(30),
     minAge: new FormControl(0, { nonNullable: true }),
-    durationMinutes: new FormControl(90, { nonNullable: true }),
+    genre: text(30),
+    certificate: new FormControl<Certificate>('U', { nonNullable: true }),
+    durationMinutes: new FormControl(90, {
+      nonNullable: true,
+      validators: [
+        Validators.required,
+        Validators.min(1),
+        Validators.max(480),
+        Validators.pattern(/^\d+$/),
+      ],
+    }),
     description: text(500),
     seatMapId: new FormControl('', { nonNullable: true, validators: Validators.required }),
   });
 
   ngOnInit(): void {
+    const { category, certificate, genre, seatMapId } = this.form.controls;
+    if (this.cinema()) {
+      category.setValue('Movie');
+      seatMapId.disable();
+      this.form.controls.durationMinutes.addValidators(Validators.max(360));
+    } else {
+      if (this.service.seated()) category.setValue('Seminar');
+      genre.disable();
+      certificate.disable();
+    }
     const event = this.event();
     if (event) {
       this.form.patchValue(event);
@@ -90,12 +178,26 @@ export class EventFormPage implements OnInit {
     }
   }
 
+  protected async upload(event: Event): Promise<void> {
+    const field = event.target as HTMLInputElement;
+    const file = field.files?.[0];
+    field.value = '';
+    if (!file) return;
+    try {
+      const src = await shrinkPhoto(file);
+      this.uploaded.set(src);
+      this.image.set(src);
+    } catch {
+      this.toast.show(`${file.name} could not be read. Use a JPG, PNG or WebP photo.`);
+    }
+  }
+
   protected save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
-    const { seatMapId, ...value } = this.form.getRawValue();
+    const { seatMapId, genre, certificate, ...value } = this.form.getRawValue();
     const details: Omit<VenueEvent, 'id' | 'propertyId' | 'seatMapId'> = {
       ...value,
       title: value.title.trim(),
@@ -103,6 +205,7 @@ export class EventFormPage implements OnInit {
       language: value.language.trim(),
       description: value.description.trim(),
       image: this.image(),
+      ...(this.cinema() ? { genre: genre.trim(), certificate } : {}),
     };
     let id = this.event()?.id;
     if (id) {
@@ -112,10 +215,14 @@ export class EventFormPage implements OnInit {
         return;
       }
       this.service.saveEvent(id, details);
-      this.toast.show('Event saved');
+      this.toast.show(`${details.title} saved`);
     } else {
       id = this.service.createEvent({ ...details, seatMapId });
-      this.toast.show(`${details.title} created. Now add its first show.`);
+      this.toast.show(
+        this.cinema()
+          ? `${details.title} added. Now add its showtimes.`
+          : `${details.title} created. Now add its first show.`,
+      );
     }
     void this.router.navigate(['/events', id]);
   }

@@ -93,6 +93,8 @@
         @case ('units') {
           @if (saved().kind === 'stay') {
             <app-rooms-step [property]="property()" />
+          } @else if (seated()) {
+            <app-seat-rooms-step [property]="property()" />
           } @else {
             <app-tables-step [property]="property()" />
           }
@@ -111,6 +113,8 @@
             <app-pricing-step [property]="property()" />
           } @else if (saved().kind === 'hall') {
             <app-space-rates-step [property]="property()" />
+          } @else if (seated()) {
+            <app-ticket-prices-step [property]="property()" />
           } @else {
             <app-menu-step [property]="property()" />
           }

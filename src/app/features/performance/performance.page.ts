@@ -1,6 +1,7 @@
 import { formatDate } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 
+import { isSeated } from '../../core/data/reference.data';
 import { monthlyFigures } from '../../core/data/seed.data';
 import { parseIsoDate } from '../../core/dates';
 import { SessionService } from '../../core/services/session.service';
@@ -43,7 +44,11 @@ const count = new Intl.NumberFormat('en-IN');
           <app-bar-chart
             name="Revenue"
             [hint]="
-              isHall() ? 'Space and ticket income by month' : 'Room and table income by month'
+              isSeated()
+                ? 'Ticket income by month'
+                : isHall()
+                  ? 'Space and ticket income by month'
+                  : 'Room and table income by month'
             "
             [points]="revenue()"
             [format]="money"
@@ -58,6 +63,13 @@ const count = new Intl.NumberFormat('en-IN');
                 [points]="occupancy()"
                 [format]="percent"
                 [max]="100"
+              />
+            } @else if (isSeated()) {
+              <app-bar-chart
+                name="Tickets sold"
+                hint="Seats booked through Book Your Hour"
+                [points]="covers()"
+                [format]="number"
               />
             } @else if (isHall()) {
               <app-bar-chart
@@ -98,6 +110,8 @@ export class PerformancePage {
   protected readonly isStay = computed(() => this.session.property()?.kind === 'stay');
 
   protected readonly isHall = computed(() => this.session.property()?.kind === 'hall');
+
+  protected readonly isSeated = computed(() => isSeated(this.session.property()?.kind));
 
   protected readonly figures = computed(() => {
     const p = this.session.property();
@@ -146,9 +160,11 @@ export class PerformancePage {
       : [
           ...shared,
           {
-            label: this.isHall() ? 'Space bookings' : 'Covers',
+            label: this.isSeated() ? 'Tickets sold' : this.isHall() ? 'Space bookings' : 'Covers',
             value: count.format(volume),
-            hint: this.isHall() ? 'six months' : `${inr(revenue / volume)} a guest`,
+            hint: this.isHall()
+              ? 'six months'
+              : `${inr(revenue / volume)} a ${this.isSeated() ? 'ticket' : 'guest'}`,
           },
         ];
   });

@@ -5,9 +5,11 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 
+import { isSeated } from '../../core/data/reference.data';
 import { addDays, today } from '../../core/dates';
 import type { Promotion } from '../../core/models';
 import { BookingViewService } from '../../core/services/booking-view.service';
+import { EventsService } from '../../core/services/events.service';
 import { EngagementService } from '../../core/services/engagement.service';
 import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -33,6 +35,7 @@ export class PromotionsPage {
   protected readonly session = inject(SessionService);
   protected readonly service = inject(EngagementService);
   private readonly views = inject(BookingViewService);
+  private readonly events = inject(EventsService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
 
@@ -65,6 +68,8 @@ export class PromotionsPage {
     const p = this.session.property();
     if (p?.kind === 'hall')
       return Math.max(0, ...Object.values(this.views.current()?.dayRates ?? {}));
+    if (isSeated(p?.kind))
+      return Math.max(0, ...this.events.maps().flatMap((m) => Object.values(m.prices ?? {})));
     return p?.kind === 'stay' ? (p.roomTypes[0]?.basePrice ?? 0) : (p?.dining.pricePerPerson ?? 0);
   });
 

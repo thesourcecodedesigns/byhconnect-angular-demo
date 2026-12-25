@@ -2,6 +2,7 @@ import type { FeatureId, Property } from '../core/models';
 import type { IconName } from '../ui/icons';
 
 export interface NavItem {
+  /** Two items may share a path when they never apply to the same kind of property. */
   path: string;
   label: string;
   icon: IconName;
@@ -71,6 +72,19 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         icon: 'ticket',
         kinds: ['hall'],
         feature: 'events',
+      },
+      { path: '/showtimes', label: 'Showtimes', icon: 'calendar-days', kinds: ['cinema'] },
+      {
+        path: '/events',
+        label: 'Movies and screens',
+        icon: 'clapperboard',
+        kinds: ['cinema'],
+      },
+      {
+        path: '/events',
+        label: 'Seminars and tickets',
+        icon: 'graduation-cap',
+        kinds: ['seminar'],
       },
       {
         path: '/promotions',

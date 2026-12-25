@@ -5,6 +5,7 @@ import { actorOf, addActivity, deviceName } from '../data/activity';
 import { DEMO_ADMIN } from '../data/admin-seed';
 import { MockStore } from '../data/mock-store';
 import { isFeatureOn } from '../data/plans';
+import { isSeated } from '../data/reference.data';
 import type { AccessLevel, AreaId, FeatureId, Role, User, Vendor } from '../models';
 
 const ACCOUNT_KEY = 'byhc.account';
@@ -110,6 +111,8 @@ export class SessionService {
 
   /** True when the vendor's plan includes the feature, or the super admin switched it on by hand. */
   hasFeature(id: FeatureId): boolean {
+    // Cinemas and seminar halls sell nothing but tickets, so a plan cannot leave them out.
+    if (id === 'events' && isSeated(this.property()?.kind)) return true;
     const vendor = this.vendor();
     return !vendor || isFeatureOn(vendor, this.plans(), id);
   }

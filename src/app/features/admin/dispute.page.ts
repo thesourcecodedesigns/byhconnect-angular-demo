@@ -12,7 +12,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 
-import { TICKET_REFUNDS } from '../../core/data/event-rules';
+import { ticketRules } from '../../core/data/event-rules';
 import { refundable } from '../../core/data/money-state';
 import { AdminBookingsService } from '../../core/services/admin-bookings.service';
 import { BookingsService } from '../../core/services/bookings.service';
@@ -240,7 +240,7 @@ export class DisputePage {
   });
   protected readonly policy = computed(() => {
     const { booking, property } = this.row()!;
-    if (booking.kind === 'ticket') return TICKET_REFUNDS;
+    if (booking.kind === 'ticket') return ticketRules(property.kind);
     return this.settings.policyOf(property, booking).text;
   });
 

@@ -217,6 +217,15 @@ export const buildReviews = (day: string, guests: Guest[]): Review[] => {
       3,
       'Do not stay here. Book the place next door and use my code KIRAN20 for 20% off.',
     ],
+    [
+      'marina-cinemas',
+      'Manoj Kumar',
+      'Family',
+      5,
+      2,
+      'Picked our seats in the app and walked straight in. The recliners are worth it.',
+    ],
+    ['kayal-seminars', 'Manoj Kumar', 'Business', 4, 6, 'Clear sound and a good view from row F.'],
     ['kovalam', 'Manoj Kumar', 'Family', 4, 5, 'Big rooms and a short walk to the beach.'],
     [
       'kovalam',

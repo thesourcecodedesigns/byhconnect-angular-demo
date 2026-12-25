@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { hasStarted } from '../../core/data/event-rules';
 import { allUnits } from '../../core/data/layout-checks';
 import { today } from '../../core/dates';
 import { EventsService } from '../../core/services/events.service';
@@ -10,6 +11,36 @@ import { IconComponent } from '../../ui/icon.component';
 import { ClockPipe } from '../../ui/time.pipe';
 import { showState } from './show-state';
 
+const WORDS = {
+  hall: {
+    title: 'Events and tickets',
+    intro: 'Sell numbered seats for shows in your spaces.',
+    add: 'New event',
+    list: 'Events',
+    rooms: 'Seat maps',
+    addRoom: 'Seat map',
+    empty: 'No events yet. Draw a seat map, then create an event and put tickets on sale.',
+  },
+  cinema: {
+    title: 'Movies and screens',
+    intro: 'The movies you show, and the seats of each screen.',
+    add: 'Add a movie',
+    list: 'Movies',
+    rooms: 'Screens',
+    addRoom: 'Screen',
+    empty: 'No movies yet. Draw a screen, add a movie, then add its showtimes.',
+  },
+  seminar: {
+    title: 'Seminars and tickets',
+    intro: 'Sell numbered seats for seminars, workshops and talks.',
+    add: 'New seminar',
+    list: 'Seminars',
+    rooms: 'Rooms',
+    addRoom: 'Room',
+    empty: 'No seminars yet. Draw a room, then create a seminar and put tickets on sale.',
+  },
+};
+
 @Component({
   selector: 'app-events-page',
   imports: [ClockPipe, DatePipe, IconComponent, RouterLink],
@@ -17,24 +48,30 @@ import { showState } from './show-state';
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Events and tickets</h1>
-          <p>Sell numbered seats for shows in your spaces.</p>
+          <h1>{{ words().title }}</h1>
+          <p>{{ words().intro }}</p>
         </div>
         @if (session.canManage()) {
-          <a class="btn btn--accent" routerLink="/events/new"><app-icon name="plus" />New event</a>
+          <a class="btn btn--accent" routerLink="/events/new"
+            ><app-icon name="plus" />{{ words().add }}</a
+          >
         }
       </div>
       <div class="cols-main">
         <section class="panel panel--flush">
-          <h2>Events</h2>
+          <h2>{{ words().list }}</h2>
           <ul class="list">
             @for (e of events(); track e.id) {
               <li>
-                <img class="thumb" [src]="e.image" alt="" />
+                <img class="thumb" [class.poster]="cinema()" [src]="e.image" alt="" />
                 <div class="grow">
                   <a class="link" [routerLink]="['/events', e.id]">{{ e.title }}</a>
                   <p class="small muted">
-                    {{ e.category }}.
+                    @if (cinema()) {
+                      {{ e.certificate }}, {{ e.genre }}, {{ e.language }}.
+                    } @else {
+                      {{ e.category }}.
+                    }
                     @if (e.next; as s) {
                       {{ s.date | date: 'EEE, d MMM' }} at {{ s.time | clock }}.
                       @if (s.status === 'on-sale') {
@@ -51,17 +88,17 @@ import { showState } from './show-state';
               </li>
             } @empty {
               <li class="muted">
-                No events yet. Draw a seat map, then create an event and put tickets on sale.
+                {{ words().empty }}
               </li>
             }
           </ul>
         </section>
         <section class="panel panel--flush">
           <div class="panel-head">
-            <h2>Seat maps</h2>
+            <h2>{{ words().rooms }}</h2>
             @if (session.canManage()) {
               <a class="btn btn--outline btn--sm" routerLink="/events/seat-maps/new"
-                ><app-icon name="plus" [size]="16" />Seat map</a
+                ><app-icon name="plus" [size]="16" />{{ words().addRoom }}</a
               >
             }
           </div>
@@ -74,19 +111,27 @@ import { showState } from './show-state';
                   } @else {
                     <strong>{{ m.name }}</strong>
                   }
-                  <p class="small muted">{{ m.seats }} seats in {{ m.space }}</p>
+                  <p class="small muted">
+                    {{ m.seats }} seats{{ seated() ? '' : ' in ' + m.space }}
+                  </p>
                 </div>
                 @if (!m.published) {
                   <span class="tag tag--wait">Draft</span>
                 }
               </li>
             } @empty {
-              <li class="muted">No seat maps yet.</li>
+              <li class="muted">No {{ words().rooms.toLowerCase() }} yet.</li>
             }
           </ul>
         </section>
       </div>
     </div>
+  `,
+  styles: `
+    .poster {
+      aspect-ratio: 2 / 3;
+      height: auto;
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -94,13 +139,21 @@ export class EventsPage {
   protected readonly session = inject(SessionService);
   private readonly service = inject(EventsService);
 
+  protected readonly seated = this.service.seated;
+  protected readonly cinema = this.service.isCinema;
+  protected readonly words = computed(
+    () => WORDS[this.cinema() ? 'cinema' : this.seated() ? 'seminar' : 'hall'],
+  );
+
   /** Events with a coming show first, soonest at the top. */
   protected readonly events = computed(() =>
     this.service
       .events()
       .map((e) => {
         const shows = this.service.showsOf(e.id);
-        const next = shows.find((s) => s.date >= today() && s.status !== 'cancelled') ?? null;
+        const next =
+          shows.find((s) => s.date >= today() && s.status !== 'cancelled' && !hasStarted(s)) ??
+          null;
         const sales = next ? this.service.sales(next) : null;
         const shown = next ?? shows.at(-1);
         return {

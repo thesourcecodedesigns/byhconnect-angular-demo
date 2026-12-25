@@ -6,6 +6,7 @@ import { nightState } from '../../core/data/availability';
 import { DOCUMENT_NAMES, expiryText } from '../../core/data/documents';
 import { listingQuality, stepTitle } from '../../core/data/listing-quality';
 import { MockStore } from '../../core/data/mock-store';
+import { isSeated } from '../../core/data/reference.data';
 import { today } from '../../core/dates';
 import type { Booking } from '../../core/models';
 import { AnnouncementsService } from '../../core/services/announcements.service';
@@ -56,6 +57,7 @@ export class TodayPage {
   protected readonly property = this.session.property;
   protected readonly isStay = computed(() => this.property()?.kind === 'stay');
   protected readonly isHall = computed(() => this.property()?.kind === 'hall');
+  protected readonly isSeated = computed(() => isSeated(this.property()?.kind));
   protected readonly takesBookings = computed(() =>
     ['live', 'suspended'].includes(this.property()?.status ?? ''),
   );
@@ -79,7 +81,12 @@ export class TodayPage {
     this.events
       .shows()
       .filter((s) => s.date === this.day && s.status === 'on-sale')
-      .map((s) => ({ ...s, event: this.events.event(s.eventId)!, sales: this.events.sales(s) })),
+      .map((s) => ({
+        ...s,
+        event: this.events.event(s.eventId)!,
+        room: this.isSeated() ? this.events.mapOf(s).name : '',
+        sales: this.events.sales(s),
+      })),
   );
   private readonly spacesToday = computed(
     () => this.events.spaces().filter((s) => this.spaces.slots(s.unitId, this.day).length).length,
@@ -114,6 +121,32 @@ export class TodayPage {
           value: `${sold} of ${units}`,
           hint: `${nights.reduce((s, n) => s + n.free, 0)} still free`,
         },
+      ];
+    }
+    if (isSeated(p.kind)) {
+      const shows = this.shows();
+      const total = (pick: (s: (typeof shows)[number]['sales']) => number) =>
+        shows.reduce((sum, s) => sum + pick(s.sales), 0);
+      const [seats, sold, admitted] = [
+        total((s) => s.seats),
+        total((s) => s.sold),
+        total((s) => s.admitted),
+      ];
+      const { one, many } = this.events.roomWord();
+      const rooms = new Set(shows.map((s) => s.room)).size;
+      return [
+        {
+          label: p.kind === 'cinema' ? 'Shows today' : 'Seminars today',
+          value: shows.length,
+          hint: `in ${rooms} ${rooms === 1 ? one : many}`,
+        },
+        { label: 'Tickets sold', value: sold, hint: 'for today' },
+        {
+          label: 'Seats filled',
+          value: `${seats ? Math.round((sold / seats) * 100) : 0}%`,
+          hint: `${seats - sold} not sold`,
+        },
+        { label: 'Admitted', value: admitted, hint: `${sold - admitted} still to arrive` },
       ];
     }
     const list = this.arrivals().filter((b) => b.status !== 'no-show');
@@ -201,7 +234,11 @@ export class TodayPage {
         });
       }
     }
-    if (this.session.canManage() && this.isHall() && this.session.hasFeature('events')) {
+    if (
+      this.session.canManage() &&
+      (this.isHall() || this.isSeated()) &&
+      this.session.hasFeature('events')
+    ) {
       const drafts = this.events.shows().filter((s) => s.status === 'draft' && s.date >= this.day);
       add(drafts.length, 'ticket', '/events', 'show not on sale yet', 'shows not on sale yet');
     }

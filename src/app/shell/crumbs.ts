@@ -24,26 +24,46 @@ const booking = (params: Params, store: MockStore): string | undefined =>
   store
     .select('bookings')()
     .find((b) => b.id === params['id'])?.code;
-const event = (params: Params, store: MockStore): string | undefined =>
+const event = (params: Params, store: MockStore) =>
   store
     .select('events')()
-    .find((e) => e.id === params['id'])?.title;
+    .find((e) => e.id === params['id']);
 
-const EVENTS: Crumb = { label: 'Events and tickets', link: '/events' };
+/** The list has another name for each kind of venue, as in the menu. */
+const eventsList = (store: MockStore, propertyId?: string): Crumb => {
+  const kind = store
+    .select('properties')()
+    .find((p) => p.id === propertyId)?.kind;
+  const label =
+    kind === 'cinema'
+      ? 'Movies and screens'
+      : kind === 'seminar'
+        ? 'Seminars and tickets'
+        : 'Events and tickets';
+  return { label, link: '/events' };
+};
 const PROPERTIES: Crumb = { label: 'Properties', link: '/properties' };
 
 export const bookingCrumbs = under({ label: 'Bookings', link: '/bookings' }, booking);
-export const eventCrumbs = under(EVENTS, event);
-export const seatMapCrumbs = under(
-  EVENTS,
-  (params, store) =>
-    store
-      .select('seatMaps')()
-      .find((m) => m.id === params['id'])?.name,
-);
+export const eventCrumbs: CrumbTrail = (params, store) => {
+  const e = event(params, store);
+  return e ? [eventsList(store, e.propertyId), { label: e.title }] : null;
+};
+export const seatMapCrumbs: CrumbTrail = (params, store) => {
+  const map = store
+    .select('seatMaps')()
+    .find((m) => m.id === params['id']);
+  return map ? [eventsList(store, map.propertyId), { label: map.name }] : null;
+};
 export const eventEditCrumbs: CrumbTrail = (params, store) => {
-  const label = event(params, store);
-  return label ? [EVENTS, { label, link: `/events/${params['id']}` }, { label: 'Edit' }] : null;
+  const e = event(params, store);
+  return e
+    ? [
+        eventsList(store, e.propertyId),
+        { label: e.title, link: `/events/${e.id}` },
+        { label: 'Edit' },
+      ]
+    : null;
 };
 
 /** A listing has no page of its own, so its name is not a link. */

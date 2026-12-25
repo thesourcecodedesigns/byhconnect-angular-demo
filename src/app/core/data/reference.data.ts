@@ -3,6 +3,19 @@ import type { IconName } from '../../ui/icons';
 
 /** Tickets one guest can buy together, as in the guest app. */
 export const MAX_TICKETS = 6;
+/** Movies are often a bigger group. */
+export const maxTickets = (kind: PropertyKind | undefined): number =>
+  kind === 'cinema' ? 10 : MAX_TICKETS;
+
+/** Places that sell numbered seats and nothing else. */
+export const isSeated = (kind: PropertyKind | undefined): kind is 'cinema' | 'seminar' =>
+  kind === 'cinema' || kind === 'seminar';
+
+/** What a seated venue calls the rooms its seats are in. */
+export const ROOM_WORDS: Record<'cinema' | 'seminar', { one: string; many: string }> = {
+  cinema: { one: 'screen', many: 'screens' },
+  seminar: { one: 'room', many: 'rooms' },
+};
 
 export const img = (name: string): string => `/images/${name}.webp`;
 
@@ -36,6 +49,18 @@ export const TYPE_OPTIONS: TypeOption[] = [
     hint: 'Weddings, parties and ticketed shows',
   },
   { type: 'Meeting venue', kind: 'hall', icon: 'presentation', hint: 'Meetings and conferences' },
+  {
+    type: 'Movie theatre',
+    kind: 'cinema',
+    icon: 'clapperboard',
+    hint: 'Screens, showtimes and seat booking',
+  },
+  {
+    type: 'Seminar hall',
+    kind: 'seminar',
+    icon: 'graduation-cap',
+    hint: 'Seminars and talks with numbered seats',
+  },
 ];
 
 /** On offer until the super admin changes them. The first nine match the guest app's amenity filter. */
@@ -101,6 +126,42 @@ export const AMENITIES: Record<PropertyKind, { group: string; items: string[] }[
       ],
     },
   ],
+  cinema: [
+    {
+      group: 'Shown in guest filters',
+      items: ['AC', 'Parking', '3D', 'Dolby sound', 'Recliner seats'],
+    },
+    {
+      group: 'At the theatre',
+      items: [
+        'Food court',
+        'Food to your seat',
+        'M-ticket',
+        'Ticket cancellation',
+        'Lift',
+        'Wheelchair access',
+      ],
+    },
+  ],
+  seminar: [
+    {
+      group: 'Shown in guest filters',
+      items: ['AC', 'Parking', 'Free WiFi', 'Projector'],
+    },
+    {
+      group: 'At the venue',
+      items: [
+        'Stage and mics',
+        'Sound system',
+        'Writing tablets',
+        'Power at seats',
+        'Live streaming',
+        'Tea and coffee',
+        'Lift',
+        'Wheelchair access',
+      ],
+    },
+  ],
 };
 
 export const ROLE_LABELS: Record<Role, string> = {
@@ -150,8 +211,38 @@ const HALL_LIBRARY: string[] = [
   'hall-video-boardroom',
 ].map(img);
 
+const CINEMA_LIBRARY: string[] = [
+  'hall-screening-room',
+  'photo-bar-lounge',
+  'photo-atrium-dining',
+  'photo-lounge-view',
+  'hall-banquet-screen',
+  'amber-rooftop-lounge',
+].map(img);
+
+const SEMINAR_LIBRARY: string[] = [
+  'hall-banquet-screen',
+  'hall-video-boardroom',
+  'hall-boardroom-view',
+  'hall-screening-room',
+  'photo-atrium-dining',
+  'photo-courtyard',
+].map(img);
+
+export const poster = (name: string): string => `/images/posters/${name}.svg`;
+/** Artwork made for the demo. The movies are invented. */
+export const POSTERS: string[] = [
+  'kadal-kaatu',
+  'last-ferry',
+  'orbit-nine',
+  'tiny-tuskers',
+  'now-showing',
+].map(poster);
+
 export const PHOTO_LIBRARY: Record<PropertyKind, string[]> = {
   stay: STAY_LIBRARY,
   restaurant: RESTAURANT_LIBRARY,
   hall: HALL_LIBRARY,
+  cinema: CINEMA_LIBRARY,
+  seminar: SEMINAR_LIBRARY,
 };

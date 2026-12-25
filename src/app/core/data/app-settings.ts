@@ -7,7 +7,8 @@ import type {
   PropertyKind,
   StayCharge,
 } from '../models';
-import { AMENITIES, TYPE_OPTIONS } from './reference.data';
+import { ticketRules } from './event-rules';
+import { AMENITIES, TYPE_OPTIONS, isSeated } from './reference.data';
 
 /** What applies until the super admin changes it. */
 export const buildSettings = (from: string): AppSettings => ({
@@ -73,6 +74,7 @@ const before = (hours: number): string =>
 export const policyText = (p: CancellationPolicy, kind: PropertyKind, hold: number): string => {
   if (kind === 'stay')
     return `Free until ${before(p.stayHours)} before check-in, then ${STAY_CHARGES[p.stayCharge]}`;
+  if (isSeated(kind)) return ticketRules(kind);
   if (kind === 'restaurant')
     return `Free until ${before(p.tableHours)} before the booking, then the ${inr(hold)} hold is kept`;
   return `Free until ${countOf(p.hallDays, 'day')} before the event, half the advance back until ${countOf(p.hallHalfDays, 'day')} before`;

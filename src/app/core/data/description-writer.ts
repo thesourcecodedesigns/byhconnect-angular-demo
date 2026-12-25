@@ -48,7 +48,7 @@ const whatItIs = (p: Property): string => {
   return useCuisine ? `${cuisine} ${type}` : type;
 };
 
-/** One sentence on what guests book: rooms, dishes or the spaces of a hall. */
+/** One sentence on what guests book: rooms, dishes, spaces or seats. */
 const offer = (p: Property): string => {
   if (p.kind === 'restaurant') {
     const firstOfEach = p.menu.filter(
@@ -58,6 +58,8 @@ const offer = (p: Property): string => {
     return dishes.length ? `The menu includes ${list(dishes)}.` : '';
   }
   if (p.kind === 'hall') return 'Each space is booked on its own.';
+  if (p.kind === 'cinema') return 'You choose your own seats for every show.';
+  if (p.kind === 'seminar') return 'Every seat is numbered, and you choose your own.';
   const rooms = p.roomTypes;
   if (!rooms.length) return '';
   if (p.listingChoice === 'entire') {
@@ -87,6 +89,8 @@ const FRIENDLY: Record<Property['kind'], { invite: string; bye: string }> = {
   stay: { invite: 'Come and stay', bye: 'We look forward to hosting you.' },
   restaurant: { invite: 'Come and eat', bye: 'We look forward to serving you.' },
   hall: { invite: 'Hold your event', bye: 'We look forward to hosting your event.' },
+  cinema: { invite: 'Come and watch', bye: 'See you at the movies.' },
+  seminar: { invite: 'Come and learn', bye: 'We look forward to seeing you there.' },
 };
 
 /**

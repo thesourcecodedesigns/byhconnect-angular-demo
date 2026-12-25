@@ -1,6 +1,7 @@
 # BYHConnect partner demo
 
-A static Angular 22 app for Book Your Hour partners: hotels, homestays, restaurants, cafés, bars and event halls.
+A static Angular 22 app for Book Your Hour partners: hotels, homestays, restaurants, cafés, bars, event halls,
+movie theatres and seminar halls.
 All data is made up and saved in the browser. There is no backend.
 
 ## Run it
@@ -20,11 +21,11 @@ To host the build, serve `dist/byh-partner/browser` and send unknown paths to `i
 
 Choose one on the sign-in screen. Partners and staff have no passwords.
 
-| Account      | Role                                                 | Try                                              |
-| ------------ | ---------------------------------------------------- | ------------------------------------------------ |
-| Anjali Nair  | Owner of a hotel, a homestay, restaurants and a hall | Switch property at the top of the menu           |
-| Rahul Das    | Front desk at the hotel, a restaurant and the hall   | Check in a guest. Prices and payments are hidden |
-| Meera Thomas | Book Your Hour staff                                 | Approve a listing, or settle a dispute           |
+| Account      | Role                                                                             | Try                                              |
+| ------------ | -------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Anjali Nair  | Owner of stays, restaurants, a hall, a cinema and a seminar hall                 | Switch property at the top of the menu           |
+| Rahul Das    | Front desk at the hotel, a restaurant, the hall, the cinema and the seminar hall | Check in a guest. Prices and payments are hidden |
+| Meera Thomas | Book Your Hour staff                                                             | Approve a listing, or settle a dispute           |
 
 The super admin signs in at `/admin/sign-in` with `admin@bookyourhour.example` and the password `demo-admin`.
 Any other account can sign in by typing its email under **Or use another email**.
@@ -133,6 +134,26 @@ Sign in as Anjali and open **The Amber Hall**.
 
 Hall durations, advances and ticket refund steps follow the guest app. The product plan has not decided the ticket and refund rules yet.
 In the real app, the database must stop double sales, for example with a unique index on show and seat.
+
+## Movie theatres and seminar halls
+
+Both sell numbered seats and nothing else. An event hall also rents out its spaces.
+
+Sign in as Anjali and open **Marina Cinemas**.
+
+- **Movies and screens** holds the movies, with certificate, genre and poster, and the seats and usual prices of each screen.
+- **Showtimes** shows a day, screen by screen. **Add showtimes** puts a movie on one screen for up to 31 days at once,
+  and leaves out times that clash. Doors open 15 minutes before a show, which also keeps time free for cleaning.
+- **Guest preview** there starts as a guest does: choose a day, a movie and a time, say how many seats, then tap one.
+  The seats next to it are chosen too. Online sales stop when the movie starts.
+
+Open **Kayal Seminar Hall** for seminars, workshops, conferences and talks. Each has a speaker, a room and its own dates.
+
+In the code, a screen or a room is a `SeatMap` that is its own space, and a movie is a `VenueEvent` whose shows each name a screen.
+The rules are in `core/data/event-rules.ts` and `core/data/showtimes.ts`.
+
+These are samples until the product decides: 10 seats an order for movies and 6 for seminars, a full movie refund until 4 hours before the show,
+and the event refund steps for seminars. Free seminars are not supported yet. The movies and posters are invented.
 
 ## Structure
 

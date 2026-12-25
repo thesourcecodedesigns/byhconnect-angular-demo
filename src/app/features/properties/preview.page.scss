@@ -54,6 +54,21 @@
   }
 }
 
+.movie {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--byh-border-subtle);
+
+  img {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border-radius: var(--byh-radius-sm);
+  }
+}
+
 .sold {
   color: var(--byh-text-brand);
   font-weight: 600;

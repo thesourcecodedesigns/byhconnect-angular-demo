@@ -1,7 +1,9 @@
 import { Injectable, computed, inject } from '@angular/core';
 
 import { policyAt, policyText } from '../data/app-settings';
+import { ticketRules } from '../data/event-rules';
 import { MockStore } from '../data/mock-store';
+import { isSeated } from '../data/reference.data';
 import { newId } from '../ids';
 import type {
   AmenityGroup,
@@ -36,6 +38,8 @@ const KIND_ICONS: Record<PropertyKind, TypeSetting['icon']> = {
   stay: 'house',
   restaurant: 'utensils',
   hall: 'landmark',
+  cinema: 'clapperboard',
+  seminar: 'graduation-cap',
 };
 
 const whole = (n: number, min: number, max: number): boolean =>
@@ -77,6 +81,7 @@ export class SettingsService {
 
   /** The policy of a property, or the one a booking was made under. */
   policyOf(property: Property, booking?: Booking): { name: string; text: string } {
+    if (isSeated(property.kind)) return { name: 'Ticket rules', text: ticketRules(property.kind) };
     const { policyVersions, tableHold } = this.all();
     const policy = policyAt(policyVersions, property.policies.cancellation, booking?.createdAt);
     const hold = booking?.payment === 'hold' ? booking.amount : tableHold;
@@ -127,7 +132,8 @@ export class SettingsService {
   }
 
   listingsWithPolicy(id: string): number {
-    return this.properties().filter((p) => p.policies.cancellation === id).length;
+    return this.properties().filter((p) => !isSeated(p.kind) && p.policies.cancellation === id)
+      .length;
   }
 
   // Amenities ---------------------------------------------------------
