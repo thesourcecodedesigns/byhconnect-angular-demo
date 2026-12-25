@@ -89,7 +89,10 @@ test('a box selects tables, which then move together', async ({ page }) => {
 test('Shift and a click add to the selection', async ({ page }) => {
   const { editor, drawing } = await openDemo(page, 'Cinema');
   await seat(drawing, 'A1').click();
+  // The first Escape closes the popover, and would let go of the seat if it came before it.
+  await expect(editor.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(editor.getByRole('dialog')).toBeHidden();
   await seat(drawing, 'A2').click({ modifiers: ['Shift'] });
   await expect(editor.getByText('2 seats selected')).toBeVisible();
 });
@@ -102,7 +105,9 @@ test('the Tab key stops once, and the arrow keys go between seats', async ({ pag
   await expect(seat(guest, 'A2')).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(seat(guest, 'B2')).toBeFocused();
-  await page.keyboard.press('Tab');
+  await expect(guest.locator('svg.plan [tabindex="0"]')).toHaveCount(1);
+  // Backwards, because the plan is the last thing on the page. Not every browser leaves the page there.
+  await page.keyboard.press('Shift+Tab');
   await expect(guest.locator('svg.plan :focus')).toHaveCount(0);
 });
 
