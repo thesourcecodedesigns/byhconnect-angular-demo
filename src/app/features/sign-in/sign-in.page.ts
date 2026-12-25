@@ -1,13 +1,15 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { Router, RouterLink } from '@angular/router';
 
-import { ACCOUNTS } from '../../core/data/seed.data';
+import { DEMO_ACCOUNTS } from '../../core/data/admin-seed';
 import { SessionService } from '../../core/services/session.service';
 import { IconComponent } from '../../ui/icon.component';
 
 @Component({
   selector: 'app-sign-in-page',
-  imports: [IconComponent],
+  imports: [IconComponent, MatFormFieldModule, MatInputModule, RouterLink],
   template: `
     <main>
       <div class="photo">
@@ -32,6 +34,22 @@ import { IconComponent } from '../../ui/icon.component';
             </li>
           }
         </ul>
+        <form (submit)="signInWith(email.value); $event.preventDefault()">
+          <mat-form-field>
+            <mat-label>Or use another email</mat-label>
+            <input matInput #email type="email" autocomplete="username" />
+          </mat-form-field>
+          <button type="submit" class="btn">Sign in</button>
+        </form>
+        @if (problem()) {
+          <p class="notice notice--bad" role="alert">
+            <app-icon name="circle-alert" /><span>{{ problem() }}</span>
+          </p>
+        }
+        <p class="links">
+          <a class="link" routerLink="/register">Register your business</a>
+          <a class="link" routerLink="/admin/sign-in">Super admin sign-in</a>
+        </p>
         <p class="note">
           This is a demo with sample data. What you change is saved in this browser only.
         </p>
@@ -44,10 +62,17 @@ import { IconComponent } from '../../ui/icon.component';
 export class SignInPage {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
-  protected readonly accounts = ACCOUNTS;
+  protected readonly accounts = DEMO_ACCOUNTS;
+
+  protected readonly problem = signal<string | null>(null);
 
   protected signIn(email: string): void {
-    this.session.signIn(email);
-    void this.router.navigateByUrl('/');
+    this.problem.set(this.session.signIn(email));
+    if (!this.problem()) void this.router.navigateByUrl('/');
+  }
+
+  protected signInWith(email: string): void {
+    if (email.trim()) this.signIn(email);
+    else this.problem.set('Enter your email.');
   }
 }

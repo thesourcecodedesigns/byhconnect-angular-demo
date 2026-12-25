@@ -2,15 +2,16 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { type MoneyState, moneyState, paidInApp } from '../../core/data/money-state';
 import type { Booking } from '../../core/models';
 import { BookingsService } from '../../core/services/bookings.service';
 import { SessionService } from '../../core/services/session.service';
 import { IconComponent } from '../../ui/icon.component';
 import { InrPipe } from '../../ui/inr.pipe';
-import { type MoneyState, moneyState, paidInApp } from './money-state';
 
 const LABELS: Record<MoneyState, { label: string; tone: string }> = {
   owed: { label: 'Owed to you', tone: 'tag--good' },
+  'paid-out': { label: 'Paid out', tone: '' },
   held: { label: 'Held until the visit', tone: 'tag--info' },
   collect: { label: 'Collect from guest', tone: 'tag--wait' },
   collected: { label: 'Paid to you directly', tone: '' },
@@ -66,6 +67,7 @@ export class PaymentsPage {
         .reduce((t, r) => t + paidInApp(r.b), 0);
     return [
       { label: 'Owed to you', value: sum('owed'), hint: 'app payments for finished visits' },
+      { label: 'Paid out', value: sum('paid-out'), hint: 'sent to your bank account' },
       { label: 'Held', value: sum('held'), hint: 'app payments for current and later visits' },
       { label: 'Collect from guests', value: sum('collect'), hint: 'pay at the property' },
       { label: 'Refunded', value: sum('refunded'), hint: 'returned to guests' },

@@ -5,12 +5,14 @@ import { MockStore } from '../data/mock-store';
 import { newId } from '../ids';
 import { today } from '../dates';
 import type { BookingView, Layout, UnitClosure, ViewOptions } from '../models';
+import { ActivityService } from './activity.service';
 import { SessionService } from './session.service';
 
 @Injectable({ providedIn: 'root' })
 export class BookingViewService {
   private readonly store = inject(MockStore);
   private readonly session = inject(SessionService);
+  private readonly activity = inject(ActivityService);
   private readonly views = this.store.select('views');
   private readonly bookings = this.store.select('bookings');
   private readonly seatMaps = this.store.select('seatMaps');
@@ -117,6 +119,7 @@ export class BookingViewService {
         ...v.versions,
       ],
     }));
+    this.activity.logFor(propertyId, 'selling', 'Published a new plan for {name}');
     return number;
   }
 

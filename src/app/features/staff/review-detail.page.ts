@@ -10,7 +10,9 @@ import { CANCELLATION_POLICIES } from '../../core/data/reference.data';
 import type { StepId } from '../../core/models';
 import { BookingViewService } from '../../core/services/booking-view.service';
 import { PropertiesService } from '../../core/services/properties.service';
+import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
+import { VendorsService } from '../../core/services/vendors.service';
 import { LayoutViewComponent } from '../../layout-view/layout-view.component';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
@@ -43,6 +45,12 @@ export class ReviewDetailPage {
   private readonly views = inject(BookingViewService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
+
+  private readonly vendors = inject(VendorsService);
+  protected readonly base = inject(SessionService).reviewsHome;
+
+  protected readonly vendor = computed(() => this.vendors.byId(this.property()?.vendorId ?? ''));
+  protected readonly vendorOff = computed(() => this.vendor()?.status !== 'active');
 
   protected readonly steps = STEPS;
   protected readonly stepTitle = stepTitle;

@@ -1,9 +1,12 @@
 import type { Routes } from '@angular/router';
 
 import {
+  adminGuard,
+  featureGuard,
   homeGuard,
   listingGuard,
   managerGuard,
+  newPropertyGuard,
   partnerGuard,
   signedOutGuard,
   staffGuard,
@@ -16,6 +19,24 @@ export const routes: Routes = [
     title: 'Sign in',
     canActivate: [signedOutGuard],
     loadComponent: () => import('./features/sign-in/sign-in.page').then((m) => m.SignInPage),
+  },
+  {
+    path: 'register',
+    title: 'Register your business',
+    canActivate: [signedOutGuard],
+    loadComponent: () => import('./features/register/register.page').then((m) => m.RegisterPage),
+  },
+  {
+    path: 'admin/sign-in',
+    title: 'Super admin sign-in',
+    canActivate: [signedOutGuard],
+    loadComponent: () =>
+      import('./features/admin/admin-sign-in.page').then((m) => m.AdminSignInPage),
+  },
+  {
+    path: 'admin',
+    canActivate: [adminGuard],
+    loadChildren: () => import('./features/admin/admin.routes').then((m) => m.adminRoutes),
   },
   {
     path: 'staff',
@@ -53,6 +74,7 @@ export const routes: Routes = [
       {
         path: 'messages',
         title: 'Messages',
+        canActivate: [featureGuard('messages')],
         loadComponent: () =>
           import('./features/messages/messages.page').then((m) => m.MessagesPage),
       },
@@ -65,7 +87,7 @@ export const routes: Routes = [
       {
         path: 'calendar-sync',
         title: 'Calendar sync',
-        canActivate: [managerGuard],
+        canActivate: [featureGuard('calendar-sync'), managerGuard],
         loadComponent: () =>
           import('./features/calendar/calendar-sync.page').then((m) => m.CalendarSyncPage),
       },
@@ -84,45 +106,47 @@ export const routes: Routes = [
       {
         path: 'events',
         title: 'Events and tickets',
+        canActivate: [featureGuard('events')],
         loadComponent: () => import('./features/events/events.page').then((m) => m.EventsPage),
       },
       {
         path: 'events/new',
         title: 'New event',
-        canActivate: [managerGuard],
+        canActivate: [featureGuard('events'), managerGuard],
         loadComponent: () =>
           import('./features/events/event-form.page').then((m) => m.EventFormPage),
       },
       {
         path: 'events/seat-maps/new',
         title: 'New seat map',
-        canActivate: [managerGuard],
+        canActivate: [featureGuard('events'), managerGuard],
         loadComponent: () =>
           import('./features/events/seat-map-start.page').then((m) => m.SeatMapStartPage),
       },
       {
         path: 'events/seat-maps/:id',
         title: 'Seat map',
-        canActivate: [managerGuard],
+        canActivate: [featureGuard('events'), managerGuard],
         loadComponent: () => import('./features/events/seat-map.page').then((m) => m.SeatMapPage),
       },
       {
         path: 'events/:id',
         title: 'Event',
+        canActivate: [featureGuard('events')],
         loadComponent: () =>
           import('./features/events/event-detail.page').then((m) => m.EventDetailPage),
       },
       {
         path: 'events/:id/edit',
         title: 'Edit event',
-        canActivate: [managerGuard],
+        canActivate: [featureGuard('events'), managerGuard],
         loadComponent: () =>
           import('./features/events/event-form.page').then((m) => m.EventFormPage),
       },
       {
         path: 'promotions',
         title: 'Promotions',
-        canActivate: [managerGuard],
+        canActivate: [featureGuard('promotions'), managerGuard],
         loadComponent: () =>
           import('./features/promotions/promotions.page').then((m) => m.PromotionsPage),
       },
@@ -136,12 +160,13 @@ export const routes: Routes = [
       {
         path: 'reviews',
         title: 'Reviews',
+        canActivate: [featureGuard('reviews')],
         loadComponent: () => import('./features/reviews/reviews.page').then((m) => m.ReviewsPage),
       },
       {
         path: 'performance',
         title: 'Performance',
-        canActivate: [managerGuard],
+        canActivate: [featureGuard('performance'), managerGuard],
         loadComponent: () =>
           import('./features/performance/performance.page').then((m) => m.PerformancePage),
       },
@@ -160,6 +185,7 @@ export const routes: Routes = [
       {
         path: 'properties/new',
         title: 'Add a property',
+        canActivate: [newPropertyGuard],
         loadComponent: () => import('./features/onboarding/start.page').then((m) => m.StartPage),
       },
       {

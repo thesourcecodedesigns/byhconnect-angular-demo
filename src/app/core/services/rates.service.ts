@@ -4,6 +4,7 @@ import { type NightState, nightState, rateKey } from '../data/availability';
 import { MockStore } from '../data/mock-store';
 import { addDays, eachDate, parseIsoDate } from '../dates';
 import type { RateDay, RoomType } from '../models';
+import { ActivityService } from './activity.service';
 
 export interface RateChange {
   from: string;
@@ -20,6 +21,7 @@ export interface RateChange {
 @Injectable({ providedIn: 'root' })
 export class RatesService {
   private readonly store = inject(MockStore);
+  private readonly activity = inject(ActivityService);
   private readonly rates = this.store.select('rates');
   private readonly bookings = this.store.select('bookings');
 
@@ -49,6 +51,11 @@ export class RatesService {
       }
       return next;
     });
+    const property = this.store
+      .select('properties')()
+      .find((p) => p.roomTypes.some((r) => r.id === room.id));
+    if (property)
+      this.activity.logFor(property.id, 'selling', `Changed rates for ${room.name} at {name}`);
     return { nights: dates.length, capped };
   }
 }

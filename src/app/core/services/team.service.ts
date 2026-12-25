@@ -1,14 +1,15 @@
 import { Injectable, computed, inject } from '@angular/core';
 
 import { MockStore } from '../data/mock-store';
-import { newId } from '../ids';
 import type { Role } from '../models';
 import { SessionService } from './session.service';
+import { UsersService } from './users.service';
 
 @Injectable({ providedIn: 'root' })
 export class TeamService {
   private readonly store = inject(MockStore);
   private readonly session = inject(SessionService);
+  private readonly users = inject(UsersService);
   private readonly all = this.store.select('members');
 
   readonly members = computed(() =>
@@ -19,18 +20,14 @@ export class TeamService {
   );
 
   invite(name: string, email: string, role: Role): void {
-    const propertyId = this.session.property()!.id;
-    this.store.update('members', (list) => [
-      ...list,
-      { id: newId('m'), propertyId, name, email, role, status: 'invited' },
-    ]);
+    this.users.addToTeam(this.session.property()!.id, name, email, role);
   }
 
   changeRole(id: string, role: Role): void {
-    this.store.update('members', (list) => list.map((m) => (m.id === id ? { ...m, role } : m)));
+    this.users.changeRole(id, role);
   }
 
   remove(id: string): void {
-    this.store.update('members', (list) => list.filter((m) => m.id !== id));
+    this.users.removeFromTeam(id);
   }
 }

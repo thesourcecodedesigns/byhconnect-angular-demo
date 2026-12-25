@@ -24,9 +24,7 @@
           <mat-label>Email</mat-label>
           <input matInput type="email" formControlName="email" autocomplete="off" />
           <mat-error>{{
-            form.controls.email.hasError('taken')
-              ? 'This person is already on the team'
-              : 'Enter a full email address'
+            form.controls.email.getError('taken') ?? 'Enter a full email address'
           }}</mat-error>
         </mat-form-field>
         <mat-form-field>

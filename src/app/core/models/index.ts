@@ -1,3 +1,4 @@
+export * from './admin.models';
 export * from './booking.models';
 export * from './engagement.models';
 export * from './event.models';

@@ -138,9 +138,11 @@
           </form>
         } @else {
           <div class="row">
-            <button type="button" class="btn btn--outline" (click)="message(b)">
-              <app-icon name="message-square" />Message
-            </button>
+            @if (session.hasFeature('messages')) {
+              <button type="button" class="btn btn--outline" (click)="message(b)">
+                <app-icon name="message-square" />Message
+              </button>
+            }
             @if (canChange()) {
               <button type="button" class="btn btn--outline" (click)="startChange(b)">
                 Propose a change
@@ -153,7 +155,7 @@
                 <app-icon name="download" />Voucher
               </button>
             }
-            @if (b.showId) {
+            @if (b.showId && session.hasFeature('events')) {
               <a
                 class="btn btn--outline"
                 [routerLink]="['/events', eventId()]"

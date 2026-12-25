@@ -1,0 +1,213 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>Payments</h1>
+      <p>What guests paid across every vendor, what is owed, and what you have paid out.</p>
+    </div>
+  </div>
+  <dl class="stats">
+    @for (s of stats(); track s.label) {
+      <div>
+        <dt>{{ s.label }}</dt>
+        <dd class="num">{{ s.value | inr }}</dd>
+        <p>{{ s.hint }}</p>
+      </div>
+    }
+  </dl>
+  <p class="notice">
+    <app-icon name="info" />
+    <span
+      >Amounts are before commission and tax, because the commission rate is not decided yet.</span
+    >
+  </p>
+  <div class="row" role="group" aria-label="View">
+    @for (t of tabs; track t.id) {
+      <button
+        type="button"
+        class="chip"
+        [attr.aria-pressed]="tab() === t.id"
+        (click)="tab.set(t.id)"
+      >
+        {{ t.label }}
+      </button>
+    }
+  </div>
+
+  @switch (tab()) {
+    @case ('balances') {
+      <section class="panel panel--flush">
+        <h2>Owed to vendors</h2>
+        <table class="table table--cards">
+          <thead>
+            <tr>
+              <th scope="col">Property</th>
+              <th scope="col">Bank account</th>
+              <th scope="col" class="end">Held</th>
+              <th scope="col" class="end">Paid out</th>
+              <th scope="col" class="end">Owed now</th>
+              <th scope="col"><span class="sr-only">Payout</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (b of service.balances(); track b.property.id) {
+              <tr>
+                <td>
+                  <strong>{{ b.property.name }}</strong>
+                  <div class="small">
+                    <a class="link" [routerLink]="['/admin/vendors', b.vendor.id]">{{
+                      b.vendor.businessName
+                    }}</a>
+                  </div>
+                </td>
+                <td class="small">{{ account(b) || 'None on file' }}</td>
+                <td class="end num">
+                  <span class="cell-label">Held </span>{{ b.sums.held | inr }}
+                </td>
+                <td class="end num">
+                  <span class="cell-label">Paid out </span>{{ b.sums['paid-out'] | inr }}
+                </td>
+                <td class="end num strong">
+                  <span class="cell-label">Owed </span>{{ b.sums.owed | inr }}
+                  @if (b.owedBookings) {
+                    <div class="small muted">
+                      {{ b.owedBookings }} {{ b.owedBookings === 1 ? 'booking' : 'bookings' }}
+                    </div>
+                  }
+                </td>
+                <td class="end">
+                  @if (b.sums.owed) {
+                    <button
+                      type="button"
+                      class="btn btn--sm"
+                      [disabled]="!!service.problem(b)"
+                      (click)="payOut(b)"
+                    >
+                      Record payout<span class="sr-only"> to {{ b.property.name }}</span>
+                    </button>
+                  } @else {
+                    <span class="tag tag--good">Settled</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (!service.balances().length) {
+          <p class="empty">No property has taken money yet.</p>
+        }
+      </section>
+    }
+    @case ('transactions') {
+      <section class="panel panel--flush">
+        <div class="panel-head">
+          <div class="row">
+            <button type="button" class="chip" [attr.aria-pressed]="!state()" (click)="show(null)">
+              All
+            </button>
+            @for (s of states; track s) {
+              <button
+                type="button"
+                class="chip"
+                [attr.aria-pressed]="state() === s"
+                (click)="show(s)"
+              >
+                {{ labels[s].label }}
+              </button>
+            }
+          </div>
+          <mat-form-field style="max-width: 24rem">
+            <mat-label>Search by guest, code, property or vendor</mat-label>
+            <input
+              matInput
+              type="search"
+              [value]="search()"
+              (input)="find($any($event.target).value)"
+            />
+          </mat-form-field>
+        </div>
+        <table class="table table--cards">
+          <thead>
+            <tr>
+              <th scope="col">Booking</th>
+              <th scope="col">Property</th>
+              <th scope="col">Visit</th>
+              <th scope="col">Method</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="end">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (t of rows(); track t.booking.id) {
+              <tr>
+                <td>
+                  {{ t.booking.guestName }}
+                  <div class="small muted num">{{ t.booking.code }}</div>
+                </td>
+                <td>
+                  {{ t.property.name }}
+                  <div class="small muted">{{ vendorName(t.property.vendorId) }}</div>
+                </td>
+                <td>{{ t.booking.start | date: 'd MMM' }}</td>
+                <td>{{ methods[t.booking.payment] }}</td>
+                <td>
+                  <span class="tag" [class]="labels[t.state].tone">{{
+                    labels[t.state].label
+                  }}</span>
+                </td>
+                <td class="end num strong">{{ paidInApp(t.booking) | inr }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (!rows().length) {
+          <p class="empty">No payments match.</p>
+        }
+        @if (found().length > rows().length) {
+          <div class="row" style="padding: 1rem 1.25rem">
+            <button type="button" class="btn btn--outline" (click)="limit.set(limit() + 25)">
+              Show more ({{ found().length - rows().length }} left)
+            </button>
+          </div>
+        }
+      </section>
+    }
+    @case ('payouts') {
+      <section class="panel panel--flush">
+        <h2>Payout history</h2>
+        <table class="table table--cards">
+          <thead>
+            <tr>
+              <th scope="col">Paid</th>
+              <th scope="col">Property</th>
+              <th scope="col">Reference</th>
+              <th scope="col">Recorded by</th>
+              <th scope="col" class="end">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of service.payouts(); track p.id) {
+              <tr>
+                <td class="num">{{ p.paidAt | date: 'd MMM y, h:mm a' }}</td>
+                <td>
+                  {{ propertyName(p) }}
+                  <div class="small muted">{{ vendorName(p.vendorId) }}</div>
+                </td>
+                <td class="num">{{ p.reference }}</td>
+                <td>{{ p.paidBy }}</td>
+                <td class="end num strong">
+                  {{ p.amount | inr }}
+                  <div class="small muted">
+                    {{ p.bookings }} {{ p.bookings === 1 ? 'booking' : 'bookings' }}
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (!service.payouts().length) {
+          <p class="empty">No payouts yet.</p>
+        }
+      </section>
+    }
+  }
+</div>

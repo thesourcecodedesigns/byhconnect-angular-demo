@@ -3,6 +3,7 @@ import {
   Component,
   type OnInit,
   computed,
+  inject,
   input,
   signal,
 } from '@angular/core';
@@ -16,6 +17,7 @@ import { MatInputModule } from '@angular/material/input';
 import type { Property } from '../../../core/models';
 import { IconComponent } from '../../../ui/icon.component';
 import { ListingStep } from '../listing-step';
+import { SessionService } from '../../../core/services/session.service';
 import { DescriptionDraftComponent } from './description-draft.component';
 
 const PHONE = /^\+?[\d\s-]{10,16}$/;
@@ -40,6 +42,7 @@ const THIS_YEAR = new Date().getFullYear();
 export class BasicStepComponent extends ListingStep implements OnInit {
   readonly property = input.required<Property>();
 
+  protected readonly session = inject(SessionService);
   protected readonly thisYear = THIS_YEAR;
   protected readonly demoCode = DEMO_CODE;
   protected readonly verifying = signal<'email' | 'mobile' | null>(null);

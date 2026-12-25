@@ -1,5 +1,6 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
 
+import { stepTitle } from '../data/listing-quality';
 import { MockStore } from '../data/mock-store';
 import { emptyProperty } from '../data/seed.data';
 import { newId } from '../ids';
@@ -14,6 +15,7 @@ import type {
   StepId,
 } from '../models';
 import { SessionService } from './session.service';
+import { ActivityService } from './activity.service';
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
@@ -21,8 +23,28 @@ const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.str
 export class PropertiesService {
   private readonly store = inject(MockStore);
   private readonly session = inject(SessionService);
+  private readonly activity = inject(ActivityService);
 
   readonly all = this.store.select('properties');
+
+  /** Listings of vendors that have not been removed. */
+  readonly open = computed(() => {
+    const removed = new Set(
+      this.store
+        .select('vendors')()
+        .filter((v) => v.status === 'removed')
+        .map((v) => v.id),
+    );
+    return this.all().filter((p) => !removed.has(p.vendorId));
+  });
+
+  /** New listings and edits that need a decision, oldest first. */
+  readonly waiting = computed(() => {
+    const since = (p: Property) => p.pendingEdit?.submittedAt ?? p.submittedAt ?? '';
+    return this.open()
+      .filter((p) => p.status === 'in-review' || (p.status === 'live' && p.pendingEdit))
+      .sort((a, b) => since(a).localeCompare(since(b)));
+  });
 
   byId(id: string): Property | undefined {
     return this.all().find((p) => p.id === id);
@@ -40,6 +62,7 @@ export class PropertiesService {
     const property: Property = {
       ...base,
       ...choice,
+      vendorId: this.session.vendorForNew()?.id ?? '',
       basic: { ...base.basic, email: account.email, emailVerified: true },
       policies: { ...base.policies, ...(choice.kind === 'hall' ? { opens: '08:00' } : {}) },
     };
@@ -56,6 +79,7 @@ export class PropertiesService {
       },
     ]);
     this.session.openProperty(id);
+    this.log(id, `Started a new ${choice.type.toLowerCase()} listing`);
     return id;
   }
 
@@ -90,6 +114,12 @@ export class PropertiesService {
       const waiting = pending.name !== undefined || !!pending.location || !!pending.photos;
       return { ...p, ...rest, savedSteps, pendingEdit: waiting ? pending : null };
     });
+    this.log(
+      id,
+      sentForReview
+        ? 'Sent an edit of {name} for review'
+        : `Saved ${stepTitle(step, this.byId(id)!.kind)} for {name}`,
+    );
     return sentForReview;
   }
 
@@ -100,11 +130,13 @@ export class PropertiesService {
       comments: [],
       submittedAt: new Date().toISOString(),
     }));
+    this.log(id, 'Sent {name} for review');
   }
 
   /** Lets a partner take a listing back to edit it before staff have answered. */
   withdraw(id: string): void {
     this.change(id, (p) => ({ ...this.withEvent(p, 'Taken back for editing'), status: 'draft' }));
+    this.log(id, 'Took {name} back for editing');
   }
 
   approve(id: string): void {
@@ -113,6 +145,7 @@ export class PropertiesService {
       status: 'live',
       comments: [],
     }));
+    this.log(id, 'Approved {name}');
   }
 
   requestChanges(id: string, comments: ReviewComment[]): void {
@@ -121,6 +154,7 @@ export class PropertiesService {
       status: 'changes-requested',
       comments,
     }));
+    this.log(id, 'Asked for changes to {name}');
   }
 
   suspend(id: string, reason: string): void {
@@ -128,13 +162,16 @@ export class PropertiesService {
       ...this.withEvent(p, `Suspended by ${this.me()}: ${reason}`),
       status: 'suspended',
     }));
+    this.log(id, `Suspended {name}: ${reason}`);
   }
 
   reinstate(id: string): void {
     this.change(id, (p) => ({
       ...this.withEvent(p, `Put back live by ${this.me()}`),
       status: 'live',
+      heldWithVendor: false,
     }));
+    this.log(id, 'Put {name} back live');
   }
 
   decideEdit(id: string, approved: boolean): void {
@@ -147,6 +184,7 @@ export class PropertiesService {
       );
       return { ...next, ...(approved ? edit : {}), pendingEdit: null };
     });
+    this.log(id, `${approved ? 'Approved' : 'Turned down'} an edit of {name}`);
   }
 
   logDocumentView(id: string): void {
@@ -154,6 +192,7 @@ export class PropertiesService {
       ...p,
       documentViews: [{ at: new Date().toISOString(), by: this.me() }, ...p.documentViews],
     }));
+    this.log(id, 'Opened the documents of {name}');
   }
 
   /** Keeps a suggested description apart from the one guests see. Null discards it. */
@@ -167,6 +206,10 @@ export class PropertiesService {
 
   setWelcomeNote(id: string, welcomeNote: string): void {
     this.change(id, (p) => ({ ...p, welcomeNote }));
+  }
+
+  private log(id: string, text: string): void {
+    this.activity.logFor(id, 'listings', text);
   }
 
   private me(): string {

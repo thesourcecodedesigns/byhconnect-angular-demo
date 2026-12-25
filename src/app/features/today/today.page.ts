@@ -158,16 +158,18 @@ export class TodayPage {
       'booking request to answer',
       'booking requests to answer',
     );
-    add(
-      this.engagement.unread(),
-      'message-square',
-      '/messages',
-      'unread message',
-      'unread messages',
-    );
+    if (this.session.hasFeature('messages'))
+      add(
+        this.engagement.unread(),
+        'message-square',
+        '/messages',
+        'unread message',
+        'unread messages',
+      );
     if (this.session.canManage()) {
       const open = this.engagement.reviews().filter((r) => !r.reply).length;
-      add(open, 'star', '/reviews', 'review without a reply', 'reviews without a reply');
+      if (this.session.hasFeature('reviews'))
+        add(open, 'star', '/reviews', 'review without a reply', 'reviews without a reply');
       const view = this.views.current();
       if (
         view?.versions.length &&
@@ -180,7 +182,7 @@ export class TodayPage {
         });
       }
     }
-    if (this.session.canManage() && this.isHall()) {
+    if (this.session.canManage() && this.isHall() && this.session.hasFeature('events')) {
       const drafts = this.events.shows().filter((s) => s.status === 'draft' && s.date >= this.day);
       add(drafts.length, 'ticket', '/events', 'show not on sale yet', 'shows not on sale yet');
     }
