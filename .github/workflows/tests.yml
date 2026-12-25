@@ -3,7 +3,8 @@ name: Tests
 on:
   pull_request:
   push:
-    branches: [develop]
+    # Claude's branches are tested before their pull request is opened.
+    branches: [develop, 'claude/**']
 
 permissions:
   contents: read
