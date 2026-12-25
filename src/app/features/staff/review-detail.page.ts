@@ -4,6 +4,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 
+import { allUnits } from '../../core/data/layout-checks';
 import { STEPS, stepTitle } from '../../core/data/listing-quality';
 import { CANCELLATION_POLICIES } from '../../core/data/reference.data';
 import type { StepId } from '../../core/models';
@@ -52,10 +53,14 @@ export class ReviewDetailPage {
     const v = this.view();
     return v ? this.views.problems(v, v.draft) : [];
   });
+  protected readonly spaces = computed(() => {
+    const v = this.view();
+    return v ? allUnits(v.draft).map((u) => ({ ...u, rate: v.dayRates[u.unitId] ?? 0 })) : [];
+  });
   protected readonly policy = computed(() => {
     const p = this.property()!;
     const policy = CANCELLATION_POLICIES.find((c) => c.id === p.policies.cancellation)!;
-    return `${policy.name}. ${p.kind === 'stay' ? policy.stay : policy.restaurant}`;
+    return `${policy.name}. ${policy[p.kind]}`;
   });
   protected readonly reviewing = computed(() => this.property()?.status === 'in-review');
   /** External links open only when they are plain https addresses. */

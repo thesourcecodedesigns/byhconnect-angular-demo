@@ -8,7 +8,7 @@ export interface NavItem {
   managerOnly?: boolean;
   /** Only useful once guests can book. */
   liveOnly?: boolean;
-  kind?: Property['kind'];
+  kinds?: Property['kind'][];
   /** Shown in the bottom bar on phones. */
   primary?: boolean;
 }
@@ -44,9 +44,22 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         icon: 'indian-rupee',
         managerOnly: true,
         liveOnly: true,
-        kind: 'stay',
+        kinds: ['stay'],
       },
-      { path: '/booking-view', label: 'Booking view', icon: 'layout-grid', kind: 'restaurant' },
+      {
+        path: '/booking-view',
+        label: 'Booking view',
+        icon: 'layout-grid',
+        kinds: ['restaurant', 'hall'],
+      },
+      {
+        path: '/space-calendar',
+        label: 'Space calendar',
+        icon: 'calendar-days',
+        liveOnly: true,
+        kinds: ['hall'],
+      },
+      { path: '/events', label: 'Events and tickets', icon: 'ticket', kinds: ['hall'] },
       { path: '/promotions', label: 'Promotions', icon: 'tag', managerOnly: true, liveOnly: true },
       {
         path: '/calendar-sync',
@@ -54,7 +67,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         icon: 'refresh-cw',
         managerOnly: true,
         liveOnly: true,
-        kind: 'stay',
+        kinds: ['stay'],
       },
     ],
   },
@@ -92,5 +105,5 @@ export const canOpen = (item: NavItem, property: Property | null, canManage: boo
   if (!property) return false;
   if (item.managerOnly && !canManage) return false;
   if (item.liveOnly && property.status !== 'live' && property.status !== 'suspended') return false;
-  return !item.kind || item.kind === property.kind;
+  return !item.kinds || item.kinds.includes(property.kind);
 };

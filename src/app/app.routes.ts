@@ -76,6 +76,50 @@ export const routes: Routes = [
           import('./features/booking-view/booking-view.page').then((m) => m.BookingViewPage),
       },
       {
+        path: 'space-calendar',
+        title: 'Space calendar',
+        loadComponent: () =>
+          import('./features/spaces/space-calendar.page').then((m) => m.SpaceCalendarPage),
+      },
+      {
+        path: 'events',
+        title: 'Events and tickets',
+        loadComponent: () => import('./features/events/events.page').then((m) => m.EventsPage),
+      },
+      {
+        path: 'events/new',
+        title: 'New event',
+        canActivate: [managerGuard],
+        loadComponent: () =>
+          import('./features/events/event-form.page').then((m) => m.EventFormPage),
+      },
+      {
+        path: 'events/seat-maps/new',
+        title: 'New seat map',
+        canActivate: [managerGuard],
+        loadComponent: () =>
+          import('./features/events/seat-map-start.page').then((m) => m.SeatMapStartPage),
+      },
+      {
+        path: 'events/seat-maps/:id',
+        title: 'Seat map',
+        canActivate: [managerGuard],
+        loadComponent: () => import('./features/events/seat-map.page').then((m) => m.SeatMapPage),
+      },
+      {
+        path: 'events/:id',
+        title: 'Event',
+        loadComponent: () =>
+          import('./features/events/event-detail.page').then((m) => m.EventDetailPage),
+      },
+      {
+        path: 'events/:id/edit',
+        title: 'Edit event',
+        canActivate: [managerGuard],
+        loadComponent: () =>
+          import('./features/events/event-form.page').then((m) => m.EventFormPage),
+      },
+      {
         path: 'promotions',
         title: 'Promotions',
         canActivate: [managerGuard],

@@ -1,0 +1,273 @@
+<div class="page">
+  <a class="btn btn--text back" routerLink="/events"><app-icon name="arrow-left" />Events</a>
+  @if (event(); as e) {
+    <div class="page-head">
+      <div class="title">
+        <img class="thumb" [src]="e.image" alt="" />
+        <div>
+          <h1>{{ e.title }}</h1>
+          <p>
+            {{ e.performer }}. {{ e.category }}, {{ e.language }}, {{ e.durationMinutes }} minutes,
+            {{ e.minAge ? e.minAge + ' and over' : 'all ages' }}.
+          </p>
+        </div>
+      </div>
+      <div class="row">
+        @if (session.canManage()) {
+          <a class="btn btn--outline" [routerLink]="['/events', e.id, 'edit']"
+            ><app-icon name="pencil" />Edit</a
+          >
+        }
+        @if (current(); as s) {
+          @if (upcoming() && s.status !== 'cancelled') {
+            <button type="button" class="btn btn--outline" (click)="preview()">
+              <app-icon name="eye" />Guest preview
+            </button>
+          }
+        }
+      </div>
+    </div>
+
+    <div class="row" role="group" aria-label="Shows">
+      @for (s of shows(); track s.id) {
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-pressed]="s.id === current()?.id"
+          (click)="showId.set(s.id)"
+        >
+          {{ s.date | date: 'EEE, d MMM' }}, {{ s.time | clock }}
+        </button>
+      }
+      @if (session.canManage() && !adding()) {
+        <button type="button" class="btn btn--text btn--sm" (click)="startAdding()">
+          <app-icon name="plus" [size]="16" />Add show
+        </button>
+      }
+    </div>
+
+    @if (adding(); as a) {
+      <form class="panel" (submit)="$event.preventDefault(); add()">
+        <h2>Add a show</h2>
+        <div class="form-grid">
+          <mat-form-field>
+            <mat-label>Date</mat-label>
+            <input
+              matInput
+              type="date"
+              [min]="day"
+              [value]="a.date"
+              (input)="editNew({ date: $any($event.target).value })"
+            />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Gates open</mat-label>
+            <input
+              matInput
+              type="time"
+              [value]="a.gatesOpen"
+              (input)="editNew({ gatesOpen: $any($event.target).value })"
+            />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Show starts</mat-label>
+            <input
+              matInput
+              type="time"
+              [value]="a.time"
+              (input)="editNew({ time: $any($event.target).value })"
+            />
+          </mat-form-field>
+        </div>
+        @if (addProblem(); as why) {
+          <p class="notice notice--bad" role="alert">
+            <app-icon name="circle-alert" /><span>{{ why }}</span>
+          </p>
+        }
+        <div class="row">
+          <button type="submit" class="btn" [disabled]="!!addProblem()">Add show</button>
+          <button type="button" class="btn btn--text" (click)="adding.set(null)">Go back</button>
+        </div>
+      </form>
+    }
+
+    @if (current(); as s) {
+      @let t = sales()!;
+      @if (s.status === 'draft') {
+        <div class="notice notice--wait">
+          <app-icon name="ticket" />
+          <div>
+            <strong>Guests cannot buy tickets for this show yet.</strong>
+            <p>
+              {{
+                saleProblem() ??
+                  'When tickets go on sale, the show takes its space and keeps this seat map.'
+              }}
+            </p>
+          </div>
+          @if (session.canManage()) {
+            <button
+              type="button"
+              class="btn btn--accent btn--sm"
+              [disabled]="!!saleProblem()"
+              (click)="putOnSale()"
+            >
+              Put on sale
+            </button>
+          }
+        </div>
+      }
+      <dl class="stats">
+        <div>
+          <dt>Tickets sold</dt>
+          <dd class="num">{{ t.sold }}</dd>
+          <p>of {{ t.seats }} seats</p>
+        </div>
+        @if (session.canManage()) {
+          <div>
+            <dt>Ticket money</dt>
+            <dd class="num">{{ t.takings | inr }}</dd>
+            <p>before tax and commission</p>
+          </div>
+        }
+        <div>
+          <dt>Admitted</dt>
+          <dd class="num">{{ t.admitted }}</dd>
+          <p>guests</p>
+        </div>
+        <div>
+          <dt>Held back</dt>
+          <dd class="num">{{ t.held }}</dd>
+          <p>not on sale</p>
+        </div>
+      </dl>
+
+      <div class="cols-main">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Seats</h2>
+            <span class="tag {{ s.state.tone }}">{{ s.state.label }}</span>
+          </div>
+          @if (layout()!.floors.length > 1) {
+            <div class="row" role="group" aria-label="Levels">
+              @for (f of layout()!.floors; track f.id) {
+                <button
+                  type="button"
+                  class="chip"
+                  [attr.aria-pressed]="f.id === floor()!.id"
+                  (click)="levelId.set(f.id)"
+                >
+                  {{ f.label }}
+                </button>
+              }
+            </div>
+          }
+          <div class="row small">
+            <span class="dot sold"></span>Sold <span class="dot held"></span>Held back
+          </div>
+          <div class="seat-info" aria-live="polite">
+            @if (seat(); as p) {
+              <strong>{{ p.label }}, {{ p.tier }}</strong>
+              @if (p.order; as o) {
+                <span
+                  >Sold to
+                  <a class="link" [routerLink]="['/bookings', o.id]">{{ o.guestName }}</a></span
+                >
+              } @else {
+                <span>{{ p.held ? 'Held back' : 'Free' }}</span>
+                @if (session.canManage() && upcoming() && s.status !== 'cancelled') {
+                  <button type="button" class="btn btn--outline btn--sm" (click)="toggleHeld()">
+                    {{ p.held ? 'Put back on sale' : 'Hold back' }}
+                  </button>
+                }
+              }
+            } @else {
+              <span class="muted">Choose a seat to see who has it.</span>
+            }
+          </div>
+          <div class="seats" tabindex="0" role="region" aria-label="Seat map">
+            <app-layout-view
+              [floor]="floor()!"
+              [statuses]="statuses()"
+              [selectedId]="seatId()"
+              [pickAny]="true"
+              closedText="held back"
+              (pick)="seatId.set($event)"
+            />
+          </div>
+        </section>
+
+        <div class="stack">
+          <section class="panel">
+            <h2>Prices</h2>
+            @for (x of t.tiers; track x.id) {
+              <div class="tier">
+                <span class="dot" [attr.data-tier]="tierIndex(x.id)"></span>
+                <div>
+                  <strong>{{ x.label }}</strong>
+                  <p class="small muted">{{ x.sold }} of {{ x.seats }} sold</p>
+                </div>
+                @if (session.canManage() && upcoming() && s.status !== 'cancelled') {
+                  <mat-form-field subscriptSizing="dynamic">
+                    <mat-label>{{ x.label }} price</mat-label>
+                    <span matTextPrefix>₹&nbsp;</span>
+                    <input
+                      matInput
+                      type="number"
+                      min="1"
+                      [value]="x.price || ''"
+                      (change)="setPrice(x.id, x.label, $any($event.target))"
+                    />
+                  </mat-form-field>
+                } @else {
+                  <strong class="num">{{ x.price ? (x.price | inr) : 'Not set' }}</strong>
+                }
+              </div>
+            }
+            <p class="muted small">
+              Prices are before tax. {{ refunds }}, then no refund. Guests buy up to 6 seats at
+              once.
+            </p>
+          </section>
+          <section class="panel">
+            <h2>This show</h2>
+            <dl class="facts">
+              <dt>Gates open</dt>
+              <dd>{{ s.gatesOpen | clock }}</dd>
+              <dt>Starts</dt>
+              <dd>{{ s.time | clock }}</dd>
+              @if (s.mapVersion) {
+                <dt>Seat map</dt>
+                <dd>Version {{ s.mapVersion }}, fixed for this show</dd>
+              }
+            </dl>
+            <div class="row">
+              @if (s.status === 'on-sale' && s.date === day) {
+                <a class="btn btn--sm" routerLink="/check-in">Check in guests</a>
+              }
+              @if (session.canManage() && upcoming()) {
+                @if (s.status === 'on-sale') {
+                  <button type="button" class="btn btn--danger btn--sm" (click)="cancel()">
+                    Cancel show
+                  </button>
+                } @else if (s.status === 'draft') {
+                  <button type="button" class="btn btn--danger btn--sm" (click)="removeDraft()">
+                    Remove show
+                  </button>
+                }
+              }
+            </div>
+          </section>
+        </div>
+      </div>
+    } @else if (!adding()) {
+      <section class="panel">
+        <p class="empty">
+          No shows yet. Add a date and time, set prices, then put tickets on sale.
+        </p>
+      </section>
+    }
+  } @else {
+    <p class="empty">This event is not part of the property that is open now.</p>
+  }
+</div>

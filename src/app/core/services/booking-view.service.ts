@@ -13,6 +13,9 @@ export class BookingViewService {
   private readonly session = inject(SessionService);
   private readonly views = this.store.select('views');
   private readonly bookings = this.store.select('bookings');
+  private readonly seatMaps = this.store.select('seatMaps');
+  private readonly shows = this.store.select('shows');
+  private readonly events = this.store.select('events');
 
   readonly current = computed(() => this.forProperty(this.session.property()?.id ?? ''));
 
@@ -20,9 +23,21 @@ export class BookingViewService {
     return this.views().find((v) => v.propertyId === propertyId) ?? null;
   }
 
-  tableCount(propertyId: string): number {
+  /** Tables or spaces drawn so far. */
+  unitCount(propertyId: string): number {
     const view = this.forProperty(propertyId);
     return view ? allUnits(view.draft).length : 0;
+  }
+
+  /** Spaces without a day rate. Always 0 for a restaurant. */
+  unpriced(propertyId: string): number {
+    const view = this.forProperty(propertyId);
+    if (view?.draft.viewType !== 'spacePlan') return 0;
+    return allUnits(view.draft).filter((u) => !(view.dayRates[u.unitId] > 0)).length;
+  }
+
+  setDayRate(propertyId: string, spaceId: string, rate: number): void {
+    this.change(propertyId, (v) => ({ ...v, dayRates: { ...v.dayRates, [spaceId]: rate } }));
   }
 
   create(propertyId: string, layout: Layout): void {
@@ -39,6 +54,7 @@ export class BookingViewService {
       draftSavedAt: new Date().toISOString(),
       versions: [],
       closures: [],
+      dayRates: {},
     };
     this.store.update('views', (list) => [
       ...list.filter((v) => v.propertyId !== propertyId),
@@ -56,7 +72,34 @@ export class BookingViewService {
 
   problems(view: BookingView, draft: Layout): LayoutProblem[] {
     const bookings = this.bookings().filter((b) => b.propertyId === view.propertyId);
-    return checkLayout(draft, view.versions[0]?.layout ?? null, bookings, today());
+    const found = checkLayout(draft, view.versions[0]?.layout ?? null, bookings, today());
+    return draft.viewType === 'spacePlan' ? [...found, ...this.spaceProblems(view, draft)] : found;
+  }
+
+  /** A space needs a rate, and must stay on the plan while a show has tickets on sale there. */
+  private spaceProblems(view: BookingView, draft: Layout): LayoutProblem[] {
+    const out: LayoutProblem[] = [];
+    for (const f of draft.floors)
+      for (const u of f.units)
+        if (!(view.dayRates[u.unitId] > 0))
+          out.push({
+            floorId: f.id,
+            itemId: u.unitId,
+            message: `${u.label} has no day rate. Set it under Space rates.`,
+          });
+    const drawn = new Set(allUnits(draft).map((u) => u.unitId));
+    for (const show of this.shows()) {
+      if (show.status !== 'on-sale' || show.date < today()) continue;
+      const event = this.events().find((e) => e.id === show.eventId);
+      const map = this.seatMaps().find((m) => m.id === event?.seatMapId);
+      if (event && map?.propertyId === view.propertyId && !drawn.has(map.spaceId))
+        out.push({
+          floorId: draft.floors[0]?.id ?? '',
+          itemId: null,
+          message: `${event.title} has tickets on sale in a space you removed. Put the space back.`,
+        });
+    }
+    return out;
   }
 
   /** Creates a new version. Earlier versions never change. */

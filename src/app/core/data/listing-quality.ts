@@ -4,22 +4,29 @@ export interface StepInfo {
   id: StepId;
   title: string;
   restaurantTitle?: string;
+  hallTitle?: string;
 }
 
 export const STEPS: StepInfo[] = [
   { id: 'basic', title: 'Basic info' },
   { id: 'location', title: 'Location' },
-  { id: 'units', title: 'Rooms', restaurantTitle: 'Tables' },
+  { id: 'units', title: 'Rooms', restaurantTitle: 'Tables', hallTitle: 'Spaces' },
   { id: 'amenities', title: 'Amenities' },
   { id: 'photos', title: 'Photos' },
   { id: 'policies', title: 'Rules and policies' },
-  { id: 'pricing', title: 'Prices and availability', restaurantTitle: 'Menu and booking options' },
+  {
+    id: 'pricing',
+    title: 'Prices and availability',
+    restaurantTitle: 'Menu and booking options',
+    hallTitle: 'Space rates',
+  },
   { id: 'documents', title: 'Documents and payout' },
 ];
 
 export const stepTitle = (step: StepId, kind: Property['kind']): string => {
   const info = STEPS.find((s) => s.id === step)!;
-  return (kind === 'restaurant' && info.restaurantTitle) || info.title;
+  const own = { stay: info.title, restaurant: info.restaurantTitle, hall: info.hallTitle }[kind];
+  return own ?? info.title;
 };
 
 export interface QualityItem {
@@ -37,9 +44,13 @@ export interface Quality {
   canSubmit: boolean;
 }
 
-/** Scores a listing out of 100 and lists what is missing, with the step that fixes it. */
-export const listingQuality = (p: Property, tableCount: number): Quality => {
+/**
+ * Scores a listing out of 100 and lists what is missing, with the step that fixes it.
+ * `unitCount` is the tables or spaces drawn, and `unpriced` the spaces without a day rate.
+ */
+export const listingQuality = (p: Property, unitCount: number, unpriced = 0): Quality => {
   const stay = p.kind === 'stay';
+  const hall = p.kind === 'hall';
   const d = p.documents;
   const check = (
     step: StepId,
@@ -75,7 +86,7 @@ export const listingQuality = (p: Property, tableCount: number): Quality => {
     check('location', 4, false, !!p.location.directions, 'Add directions for guests'),
     stay
       ? check('units', 12, true, p.roomTypes.length > 0, 'Add at least one room type')
-      : check('units', 12, true, tableCount > 0, 'Draw at least one table'),
+      : check('units', 12, true, unitCount > 0, `Draw at least one ${hall ? 'space' : 'table'}`),
     check('amenities', 6, false, p.amenities.length >= 4, 'Choose at least 4 amenities'),
     check('photos', 10, true, p.photos.length >= 3, 'Add at least 3 photos'),
     check('photos', 6, false, p.photos.length >= 6, 'Add 6 or more photos'),
@@ -102,13 +113,21 @@ export const listingQuality = (p: Property, tableCount: number): Quality => {
           p.roomTypes.length > 0 && p.roomTypes.every((r) => r.basePrice > 0),
           'Set a base price for every room type',
         )
-      : check(
-          'pricing',
-          12,
-          true,
-          p.menu.length >= 3 && p.dining.pricePerPerson > 0,
-          'Add 3 menu items and a price per person',
-        ),
+      : hall
+        ? check(
+            'pricing',
+            12,
+            true,
+            unitCount > 0 && unpriced === 0,
+            'Set a day rate for every space',
+          )
+        : check(
+            'pricing',
+            12,
+            true,
+            p.menu.length >= 3 && p.dining.pricePerPerson > 0,
+            'Add 3 menu items and a price per person',
+          ),
     check(
       'documents',
       6,
@@ -117,7 +136,7 @@ export const listingQuality = (p: Property, tableCount: number): Quality => {
       'Add PAN and proof of ownership or lease',
     ),
     check('documents', 4, true, !!d.accountNumber && !!d.ifsc, 'Add the bank account for payouts'),
-    stay
+    p.kind !== 'restaurant'
       ? check('documents', 2, true, !d.gstRegistered || !!d.gstin, 'Add the GSTIN')
       : check(
           'documents',

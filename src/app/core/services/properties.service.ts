@@ -41,6 +41,7 @@ export class PropertiesService {
       ...base,
       ...choice,
       basic: { ...base.basic, email: account.email, emailVerified: true },
+      policies: { ...base.policies, ...(choice.kind === 'hall' ? { opens: '08:00' } : {}) },
     };
     this.store.update('properties', (list) => [...list, property]);
     this.store.update('members', (list) => [

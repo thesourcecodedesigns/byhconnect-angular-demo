@@ -10,7 +10,7 @@ import { IconComponent } from '../../ui/icon.component';
 
 type Question = 'type' | 'space' | 'rooms' | 'elsewhere';
 
-/** The questions before the eight listing steps. Hotels and restaurants skip the ones that do not apply. */
+/** The questions before the eight listing steps. Hotels, restaurants and halls skip the ones that do not apply. */
 @Component({
   selector: 'app-start-page',
   imports: [IconComponent, MatFormFieldModule, MatInputModule],
@@ -23,6 +23,8 @@ export class StartPage {
 
   protected readonly stays = TYPE_OPTIONS.filter((t) => t.kind === 'stay');
   protected readonly restaurants = TYPE_OPTIONS.filter((t) => t.kind === 'restaurant');
+
+  protected readonly halls = TYPE_OPTIONS.filter((t) => t.kind === 'hall');
 
   private readonly trail = signal<Question[]>(['type']);
   protected readonly question = computed(() => this.trail().at(-1)!);
@@ -37,7 +39,7 @@ export class StartPage {
 
   protected chooseType(t: TypeOption): void {
     this.type.set(t);
-    if (t.kind === 'restaurant') this.create(null, '');
+    if (t.kind !== 'stay') this.create(null, '');
     else if (t.type === 'Hotel') {
       this.choice.set('grouped');
       this.go('elsewhere');

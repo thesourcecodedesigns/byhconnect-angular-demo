@@ -1,4 +1,5 @@
 import type { Booking, Property } from '../../core/models';
+import { KIND_TEXT, bookingWhen } from '../../ui/booking-text';
 import { inr } from '../../ui/inr.pipe';
 
 const escape = (text: string): string =>
@@ -19,10 +20,11 @@ export const voucherHtml = (b: Booking, unit: string, p: Property): string => {
           ['Room', unit],
         ] as [string, string][])
       : ([
-          ['Date and time', `${b.start}, ${b.time}`],
-          ['Table', unit],
+          ['Date and time', bookingWhen(b)],
+          [KIND_TEXT[b.kind].unit, unit],
         ] as [string, string][])),
-    [b.kind === 'stay' ? 'Total' : 'Table hold', inr(b.amount)],
+    [b.kind === 'table' ? 'Table hold' : KIND_TEXT[b.kind].amount, inr(b.amount)],
+    ...(b.payment === 'advance' ? ([['Advance paid', inr(b.advance)]] as [string, string][]) : []),
     [
       'Address',
       `${p.location.address}, ${p.location.locality}, ${p.location.city} ${p.location.pincode}`,

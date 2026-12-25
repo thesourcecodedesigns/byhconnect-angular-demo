@@ -1,6 +1,9 @@
 import type { CancellationPolicyId, PropertyKind, PropertyType, Role } from '../models';
 import type { IconName } from '../../ui/icons';
 
+/** Tickets one guest can buy together, as in the guest app. */
+export const MAX_TICKETS = 6;
+
 export const img = (name: string): string => `/images/${name}.webp`;
 
 export interface TypeOption {
@@ -25,6 +28,13 @@ export const TYPE_OPTIONS: TypeOption[] = [
   { type: 'Restaurant', kind: 'restaurant', icon: 'utensils', hint: 'Table bookings by time slot' },
   { type: 'Café', kind: 'restaurant', icon: 'coffee', hint: 'Coffee, snacks and light meals' },
   { type: 'Bar', kind: 'restaurant', icon: 'wine', hint: 'Drinks with table booking' },
+  {
+    type: 'Event hall',
+    kind: 'hall',
+    icon: 'landmark',
+    hint: 'Weddings, parties and ticketed shows',
+  },
+  { type: 'Meeting venue', kind: 'hall', icon: 'presentation', hint: 'Meetings and conferences' },
 ];
 
 /** The first nine match the guest app's amenity filter. */
@@ -70,6 +80,26 @@ export const AMENITIES: Record<PropertyKind, { group: string; items: string[] }[
       ],
     },
   ],
+  hall: [
+    {
+      group: 'Shown in guest filters',
+      items: ['AC', 'Parking', 'Free WiFi', 'Window View'],
+    },
+    {
+      group: 'At the venue',
+      items: [
+        'Stage and mics',
+        'Sound system',
+        'Projector',
+        'Catering',
+        'Outside catering allowed',
+        'Green room',
+        'Valet parking',
+        'Power backup',
+        'Wheelchair access',
+      ],
+    },
+  ],
 };
 
 export const CANCELLATION_POLICIES: {
@@ -77,24 +107,28 @@ export const CANCELLATION_POLICIES: {
   name: string;
   stay: string;
   restaurant: string;
+  hall: string;
 }[] = [
   {
     id: 'flexible',
     name: 'Flexible',
     stay: 'Free until 24 hours before check-in, then one night is charged',
     restaurant: 'Free until 4 hours before the booking, then the ₹200 hold is kept',
+    hall: 'Free until 15 days before the event, half the advance back until 7 days before',
   },
   {
     id: 'moderate',
     name: 'Moderate',
     stay: 'Free until 3 days before check-in, then one night is charged',
     restaurant: 'Free until 12 hours before the booking, then the ₹200 hold is kept',
+    hall: 'Free until 30 days before the event, half the advance back until 15 days before',
   },
   {
     id: 'strict',
     name: 'Strict',
     stay: 'Free until 7 days before check-in, then half the stay is charged',
     restaurant: 'Free until 24 hours before the booking, then the ₹200 hold is kept',
+    hall: 'Free until 60 days before the event, half the advance back until 30 days before',
   },
 ];
 
@@ -108,7 +142,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   'front-desk': 'Front desk',
 };
 
-export const STAY_LIBRARY: string[] = [
+const STAY_LIBRARY: string[] = [
   'room-grand-deluxe-hero',
   'hotel-room-yellow-bed',
   'room-junior-suite',
@@ -123,7 +157,7 @@ export const STAY_LIBRARY: string[] = [
   'strip-tufted-bed',
 ].map(img);
 
-export const RESTAURANT_LIBRARY: string[] = [
+const RESTAURANT_LIBRARY: string[] = [
   'photo-dining-tables',
   'photo-atrium-dining',
   'photo-bar-lounge',
@@ -137,3 +171,20 @@ export const RESTAURANT_LIBRARY: string[] = [
   'amber-dining-room',
   'restaurant-sky-grill-rooftop',
 ].map(img);
+
+const HALL_LIBRARY: string[] = [
+  'hall-amber-ballroom',
+  'hall-banquet-screen',
+  'hall-rooftop-event',
+  'hall-screening-room',
+  'hall-grand-heritage',
+  'hall-lakeside-garden',
+  'hall-boardroom-view',
+  'hall-video-boardroom',
+].map(img);
+
+export const PHOTO_LIBRARY: Record<PropertyKind, string[]> = {
+  stay: STAY_LIBRARY,
+  restaurant: RESTAURANT_LIBRARY,
+  hall: HALL_LIBRARY,
+};

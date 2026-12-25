@@ -7,6 +7,7 @@ import { MatSelectModule } from '@angular/material/select';
 
 import { addDays, today } from '../../core/dates';
 import type { Promotion } from '../../core/models';
+import { BookingViewService } from '../../core/services/booking-view.service';
 import { EngagementService } from '../../core/services/engagement.service';
 import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -31,6 +32,7 @@ import { InrPipe } from '../../ui/inr.pipe';
 export class PromotionsPage {
   protected readonly session = inject(SessionService);
   protected readonly service = inject(EngagementService);
+  private readonly views = inject(BookingViewService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
 
@@ -61,6 +63,8 @@ export class PromotionsPage {
   /** What a typical price becomes, so the partner sees the cost before saving. */
   protected readonly example = computed(() => {
     const p = this.session.property();
+    if (p?.kind === 'hall')
+      return Math.max(0, ...Object.values(this.views.current()?.dayRates ?? {}));
     return p?.kind === 'stay' ? (p.roomTypes[0]?.basePrice ?? 0) : (p?.dining.pricePerPerson ?? 0);
   });
 

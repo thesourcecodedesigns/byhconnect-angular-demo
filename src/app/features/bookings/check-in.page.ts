@@ -1,11 +1,11 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   inject,
-  linkedSignal,
   input,
+  linkedSignal,
+  signal,
 } from '@angular/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -16,6 +16,7 @@ import type { Booking } from '../../core/models';
 import { BookingsService } from '../../core/services/bookings.service';
 import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
+import { BookingWhenPipe, KIND_TEXT } from '../../ui/booking-text';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
 import { InrPipe } from '../../ui/inr.pipe';
@@ -25,8 +26,8 @@ import { ClockPipe } from '../../ui/time.pipe';
 @Component({
   selector: 'app-check-in-page',
   imports: [
+    BookingWhenPipe,
     ClockPipe,
-    DatePipe,
     IconComponent,
     InrPipe,
     MatFormFieldModule,
@@ -52,6 +53,8 @@ export class CheckInPage {
     this.searched() ? this.service.byCode(this.searched()) : undefined,
   );
   protected readonly day = today();
+  protected readonly text = KIND_TEXT;
+  protected readonly limit = signal(25);
 
   protected readonly expected = computed(() =>
     this.service.mine().filter((b) => b.start === this.day && b.status === 'confirmed'),
@@ -78,18 +81,18 @@ export class CheckInPage {
 
   protected arrive(b: Booking): void {
     this.service.checkIn(b.id);
-    this.toast.show(
-      b.kind === 'stay' ? `${b.guestName} is checked in` : `${b.guestName} is seated`,
-    );
+    this.toast.show(`${b.guestName} ${KIND_TEXT[b.kind].arrived}`);
   }
 
   protected async noShow(b: Booking): Promise<void> {
     const ok = await this.confirm.ask({
       title: `Mark ${b.guestName} as a no-show?`,
-      body:
-        b.kind === 'stay'
-          ? 'The room goes back on sale and the cancellation policy applies.'
-          : 'The table becomes free and the ₹200 hold is kept.',
+      body: {
+        stay: 'The room goes back on sale and the cancellation policy applies.',
+        table: 'The table becomes free and the ₹200 hold is kept.',
+        space: 'The space becomes free and the advance is kept.',
+        ticket: 'The tickets are not refunded and the seats stay sold.',
+      }[b.kind],
       action: 'Mark as no-show',
       danger: true,
     });

@@ -122,6 +122,93 @@ text {
   stroke-dasharray: 0.3 0.25;
 }
 
+// Spaces ----------------------------------------------------------------
+
+.unit .capacity {
+  font-size: 0.8px;
+  font-weight: 500;
+  fill: var(--byh-text-secondary);
+}
+
+.unit.space text {
+  transform: none;
+}
+
+// Seats -----------------------------------------------------------------
+
+.row-mark {
+  font-size: 0.62px;
+  fill: var(--byh-text-secondary);
+}
+
+.unit[data-tier] {
+  --tier: #ba0001;
+
+  .body {
+    stroke: var(--tier);
+    stroke-width: 0.09;
+  }
+
+  .seat-number {
+    font-size: 0.42px;
+    fill: var(--byh-text-secondary);
+    transform: none;
+  }
+}
+
+.unit[data-tier='1'] {
+  --tier: #d97706;
+}
+
+.unit[data-tier='2'] {
+  --tier: #64748b;
+}
+
+.unit[data-tier='3'] {
+  --tier: #1b5e20;
+}
+
+.unit[data-tier='4'] {
+  --tier: #0065ad;
+}
+
+.unit[data-tier='5'] {
+  --tier: #7e22ce;
+}
+
+.unit--selected[data-tier] {
+  .body,
+  &:hover .body {
+    fill: var(--byh-bg-dark);
+    stroke: var(--byh-bg-dark);
+  }
+
+  .seat-number {
+    fill: var(--byh-text-inverse);
+  }
+}
+
+.unit--booked[data-tier] .body,
+.unit--booked[data-tier]:hover .body {
+  stroke: #d3d7d0;
+}
+
+// Held back by the partner: open for them, not for guests.
+.unit--closed[data-tier] .body,
+.unit--closed[data-tier]:hover .body {
+  fill: var(--byh-bg-warning-subtle);
+  stroke: var(--byh-text-warning);
+}
+
+.any .unit {
+  cursor: pointer;
+}
+
+.any .unit.selected .body {
+  stroke: var(--byh-text-info);
+  stroke-width: 0.2;
+}
+
 .unit:focus-visible,
 .landmark:focus-visible {
   outline: none;
@@ -146,6 +233,10 @@ text {
   .problem .body {
     stroke: var(--byh-bg-brand);
     stroke-width: 0.2;
+  }
+
+  .in-row .body {
+    fill: var(--byh-bg-app-warm);
   }
 
   .selected .body {

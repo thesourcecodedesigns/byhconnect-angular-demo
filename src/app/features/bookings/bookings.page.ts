@@ -1,27 +1,32 @@
-import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { RouterLink } from '@angular/router';
 
 import { today } from '../../core/dates';
-import type { Booking } from '../../core/models';
+import type { Booking, BookingKind } from '../../core/models';
 import { BookingsService } from '../../core/services/bookings.service';
 import { PropertiesService } from '../../core/services/properties.service';
 import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
+import { BookingWhenPipe, KIND_TEXT } from '../../ui/booking-text';
 import { InrPipe } from '../../ui/inr.pipe';
 import { StatusTagComponent } from '../../ui/status-tag.component';
-import { ClockPipe } from '../../ui/time.pipe';
 
 type Filter = 'reply' | 'upcoming' | 'now' | 'past' | 'cancelled';
 
 @Component({
   selector: 'app-bookings-page',
   imports: [
-    ClockPipe,
-    DatePipe,
+    BookingWhenPipe,
     InrPipe,
     MatFormFieldModule,
     MatInputModule,
@@ -43,9 +48,29 @@ export class BookingsPage {
   private readonly chosen = signal<Filter | null>(null);
   private readonly limit = signal(25);
 
+  /** Halls take space bookings and ticket orders. Null shows both. */
+  protected readonly only = linkedSignal<string | undefined, BookingKind | null>({
+    source: () => this.session.property()?.id,
+    computation: () => null,
+  });
+  protected readonly hallKinds: { id: BookingKind | null; label: string }[] = [
+    { id: null, label: 'Spaces and tickets' },
+    { id: 'space', label: 'Spaces' },
+    { id: 'ticket', label: 'Tickets' },
+  ];
+  protected readonly words = computed(() => {
+    const kind = this.session.property()?.kind;
+    if (kind === 'hall')
+      return this.only() ? KIND_TEXT[this.only()!] : { unit: 'Space or seats', amount: 'Total' };
+    return KIND_TEXT[kind === 'restaurant' ? 'table' : 'stay'];
+  });
+  private readonly mine = computed(() =>
+    this.service.mine().filter((b) => !this.only() || b.kind === this.only()),
+  );
+
   private readonly byFilter = computed<Record<Filter, Booking[]>>(() => {
     const day = today();
-    const all = this.service.mine();
+    const all = this.mine();
     return {
       reply: all.filter((b) => b.status === 'awaiting'),
       now: all.filter((b) => b.status === 'checked-in'),
@@ -70,7 +95,7 @@ export class BookingsPage {
       [
         ['reply', 'Needs a reply'],
         ['upcoming', 'Upcoming'],
-        ['now', this.isStay() ? 'Staying now' : 'Seated now'],
+        ['now', this.nowLabel()],
         ['past', 'Past'],
         ['cancelled', 'Cancelled'],
       ] as [Filter, string][]
@@ -83,14 +108,17 @@ export class BookingsPage {
     () => this.chosen() ?? (this.byFilter().reply.length ? 'reply' : 'upcoming'),
   );
 
+  private nowLabel(): string {
+    const kind = this.session.property()?.kind ?? 'stay';
+    return { stay: 'Staying now', restaurant: 'Seated now', hall: 'Here now' }[kind];
+  }
+
   private readonly found = computed(() => {
     const text = this.search().trim().toLowerCase();
     if (!text) return this.byFilter()[this.filter()];
-    return this.service
-      .mine()
-      .filter((b) =>
-        [b.guestName, b.code, b.guestPhone].some((v) => v.toLowerCase().includes(text)),
-      );
+    return this.mine().filter((b) =>
+      [b.guestName, b.code, b.guestPhone].some((v) => v.toLowerCase().includes(text)),
+    );
   });
   protected readonly rows = computed(() => this.found().slice(0, this.limit()));
   protected readonly hidden = computed(() => this.found().length - this.rows().length);

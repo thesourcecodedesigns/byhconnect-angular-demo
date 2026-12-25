@@ -1,6 +1,6 @@
-export type PropertyKind = 'stay' | 'restaurant';
+export type PropertyKind = 'stay' | 'restaurant' | 'hall';
 
-/** The ten stay types from onboarding, plus hotels, restaurants, cafés and bars. */
+/** The ten stay types from onboarding, plus hotels, places to eat, and halls. */
 export type PropertyType =
   | 'Hotel'
   | 'Homestay'
@@ -15,7 +15,9 @@ export type PropertyType =
   | 'Heritage home'
   | 'Restaurant'
   | 'Café'
-  | 'Bar';
+  | 'Bar'
+  | 'Event hall'
+  | 'Meeting venue';
 
 /** How a stay is sold. Hotels always use grouped categories. */
 export type ListingChoice = 'entire' | 'individual' | 'grouped';

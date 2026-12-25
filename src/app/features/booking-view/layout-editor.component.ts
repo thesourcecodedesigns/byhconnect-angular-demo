@@ -15,15 +15,15 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { fromEvent, map } from 'rxjs';
 
+import { type LayoutProblem, MAX_LABEL, allUnits } from '../../core/data/layout-checks';
 import {
-  type LayoutProblem,
-  MAX_LABEL,
-  allUnits,
-  boxesOverlap,
-} from '../../core/data/layout-checks';
-import { LAYOUT_TEMPLATES, layoutFromCounts } from '../../core/data/layout-templates';
+  LAYOUT_TEMPLATES,
+  SPACE_TEMPLATES,
+  layoutFromCounts,
+} from '../../core/data/layout-templates';
 import { newId } from '../../core/ids';
 import type {
+  Box,
   Landmark,
   LandmarkKind,
   Layout,
@@ -36,25 +36,31 @@ import { ToastService } from '../../core/services/toast.service';
 import { type ItemMove, LayoutViewComponent } from '../../layout-view/layout-view.component';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
+import { LandmarkPanelComponent } from './landmark-panel.component';
+import { LayoutHistory } from './layout-history';
+import { LANDMARKS, freeSpot, keepInside, newLandmark, resizeItem, turnItem } from './layout-items';
 
-const LANDMARKS: { kind: LandmarkKind; label: string; w: number; h: number }[] = [
-  { kind: 'entrance', label: 'Entrance', w: 6, h: 1 },
-  { kind: 'bar', label: 'Bar', w: 8, h: 3 },
-  { kind: 'window', label: 'Windows', w: 12, h: 2 },
-  { kind: 'pool', label: 'Pool', w: 12, h: 5 },
-  { kind: 'stage', label: 'Stage', w: 10, h: 4 },
-  { kind: 'kitchen', label: 'Kitchen', w: 8, h: 4 },
-  { kind: 'restroom', label: 'Restrooms', w: 5, h: 3 },
-];
+/** "Terrace copy", or "Terrace copy 2" when that is taken. */
+const copyName = (label: string, used: ReadonlySet<string>): string => {
+  const base = `${label.slice(0, 16)} copy`;
+  let name = base;
+  for (let n = 2; used.has(name); n++) name = `${base} ${n}`;
+  return name;
+};
 
-const HISTORY_LIMIT = 50;
+/** The words that differ between a table plan and a space plan. */
+const WORDS = {
+  tablePlan: { one: 'table', many: 'tables', label: 'Number', seats: 'Seats', section: 'Terrace' },
+  spacePlan: { one: 'space', many: 'spaces', label: 'Name', seats: 'Guests', section: 'Garden' },
+};
 
-/** Draws a property's draft table plan. Every change is saved to the draft at once. */
+/** Draws a property's draft table plan or space plan. Every change is saved to the draft at once. */
 @Component({
   selector: 'app-layout-editor',
   imports: [
     DatePipe,
     IconComponent,
+    LandmarkPanelComponent,
     LayoutViewComponent,
     MatFormFieldModule,
     MatInputModule,
@@ -68,21 +74,27 @@ const HISTORY_LIMIT = 50;
 })
 export class LayoutEditorComponent {
   readonly propertyId = input.required<string>();
+  readonly viewType = input<'tablePlan' | 'spacePlan'>('tablePlan');
 
   private readonly service = inject(BookingViewService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
 
-  protected readonly templates = LAYOUT_TEMPLATES;
+  protected readonly isSpaces = computed(() => this.viewType() === 'spacePlan');
+  protected readonly words = computed(() => WORDS[this.viewType()]);
+  protected readonly templates = computed(() =>
+    this.isSpaces() ? SPACE_TEMPLATES : LAYOUT_TEMPLATES,
+  );
   protected readonly landmarkKinds = LANDMARKS;
-  protected readonly maxLabel = MAX_LABEL;
+  protected readonly maxLabel = computed(() => MAX_LABEL[this.viewType()]);
+  protected readonly maxSeats = computed(() => (this.isSpaces() ? 5000 : 24));
 
   protected readonly view = computed(() => this.service.forProperty(this.propertyId()));
   protected readonly draft = computed(() => this.view()?.draft ?? null);
-  private readonly undoStack = signal<Layout[]>([]);
-  private readonly redoStack = signal<Layout[]>([]);
-  protected readonly canUndo = computed(() => this.undoStack().length > 0);
-  protected readonly canRedo = computed(() => this.redoStack().length > 0);
+  protected readonly history = new LayoutHistory(
+    () => this.draft()!,
+    (next) => this.service.saveDraft(this.propertyId(), next),
+  );
 
   protected readonly floorId = linkedSignal<string, string>({
     source: this.propertyId,
@@ -132,7 +144,7 @@ export class LayoutEditorComponent {
   // Starting a plan ------------------------------------------------------
 
   protected useTemplate(id: string): void {
-    const template = LAYOUT_TEMPLATES.find((t) => t.id === id)!;
+    const template = this.templates().find((t) => t.id === id)!;
     this.service.create(this.propertyId(), template.build(newId('t')));
   }
 
@@ -147,21 +159,13 @@ export class LayoutEditorComponent {
 
   // Editing --------------------------------------------------------------
 
-  protected undo(): void {
-    this.step(this.undoStack, this.redoStack);
-  }
-
-  protected redo(): void {
-    this.step(this.redoStack, this.undoStack);
-  }
-
   protected shortcut(event: KeyboardEvent): void {
     const target = event.target as HTMLElement;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || !this.view()) return;
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
       event.preventDefault();
-      if (event.shiftKey) this.redo();
-      else this.undo();
+      if (event.shiftKey) this.history.redo();
+      else this.history.undo();
     } else if (
       (event.key === 'Delete' || event.key === 'Backspace') &&
       target.closest('app-layout-view') &&
@@ -187,7 +191,7 @@ export class LayoutEditorComponent {
     let n = floors.length + 1;
     while (floors.some((f) => f.id === `${n}F`)) n++;
     const id = `${n}F`;
-    this.commit((d) => {
+    this.history.commit((d) => {
       d.floors.push({
         id,
         label: id,
@@ -196,7 +200,11 @@ export class LayoutEditorComponent {
         landmarks: [
           { id: newId('l'), kind: 'entrance', label: 'Entrance', x: 9, y: 24, w: 6, h: 1 },
         ],
-        sections: [{ id: 'standard', label: 'Standard section' }],
+        sections: [
+          this.isSpaces()
+            ? { id: 'indoor', label: 'Indoor' }
+            : { id: 'standard', label: 'Standard section' },
+        ],
         units: [],
       });
     });
@@ -208,13 +216,13 @@ export class LayoutEditorComponent {
     if (floor.units.length) {
       const ok = await this.confirm.ask({
         title: `Remove floor ${floor.label}?`,
-        body: `Its ${floor.units.length} tables are removed from the draft. You can undo this.`,
+        body: `Its ${floor.units.length} ${this.words().many} are removed from the draft. You can undo this.`,
         action: 'Remove floor',
         danger: true,
       });
       if (!ok) return;
     }
-    this.commit((d) => void (d.floors = d.floors.filter((f) => f.id !== floor.id)));
+    this.history.commit((d) => void (d.floors = d.floors.filter((f) => f.id !== floor.id)));
     this.openFloor('');
   }
 
@@ -224,7 +232,7 @@ export class LayoutEditorComponent {
       const used = new Set(allUnits(layout).map((u) => u.label));
       for (let i = 0; i < count; i++) {
         const w = shape === 'long' ? 8 : 4;
-        const at = this.freeSpot(floor, w, 4);
+        const at = freeSpot(floor, w, 4);
         const unitId = newId('u');
         const label = this.nextLabel(used, floor);
         used.add(label);
@@ -245,18 +253,33 @@ export class LayoutEditorComponent {
     this.selectedId.set(ids[0]);
   }
 
-  protected addLandmark(kind: LandmarkKind): void {
-    const spec = LANDMARKS.find((l) => l.kind === kind)!;
-    const id = newId('l');
-    this.editFloor((floor) => {
-      floor.landmarks.push({
-        id,
-        kind,
-        label: spec.label,
-        w: spec.w,
-        h: spec.h,
-        ...this.freeSpot(floor, spec.w, spec.h),
+  protected addSpace(): void {
+    const unitId = newId('u');
+    this.editFloor((floor, layout) => {
+      const used = new Set(allUnits(layout).map((u) => u.label));
+      let n = 1;
+      while (used.has(`Room ${n}`)) n++;
+      floor.units.push({
+        unitId,
+        label: `Room ${n}`,
+        sectionId: this.unit()?.sectionId ?? floor.sections[0].id,
+        shape: 'space',
+        seats: 20,
+        ...freeSpot(floor, 7, 5),
+        w: 7,
+        h: 5,
+        rotation: 0,
       });
+    });
+    this.selectedId.set(unitId);
+  }
+
+  protected addLandmark(kind: LandmarkKind): void {
+    let id = '';
+    this.editFloor((floor) => {
+      const landmark = newLandmark(floor, kind);
+      id = landmark.id;
+      floor.landmarks.push(landmark);
     });
     this.selectedId.set(id);
   }
@@ -290,7 +313,7 @@ export class LayoutEditorComponent {
     this.editFloor((floor) => {
       const item =
         floor.units.find((u) => u.unitId === m.id) ?? floor.landmarks.find((l) => l.id === m.id);
-      if (item) Object.assign(item, { x: m.x, y: m.y });
+      if (item) Object.assign(item, { x: item.x + m.dx, y: item.y + m.dy });
     });
   }
 
@@ -301,23 +324,35 @@ export class LayoutEditorComponent {
       if (patch.shape) {
         const size = patch.shape === 'long' ? { w: 8, h: 4 } : { w: 4, h: 4 };
         Object.assign(unit, size);
-        this.keepInside(unit, floor);
+        keepInside(unit, floor);
       }
     });
   }
 
   protected setSeats(id: string, value: string): void {
-    this.editUnit(id, { seats: Math.max(0, Math.min(24, Math.floor(Number(value) || 0))) });
+    this.editUnit(id, {
+      seats: Math.max(0, Math.min(this.maxSeats(), Math.floor(Number(value) || 0))),
+    });
+  }
+
+  protected resizeUnit(id: string, size: Partial<Box>): void {
+    this.editFloor((floor) =>
+      resizeItem(
+        floor.units.find((u) => u.unitId === id)!,
+        floor,
+        size,
+      ),
+    );
   }
 
   protected editLandmark(id: string, patch: Partial<Landmark>): void {
-    this.editFloor((floor) => {
-      const landmark = floor.landmarks.find((l) => l.id === id)!;
-      Object.assign(landmark, patch);
-      landmark.w = Math.max(1, Math.min(floor.width, Math.floor(landmark.w) || 1));
-      landmark.h = Math.max(1, Math.min(floor.height, Math.floor(landmark.h) || 1));
-      this.keepInside(landmark, floor);
-    });
+    this.editFloor((floor) =>
+      resizeItem(
+        floor.landmarks.find((l) => l.id === id)!,
+        floor,
+        patch,
+      ),
+    );
   }
 
   protected turn(): void {
@@ -325,9 +360,7 @@ export class LayoutEditorComponent {
       const item =
         floor.units.find((u) => u.unitId === this.selectedId()) ??
         floor.landmarks.find((l) => l.id === this.selectedId());
-      if (!item) return;
-      [item.w, item.h] = [item.h, item.w];
-      this.keepInside(item, floor);
+      if (item) turnItem(item, floor);
     });
   }
 
@@ -336,8 +369,9 @@ export class LayoutEditorComponent {
     if (!source) return;
     const unitId = newId('u');
     this.editFloor((floor, layout) => {
-      const label = this.nextLabel(new Set(allUnits(layout).map((u) => u.label)), floor);
-      floor.units.push({ ...source, unitId, label, ...this.freeSpot(floor, source.w, source.h) });
+      const used = new Set(allUnits(layout).map((u) => u.label));
+      const label = this.isSpaces() ? copyName(source.label, used) : this.nextLabel(used, floor);
+      floor.units.push({ ...source, unitId, label, ...freeSpot(floor, source.w, source.h) });
     });
     this.selectedId.set(unitId);
   }
@@ -375,56 +409,12 @@ export class LayoutEditorComponent {
 
   /** Forgets undo steps, for example after an earlier version is restored. */
   resetHistory(): void {
-    this.undoStack.set([]);
-    this.redoStack.set([]);
+    this.history.clear();
     this.selectedId.set(null);
   }
 
-  private step(from: typeof this.undoStack, to: typeof this.undoStack): void {
-    const target = from().at(-1);
-    if (!target) return;
-    to.update((s) => [...s, this.draft()!]);
-    from.update((s) => s.slice(0, -1));
-    this.service.saveDraft(this.propertyId(), target);
-  }
-
-  private commit(change: (draft: Layout) => void): void {
-    const before = this.draft()!;
-    const next = structuredClone(before);
-    change(next);
-    this.undoStack.update((s) => [...s.slice(1 - HISTORY_LIMIT), before]);
-    this.redoStack.set([]);
-    this.service.saveDraft(this.propertyId(), next);
-  }
-
   private editFloor(change: (floor: LayoutFloor, layout: Layout) => void): void {
-    const id = this.floor()!.id;
-    this.commit((layout) =>
-      change(
-        layout.floors.find((f) => f.id === id)!,
-        layout,
-      ),
-    );
-  }
-
-  private keepInside(
-    item: { x: number; y: number; w: number; h: number },
-    floor: LayoutFloor,
-  ): void {
-    item.x = Math.max(0, Math.min(item.x, floor.width - item.w));
-    item.y = Math.max(0, Math.min(item.y, floor.height - item.h));
-  }
-
-  /** The first clear space with a one-square gap. The floor grows when it is full. */
-  private freeSpot(floor: LayoutFloor, w: number, h: number): { x: number; y: number } {
-    const items = [...floor.units, ...floor.landmarks];
-    for (let y = 1; ; y++) {
-      if (y + h > floor.height) floor.height = y + h + 1;
-      for (let x = 1; x + w <= floor.width; x++) {
-        if (!items.some((i) => boxesOverlap({ x: x - 1, y: y - 1, w: w + 2, h: h + 2 }, i)))
-          return { x, y };
-      }
-    }
+    this.history.editFloor(this.floor()!.id, change);
   }
 
   private nextLabel(used: ReadonlySet<string>, floor: LayoutFloor): string {

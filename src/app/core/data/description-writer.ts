@@ -48,7 +48,7 @@ const whatItIs = (p: Property): string => {
   return useCuisine ? `${cuisine} ${type}` : type;
 };
 
-/** One sentence on what guests book: rooms for a stay, dishes for a restaurant. */
+/** One sentence on what guests book: rooms, dishes or the spaces of a hall. */
 const offer = (p: Property): string => {
   if (p.kind === 'restaurant') {
     const firstOfEach = p.menu.filter(
@@ -57,6 +57,7 @@ const offer = (p: Property): string => {
     const dishes = firstOfEach.slice(0, 3).map((m) => m.name);
     return dishes.length ? `The menu includes ${list(dishes)}.` : '';
   }
+  if (p.kind === 'hall') return 'Each space is booked on its own.';
   const rooms = p.roomTypes;
   if (!rooms.length) return '';
   if (p.listingChoice === 'entire') {
@@ -79,6 +80,13 @@ const comforts = (p: Property, max: number): string => {
     .slice(0, max)
     .map((a) => AMENITY_WORDS[a] ?? a.toLowerCase());
   return items.length ? `Guests have ${list(items)}.` : '';
+};
+
+/** How the friendly draft greets and signs off for each kind of property. */
+const FRIENDLY: Record<Property['kind'], { invite: string; bye: string }> = {
+  stay: { invite: 'Come and stay', bye: 'We look forward to hosting you.' },
+  restaurant: { invite: 'Come and eat', bye: 'We look forward to serving you.' },
+  hall: { invite: 'Hold your event', bye: 'We look forward to hosting your event.' },
 };
 
 /**
@@ -110,9 +118,15 @@ export const writeDescription = (p: Property, style: DescriptionStyle, variant: 
     const middle = [offer(p), comforts(p, 5)];
     sentences = [plain, built, ...(odd ? middle.reverse() : middle), host, pets, dress];
   } else {
-    const hello = odd ? `${stay ? 'Come and stay' : 'Come and eat'} at` : 'Welcome to';
-    const bye = stay ? 'We look forward to hosting you.' : 'We look forward to serving you.';
-    sentences = [`${hello} ${greeting}.`, host, offer(p), comforts(p, 4), pets, bye];
+    const hello = odd ? `${FRIENDLY[p.kind].invite} at` : 'Welcome to';
+    sentences = [
+      `${hello} ${greeting}.`,
+      host,
+      offer(p),
+      comforts(p, 4),
+      pets,
+      FRIENDLY[p.kind].bye,
+    ];
   }
 
   // Leaves out whole sentences from the end rather than cutting one in half.

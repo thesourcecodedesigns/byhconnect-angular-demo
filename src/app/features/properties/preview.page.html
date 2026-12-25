@@ -75,14 +75,54 @@
                 }
               </div>
               <p class="end">
-                <strong class="num">{{ r.night.price | inr }}</strong
-                ><span class="small muted"> a night</span>
+                <strong class="num">{{ r.night.price | inr }}</strong><span class="small muted">
+                  a night</span
+                >
               </p>
             </div>
           }
           <p class="small muted">
             Check-in from {{ p.policies.checkIn | clock }}, check-out by
             {{ p.policies.checkOut | clock }}.
+          </p>
+        } @else if (p.kind === 'hall') {
+          <h3>Spaces</h3>
+          @for (s of spaces(); track s.unitId) {
+            <div class="room">
+              <div>
+                <strong>{{ s.label }}</strong>
+                <p class="small muted">Up to {{ s.seats }} guests</p>
+              </div>
+              <p class="end">
+                @if (s.rate) {
+                  <strong class="num">{{ s.rate | inr }}</strong><span class="small muted">
+                    a day</span
+                  >
+                } @else {
+                  <span class="small muted">No rate yet</span>
+                }
+              </p>
+            </div>
+          } @empty {
+            <p class="small muted">Your spaces appear here once you draw them.</p>
+          }
+          @if (shows().length) {
+            <h3>Upcoming shows</h3>
+            @for (s of shows(); track s.id) {
+              <div class="room">
+                <div>
+                  <strong>{{ s.title }}</strong>
+                  <p class="small muted">{{ s.date | date: 'EEE, d MMM' }}, {{ s.time | clock }}</p>
+                </div>
+                <p class="end">
+                  <span class="small muted">from </span
+                  ><strong class="num">{{ s.price | inr }}</strong>
+                </p>
+              </div>
+            }
+          }
+          <p class="small muted">
+            Open {{ p.policies.opens | clock }} to {{ p.policies.closes | clock }}.
           </p>
         } @else {
           <p class="small muted">

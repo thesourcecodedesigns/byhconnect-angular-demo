@@ -1,11 +1,13 @@
 import type {
   Account,
   Booking,
+  BookingKind,
   BookingStatus,
   BookingView,
   CalendarLink,
   Conversation,
   Documents,
+  EventShow,
   GuestGroup,
   LayoutUnit,
   Member,
@@ -18,13 +20,19 @@ import type {
   RateDays,
   Review,
   RoomType,
+  SeatMap,
+  SpaceDuration,
+  VenueEvent,
 } from '../models';
 import { addDays, daysBetween, toIsoDate, today } from '../dates';
 import { isTableTaken, nightState, rateKey } from './availability';
 import { allUnits } from './layout-checks';
-import { amberLayout, layoutFromCounts } from './layout-templates';
+import { amberHallLayout, amberLayout, layoutFromCounts } from './layout-templates';
 import { STEPS } from './listing-quality';
 import { TABLE_HOLD, img } from './reference.data';
+import { showLayout, soldSeats, ticketTotal } from './event-rules';
+import { SEAT_MAP_TEMPLATES } from './seat-map-templates';
+import { SPACE_DURATIONS, slotsOverlap, spaceAdvance, spacePrice, spaceSlots } from './spaces';
 
 export interface DbState {
   /** The local date the relative dates below were written for. */
@@ -34,6 +42,9 @@ export interface DbState {
   bookings: Booking[];
   rates: RateDays;
   views: BookingView[];
+  seatMaps: SeatMap[];
+  events: VenueEvent[];
+  shows: EventShow[];
   conversations: Conversation[];
   promotions: Promotion[];
   reviews: Review[];
@@ -45,13 +56,13 @@ export const ACCOUNTS: Account[] = [
     email: 'anjali@marina.example',
     name: 'Anjali Nair',
     kind: 'partner',
-    summary: 'Owner of a hotel, a homestay and two restaurants',
+    summary: 'Owner of a hotel, a homestay, two restaurants and a hall',
   },
   {
     email: 'rahul@marina.example',
     name: 'Rahul Das',
     kind: 'partner',
-    summary: 'Front desk at The Marina Hotel and The Amber Table',
+    summary: 'Front desk at a hotel, a restaurant and a hall',
   },
   {
     email: 'meera@bookyourhour.example',
@@ -376,6 +387,57 @@ const buildProperties = (day: string): Property[] => {
       dining: { pricePerPerson: 2500, minimumSpend: 1500 },
       documents: filedDocuments('Marina Hospitality LLP', '10012345678901'),
     }),
+    make('amber-hall', {
+      ...live(140),
+      name: 'The Amber Hall',
+      kind: 'hall',
+      type: 'Event hall',
+      rating: 4.9,
+      reviewCount: 1240,
+      basic: {
+        yearBuilt: 2017,
+        bookingsSince: 2018,
+        hostType: 'business',
+        hostLivesHere: false,
+        ...contact('events@amberhall.example', '+91 90000 00010'),
+        description:
+          'A bright, versatile venue with high ceilings and a stage. Four spaces suit weddings, corporate dinners, screenings and ticketed shows.',
+      },
+      location: {
+        address: '14 Marine Drive',
+        locality: 'Marine Drive',
+        city: 'Kochi',
+        pincode: '682031',
+        lat: 9.9812,
+        lng: 76.278,
+        directions: 'Use the second gate, past the hotel. Valet parking is at the entrance.',
+      },
+      amenities: [
+        'AC',
+        'Parking',
+        'Free WiFi',
+        'Stage and mics',
+        'Sound system',
+        'Catering',
+        'Valet parking',
+      ],
+      photos: photos('amber-hall', [
+        ['hall-amber-ballroom', 'Common areas'],
+        ['hall-banquet-screen', 'Common areas'],
+        ['hall-rooftop-event', 'Exterior'],
+        ['hall-screening-room', 'Common areas'],
+        ['hall-grand-heritage', 'Common areas'],
+        ['photo-plated-dish', 'Food'],
+      ]),
+      policies: {
+        ...defaultPolicies(),
+        opens: '08:00',
+        closes: '23:30',
+        cancellation: 'moderate',
+        houseRules: 'Music stops at 10 PM on the terrace. Candles only in glass holders.',
+      },
+      documents: filedDocuments('Marina Hospitality LLP'),
+    }),
     make('villa', {
       name: 'Vembanad Lake Villa',
       type: 'Villa',
@@ -635,7 +697,7 @@ const buildProperties = (day: string): Property[] => {
 };
 
 const MEMBERS: Member[] = [
-  ...['marina', 'courtyard', 'amber', 'villa', 'brew'].map((propertyId): Member => ({
+  ...['marina', 'courtyard', 'amber', 'amber-hall', 'villa', 'brew'].map((propertyId): Member => ({
     id: `m-anjali-${propertyId}`,
     propertyId,
     name: 'Anjali Nair',
@@ -643,7 +705,7 @@ const MEMBERS: Member[] = [
     role: 'owner',
     status: 'active',
   })),
-  ...['marina', 'amber'].map((propertyId): Member => ({
+  ...['marina', 'amber', 'amber-hall'].map((propertyId): Member => ({
     id: `m-rahul-${propertyId}`,
     propertyId,
     name: 'Rahul Das',
@@ -687,9 +749,182 @@ const GUESTS = [
   'Tara Bose',
   'Nikhil Jain',
 ];
+const CODE_PREFIX: Record<BookingKind, string> = {
+  stay: 'HTL',
+  table: 'DIN',
+  space: 'HAL',
+  ticket: 'EVT',
+};
 const GROUPS: GuestGroup[] = ['Solo', 'Business', 'Group', 'Family'];
 
-const buildBookings = (day: string, properties: Property[], tables: LayoutUnit[]): Booking[] => {
+const HALL_LAYOUT = amberHallLayout('amber-hall');
+const HALL_SPACES = allUnits(HALL_LAYOUT);
+/** Full-day rates in rupees. The Main Hall matches the guest app. */
+const HALL_RATES: Record<string, number> = {
+  'amber-hall-main-hall': 85000,
+  'amber-hall-screening-room': 30000,
+  'amber-hall-private-room': 18000,
+  'amber-hall-terrace': 35000,
+};
+/** How full each sample show is. */
+const SOLD_SHARE: Record<string, number> = {
+  'show-comedy-past': 0.8,
+  'show-comedy-tonight': 0.62,
+  'show-comedy-next': 0.28,
+  'show-film': 0.15,
+};
+
+const buildEvents = (day: string): Pick<DbState, 'seatMaps' | 'events' | 'shows'> => {
+  const map = (id: string, name: string, spaceId: string, template: string): SeatMap => {
+    const layout = SEAT_MAP_TEMPLATES.find((t) => t.id === template)!.build(id);
+    return {
+      id,
+      propertyId: 'amber-hall',
+      name,
+      spaceId,
+      draft: layout,
+      draftSavedAt: `${addDays(day, -60)}T07:00:00.000Z`,
+      versions: [
+        {
+          number: 1,
+          layout: structuredClone(layout),
+          publishedAt: `${addDays(day, -60)}T07:05:00.000Z`,
+          publishedBy: 'Anjali Nair',
+        },
+      ],
+    };
+  };
+  const comedy = { vip: 1499, gold: 899, silver: 499 };
+  const show = (id: string, eventId: string, patch: Partial<EventShow>): EventShow => ({
+    id,
+    eventId,
+    date: day,
+    time: '20:00',
+    gatesOpen: '19:15',
+    status: 'on-sale',
+    mapVersion: 1,
+    prices: comedy,
+    heldSeats: [],
+    ...patch,
+  });
+  return {
+    seatMaps: [
+      map('map-main', 'Main Hall, theatre rows', 'amber-hall-main-hall', 'theatre'),
+      map('map-screen', 'Screening Room', 'amber-hall-screening-room', 'screening'),
+    ],
+    events: [
+      {
+        id: 'event-comedy',
+        propertyId: 'amber-hall',
+        title: 'Amber Comedy Night',
+        performer: 'Anu Varghese and friends',
+        category: 'Comedy',
+        language: 'English, Malayalam',
+        minAge: 16,
+        durationMinutes: 120,
+        image: img('hall-amber-ballroom'),
+        description:
+          'Four comics, one mic and two hours of jokes about Kerala weddings, Kochi traffic and Gulf uncles.',
+        seatMapId: 'map-main',
+      },
+      {
+        id: 'event-film',
+        propertyId: 'amber-hall',
+        title: 'Monsoon Film Fest: Opening Night',
+        performer: 'Kochi Film Society',
+        category: 'Festival',
+        language: 'Malayalam (English subtitles)',
+        minAge: 13,
+        durationMinutes: 240,
+        image: img('hall-screening-room'),
+        description:
+          'The festival opens with the premiere of a new Malayalam feature and a Q&A with the director and cast.',
+        seatMapId: 'map-screen',
+      },
+      {
+        id: 'event-strings',
+        propertyId: 'amber-hall',
+        title: 'Strings of Malabar',
+        performer: 'The Kayal Collective',
+        category: 'Concert',
+        language: 'Malayalam',
+        minAge: 0,
+        durationMinutes: 150,
+        image: img('hall-grand-heritage'),
+        description:
+          'An evening of Malayalam indie and folk with a 12-piece string section and songs from the new album.',
+        seatMapId: 'map-main',
+      },
+    ],
+    shows: [
+      show('show-comedy-past', 'event-comedy', { date: addDays(day, -7) }),
+      show('show-comedy-tonight', 'event-comedy', {
+        heldSeats: ['map-main-A5', 'map-main-A6'],
+      }),
+      show('show-comedy-next', 'event-comedy', { date: addDays(day, 7) }),
+      show('show-film', 'event-film', {
+        date: addDays(day, 21),
+        time: '18:00',
+        gatesOpen: '17:00',
+        prices: { vip: 1299, gold: 799, silver: 399 },
+      }),
+      show('show-strings', 'event-strings', {
+        date: addDays(day, 45),
+        time: '19:00',
+        gatesOpen: '18:15',
+        status: 'draft',
+        mapVersion: null,
+        prices: { vip: 1999, gold: 1199, silver: 0 },
+      }),
+    ],
+  };
+};
+
+/** A blank confirmed booking made now. Callers fill in what was booked. */
+export const emptyBooking = (
+  id: string,
+  propertyId: string,
+  kind: BookingKind,
+  start: string,
+): Booking => {
+  const createdAt = new Date().toISOString();
+  return {
+    id,
+    code: `${CODE_PREFIX[kind]}${String(Date.now()).slice(-7)}`,
+    propertyId,
+    kind,
+    guestName: 'Demo guest',
+    guestPhone: '+91 90000 00000',
+    group: 'Group',
+    guests: 1,
+    start,
+    end: start,
+    time: null,
+    roomTypeId: null,
+    units: 1,
+    unitId: null,
+    duration: null,
+    showId: null,
+    seatIds: [],
+    amount: 0,
+    advance: 0,
+    payment: 'at-property',
+    paymentStatus: 'due',
+    status: 'confirmed',
+    createdAt,
+    expiresAt: null,
+    note: '',
+    events: [{ at: createdAt, text: 'Booked in the Book Your Hour app' }],
+    change: null,
+  };
+};
+
+const buildBookings = (
+  day: string,
+  properties: Property[],
+  tables: LayoutUnit[],
+  hall: Pick<DbState, 'seatMaps' | 'events' | 'shows'>,
+): Booking[] => {
   const rnd = randomFrom(20261224);
   const pick = <T>(list: T[]): T => list[Math.floor(rnd() * list.length)];
   const out: Booking[] = [];
@@ -704,29 +939,14 @@ const buildBookings = (day: string, properties: Property[], tables: LayoutUnit[]
     serial++;
     const createdAt = `${addDays(start < day ? start : day, -daysAhead)}T05:${String(10 + (serial % 50))}:00.000Z`;
     return {
-      id: `b${serial}`,
-      code: `${kind === 'stay' ? 'HTL' : 'DIN'}${String(8834900 + serial * 37).slice(-7)}`,
-      propertyId,
-      kind,
+      ...emptyBooking(`b${serial}`, propertyId, kind, start),
+      code: `${CODE_PREFIX[kind]}${String(8834900 + serial * 37).slice(-7)}`,
       guestName: GUESTS[(serial * 7) % GUESTS.length],
       guestPhone: `+91 90000 1${String(1000 + serial).slice(-4)}`,
       group: pick(GROUPS),
       guests: 2,
-      start,
-      end: start,
-      time: null,
-      roomTypeId: null,
-      units: 1,
-      unitId: null,
-      amount: 0,
-      payment: 'at-property',
-      paymentStatus: 'due',
-      status: 'confirmed',
       createdAt,
-      expiresAt: null,
-      note: '',
       events: [{ at: createdAt, text: 'Booked in the Book Your Hour app' }],
-      change: null,
     };
   };
 
@@ -825,6 +1045,84 @@ const buildBookings = (day: string, properties: Property[], tables: LayoutUnit[]
       out.push(b);
     }
   }
+
+  // The hall: each space is rented on its own, around the shows that take a space.
+  const addSpace = (
+    offset: number,
+    name: string,
+    time: string,
+    duration: SpaceDuration,
+    note = '',
+  ): void => {
+    const start = addDays(day, offset);
+    const space = HALL_SPACES.find((x) => x.unitId === `amber-hall-${name}`)!;
+    const [h, m] = time.split(':').map(Number);
+    const from = h * 60 + m;
+    const slot = { from, to: from + SPACE_DURATIONS[duration].hours * 60 };
+    const taken = spaceSlots(space.unitId, start, { ...hall, bookings: out });
+    if (taken.some((x) => slotsOverlap(x, slot))) return;
+    const b = base('amber-hall', 'space', start, 20 + Math.floor(rnd() * 40));
+    b.unitId = space.unitId;
+    b.time = time;
+    b.duration = duration;
+    b.group = rnd() < 0.5 ? 'Business' : 'Family';
+    b.guests = Math.round((space.seats * (0.5 + rnd() * 0.45)) / 5) * 5;
+    b.amount = spacePrice(HALL_RATES[space.unitId], duration);
+    b.advance = spaceAdvance(b.amount);
+    b.payment = 'advance';
+    b.paymentStatus = 'paid';
+    b.note = note;
+    if (offset < 0) b.status = 'completed';
+    out.push(b);
+  };
+  addSpace(0, 'main-hall', '10:00', 'half-day', 'We need the stage and two mics from 10 AM.');
+  addSpace(0, 'terrace', '11:00', 'full-day', 'Engagement lunch, then an evening tea.');
+  addSpace(0, 'private-room', '09:00', '4-hours');
+  addSpace(0, 'private-room', '15:00', '4-hours');
+  const spaceNames = ['main-hall', 'terrace', 'private-room', 'screening-room'];
+  const starts: [string, SpaceDuration][] = [
+    ['09:00', '4-hours'],
+    ['10:00', 'full-day'],
+    ['14:00', 'half-day'],
+    ['17:00', 'half-day'],
+  ];
+  for (let offset = -12; offset <= 40; offset++) {
+    if (offset === 0) continue;
+    for (const name of spaceNames)
+      if (rnd() < (offset > 14 ? 0.2 : 0.4)) addSpace(offset, name, ...pick(starts));
+  }
+
+  // Tickets: small groups buy seats next to each other until the show reaches its share.
+  for (const [showId, share] of Object.entries(SOLD_SHARE)) {
+    const show = hall.shows.find((x) => x.id === showId)!;
+    const event = hall.events.find((e) => e.id === show.eventId)!;
+    const layout = showLayout(
+      show,
+      hall.seatMaps.find((m) => m.id === event.seatMapId)!,
+    );
+    const seats = allUnits(layout);
+    const gone = new Set([...show.heldSeats, ...soldSeats(show.id, out).keys()]);
+    const target = Math.floor(seats.length * share);
+    let sold = 0;
+    for (let tries = 0; sold < target && tries < 600; tries++) {
+      const first = Math.floor(rnd() * seats.length);
+      const size = 1 + Math.floor(rnd() * 4);
+      const group = seats.slice(first, first + size);
+      if (group.some((u) => gone.has(u.unitId) || u.row !== group[0].row)) continue;
+      const b = base('amber-hall', 'ticket', show.date, 1 + Math.floor(rnd() * 14));
+      b.time = show.time;
+      b.showId = show.id;
+      b.seatIds = group.map((u) => u.unitId);
+      b.guests = group.length;
+      b.amount = ticketTotal(layout, show, b.seatIds);
+      b.payment = 'prepaid';
+      b.paymentStatus = 'paid';
+      if (show.date < day) b.status = rnd() < 0.06 ? 'no-show' : 'completed';
+      out.push(b);
+      for (const u of group) gone.add(u.unitId);
+      sold += group.length;
+    }
+  }
   return out;
 };
 
@@ -898,6 +1196,33 @@ const buildViews = (day: string): BookingView[] => {
           reason: 'Chair repair',
         },
       ],
+      dayRates: {},
+    },
+    {
+      propertyId: 'amber-hall',
+      options: defaultOptions(),
+      draft: structuredClone(HALL_LAYOUT),
+      draftSavedAt: `${addDays(day, -90)}T07:00:00.000Z`,
+      versions: [
+        {
+          number: 1,
+          layout: structuredClone(HALL_LAYOUT),
+          publishedAt: `${addDays(day, -90)}T07:05:00.000Z`,
+          publishedBy: 'Anjali Nair',
+        },
+      ],
+      closures: [
+        {
+          id: 'closure-hall-1',
+          target: 'unit',
+          targetId: 'amber-hall-terrace',
+          label: 'Terrace',
+          from: addDays(day, 50),
+          to: addDays(day, 56),
+          reason: 'New flooring',
+        },
+      ],
+      dayRates: { ...HALL_RATES },
     },
     {
       propertyId: 'brew',
@@ -909,6 +1234,7 @@ const buildViews = (day: string): BookingView[] => {
       draftSavedAt: `${addDays(day, -3)}T06:00:00.000Z`,
       versions: [],
       closures: [],
+      dayRates: {},
     },
     {
       propertyId: 'spice',
@@ -920,6 +1246,7 @@ const buildViews = (day: string): BookingView[] => {
       draftSavedAt: `${addDays(day, -2)}T11:00:00.000Z`,
       versions: [],
       closures: [],
+      dayRates: {},
     },
   ];
 };
@@ -990,6 +1317,13 @@ const buildConversations = (day: string, bookings: Booking[]): Conversation[] =>
           'One of us is vegan. Can the kitchen adapt the tasting menu?',
         ],
       ],
+      1,
+    ),
+    talk(
+      'c5',
+      'amber-hall',
+      future('amber-hall', 0),
+      [['guest', `${y}T10:10:00.000Z`, 'Can our decorator come in two hours before we start?']],
       1,
     ),
     talk(
@@ -1087,6 +1421,23 @@ const buildReviews = (day: string): Review[] => {
       'They split the portions for our children without being asked.',
       'It was a pleasure to have you all with us.',
     ],
+    [
+      'amber-hall',
+      'Aisha Khan',
+      'Family',
+      5,
+      8,
+      'The hall was beautifully set up for our anniversary dinner, and the layout worked perfectly for 80 guests.',
+    ],
+    [
+      'amber-hall',
+      'Rohan Iyer',
+      'Business',
+      4,
+      23,
+      'Great for corporate events. The stage was ready on time and the team helped with catering and seating.',
+      'Thank you, Rohan. We hope to host your next team day too.',
+    ],
     ['amber', 'Imran Sheikh', 'Solo', 4, 33, 'The wine bar on the second floor is great for one.'],
   ];
   return rows.map(([propertyId, guestName, group, rating, ago, text, reply], i) => ({
@@ -1163,7 +1514,8 @@ const buildPromotions = (day: string): Promotion[] => [
 export const buildSeed = (day = today()): DbState => {
   const properties = buildProperties(day);
   const views = buildViews(day);
-  const bookings = buildBookings(day, properties, allUnits(views[0].draft));
+  const hall = buildEvents(day);
+  const bookings = buildBookings(day, properties, allUnits(views[0].draft), hall);
   return {
     seededOn: day,
     properties,
@@ -1171,6 +1523,7 @@ export const buildSeed = (day = today()): DbState => {
     bookings,
     rates: buildRates(day, properties),
     views,
+    ...hall,
     conversations: buildConversations(day, bookings),
     promotions: buildPromotions(day),
     reviews: buildReviews(day),
@@ -1209,6 +1562,7 @@ export const monthlyFigures = (
     marina: { revenue: 2_650_000, visits: 8200, volume: 372 },
     courtyard: { revenue: 118_000, visits: 940, volume: 49 },
     amber: { revenue: 1_480_000, visits: 6100, volume: 690 },
+    'amber-hall': { revenue: 1_120_000, visits: 3900, volume: 41 },
   };
   const base = shape[propertyId];
   if (!base) return [];

@@ -76,7 +76,7 @@ export class PropertiesPage {
         city: p.location.city,
         status: p.status,
         cover: p.photos[0]?.src,
-        score: listingQuality(p, this.views.tableCount(p.id)).score,
+        score: listingQuality(p, this.views.unitCount(p.id), this.views.unpriced(p.id)).score,
         role: ROLE_LABELS[role],
         canEdit: role !== 'front-desk',
       };

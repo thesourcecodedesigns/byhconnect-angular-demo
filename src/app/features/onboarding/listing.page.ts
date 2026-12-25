@@ -29,6 +29,7 @@ import { PhotosStepComponent } from './steps/photos-step.component';
 import { PoliciesStepComponent } from './steps/policies-step.component';
 import { PricingStepComponent } from './steps/pricing-step.component';
 import { RoomsStepComponent } from './steps/rooms-step.component';
+import { SpaceRatesStepComponent } from './steps/space-rates-step.component';
 import { TablesStepComponent } from './steps/tables-step.component';
 
 @Component({
@@ -46,6 +47,7 @@ import { TablesStepComponent } from './steps/tables-step.component';
     PricingStepComponent,
     RoomsStepComponent,
     RouterLink,
+    SpaceRatesStepComponent,
     StatusTagComponent,
     TablesStepComponent,
   ],
@@ -82,7 +84,11 @@ export class ListingPage {
   protected readonly next = computed<StepId | null>(() => STEPS[this.index() + 1]?.id ?? null);
   protected readonly title = computed(() => stepTitle(this.current(), this.saved().kind));
   protected readonly quality = computed(() =>
-    listingQuality(this.property(), this.views.tableCount(this.id())),
+    listingQuality(
+      this.property(),
+      this.views.unitCount(this.id()),
+      this.views.unpriced(this.id()),
+    ),
   );
   protected readonly comments = computed(() =>
     this.saved().comments.filter((c) => c.step === this.current()),
