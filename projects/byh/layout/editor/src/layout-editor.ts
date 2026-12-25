@@ -19,6 +19,8 @@ import {
 } from '@angular/core';
 import {
   ALL_IN_SERVICE,
+  CHECKS_ENGLISH,
+  LAYOUT_VERSION,
   type Layout,
   LayoutCategories,
   type LayoutCategory,
@@ -29,6 +31,7 @@ import {
   type OutOfService,
   type ServiceTarget,
   checkLayout,
+  layoutText,
   putBack,
   restoreService,
   takeOut,
@@ -37,6 +40,7 @@ import {
 import { DesignLoader } from '@byh/layout/viewer';
 
 import { ItemActions, ItemForm, type ItemKind } from './item-form';
+import { EDITOR_ENGLISH } from './english';
 import { LAYOUT_EDITING, type LayoutEditing } from './layout-editing';
 import { LayoutStart } from './layout-start';
 
@@ -67,7 +71,7 @@ interface Question {
     } @else if (tools()) {
       <ng-container *ngComponentOutlet="tools()" />
     } @else {
-      <p class="lv-muted" role="status">Loading the editor</p>
+      <p class="lv-muted" role="status">{{ text.loading }}</p>
     }
     <ng-template #status><ng-content select="[editorStatus]" /></ng-template>
     <ng-template #extra><ng-content /></ng-template>
@@ -76,7 +80,7 @@ interface Question {
         <h2 id="lv-question">{{ q.title }}</h2>
         <p>{{ q.body }}</p>
         <div class="lv-row">
-          <button type="button" class="lv-btn" (click)="dialog.close()">Cancel</button>
+          <button type="button" class="lv-btn" (click)="dialog.close()">{{ text.cancel }}</button>
           <button type="button" class="lv-btn lv-btn--strong" (click)="q.yes(); dialog.close()">
             {{ q.action }}
           </button>
@@ -93,6 +97,8 @@ interface Question {
 export class LayoutEditor implements Omit<LayoutEditing, 'layout'> {
   private readonly categories = inject(LayoutCategories);
   private readonly loader = inject(DesignLoader);
+  protected readonly text = layoutText('editor', EDITOR_ENGLISH);
+  private readonly checks = layoutText('checks', CHECKS_ENGLISH);
 
   /** The ID of a category the app listed with `provideLayouts`. */
   readonly categoryId = input.required<string>({ alias: 'category' });
@@ -137,7 +143,9 @@ export class LayoutEditor implements Omit<LayoutEditing, 'layout'> {
   );
   readonly problems = computed(() => {
     const layout = this.layout();
-    return layout ? [...checkLayout(layout, this.category().limits), ...this.extraProblems()] : [];
+    return layout
+      ? [...checkLayout(layout, this.category().limits, this.checks), ...this.extraProblems()]
+      : [];
   });
   readonly problemIds = computed(
     () => new Set(this.problems().flatMap((p) => (p.itemId ? [p.itemId] : []))),
@@ -188,13 +196,13 @@ export class LayoutEditor implements Omit<LayoutEditing, 'layout'> {
   });
   protected readonly trouble = computed(() => {
     const category = this.found();
-    if (!category?.design.edit) return `There is no layout editor for “${this.categoryId()}”.`;
+    if (!category?.design.edit) return this.text.noEditor(this.categoryId());
     const layout = this.layout();
+    // Saving it here would lose what is new in it.
+    if (layout && layout.schemaVersion > LAYOUT_VERSION) return this.text.newer;
     if (layout && (layout.viewType !== category.viewType || !layout.floors.length))
-      return `This layout does not fit “${this.categoryId()}”.`;
-    return this.state() === 'failed'
-      ? 'The editor could not be loaded. Check your connection, then open this page again.'
-      : null;
+      return this.text.doesNotFit(this.categoryId());
+    return this.state() === 'failed' ? this.text.failed : null;
   });
 
   constructor() {
@@ -298,9 +306,8 @@ export class LayoutEditor implements Omit<LayoutEditing, 'layout'> {
       this.openFloor('');
     };
     if (!units.length) return yes();
-    const { one, many } = this.category().words;
-    const things = units.length === 1 ? `one ${one} is` : `${units.length} ${many} are`;
-    this.question.set({ title, action, yes, body: `Its ${things} removed. You can undo this.` });
+    const body = this.text.removesUnits(units.length, this.category().words);
+    this.question.set({ title, action, yes, body });
     this.dialog().nativeElement.showModal();
   }
 

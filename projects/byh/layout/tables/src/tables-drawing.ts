@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
-import type { LayoutUnit, UnitStatus } from '@byh/layout';
+import { type LayoutUnit, type UnitStatus, layoutText } from '@byh/layout';
 import { FloorDrawing } from '@byh/layout/viewer';
 
 import { SEAT_GAP, SEAT_SIZE, seatMarks } from './chairs';
+import { TABLES_ENGLISH } from './english';
 
 /** Draws the tables of a restaurant, or the spaces of a hall. */
 @Component({
@@ -12,6 +13,7 @@ import { SEAT_GAP, SEAT_SIZE, seatMarks } from './chairs';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TablesDrawing extends FloorDrawing {
+  protected readonly text = layoutText('tables', TABLES_ENGLISH);
   protected readonly gap = SEAT_GAP;
   protected readonly seatSize = SEAT_SIZE;
 
@@ -26,9 +28,11 @@ export class TablesDrawing extends FloorDrawing {
 
   /** The line below the name of a space. */
   protected note(u: LayoutUnit & { status: UnitStatus; out: boolean }): string {
-    if (u.status === 'booked' || (u.status === 'closed' && !u.out)) return u.status;
+    if (u.status === 'booked' || (u.status === 'closed' && !u.out))
+      return this.statusWord(u.status);
     const { outOfService } = this.view.category().words;
-    return !u.out ? `up to ${u.seats}` : u.w * 2 < outOfService.length ? 'out' : outOfService;
+    if (!u.out) return this.text.upTo(u.seats);
+    return u.w * 2 < outOfService.length ? this.text.out : outOfService;
   }
 
   /** From corner to corner of the table top. A round one has its corners further in. */
@@ -41,7 +45,7 @@ export class TablesDrawing extends FloorDrawing {
 
   private describe(u: LayoutUnit, state: string): string {
     return u.shape === 'space'
-      ? `${u.label || 'Space without a name'}, up to ${u.seats} guests, ${state}`
-      : `Table ${u.label || 'without a number'}, ${u.seats} ${u.seats === 1 ? 'seat' : 'seats'}, ${state}`;
+      ? this.text.space(u.label, u.seats, state)
+      : this.text.table(u.label, u.seats, state);
   }
 }

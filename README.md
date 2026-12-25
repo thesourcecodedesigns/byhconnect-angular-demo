@@ -14,6 +14,7 @@ npm start            # http://localhost:4200
 npm test             # unit tests of the app
 npm run test:layout  # unit tests of the layout library
 npm run build        # static files in dist/byh-partner/browser
+npm run test:browsers # tests of the built app in Chromium, Firefox and WebKit
 ```
 
 These commands build the layout library in `projects/byh/layout` first, because the app uses its built files.

@@ -12,10 +12,12 @@ import {
   type LayoutUnit,
   type UnitStatus,
   isOutOfService,
+  layoutText,
   placementOf,
 } from '@byh/layout';
 
 import { type Stop, focusItem, itemOf, stopAfter } from './arrows';
+import { VIEWER_ENGLISH } from './english';
 import { LAYOUT_VIEW, isRightClick } from './layout-view';
 
 interface Point {
@@ -52,6 +54,7 @@ const SMALLEST_BOX = 0.3;
 @Directive()
 export abstract class FloorDrawing {
   protected readonly view = inject(LAYOUT_VIEW);
+  private readonly keys = layoutText('viewer', VIEWER_ENGLISH);
   protected readonly floor = this.view.floor;
   protected readonly editable = this.view.editable;
   protected readonly selectedId = this.view.selectedId;
@@ -148,9 +151,7 @@ export abstract class FloorDrawing {
   });
   /** Tells screen readers about the arrow keys. */
   protected readonly help = computed(() =>
-    this.editable()
-      ? 'Arrow keys go from item to item. Enter opens an item, and Shift and Enter select several. Arrow keys move what is selected, and Escape lets it go.'
-      : `Arrow keys go from one ${this.view.category().words.one} to the next.`,
+    this.editable() ? this.keys.keysWhileEditing : this.keys.keys(this.view.category().words),
   );
 
   protected focusIn(event: FocusEvent): void {

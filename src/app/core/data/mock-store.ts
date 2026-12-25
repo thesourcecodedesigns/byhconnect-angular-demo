@@ -1,7 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 import type { Signal } from '@angular/core';
 
-import { packSeats, unpackSeats } from './seat-storage';
+import { packSeats, readDrawings, unpackSeats } from './seat-storage';
 import { type DbState, buildSeed, rollForward } from './seed.data';
 
 const KEY = 'byhc.demo.v12';
@@ -23,7 +23,7 @@ const load = (): DbState => {
     // Saved by earlier versions of the demo. They would use up the browser's storage.
     for (const key of OLD_KEYS) localStorage.removeItem(key);
     const saved = localStorage.getItem(KEY);
-    if (saved) return rollForward(unpackSeats(JSON.parse(saved)));
+    if (saved) return rollForward(readDrawings(unpackSeats(JSON.parse(saved))));
   } catch {
     // Unreadable or blocked storage: start from the sample data.
   }

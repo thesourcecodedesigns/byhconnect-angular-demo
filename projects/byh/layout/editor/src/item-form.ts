@@ -54,6 +54,8 @@ export interface ItemFormContext<K extends ItemKind = ItemKind> {
 /** What the tools of a design say about the item that is open. */
 export interface OpenItem<K extends ItemKind = ItemKind> {
   title: string;
+  /** The title in the middle of a sentence, such as "table 5". The same as the title when it is left out. */
+  name?: string;
   item: ItemKinds[K]['item'];
   /** What the right-click menu offers after changing and disabling it. */
   menu?: readonly ItemAction[];

@@ -1,11 +1,14 @@
 export * from './lib/category';
 export * from './lib/checks';
+export * from './lib/checks-english';
 export * from './lib/format';
 export * from './lib/geometry';
 export * from './lib/history';
 export * from './lib/ids';
 export * from './lib/placement';
+export { LAYOUT_VERSION, type ReadLayout, readLayout } from './lib/read-layout';
 export * from './lib/rows';
 export * from './lib/service';
 export * from './lib/stands';
+export * from './lib/text';
 export * from './lib/units';

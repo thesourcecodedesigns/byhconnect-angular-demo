@@ -3,18 +3,18 @@
 Draws table plans, hall spaces, seat maps and stadiums. It uses Angular signals, and each design is downloaded
 only when a layout needs it.
 
-| Entry point                                             | What is in it                                                               |
-| ------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `@byh/layout`                                           | The saved format, drawing checks, undo history, limits and `provideLayouts` |
-| `@byh/layout/viewer`                                    | `<byh-layout-viewer>`                                                       |
-| `@byh/layout/editor`                                    | `<byh-layout-editor>`, and the parts its tools are made of                  |
-| `@byh/layout/popover`                                   | `<byh-layout-popover>`, a native dialog beside something on the page        |
-| `@byh/layout/out-of-service`                            | `<byh-out-of-service>`, for what is broken or under repair                  |
-| `@byh/layout/categories`                                | Ready categories, with their starting templates                             |
-| `@byh/layout/tables`                                    | The design for tables and hall spaces. Loaded by the viewer                 |
-| `@byh/layout/seats`                                     | The design for rows of seats. Loaded by the viewer                          |
-| `@byh/layout/stadium`                                   | The design for stands around a pitch. Loaded by the viewer                  |
-| `@byh/layout/tables/edit`, `seats/edit`, `stadium/edit` | The tools of each design. Loaded by the editor                              |
+| Entry point                                             | What is in it                                                                                       |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `@byh/layout`                                           | The saved format and `readLayout`, drawing checks, undo history, limits, texts and `provideLayouts` |
+| `@byh/layout/viewer`                                    | `<byh-layout-viewer>`                                                                               |
+| `@byh/layout/editor`                                    | `<byh-layout-editor>`, and the parts its tools are made of                                          |
+| `@byh/layout/popover`                                   | `<byh-layout-popover>`, a native dialog beside something on the page                                |
+| `@byh/layout/out-of-service`                            | `<byh-out-of-service>`, for what is broken or under repair                                          |
+| `@byh/layout/categories`                                | Ready categories, with their starting templates                                                     |
+| `@byh/layout/tables`                                    | The design for tables and hall spaces. Loaded by the viewer                                         |
+| `@byh/layout/seats`                                     | The design for rows of seats. Loaded by the viewer                                                  |
+| `@byh/layout/stadium`                                   | The design for stands around a pitch. Loaded by the viewer                                          |
+| `@byh/layout/tables/edit`, `seats/edit`, `stadium/edit` | The tools of each design. Loaded by the editor                                                      |
 
 Import from the design entry points and their tools only inside `import()`, or they join the first download.
 
@@ -167,6 +167,29 @@ message about it has its own Undo button, and the same menu enables the item aga
 
 `anchor` is a function that returns the element it belongs to. The page behind it stays in use.
 
+## Read a saved drawing
+
+Give every drawing that comes from a server or the browser's storage to `readLayout` first. It checks the drawing, and
+upgrades one that an older version of the library saved:
+
+```ts
+const read = readLayout(await response.json());
+if (read.ok) layout.set(read.layout);
+else console.error(`The layout is ${read.reason} at ${read.at}`);
+```
+
+- `upgraded` is true when the drawing was older. The app can then save it again.
+- The reason `newer` means that a newer app saved it. The viewer and the editor say so too, and the editor does not
+  change such a drawing. Reload the page, or update the library.
+- The reason `damaged` means that a value is missing or of the wrong kind, and `at` names the first one, such as
+  `floors[0].units[3].x`.
+- Fields the library does not know stay in the drawing.
+- What a partner can correct, such as a table without a number, is not damage. `checkLayout` finds that.
+
+To change the format, raise `schemaVersion` and add a step to `UPGRADES` in `src/lib/read-layout.ts`. A step turns a
+drawing into the next version, and drawings go through every step since they were saved. Do this for any change that an
+older app would draw wrongly, such as a new shape.
+
 ## Take something out of service
 
 A damaged seat, a table under repair or a closed stand is not the same as a booked one, so it is kept apart from
@@ -222,6 +245,29 @@ keeps its value.
 
 The limits start at 1,000 units on a floor, 60 seats in a row, 6 price tiers and 40 stands.
 
+## Other languages
+
+The library is in English until the app gives it other texts. Anything left out stays English:
+
+```ts
+provideLayoutText({
+  viewer: { fit: 'Alles zeigen', zoomIn: 'Vergrößern' },
+  editor: { problems: (count) => (count === 1 ? '1 Problem' : `${count} Probleme`) },
+});
+```
+
+- `LayoutText` lists every text, in one group for each entry point. A constant of that type fails the build while a text
+  is missing, so use it for a complete translation.
+- A text with a number or a name in it is a function, so a language can use its own order and plural forms.
+  `Intl.PluralRules` helps where there are more than two.
+- To choose a language, pass a function. It can use `inject`, for example for `LOCALE_ID`. It runs once, so load the
+  page again after somebody chooses another language.
+- `words`, `landmarks` and `templates` are settings of each category. Translate them there.
+- Names in a drawing, such as "Balcony", are saved with it and belong to the partner. Only the names that new things
+  start with come from here.
+- Outside a component, pass your texts to `checkLayout` as its third value, and your own way to write a gate to
+  `standName`.
+
 ## Add a category
 
 When an existing design suits it, a category is only settings. A bus is rows of seats:
@@ -260,3 +306,6 @@ design: {
 Open `/layout-demo` in the app to try every category, with the editor beside the guest view. Nothing there is saved.
 
 `npm run build:layout` builds it and `npm run test:layout` tests it.
+
+`npm run test:browsers` runs the tests in `e2e` against `npm run build`, in Chromium, Firefox and WebKit, the engine of
+Safari. Install the browsers once with `npx playwright install`. GitHub runs all of these tests on every pull request.

@@ -12,6 +12,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { layoutText } from '@byh/layout';
 
 import { besideAnchor } from './beside-anchor';
 
@@ -31,7 +32,7 @@ let count = 0;
         <div #title class="title" tabindex="-1" [id]="titleId">
           <ng-content select="[popoverTitle]" />
         </div>
-        <button type="button" class="close" aria-label="Close" (click)="closed.emit()">
+        <button type="button" class="close" [attr.aria-label]="text.close" (click)="closed.emit()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" /></svg>
         </button>
       </header>
@@ -44,6 +45,7 @@ let count = 0;
 })
 export class LayoutPopover {
   private readonly document = inject(DOCUMENT);
+  protected readonly text = layoutText('popover', { close: 'Close' });
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
   private readonly body = viewChild.required<ElementRef<HTMLElement>>('body');

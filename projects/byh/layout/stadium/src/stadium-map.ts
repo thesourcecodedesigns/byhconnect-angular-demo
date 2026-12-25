@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { standsOf } from '@byh/layout';
+import { layoutText, standsOf } from '@byh/layout';
 import { LAYOUT_VIEW, focusItem, isRightClick, itemOf } from '@byh/layout/viewer';
+
+import { STADIUM_ENGLISH } from './english';
 
 const TIER_COLOURS = 6;
 /** The drawing is a little wider than it is high. */
@@ -42,8 +44,8 @@ const wedge = (inner: number, outer: number, from: number, to: number): string =
       #svg
       viewBox="-50 -44 100 88"
       role="group"
-      aria-label="Stands around the ground"
-      aria-description="Arrow keys go from one stand to the next."
+      [attr.aria-label]="text.map"
+      [attr.aria-description]="text.keys"
       (focusin)="focused.set(itemId($event))"
     >
       <ellipse class="grass" [attr.rx]="field()" [attr.ry]="field() * flatten" />
@@ -99,6 +101,7 @@ const wedge = (inner: number, outer: number, from: number, to: number): string =
 })
 export class StadiumMap {
   protected readonly view = inject(LAYOUT_VIEW);
+  protected readonly text = layoutText('stadium', STADIUM_ENGLISH);
   /** With statuses, the map shows how many seats are free. Without them, it shows all the seats. */
   private readonly sales = computed(() => !!this.view.statuses());
   private readonly stands = computed(() =>
@@ -126,14 +129,13 @@ export class StadiumMap {
       const across = (outer - inner - TEXT_HEIGHT * cos) / Math.max(0.01, sin);
       const room = Math.min(along, across, 26);
       const note = s.closed
-        ? 'Closed'
+        ? this.text.closed
         : !this.sales()
           ? `${s.seats}`
           : s.free
-            ? `${s.free} left`
-            : 'Full';
-      // The map says it is a stand, so "Stand B" becomes "B" where there is no room for more.
-      const label = room < 9 ? s.label.replace(/^(stand|upper) /i, '') : s.label;
+            ? this.text.left(s.free)
+            : this.text.full;
+      const label = room < 9 ? this.text.short(s.label) : s.label;
       const most = Math.max(2, Math.floor((room * FIT) / SMALLEST));
       const name = label.length > most ? `${label.slice(0, most - 1).trimEnd()}…` : label;
       return {
@@ -145,13 +147,15 @@ export class StadiumMap {
         size: Math.min(3.4, (room * FIT) / name.length),
         note,
         noteSize: Math.min(2.3, (room * FIT) / note.length),
-        text: `${s.label}, ${s.tierLabel || 'no category'}, ${
+        text: this.text.stand(
+          s.label,
+          s.tierLabel,
           s.closed
             ? this.view.category().words.outOfService
             : this.sales()
-              ? `${s.free} of ${s.seats} seats free`
-              : `${s.seats} seats`
-        }`,
+              ? this.text.seatsFree(s.free, s.seats)
+              : this.text.seats(s.seats),
+        ),
       };
     }),
   );

@@ -1,0 +1,37 @@
+import type { LayoutText } from './text';
+
+/** `checkLayout` uses these unless it gets others. */
+export const CHECKS_ENGLISH: LayoutText['checks'] = {
+  noTables: 'Add at least one table.',
+  noSpaces: 'Add at least one space.',
+  noRows: 'Add at least one row.',
+  tooManyTables: (floor, most) => `Floor ${floor} has more than ${most} tables.`,
+  tooManySpaces: (floor, most) => `Floor ${floor} has more than ${most} spaces.`,
+  tooManySeats: (floor, most) => `${floor} has more than ${most} seats.`,
+  table: (label) => (label ? `Table ${label}` : 'A table without a number'),
+  tableInText: (label) => (label ? `table ${label}` : 'a table without a number'),
+  space: (label) => label || 'A space without a name',
+  landmark: (label) => label || 'A landmark',
+  landmarkInText: (label) => label || 'a landmark',
+  noNumber: 'A table has no number.',
+  noName: 'A space has no name.',
+  tooLong: (name, most) => `${name}: use ${most} characters or fewer.`,
+  numberTwice: (name) => `${name}: this number is used more than once.`,
+  nameTwice: (name) => `${name}: this name is used more than once.`,
+  noSeats: (name) => `${name} needs at least one seat.`,
+  noCapacity: (name) => `${name} needs a capacity.`,
+  noSection: (name) => `${name} needs a section.`,
+  outside: (name) => `${name} is outside the floor.`,
+  overlaps: (name, other) => `${name} overlaps ${other}.`,
+
+  tooManyStands: (most, stands) => `Use up to ${most} stands. There are ${stands}.`,
+  standTwice: (stand) => `Two stands are called ${stand}.`,
+  emptyStand: (stand) => `${stand} has no seats.`,
+  inStand: (stand, message) => `${stand}: ${message}`,
+  rowTwice: (row) => `Row ${row} is used more than once.`,
+  rowNoTier: (row) => `Row ${row} needs a tier.`,
+  rowOutside: (row) => `Row ${row} is outside the plan.`,
+  rowOverlaps: (row, landmark) => `Row ${row} overlaps ${landmark}.`,
+  rowsOverlap: (row, other) => `Row ${row} overlaps row ${other}.`,
+  seatsOverlap: (row) => `Seats overlap in row ${row}.`,
+};

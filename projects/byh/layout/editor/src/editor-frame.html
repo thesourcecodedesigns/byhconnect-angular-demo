@@ -6,7 +6,7 @@
     <button
       type="button"
       class="lv-btn lv-btn--icon"
-      aria-label="Undo"
+      [attr.aria-label]="text.undo"
       [disabled]="!editing.history.canUndo()"
       (click)="editing.history.undo()"
     >
@@ -15,7 +15,7 @@
     <button
       type="button"
       class="lv-btn lv-btn--icon"
-      aria-label="Redo"
+      [attr.aria-label]="text.redo"
       [disabled]="!editing.history.canRedo()"
       (click)="editing.history.redo()"
     >
@@ -34,17 +34,17 @@
         [attr.aria-pressed]="editing.selectMany()"
         (click)="selectMany(!editing.selectMany())"
       >
-        <byh-icon name="select" />Select several
+        <byh-icon name="select" />{{ text.selectSeveral }}
       </button>
     }
     @if (trace) {
       @if (photo()) {
         <button type="button" class="lv-btn" (click)="clearPhoto()">
-          <byh-icon name="x" />Remove photo
+          <byh-icon name="x" />{{ text.removePhoto }}
         </button>
       } @else {
         <label class="lv-btn lv-file">
-          <byh-icon name="image" />Trace a photo
+          <byh-icon name="image" />{{ text.tracePhoto }}
           <input
             class="lv-hidden"
             type="file"
@@ -62,32 +62,32 @@
       <p class="lv-note">
         <byh-icon name="alert" />{{ m }}
         @if (editing.undoMessage(); as undo) {
-          <button type="button" class="lv-link" (click)="undo()">Undo</button>
+          <button type="button" class="lv-link" (click)="undo()">{{ text.undo }}</button>
         }
       </p>
     }
   </div>
   @if (group.on() && !editing.phone()) {
-    <section class="lv-group" aria-label="Selection">
-      <strong role="status">{{ group.title() }} selected</strong>
+    <section class="lv-group" [attr.aria-label]="text.selection">
+      <strong role="status">{{ text.selected(group.title()) }}</strong>
       <div class="lv-row">
         @if (group.rows().length && !group.hasWholeRows()) {
           <button type="button" class="lv-btn" (click)="group.selectWholeRows()">
-            Select whole rows
+            {{ text.wholeRows }}
           </button>
         }
         @if (group.canAlign()) {
           <byh-menu [choices]="edges" (chosen)="group.align($event)">
-            <byh-icon name="align" />Line up
+            <byh-icon name="align" />{{ text.lineUp }}
           </byh-menu>
         }
         @if (group.units().length) {
           <button type="button" class="lv-btn" (click)="copyGroup()">
-            <byh-icon name="copy" />{{ group.rows().length ? 'Copy rows' : 'Copy' }}
+            <byh-icon name="copy" />{{ group.rows().length ? text.copyRows : text.copy }}
           </button>
           <byh-choice-field
             class="lv-beside"
-            placeholder="Different"
+            [placeholder]="text.different"
             [label]="group.sectionWord()"
             [choices]="f.sections"
             [value]="group.sectionId()"
@@ -97,14 +97,16 @@
         @if (group.canDisable()) {
           <button type="button" class="lv-btn" (click)="serviceGroup()">
             <byh-icon [name]="group.out() ? 'check' : 'ban'" />{{
-              group.out() ? 'Enable all' : 'Disable all'
+              group.out() ? text.enableAll : text.disableAll
             }}
           </button>
         }
         <button type="button" class="lv-btn lv-btn--danger" (click)="removeGroup()">
-          <byh-icon name="remove" />Remove all
+          <byh-icon name="remove" />{{ text.removeAll }}
         </button>
-        <button type="button" class="lv-btn lv-btn--text" (click)="clearGroup()">Clear</button>
+        <button type="button" class="lv-btn lv-btn--text" (click)="clearGroup()">
+          {{ text.clear }}
+        </button>
       </div>
     </section>
   }
@@ -114,7 +116,7 @@
   <div class="lv-stack">
     @if (f.stand) {
       <section class="lv-panel">
-        <p class="lv-small lv-muted">Choose a stand to draw its seats below.</p>
+        <p class="lv-small lv-muted">{{ text.chooseStand }}</p>
         <byh-layout-viewer
           class="lv-ground"
           part="overview"
@@ -170,12 +172,11 @@
     <section class="lv-panel">
       <ng-container [ngTemplateOutlet]="editing.extra()" />
       <p class="lv-small">
-        <strong>{{ total() }}</strong>
-        {{ total() === 1 ? editing.category().words.one : editing.category().words.many }} drawn.
+        {{ text.drawn(total(), editing.category().words) }}
       </p>
       <div aria-live="polite">
         @if (editing.problems().length; as n) {
-          <h2>{{ n }} {{ n === 1 ? 'thing' : 'things' }} to fix</h2>
+          <h2>{{ text.problems(n) }}</h2>
           <ul class="lv-problems">
             @for (p of editing.problems(); track $index) {
               <li>
@@ -190,7 +191,7 @@
             }
           </ul>
         } @else {
-          <p class="lv-row lv-small"><byh-icon name="check" />The layout passes every check.</p>
+          <p class="lv-row lv-small"><byh-icon name="check" />{{ text.noProblems }}</p>
         }
       </div>
     </section>
@@ -225,19 +226,19 @@
 <ng-template #landmarkForm>
   @if (editing.landmark(); as l) {
     <byh-text-field
-      label="Label"
+      [label]="text.label"
       [value]="l.label"
       (changed)="editLandmark(l.id, { label: $event })"
     />
     <div class="lv-pair">
       <byh-number-field
-        label="Width"
+        [label]="text.width"
         [max]="f.width"
         [value]="l.w"
         (changed)="editLandmark(l.id, { w: $event })"
       />
       <byh-number-field
-        label="Depth"
+        [label]="text.depth"
         [max]="f.height"
         [value]="l.h"
         (changed)="editLandmark(l.id, { h: $event })"
@@ -247,9 +248,9 @@
 </ng-template>
 <ng-template #landmarkActions>
   @if (editing.landmark(); as l) {
-    <div ngToolbar class="lv-row" [attr.aria-label]="'Change ' + l.label">
+    <div ngToolbar class="lv-row" [attr.aria-label]="text.change(l.label)">
       <button type="button" ngToolbarWidget class="lv-btn" (click)="turnLandmark(l.id)">
-        <byh-icon name="turn" />Turn
+        <byh-icon name="turn" />{{ text.turn }}
       </button>
       <button
         type="button"
@@ -257,7 +258,7 @@
         class="lv-btn lv-btn--danger"
         (click)="removeLandmark(l.id)"
       >
-        <byh-icon name="remove" />Remove
+        <byh-icon name="remove" />{{ text.remove }}
       </button>
     </div>
   }

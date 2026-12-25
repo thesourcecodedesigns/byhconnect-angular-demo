@@ -1,5 +1,7 @@
+import { CHECKS_ENGLISH } from './checks-english';
 import type { Box, Layout, LayoutFloor, LayoutUnit, ViewType } from './format';
 import { boxesOverlap } from './geometry';
+import type { LayoutText } from './text';
 import { allUnits } from './units';
 
 export interface LayoutProblem {
@@ -44,17 +46,20 @@ export const DEFAULT_LIMITS: Record<ViewType, LayoutLimits> = {
 export const checkLayout = (
   draft: Layout,
   limits: LayoutLimits = DEFAULT_LIMITS[draft.viewType],
+  text: LayoutText['checks'] = CHECKS_ENGLISH,
 ): LayoutProblem[] =>
-  draft.viewType === 'seatMap' ? checkSeats(draft, limits) : checkPlan(draft, limits);
+  draft.viewType === 'seatMap' ? checkSeats(draft, limits, text) : checkPlan(draft, limits, text);
 
 const isInside = (box: Box, floor: LayoutFloor): boolean =>
   box.x >= 0 && box.y >= 0 && box.x + box.w <= floor.width && box.y + box.h <= floor.height;
 
-const checkPlan = (draft: Layout, limits: LayoutLimits): LayoutProblem[] => {
+const checkPlan = (
+  draft: Layout,
+  limits: LayoutLimits,
+  text: LayoutText['checks'],
+): LayoutProblem[] => {
   const problems: LayoutProblem[] = [];
   const spaces = draft.viewType === 'spacePlan';
-  const word = spaces ? 'space' : 'table';
-  const called = (label: string) => (spaces ? label : `Table ${label}`);
   const labels = new Map<string, number>();
   for (const u of allUnits(draft)) {
     const key = u.label.trim().toLowerCase();
@@ -65,7 +70,7 @@ const checkPlan = (draft: Layout, limits: LayoutLimits): LayoutProblem[] => {
     problems.push({
       floorId: draft.floors[0]?.id ?? '',
       itemId: null,
-      message: `Add at least one ${word}.`,
+      message: spaces ? text.noSpaces : text.noTables,
     });
   }
 
@@ -74,32 +79,38 @@ const checkPlan = (draft: Layout, limits: LayoutLimits): LayoutProblem[] => {
       problems.push({ floorId: floor.id, itemId, message });
 
     if (floor.units.length > limits.unitsPerFloor) {
-      add(null, `Floor ${floor.label} has more than ${limits.unitsPerFloor} ${word}s.`);
+      add(
+        null,
+        (spaces ? text.tooManySpaces : text.tooManyTables)(floor.label, limits.unitsPerFloor),
+      );
     }
 
     floor.units.forEach((u, i) => {
       const label = u.label.trim();
-      const name = label ? called(label) : `A ${word} without a ${spaces ? 'name' : 'number'}`;
-      if (!label) add(u.unitId, `A ${word} has no ${spaces ? 'name' : 'number'}.`);
-      else if (label.length > limits.label)
-        add(u.unitId, `${name}: use ${limits.label} characters or fewer.`);
+      const name = spaces ? text.space(label) : text.table(label);
+      if (!label) add(u.unitId, spaces ? text.noName : text.noNumber);
+      else if (label.length > limits.label) add(u.unitId, text.tooLong(name, limits.label));
       else if (labels.get(label.toLowerCase())! > 1)
-        add(u.unitId, `${name}: this ${spaces ? 'name' : 'number'} is used more than once.`);
-      if (!(u.seats >= 1))
-        add(u.unitId, spaces ? `${name} needs a capacity.` : `${name} needs at least one seat.`);
-      if (!floor.sections.some((s) => s.id === u.sectionId))
-        add(u.unitId, `${name} needs a section.`);
-      if (!isInside(u, floor)) add(u.unitId, `${name} is outside the floor.`);
+        add(u.unitId, spaces ? text.nameTwice(name) : text.numberTwice(name));
+      if (!(u.seats >= 1)) add(u.unitId, spaces ? text.noCapacity(name) : text.noSeats(name));
+      if (!floor.sections.some((s) => s.id === u.sectionId)) add(u.unitId, text.noSection(name));
+      if (!isInside(u, floor)) add(u.unitId, text.outside(name));
 
       const other = floor.units.slice(i + 1).find((o) => boxesOverlap(u, o));
       if (other)
-        add(u.unitId, `${name} overlaps ${spaces ? other.label : `table ${other.label}`}.`);
+        add(
+          u.unitId,
+          text.overlaps(
+            name,
+            spaces ? text.space(other.label.trim()) : text.tableInText(other.label.trim()),
+          ),
+        );
       const landmark = floor.landmarks.find((l) => boxesOverlap(u, l));
-      if (landmark) add(u.unitId, `${name} overlaps ${landmark.label || 'a landmark'}.`);
+      if (landmark) add(u.unitId, text.overlaps(name, text.landmarkInText(landmark.label)));
     });
 
     for (const l of floor.landmarks) {
-      if (!isInside(l, floor)) add(l.id, `${l.label || 'A landmark'} is outside the floor.`);
+      if (!isInside(l, floor)) add(l.id, text.outside(text.landmark(l.label)));
     }
   }
 
@@ -107,12 +118,15 @@ const checkPlan = (draft: Layout, limits: LayoutLimits): LayoutProblem[] => {
 };
 
 /** Seats sit on one line per row, so rows are compared line by line. */
-const checkSeats = (draft: Layout, limits: LayoutLimits): LayoutProblem[] => {
+const checkSeats = (
+  draft: Layout,
+  limits: LayoutLimits,
+  text: LayoutText['checks'],
+): LayoutProblem[] => {
   const problems: LayoutProblem[] = [];
   const all = allUnits(draft);
   const first = draft.floors[0]?.id ?? '';
-  if (!all.length)
-    problems.push({ floorId: first, itemId: null, message: 'Add at least one row.' });
+  if (!all.length) problems.push({ floorId: first, itemId: null, message: text.noRows });
 
   const countLabels = (units: LayoutUnit[]) => {
     const labels = new Map<string, number>();
@@ -126,7 +140,7 @@ const checkSeats = (draft: Layout, limits: LayoutLimits): LayoutProblem[] => {
     problems.push({
       floorId: first,
       itemId: null,
-      message: `Use up to ${limits.stands} stands. There are ${stands.length}.`,
+      message: text.tooManyStands(limits.stands, stands.length),
     });
   const names = new Set<string>();
   for (const f of stands) {
@@ -135,39 +149,43 @@ const checkSeats = (draft: Layout, limits: LayoutLimits): LayoutProblem[] => {
       problems.push({
         floorId: f.id,
         itemId: null,
-        message: `Two stands are called ${f.label}.`,
+        message: text.standTwice(f.label),
       });
     names.add(name);
     if (all.length && !f.units.length)
-      problems.push({ floorId: f.id, itemId: null, message: `${f.label} has no seats.` });
+      problems.push({ floorId: f.id, itemId: null, message: text.emptyStand(f.label) });
   }
 
   for (const floor of draft.floors) {
     // Rows are named from A again in every stand.
     const labels = floor.stand ? countLabels(floor.units) : everywhere;
-    const where = floor.stand ? `${floor.label}: ` : '';
     const reported = new Set<string>();
     const add = (seat: LayoutUnit, message: string) => {
       if (reported.has(message)) return;
       reported.add(message);
-      problems.push({ floorId: floor.id, itemId: seat.unitId, message: where + message });
+      problems.push({
+        floorId: floor.id,
+        itemId: seat.unitId,
+        message: floor.stand ? text.inStand(floor.label, message) : message,
+      });
     };
     if (floor.units.length > limits.unitsPerFloor)
       problems.push({
         floorId: floor.id,
         itemId: null,
-        message: `${floor.label} has more than ${limits.unitsPerFloor} seats.`,
+        message: text.tooManySeats(floor.label, limits.unitsPerFloor),
       });
     const lines = new Map<number, LayoutUnit[]>();
     for (const u of floor.units) {
-      if (labels.get(u.label)! > 1) add(u, `Row ${u.row} is used more than once.`);
-      if (!floor.sections.some((s) => s.id === u.sectionId)) add(u, `Row ${u.row} needs a tier.`);
+      const row = u.row ?? '';
+      if (labels.get(u.label)! > 1) add(u, text.rowTwice(row));
+      if (!floor.sections.some((s) => s.id === u.sectionId)) add(u, text.rowNoTier(row));
       if (u.x < 0 || u.y < 0 || u.x + u.w > floor.width || u.y + u.h > floor.height)
-        add(u, `Row ${u.row} is outside the plan.`);
+        add(u, text.rowOutside(row));
       const mark = floor.landmarks.find(
         (l) => u.x < l.x + l.w && l.x < u.x + u.w && u.y < l.y + l.h && l.y < u.y + u.h,
       );
-      if (mark) add(u, `Row ${u.row} overlaps ${mark.label || 'a landmark'}.`);
+      if (mark) add(u, text.rowOverlaps(row, text.landmarkInText(mark.label)));
       lines.set(u.y, [...(lines.get(u.y) ?? []), u]);
     }
     for (const line of lines.values()) {
@@ -178,8 +196,8 @@ const checkSeats = (draft: Layout, limits: LayoutLimits): LayoutProblem[] => {
           add(
             u,
             u.row === next.row
-              ? `Seats overlap in row ${u.row}.`
-              : `Row ${u.row} overlaps row ${next.row}.`,
+              ? text.seatsOverlap(u.row ?? '')
+              : text.rowsOverlap(u.row ?? '', next.row ?? ''),
           );
       });
     }
