@@ -16,6 +16,7 @@ import { MockStore } from '../../core/data/mock-store';
 import { addDays, toMinutes, toTime, today } from '../../core/dates';
 import type { BookingView, LayoutUnit, TableFilter, UnitStatus } from '../../core/models';
 import { PropertiesService } from '../../core/services/properties.service';
+import { tableHold } from '../../core/data/vendor-rules';
 import { SettingsService } from '../../core/services/settings.service';
 import { TablesService, hasPassed } from '../../core/services/tables.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -120,9 +121,12 @@ const SIZES: { label: string; min: number; max: number }[] = [
       </div>
       <footer aria-live="polite">
         @if (picked(); as u) {
-          <span i18n
-            ><strong>Table {{ u.label }}</strong> seats {{ u.seats }}. {{ hold | inr }} hold.</span
-          >
+          <span>
+            <ng-container i18n
+              ><strong>Table {{ u.label }}</strong> seats {{ u.seats }}.</ng-container
+            >
+            {{ hold ? texts.hold(hold | inr) : texts.noHold }}
+          </span>
         } @else {
           <span>{{ anyFree() ? texts.chooseAFreeTable : texts.noTableFitsTry }}</span>
         }
@@ -195,6 +199,8 @@ const SIZES: { label: string; min: number; max: number }[] = [
 export class GuestPreviewComponent {
   /** Texts inside the expressions of the template. */
   protected readonly texts = {
+    hold: (amount: unknown) => $localize`Pay ${amount}:amount: now. It comes off the bill.`,
+    noHold: $localize`Nothing to pay now.`,
     chooseAFreeTable: $localize`Choose a free table`,
     noTableFitsTry: $localize`No table fits. Try another time or filter.`,
   };
@@ -216,7 +222,7 @@ export class GuestPreviewComponent {
     computation: () => '',
   });
 
-  protected readonly hold = inject(SettingsService).all().tableHold;
+  protected readonly hold = tableHold(inject(SettingsService).rules(this.property));
   protected readonly dates = Array.from({ length: 7 }, (_, i) => addDays(today(), i));
   protected readonly times = this.slots();
   protected readonly parties = Array.from(

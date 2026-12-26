@@ -10,7 +10,7 @@ const FIELDS: { key: keyof Limits; label: string; hint: string; unit: string }[]
   {
     key: 'tableHold',
     label: $localize`Table hold`,
-    hint: $localize`Taken in the app for each table booking`,
+    hint: $localize`For each table booking, until a restaurant sets its own`,
     unit: $localize`rupees`,
   },
   {
@@ -22,7 +22,7 @@ const FIELDS: { key: keyof Limits; label: string; hint: string; unit: string }[]
   {
     key: 'payHours',
     label: $localize`Time for the guest to pay`,
-    hint: $localize`Starts when the vendor accepts`,
+    hint: $localize`Starts when the vendor accepts, until a hotel sets its own`,
     unit: $localize`hours`,
   },
   {

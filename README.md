@@ -138,6 +138,32 @@ Block **Demo guest** under **Guests**, and the demo buttons that book as a guest
 
 To try plans, sign in as the super admin and answer the request from Highrange Stays under **Vendor plans**.
 
+### Prices and rules of a vendor
+
+An owner or a manager sets these for each property on **Prices and rules**, and switches each one on or off.
+The values stay when a rule is off.
+
+| Rule              | For         | Starts at                                      | Off                            |
+| ----------------- | ----------- | ---------------------------------------------- | ------------------------------ |
+| Late check-out    | Stays       | 10% of the nightly rate an hour, up to 6 hours | Not offered                    |
+| Extra nights      | Stays       | Up to 7 at once                                | Not offered                    |
+| Time to pay       | Stays       | 2 hours after the property accepts             | Until the booking ends         |
+| Shorter events    | Halls       | 40% of the day rate, or 60% for half a day     | Every event costs the full day |
+| Extra hours       | Halls       | 10% of the day rate an hour, 12 hours in all   | Not offered                    |
+| Advance           | Halls       | A third, rounded up to ₹1,000                  | All paid at the venue          |
+| Table hold        | Restaurants | ₹200                                           | No payment                     |
+| Changing the date | All three   | Only while cancelling is free                  | Until the day before           |
+
+- The super admin's settings are the starting values for the table hold, the time to pay, shorter events and the advance.
+  They reach every vendor that has not changed that rule.
+- Rules are kept as dated versions, so a booking keeps the ones it was made under, also when the guest changes it.
+- A table or hall booked without paying is always free to cancel. Coupons and tokens need a payment in the app, so they do not work there.
+- When a guest has paid in the app, accepted extra nights or hours are held until the guest pays for them, or until the time to pay is over.
+- Extra hours in a hall are paid at the venue.
+- The model in `core/models/vendor-rules.models.ts` has the same shape as in the guest app. Without a backend, the two apps do not share the values yet.
+
+To try it, sign in as Anjali and open **Prices and rules**. Then open a confirmed booking and use **Demo: act as the guest**.
+
 ### What a guest pays
 
 Every screen reads the same saved breakdown (`Booking.price`), so the guest, the vendor and the super admin see the same sums.
@@ -147,9 +173,9 @@ The rules are in `core/data/price.ts`, in this order:
 2. Tax is charged on what is left: 12% on rooms, 12.5% on halls and 18% on tickets.
 3. The 5% pay-now discount on rooms, a coupon and tokens come off. Book Your Hour pays for these, and adds them back to the vendor's payout.
 
-- The super admin changes the rates, the length and price of hall bookings, and the advance under **App settings**, **Prices and taxes**.
+- The super admin changes the rates, the length of hall bookings, and the starting price and advance under **App settings**, **Prices and taxes**.
   A booking keeps the price it was made with. An accountant still has to confirm the tax rates.
-- Halls take a third of the total in the app, rounded up to ₹1,000. The rest is paid at the venue.
+- Halls take an advance in the app, and the rest is paid at the venue.
 - A table takes a hold, which is set against the food bill. A promotion comes off that bill at the restaurant.
 - A hotel chooses if guests pay now, at the property, or either. Guests cannot book a date before **Take bookings from**.
 - Drinks ordered with tickets are added after tax, because their prices include it. Commission is taken from them like the rest of the sale.
@@ -255,8 +281,8 @@ Season passes, renting the ground and tickets without a seat number are not incl
 
 - A guest can change the date, time or party of a confirmed room, table or hall. A new booking takes the place of the old one and is confirmed at once.
   The money and tokens move with it, and the guest pays or gets back only the difference. Tickets cannot be changed.
-- A guest can ask to stay longer in a room or hall. The property accepts or declines. Extra nights cost the rate of those nights, and extra hours cost
-  the same as the hours booked. A prepaid guest pays the extra in the app; anyone else pays at the property.
+- A guest can ask to stay longer in a room or hall, if the vendor's rules allow it. The property accepts or declines. Extra nights cost the rate of those nights,
+  and extra hours what the vendor set. A prepaid guest pays the extra in the app; anyone else pays at the property.
 - When a booking is confirmed, the guest gets the property's welcome note, a scratch card and a message. `BookingUpdatesService` does this for
   every change to a booking, so always save bookings through it.
 

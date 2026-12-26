@@ -1,8 +1,9 @@
 import { Injectable, computed, inject } from '@angular/core';
 
 import { MockStore } from '../data/mock-store';
-import { priceOf, promotionOn, spaceAdvance, totalOf } from '../data/price';
+import { priceOf, promotionOn, totalOf } from '../data/price';
 import { addVisit } from '../data/search-days';
+import { hallAdvance } from '../data/vendor-rules';
 import { today } from '../dates';
 import type { Booking, PriceParts, Promotion } from '../models';
 import { BookingUpdatesService } from './booking-updates.service';
@@ -24,8 +25,8 @@ export interface QuoteOrder {
   drinks?: number;
   /** The most tokens to use. They work only on what is paid in the app. */
   tokens?: number;
-  /** A booking that this one takes the place of, so its coupon does not count. */
-  ignore?: string;
+  /** A booking that this one takes the place of. Its coupon does not count, and its rules stay. */
+  replaces?: Booking;
 }
 
 export interface Quote {
@@ -61,6 +62,14 @@ export class PricingService {
 
   quote(o: QuoteOrder): Quote {
     const rules = this.settings.prices();
+    const own = this.settings.rules(
+      this.store
+        .select('properties')()
+        .find((p) => p.id === o.propertyId),
+      o.replaces,
+    );
+    const paysNow =
+      o.kind === 'ticket' || (o.kind === 'stay' ? !!o.payNow : own.hallAdvance.enabled);
     const code = o.code?.trim().toUpperCase();
     const coupon = code ? this.coupons().find((c) => c.code === code) : undefined;
     // Book Your Hour pays for a coupon out of the app payment, so there has to be one.
@@ -68,7 +77,7 @@ export class PricingService {
       ? null
       : o.kind === 'ticket'
         ? $localize`Codes do not work on tickets.`
-        : o.kind === 'stay' && !o.payNow
+        : !paysNow
           ? $localize`Codes work only when the guest pays now.`
           : coupon
             ? null
@@ -84,23 +93,18 @@ export class PricingService {
               coupon,
               kind: this.kinds().get(o.propertyId)!,
               day: o.day,
-              usedByGuest: this.timesUsed(coupon.id, o.guestId, o.ignore),
+              usedByGuest: this.timesUsed(coupon.id, o.guestId, o.replaces?.id),
             }
           : undefined,
       drinks: o.drinks,
-      tokens: o.kind === 'stay' && !o.payNow ? 0 : o.tokens,
+      tokens: paysNow ? o.tokens : 0,
       tokenValue: this.store.select('tokenRules')().value,
     });
     const total = totalOf(parts);
     return {
       parts,
       total,
-      now:
-        o.kind === 'space'
-          ? spaceAdvance(total, rules)
-          : o.kind === 'stay' && !o.payNow
-            ? 0
-            : total,
+      now: !paysNow ? 0 : o.kind === 'space' ? hallAdvance(total, own) : total,
       couponProblem: early ?? couponProblem,
     };
   }

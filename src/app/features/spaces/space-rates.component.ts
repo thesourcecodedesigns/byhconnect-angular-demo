@@ -3,9 +3,13 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { allUnits } from '@byh/layout';
 
-import { ADVANCE_PARTS, priceOf, spaceAdvance, spacePrice, totalOf } from '../../core/data/price';
+import { RouterLink } from '@angular/router';
+
+import { priceOf, totalOf } from '../../core/data/price';
 import { DURATION_IDS, durationLabel } from '../../core/data/spaces';
+import { eventShare, hallAdvance, partOf } from '../../core/data/vendor-rules';
 import { BookingViewService } from '../../core/services/booking-view.service';
+import { PropertiesService } from '../../core/services/properties.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { ToastService } from '../../core/services/toast.service';
 import { InrPipe } from '../../ui/inr.pipe';
@@ -15,7 +19,7 @@ const MAX_RATE = 5_000_000;
 /** The day rate of each space, and what guests pay for shorter bookings. Saved as each rate is entered. */
 @Component({
   selector: 'app-space-rates',
-  imports: [InrPipe, MatFormFieldModule, MatInputModule],
+  imports: [InrPipe, MatFormFieldModule, MatInputModule, RouterLink],
   template: `
     <section class="panel panel--flush">
       <h2 i18n>Rate for each space</h2>
@@ -57,9 +61,9 @@ const MAX_RATE = 5_000_000;
       </ul>
     </section>
     <p class="muted small" i18n>
-      Rates are before tax. Guests pay {{ rules().spaceTax }}% tax on top, then
-      {{ advancePart() }} of the total in the app to hold the date, and the rest at the venue. New
-      rates apply to new bookings.
+      Rates are before tax, and guests pay {{ rules().spaceTax }}% on top. The advance is paid in
+      the app, and the rest at the venue. New rates apply to new bookings. Set the advance and the
+      price of shorter events in <a class="link" routerLink="/rules">Prices and rules</a>.
     </p>
   `,
   styles: `
@@ -96,27 +100,29 @@ export class SpaceRatesComponent {
   private readonly service = inject(BookingViewService);
   private readonly toast = inject(ToastService);
 
-  protected readonly rules = inject(SettingsService).prices;
-  protected readonly advancePart = computed(() => ADVANCE_PARTS[this.rules().advancePart]);
+  private readonly settings = inject(SettingsService);
+  private readonly properties = inject(PropertiesService);
+  protected readonly rules = this.settings.prices;
 
   protected readonly spaces = computed(() => {
     const view = this.service.forProperty(this.propertyId());
     const rules = this.rules();
+    const own = this.settings.rules(this.properties.byId(this.propertyId()));
     return (view ? allUnits(view.draft) : []).map((u) => {
       const rate = view!.dayRates[u.unitId] ?? 0;
       return {
         ...u,
         rate,
-        advance: spaceAdvance(
+        advance: hallAdvance(
           totalOf(priceOf({ base: rate, taxRate: rules.spaceTax, promotion: null }).parts),
-          rules,
+          own,
         ),
         prices: DURATION_IDS.map((d) => ({
           label:
             d === '4-hours'
               ? durationLabel(d, rules.durations[d].hours)
               : $localize`${durationLabel(d, 0)}:d: (${rules.durations[d].hours}:hours: hours)`,
-          price: spacePrice(rate, d, rules),
+          price: partOf(rate, eventShare(d, own)),
         })),
       };
     });

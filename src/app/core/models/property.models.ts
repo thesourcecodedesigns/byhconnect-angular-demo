@@ -1,4 +1,5 @@
 import type { EventType } from './booking.models';
+import type { RuleVersion } from './vendor-rules.models';
 
 /** A cinema, a seminar hall or a stadium sells numbered seats only. A hall rents its spaces too. */
 export type PropertyKind = 'stay' | 'restaurant' | 'hall' | 'cinema' | 'seminar' | 'stadium';
@@ -259,6 +260,8 @@ export interface Property {
   /** When on, a booking waits for the partner before it is confirmed. */
   acceptFirst: boolean;
   welcomeNote: string;
+  /** The vendor's own prices and rules. Missing while it uses the starting ones. */
+  ruleVersions?: RuleVersion[];
 }
 
 export type Role = 'owner' | 'manager' | 'front-desk';

@@ -8,39 +8,51 @@ import { ToastService } from '../../core/services/toast.service';
 import { bookingWhen } from '../../ui/booking-text';
 import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
+import { InrPipe } from '../../ui/inr.pipe';
 
 /** What the guest changed or asks for: a request to stay longer, and the booking before or after. */
 @Component({
   selector: 'app-guest-changes',
-  imports: [DatePipe, IconComponent, RouterLink],
+  imports: [DatePipe, IconComponent, InrPipe, RouterLink],
   template: `
     @let b = booking();
     @if (b.extend; as e) {
       <div class="notice notice--wait">
         <app-icon name="clock" />
         <div>
-          <strong i18n>The guest wants to stay longer</strong>
-          <p i18n>
-            Until {{ wanted() }}, not {{ current() }}. {{ service.extendPays(b) }} Asked
-            {{ e.at | date: 'd MMM, h:mm a' }}.
-          </p>
-          @if (problem(); as why) {
-            <p class="strong">{{ why }}</p>
+          @if (e.payBy) {
+            <strong i18n>You accepted a longer visit</strong>
+            <p i18n>
+              Until {{ wanted() }}, not {{ current() }}. The guest has until
+              {{ e.payBy | date: 'd MMM, h:mm a' }} to pay {{ e.extra | inr }} in the app. The time
+              is held for them until then.
+            </p>
+          } @else {
+            <strong i18n>The guest wants to stay longer</strong>
+            <p i18n>
+              Until {{ wanted() }}, not {{ current() }}. {{ service.extendPays(b) }} Asked
+              {{ e.at | date: 'd MMM, h:mm a' }}.
+            </p>
+            @if (problem(); as why) {
+              <p class="strong">{{ why }}</p>
+            }
           }
         </div>
       </div>
-      <div class="row">
-        <button
-          type="button"
-          class="btn btn--accent"
-          [disabled]="!!problem()"
-          (click)="accept()"
-          i18n
-        >
-          Accept longer visit
-        </button>
-        <button type="button" class="btn btn--outline" (click)="decline()" i18n>Decline</button>
-      </div>
+      @if (!e.payBy) {
+        <div class="row">
+          <button
+            type="button"
+            class="btn btn--accent"
+            [disabled]="!!problem()"
+            (click)="accept()"
+            i18n
+          >
+            Accept longer visit
+          </button>
+          <button type="button" class="btn btn--outline" (click)="decline()" i18n>Decline</button>
+        </div>
+      }
     }
     @if (before(); as old) {
       <p class="notice">
@@ -91,15 +103,23 @@ export class GuestChangesComponent {
   protected readonly after = computed(() => this.service.linked(this.booking().replacedBy));
   protected readonly current = computed(() => this.service.endText(this.booking()));
   protected readonly wanted = computed(() =>
-    this.service.endText({ ...this.booking(), ...this.booking().extend! }),
+    this.service.endText({
+      ...this.booking(),
+      late: undefined,
+      ...this.booking().extend!,
+    }),
   );
   protected readonly problem = computed(() =>
     this.service.extendProblem(this.booking(), this.booking().extend!),
   );
 
   protected accept(): void {
+    const problem = this.service.acceptLonger(this.booking().id);
     this.toast.show(
-      this.service.acceptLonger(this.booking().id) ?? $localize`Extended. The guest has been told.`,
+      problem ??
+        (this.booking().payment === 'prepaid'
+          ? $localize`Accepted. The guest has been told.`
+          : $localize`Extended. The guest has been told.`),
     );
   }
 

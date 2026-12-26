@@ -38,6 +38,9 @@ export const cancelSteps = (
   const endOfDay = (days: number) => `${addDays(b.start, -days)}T23:59`;
   const booked = localTime(new Date(b.createdAt));
 
+  // Nothing was paid to hold a table or hall like this, so there is nothing to lose.
+  if ((b.kind === 'table' || b.kind === 'space') && b.payment === 'at-property')
+    return [{ until: endOfDay(0), charge: 0, back: 0 }];
   if (b.kind === 'stay') {
     const before = (hours: number) => hoursBefore(b.start, property.policies.checkIn, hours);
     const nights = Math.max(1, daysBetween(b.start, b.end));

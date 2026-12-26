@@ -6,8 +6,8 @@ import { DEMO_GUEST, DEMO_ID } from '../data/oversight-seed';
 import { emptyBooking } from '../data/seed.data';
 import { type DaySlot, openingProblem } from '../data/availability';
 import { isUnitOut } from '../data/out-of-service';
-import { spacePrice } from '../data/price';
 import { type SpaceSlot, isSpaceClosed, slotsOverlap, spaceSlots, spacesOf } from '../data/spaces';
+import { eventShare, partOf } from '../data/vendor-rules';
 import { toMinutes, toTime, today } from '../dates';
 import { newId } from '../ids';
 import type { Booking, EventType, SpaceDuration } from '../models';
@@ -132,7 +132,17 @@ export class SpacesService {
       kind: 'space',
       start: r.date,
       day: today(),
-      base: spacePrice(rate, r.duration, this.settings.prices()),
+      base: partOf(
+        rate,
+        eventShare(
+          r.duration,
+          this.settings.rules(
+            this.store
+              .select('properties')()
+              .find((p) => p.id === r.propertyId),
+          ),
+        ),
+      ),
       code: r.code,
       tokens: r.tokens,
     });
@@ -173,9 +183,9 @@ export class SpacesService {
       amount: quote.total,
       price: quote.parts,
       advance: quote.now,
-      payment: 'advance',
-      payMethod: 'UPI',
-      paymentStatus: 'paid',
+      ...(quote.now
+        ? { payment: 'advance', payMethod: 'UPI', paymentStatus: 'paid' }
+        : { payment: 'at-property', payMethod: null, paymentStatus: 'due' }),
     };
     this.pricing.save(booking);
     return { bookingId: id };

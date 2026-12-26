@@ -6,6 +6,7 @@ import { type CancelStep, cancelSteps } from '../data/cancellation';
 import { ticketRules } from '../data/event-rules';
 import { MockStore } from '../data/mock-store';
 import { isSeated } from '../data/reference.data';
+import { rulesMoment, rulesOf, tableHold } from '../data/vendor-rules';
 import { newId } from '../ids';
 import type {
   AmenityGroup,
@@ -19,6 +20,7 @@ import type {
   PropertyKind,
   TicketRules,
   TypeSetting,
+  VendorRules,
 } from '../models';
 import { ActivityService } from './activity.service';
 import { SessionService } from './session.service';
@@ -159,17 +161,34 @@ export class SettingsService {
     return null;
   }
 
+  // Vendor rules ------------------------------------------------------
+
+  /** The vendor's own prices and rules, or those a booking was made under. */
+  rules(property: Pick<Property, 'ruleVersions'> | undefined, booking?: Booking): VendorRules {
+    return rulesOf(property, this.all(), booking && rulesMoment(booking));
+  }
+
+  /** How long each hall booking lasts, now or when a booking was made. */
+  hallLengths(booking?: Booking): PriceRules['durations'] {
+    return versionAt(this.all().priceVersions, booking && rulesMoment(booking)).rules.durations;
+  }
+
   // Cancellation policies ---------------------------------------------
 
   /** The policy of a property, or the one a booking was made under. */
   policyOf(property: Property, booking?: Booking): { name: string; text: string } {
-    const { policyVersions, tableHold } = this.all();
+    const { policyVersions } = this.all();
     const { tickets } = versionAt(policyVersions, booking?.createdAt);
     if (isSeated(property.kind) || booking?.kind === 'ticket')
       return { name: $localize`Ticket rules`, text: ticketRules(property.kind, tickets) };
     const policy = policyAt(policyVersions, property.policies.cancellation, booking?.createdAt);
-    const hold = booking?.payment === 'hold' ? booking.amount : tableHold;
-    return { name: term(policy.name), text: policyText(policy, property.kind, hold, tickets) };
+    const rules = this.rules(property, booking);
+    const hold = booking ? (booking.payment === 'hold' ? booking.amount : 0) : tableHold(rules);
+    const advance = booking ? booking.payment === 'advance' : rules.hallAdvance.enabled;
+    return {
+      name: term(policy.name),
+      text: policyText(policy, property.kind, hold, tickets, advance),
+    };
   }
 
   /** What cancelling costs the guest, step by step, under the terms the booking was made with. */

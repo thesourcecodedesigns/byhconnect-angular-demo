@@ -40,10 +40,20 @@ export interface ExtendRequest {
   end: string;
   /** Spaces: the hours in all. */
   hours: number | null;
+  /** Stays: check-out later on the last day. Missing when nights are added. */
+  late?: LateCheckOut;
   /** The price of the whole booking after the change, and how much it adds. */
   price: PriceParts;
   extra: number;
   at: string;
+  /** Set once the property has said yes and the guest still has to pay. The time is held until then. */
+  payBy?: string;
+}
+
+/** Hours after the usual check-out time, and what they cost before tax and offers. */
+export interface LateCheckOut {
+  hours: number;
+  price: number;
 }
 
 export type IdType = 'Aadhaar card' | 'Driving licence' | 'Voter ID' | 'Passport';
@@ -91,6 +101,8 @@ export interface Booking {
   duration: SpaceDuration | null;
   /** Hours booked, kept so that a change of the rules does not change this booking. */
   hours: number | null;
+  /** Stays only. Missing when the guest leaves at the usual time. */
+  late?: LateCheckOut;
   eventType: EventType | null;
   /** Ticket bookings only: the show and the seats bought together. */
   showId: string | null;
@@ -123,6 +135,8 @@ export interface Booking {
   status: BookingStatus;
   cancelled: { by: string; reason: string } | null;
   createdAt: string;
+  /** When the vendor's rules for this booking applied, if that was before `createdAt`. */
+  rulesAt?: string;
   /** Set while the partner or guest still has to act. */
   expiresAt: string | null;
   note: string;

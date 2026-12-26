@@ -12,7 +12,6 @@ import { ALL_IN_SERVICE, allUnits } from '@byh/layout';
 import { LayoutViewer } from '@byh/layout/viewer';
 
 import { DEMO_GUEST, DEMO_ID } from '../../core/data/oversight-seed';
-import { ADVANCE_PARTS } from '../../core/data/price';
 import { EVENT_TYPES } from '../../core/data/reference.data';
 import { DURATION_IDS, durationLabel } from '../../core/data/spaces';
 import { addDays, toMinutes, toTime, today } from '../../core/dates';
@@ -47,8 +46,9 @@ import { TermPipe } from '../../ui/term.pipe';
 export class SpacePreviewComponent {
   /** Texts inside the expressions of the template. */
   protected readonly texts = {
-    payNowAndAt: (amount: unknown, advancePart: unknown, amount2: unknown) =>
-      $localize`Pay ${amount}:amount: now (${advancePart}:advancePart:) and ${amount2}:amount2: at the venue`,
+    payNowAndAt: (amount: unknown, amount2: unknown) =>
+      $localize`Pay ${amount}:amount: now and ${amount2}:amount2: at the venue`,
+    payAtVenue: (amount: unknown) => $localize`Pay ${amount}:amount: at the venue. Nothing now.`,
   };
 
   protected readonly data = inject<{ name: string; view: BookingView }>(MAT_DIALOG_DATA);
@@ -68,7 +68,6 @@ export class SpacePreviewComponent {
   }));
   /** Only the events this hall accepts, in the usual order. */
   protected readonly eventTypes = EVENT_TYPES.filter((t) => this.property.eventTypes.includes(t));
-  protected readonly advancePart = ADVANCE_PARTS[this.rules.advancePart];
   protected readonly guestChoices = [10, 20, 40, 60, 80, 100, 150, 200, 300, 500];
 
   protected readonly date = signal(this.firstDay);

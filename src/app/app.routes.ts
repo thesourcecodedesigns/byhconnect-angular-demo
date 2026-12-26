@@ -207,6 +207,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/events/drinks.page').then((m) => m.DrinksPage),
       },
       {
+        path: 'rules',
+        title: $localize`Prices and rules`,
+        canActivate: [managerGuard],
+        loadComponent: () => import('./features/rules/rules.page').then((m) => m.RulesPage),
+      },
+      {
         path: 'promotions',
         title: $localize`Promotions`,
         canActivate: [featureGuard('promotions'), managerGuard],

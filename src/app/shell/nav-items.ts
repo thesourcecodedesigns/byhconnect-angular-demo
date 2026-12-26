@@ -107,6 +107,13 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         feature: 'events',
       },
       {
+        path: '/rules',
+        label: $localize`Prices and rules`,
+        icon: 'settings',
+        managerOnly: true,
+        kinds: ['stay', 'restaurant', 'hall'],
+      },
+      {
         path: '/promotions',
         label: $localize`Promotions`,
         icon: 'tag',

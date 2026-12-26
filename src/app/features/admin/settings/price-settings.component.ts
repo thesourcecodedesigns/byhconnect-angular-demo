@@ -71,6 +71,9 @@ const EXAMPLE_HALL = 85_000;
           }
         </div>
         <h3 i18n>Hall bookings</h3>
+        <p class="small muted" i18n>
+          Every hall uses these hours. The shares and the advance apply until a hall sets its own.
+        </p>
         @for (d of durations; track d) {
           <div class="form-grid" role="group" [attr.aria-label]="names[d]">
             <mat-form-field>

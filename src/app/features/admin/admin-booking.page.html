@@ -36,9 +36,9 @@
     }
     @if (b.extend) {
       <p class="notice notice--wait">
-        <app-icon name="clock" /><span i18n
-          >The guest asked to stay longer. The property has not answered yet.</span
-        >
+        <app-icon name="clock" /><span>{{
+          b.extend.payBy ? texts.payingToStay : texts.askedToStay
+        }}</span>
       </p>
     }
 
