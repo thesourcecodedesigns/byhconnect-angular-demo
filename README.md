@@ -23,6 +23,7 @@ After a change to the library, run `npm run build:layout`. A running `npm start`
 Open `/layout-demo` to try the layout library without an account.
 
 To host the build, serve `dist/byh-partner/browser` and send unknown paths to `index.html`.
+`vercel.json` does this on Vercel.
 
 ## Demo accounts
 
