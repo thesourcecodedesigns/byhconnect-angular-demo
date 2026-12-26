@@ -11,6 +11,7 @@ import {
 import { seatTemplates, stadiumTemplates } from '@byh/layout/categories';
 
 import { checkSeatMap, pickTogether, seatsLabel } from '../data/event-rules';
+import { fromCompactJson, toCompactJson } from '../data/compact-json';
 import { packSeats, readDrawings, unpackSeats } from '../data/seat-storage';
 import { buildSeed } from '../data/seed.data';
 import { today } from '../dates';
@@ -82,13 +83,20 @@ describe('stands of a stadium', () => {
 
   it('gets every seat back from the browser storage, in less than half the space', () => {
     const seed = buildSeed(today());
-    const saved = JSON.stringify(packSeats(seed));
-    expect(unpackSeats(JSON.parse(saved))).toEqual(JSON.parse(JSON.stringify(seed)));
+    const saved = toCompactJson(packSeats(seed));
+    const read = fromCompactJson(saved) as ReturnType<typeof packSeats>;
+    expect(unpackSeats(read)).toEqual(JSON.parse(JSON.stringify(seed)));
     expect(JSON.stringify(packSeats(seed).seatMaps).length).toBeLessThan(
       JSON.stringify(seed.seatMaps).length / 2,
     );
-    // The browser keeps about 5 million characters.
-    expect(saved.length).toBeLessThan(3_500_000);
+    // Safari keeps 5 MB and counts two bytes a character. This leaves room for changes.
+    expect(saved.length).toBeLessThan(2_000_000);
+  });
+
+  it('still reads what earlier versions saved', () => {
+    const old = { bookings: [{ id: 'a', notes: [], guest: null }] };
+    expect(fromCompactJson(JSON.stringify(old))).toEqual(old);
+    expect(fromCompactJson(toCompactJson(old))).toEqual(old);
   });
 
   it('checks every drawing that comes back', () => {
