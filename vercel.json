@@ -1,0 +1,5 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "outputDirectory": "dist/byh-partner/browser",
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}
