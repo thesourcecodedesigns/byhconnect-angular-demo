@@ -50,6 +50,8 @@ type Filter = 'reply' | 'changed' | 'upcoming' | 'now' | 'past' | 'cancelled';
 export class BookingsPage {
   /** Texts inside the expressions of the template. */
   protected readonly texts = {
+    wantsToStay: $localize`Wants to stay longer`,
+    payingToStay: $localize`Longer visit not paid yet`,
     dates: $localize`Dates`,
     dateAndTime: $localize`Date and time`,
     guest: $localize`guest`,

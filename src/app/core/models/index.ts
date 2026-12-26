@@ -10,3 +10,4 @@ export * from './property.models';
 export * from './oversight.models';
 export * from './pricing.models';
 export * from './translation.models';
+export * from './vendor-rules.models';

@@ -19,6 +19,9 @@ const HOLDING: ReadonlySet<BookingStatus> = new Set([
   'completed',
 ]);
 
+/** The last day of a stay, with the nights that an accepted request holds until it is paid. */
+export const heldUntil = (b: Booking): string => (b.extend?.payBy ? b.extend.end : b.end);
+
 export const holdsStock = (b: Booking): boolean => HOLDING.has(b.status);
 
 /** Why a property cannot be booked for a date because it opens later, or null when it can. */
@@ -56,7 +59,9 @@ export const nightState = (
 ): NightState => {
   const day = rates[rateKey(room.id, date)] ?? {};
   const sold = bookings
-    .filter((b) => b.roomTypeId === room.id && holdsStock(b) && b.start <= date && date < b.end)
+    .filter(
+      (b) => b.roomTypeId === room.id && holdsStock(b) && b.start <= date && date < heldUntil(b),
+    )
     .reduce((sum, b) => sum + b.units, 0);
   const outside =
     links.find((l) => l.roomTypeId === room.id && l.busy.some((s) => s.from <= date && date < s.to))

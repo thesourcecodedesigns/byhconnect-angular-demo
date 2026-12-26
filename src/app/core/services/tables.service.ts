@@ -7,6 +7,7 @@ import { MockStore } from '../data/mock-store';
 import { DEMO_GUEST } from '../data/oversight-seed';
 import { isUnitOut } from '../data/out-of-service';
 import { plainPrice } from '../data/price';
+import { tableHold } from '../data/vendor-rules';
 import { emptyBooking } from '../data/seed.data';
 import { addDays, toMinutes, today } from '../dates';
 import { newId } from '../ids';
@@ -79,7 +80,9 @@ export class TablesService {
     const problem = guestProblem(this.store.select('guests')(), DEMO_GUEST.id) ?? this.problem(r);
     if (problem) return { problem };
     const id = newId('b');
-    const hold = this.settings.all().tableHold;
+    const hold = tableHold(
+      this.settings.rules(this.properties().find((p) => p.id === r.propertyId)),
+    );
     // The offer comes off the food bill, so it is written down but takes nothing off the hold.
     const offer = this.pricing.promotion(r.propertyId, r.date);
     const booking: Booking = {
@@ -92,9 +95,9 @@ export class TablesService {
         ...plainPrice(hold),
         promotion: offer && { id: offer.id, name: offer.name, percent: offer.percent, off: 0 },
       },
-      payment: 'hold',
-      payMethod: r.payMethod,
-      paymentStatus: 'paid',
+      ...(hold
+        ? { payment: 'hold', payMethod: r.payMethod, paymentStatus: 'paid' }
+        : { payment: 'at-property', payMethod: null, paymentStatus: 'due' }),
       note: r.note?.trim() ?? '',
     };
     this.pricing.save(booking);

@@ -103,7 +103,11 @@ describe('guest changes', () => {
     const { extra } = bookings.byId(b.id)!.extend!;
     expect(extra).toBeGreaterThan(0);
 
+    // The guest paid in the app, so the extra is paid there before the stay gets longer.
     expect(changes.acceptLonger(b.id)).toBeNull();
+    expect(bookings.byId(b.id)).toMatchObject({ end: b.end, amount: b.amount });
+    expect(changes.waiting()).not.toContainEqual(expect.objectContaining({ id: b.id }));
+    expect(changes.payLonger(b.id)).toBeNull();
     const longer = bookings.byId(b.id)!;
     expect(longer).toMatchObject({ end, extend: null, amount: b.amount + extra });
     expect(totalOf(longer.price)).toBe(longer.amount);

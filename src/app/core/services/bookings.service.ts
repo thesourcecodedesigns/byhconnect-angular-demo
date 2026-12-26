@@ -2,6 +2,7 @@ import { DestroyRef, Injectable, computed, inject } from '@angular/core';
 import { allUnits, sectionKey } from '@byh/layout';
 
 import {
+  heldUntil,
   holdsStock,
   isClosed,
   isTableTaken,
@@ -19,6 +20,7 @@ import { isUnitOut } from '../data/out-of-service';
 import { removeOldIds } from '../data/privacy';
 import { mapIdOf, seatsLabel, showLayout } from '../data/event-rules';
 import { type GateScan, gateScan } from '../data/gate';
+import { payDeadline } from '../data/vendor-rules';
 import { inr } from '../../ui/inr.pipe';
 import { ActivityService } from './activity.service';
 import { BookingUpdatesService } from './booking-updates.service';
@@ -119,30 +121,36 @@ export class BookingsService {
   peakSold(roomTypeId: string): number {
     const day = today();
     const upcoming = this.bookings().filter(
-      (b) => b.roomTypeId === roomTypeId && holdsStock(b) && b.end > day,
+      (b) => b.roomTypeId === roomTypeId && holdsStock(b) && heldUntil(b) > day,
     );
     const nights = new Map<string, number>();
     for (const b of upcoming) {
-      for (const d of eachDate(b.start > day ? b.start : day, b.end))
+      for (const d of eachDate(b.start > day ? b.start : day, heldUntil(b)))
         nights.set(d, (nights.get(d) ?? 0) + b.units);
     }
     return Math.max(0, ...nights.values());
   }
 
   accept(id: string): void {
-    const hours = this.settings.all().payHours;
+    const b = this.byId(id);
+    if (!b) return;
+    const property = this.properties().find((p) => p.id === b.propertyId);
+    const rules = this.settings.rules(property, b);
+    const expiresAt = payDeadline(b, property?.policies.checkOut ?? '00:00', rules);
     this.log(id, $localize`Accepted`);
     this.change(id, (b) =>
       b.payment === 'prepaid'
         ? {
             ...b,
             status: 'awaiting-payment',
-            expiresAt: new Date(Date.now() + hours * 3_600_000).toISOString(),
+            expiresAt,
             events: [
               ...b.events,
               {
                 at: now(),
-                text: $localize`Accepted by ${this.me()}:me:. The guest has ${countOf(hours, $localize`hour`)}:hours: to pay.`,
+                text: rules.payTime.enabled
+                  ? $localize`Accepted by ${this.me()}:me:. The guest has ${countOf(rules.payTime.hours, $localize`hour`)}:hours: to pay.`
+                  : $localize`Accepted by ${this.me()}:me:. The guest can pay until the booking ends.`,
               },
             ],
           }
@@ -484,7 +492,8 @@ export class BookingsService {
   private expireOld(): void {
     const at = now();
     const late = (b: Booking) => !!b.expiresAt && b.expiresAt <= at;
-    if (!this.bookings().some(late)) return;
+    const unpaid = (b: Booking) => !!b.extend?.payBy && b.extend.payBy <= at;
+    if (!this.bookings().some((b) => late(b) || unpaid(b))) return;
     this.updates.save((list) =>
       list.map((b) =>
         late(b)
@@ -504,7 +513,19 @@ export class BookingsService {
                 },
               ],
             }
-          : b,
+          : unpaid(b)
+            ? {
+                ...b,
+                extend: null,
+                events: [
+                  ...b.events,
+                  {
+                    at: b.extend!.payBy!,
+                    text: $localize`The longer visit was not paid in time. The booking stays as it was.`,
+                  },
+                ],
+              }
+            : b,
       ),
     );
   }

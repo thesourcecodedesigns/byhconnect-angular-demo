@@ -84,6 +84,10 @@
               {{ b.start | date: 'EEE, d MMM' }} to {{ b.end | date: 'EEE, d MMM' }} ({{ nights() }}
               {{ nights() === 1 ? texts.night : texts.nights }})
             </dd>
+            @if (b.late; as late) {
+              <dt i18n>Late check-out</dt>
+              <dd>{{ hours(late.hours) }}, {{ late.price | inr }}</dd>
+            }
             <dt i18n>Room</dt>
           } @else {
             <dt i18n>Date and time</dt>

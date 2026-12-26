@@ -54,6 +54,8 @@ type Panel = 'correct' | 'cancel' | 'refund' | 'case';
 export class AdminBookingPage {
   /** Texts inside the expressions of the template. */
   protected readonly texts = {
+    askedToStay: $localize`The guest asked to stay longer. The property has not answered yet.`,
+    payingToStay: $localize`The property accepted a longer visit. The guest has not paid for it yet.`,
     settled: $localize`Settled`,
     open: $localize`Open`,
     theGuestChangedThis: $localize`The guest changed this from an earlier booking.`,

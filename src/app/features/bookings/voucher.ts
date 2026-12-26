@@ -5,6 +5,7 @@ import { billOf } from '../../core/data/bill';
 import { qrText } from '../../core/data/gate';
 import { term } from '../../core/data/terms';
 import { tokensOff } from '../../core/data/price';
+import { toMinutes, toTime } from '../../core/dates';
 import type { Booking, Property } from '../../core/models';
 import { KIND_TEXT, bookingWhen } from '../../ui/booking-text';
 import { inr } from '../../ui/inr.pipe';
@@ -46,7 +47,10 @@ export const voucherHtml = (b: Booking, unit: string, p: Property): string => {
     ...(b.kind === 'stay'
       ? ([
           [$localize`Check-in`, $localize`${b.start}:start: from ${p.policies.checkIn}:checkIn:`],
-          [$localize`Check-out`, $localize`${b.end}:end: by ${p.policies.checkOut}:checkOut:`],
+          [
+            $localize`Check-out`,
+            $localize`${b.end}:end: by ${toTime(toMinutes(p.policies.checkOut) + (b.late?.hours ?? 0) * 60)}:checkOut:`,
+          ],
           [$localize`Room`, unit],
         ] as [string, string][])
       : ([

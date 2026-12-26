@@ -7,6 +7,7 @@ import type { Booking } from '../core/models';
 import { InrPipe } from './inr.pipe';
 import { PriceBreakdownComponent, type PriceViewer } from './price-breakdown.component';
 import { term } from '../core/data/terms';
+import { lateText } from './booking-text';
 
 const PAY_WAYS: Record<Booking['payment'], string> = {
   prepaid: $localize`Pay now, in the app`,
@@ -97,6 +98,12 @@ export class BookingMoneyComponent {
     if (b.kind === 'ticket') return countOf(b.seatIds.length, $localize`seat`);
     if (b.kind !== 'stay') return '';
     const nights = countOf(daysBetween(b.start, b.end), $localize`night`);
-    return b.units > 1 ? `${nights}, ${countOf(b.units, $localize`room`)}` : nights;
+    return [
+      nights,
+      b.units > 1 && countOf(b.units, $localize`room`),
+      b.late && lateText(b.late.hours),
+    ]
+      .filter(Boolean)
+      .join(', ');
   });
 }

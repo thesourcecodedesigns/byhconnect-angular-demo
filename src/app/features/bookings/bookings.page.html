@@ -109,7 +109,9 @@
             <td>
               <app-status-tag [status]="b.status" [kind]="b.kind" />
               @if (b.extend) {
-                <span class="tag tag--wait extra" i18n>Wants to stay longer</span>
+                <span class="tag tag--wait extra">{{
+                  b.extend.payBy ? texts.payingToStay : texts.wantsToStay
+                }}</span>
               } @else if (b.replaces) {
                 <span class="tag extra" i18n>Changed by the guest</span>
               }

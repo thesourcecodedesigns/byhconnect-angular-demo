@@ -110,13 +110,16 @@ const before = (hours: number): string =>
     ? countOf(hours / 24, $localize`day`)
     : countOf(hours, $localize`hour`);
 
-/** The rule as guests and vendors read it. */
+/** The rule as guests and vendors read it. A hold of 0 and no advance mean that nothing is paid ahead. */
 export const policyText = (
   p: CancellationPolicy,
   kind: PropertyKind,
   hold: number,
   tickets: TicketRules,
+  advance = true,
 ): string => {
+  if ((kind === 'restaurant' && !hold) || (kind === 'hall' && !advance))
+    return $localize`Free to cancel, because nothing is paid in advance`;
   if (kind === 'stay') {
     const free = before(p.stayHours);
     const charge = STAY_CHARGES[p.stayCharge];

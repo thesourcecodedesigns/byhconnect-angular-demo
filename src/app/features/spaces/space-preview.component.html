@@ -103,7 +103,9 @@
       <p class="small">
         {{
           p.quote.couponProblem ??
-            texts.payNowAndAt(p.quote.now | inr, advancePart, p.quote.total - p.quote.now | inr)
+            (p.quote.now
+              ? texts.payNowAndAt(p.quote.now | inr, p.quote.total - p.quote.now | inr)
+              : texts.payAtVenue(p.quote.total | inr))
         }}
       </p>
     } @else {

@@ -150,17 +150,19 @@ export class AdminBookingsService {
     const b = this.byId(id)?.booking;
     if (!b || !['completed', 'no-show'].includes(b.status) || b.status === status) return;
     const atProperty = b.payment === 'at-property';
+    // The restaurant still has to enter the food bill.
+    const paidThere = b.kind === 'table' ? 'due' : 'paid';
     this.save(
       {
         ...b,
         status,
         // Nobody recorded how the guest paid, or the payment was entered by mistake.
         collected:
-          status === 'completed' && atProperty
+          status === 'completed' && atProperty && b.kind !== 'table'
             ? { amount: b.amount, method: null, at: new Date().toISOString() }
             : null,
         bill: null,
-        paymentStatus: atProperty ? (status === 'completed' ? 'paid' : 'none') : b.paymentStatus,
+        paymentStatus: atProperty ? (status === 'completed' ? paidThere : 'none') : b.paymentStatus,
       },
       $localize`${this.me()}:me: changed this to ${status === 'completed' ? $localize`a finished visit` : $localize`a no-show`}:word:`,
     );

@@ -18,7 +18,7 @@ import { ConfirmService } from '../../ui/confirm.service';
 import { IconComponent } from '../../ui/icon.component';
 import { QrCodeComponent } from '../../ui/qr-code.component';
 import { BookingWhenPipe, KIND_TEXT, sharedIdText } from '../../ui/booking-text';
-import { inr } from '../../ui/inr.pipe';
+import { InrPipe, inr } from '../../ui/inr.pipe';
 import { StatusTagComponent } from '../../ui/status-tag.component';
 import { ClockPipe } from '../../ui/time.pipe';
 import { keptInApp, refundable } from '../../core/data/money-state';
@@ -48,6 +48,7 @@ import { TermPipe } from '../../ui/term.pipe';
     GuestChangesComponent,
     GuestDemoComponent,
     IconComponent,
+    InrPipe,
     MatFormFieldModule,
     MatInputModule,
     QrCodeComponent,
@@ -99,6 +100,7 @@ export class BookingDetailPage {
   );
   protected readonly day = today();
   protected readonly text = KIND_TEXT;
+  protected readonly hours = (n: number) => countOf(n, $localize`hour`);
   protected readonly idText = sharedIdText;
   protected readonly qrText = qrText;
   protected readonly tables = inject(MoveTableService);
@@ -141,10 +143,13 @@ export class BookingDetailPage {
   });
 
   protected accept(b: Booking): void {
+    const { payTime } = this.settings.rules(this.session.property()!, b);
     this.service.accept(b.id);
     this.toast.show(
       b.payment === 'prepaid'
-        ? $localize`Accepted. The guest now has ${countOf(this.settings.all().payHours, $localize`hour`)}:payHours: to pay.`
+        ? payTime.enabled
+          ? $localize`Accepted. The guest now has ${countOf(payTime.hours, $localize`hour`)}:payHours: to pay.`
+          : $localize`Accepted. The guest can pay until the booking ends.`
         : $localize`Accepted and confirmed`,
     );
   }

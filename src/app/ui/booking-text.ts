@@ -2,7 +2,7 @@ import { formatDate } from '@angular/common';
 import { Pipe, type PipeTransform } from '@angular/core';
 
 import { term } from '../core/data/terms';
-import { locale } from '../core/language';
+import { countOf, locale } from '../core/language';
 import { durationLabel } from '../core/data/spaces';
 import type { Booking, BookingKind, SharedId } from '../core/models';
 import { clock } from './time.pipe';
@@ -46,13 +46,19 @@ export const KIND_TEXT: Record<
   },
 };
 
+/** For example "check-out 3 hours later". */
+export const lateText = (hours: number): string =>
+  $localize`check-out ${countOf(hours, $localize`hour`)}:hours: later`;
+
 /** For example "25 Dec to 27 Dec", or "Fri, 25 Dec, 7:30 PM". */
 export const bookingWhen = (
-  b: Pick<Booking, 'kind' | 'start' | 'end' | 'time' | 'duration' | 'hours'>,
+  b: Pick<Booking, 'kind' | 'start' | 'end' | 'time' | 'duration' | 'hours' | 'late'>,
 ): string => {
   const day = (iso: string, format: string) => formatDate(iso, format, locale());
-  if (b.kind === 'stay')
-    return $localize`${day(b.start, 'd MMM')}:date: to ${day(b.end, 'd MMM')}:date2:`;
+  if (b.kind === 'stay') {
+    const dates = $localize`${day(b.start, 'd MMM')}:date: to ${day(b.end, 'd MMM')}:date2:`;
+    return b.late ? `${dates}, ${lateText(b.late.hours)}` : dates;
+  }
   const length = b.duration ? `, ${durationLabel(b.duration, b.hours ?? 0).toLowerCase()}` : '';
   return `${day(b.start, 'EEE, d MMM')}, ${clock(b.time)}${length}`;
 };

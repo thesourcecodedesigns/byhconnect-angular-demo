@@ -16,6 +16,7 @@ import { term } from '../../../core/data/terms';
 import { policyText } from '../../../core/data/app-settings';
 import { ticketRules } from '../../../core/data/event-rules';
 import { isSeated } from '../../../core/data/reference.data';
+import { tableHold } from '../../../core/data/vendor-rules';
 import type { CancellationPolicyId, PaymentChoice, Property } from '../../../core/models';
 import { SettingsService } from '../../../core/services/settings.service';
 import { ListingStep } from '../listing-step';
@@ -176,13 +177,20 @@ export class PoliciesStepComponent extends ListingStep implements OnInit {
   /** Those on offer, and the one this listing already uses. */
   protected readonly policies = computed(() => {
     const { kind, policies } = this.property();
+    const rules = this.settings.rules(this.property());
     return this.settings
       .policies()
       .filter((p) => p.on || p.id === policies.cancellation)
       .map((p) => ({
         id: p.id,
         name: p.on ? term(p.name) : $localize`${term(p.name)}:name: (no longer offered)`,
-        text: policyText(p, kind, this.settings.all().tableHold, this.settings.tickets()),
+        text: policyText(
+          p,
+          kind,
+          tableHold(rules),
+          this.settings.tickets(),
+          rules.hallAdvance.enabled,
+        ),
       }));
   });
 

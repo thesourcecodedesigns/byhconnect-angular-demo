@@ -1,6 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 import type { Signal } from '@angular/core';
 
+import { fromCompactJson, toCompactJson } from './compact-json';
 import { packSeats, readDrawings, unpackSeats } from './seat-storage';
 import { type DbState, buildSeed, rollForward } from './seed.data';
 
@@ -23,7 +24,10 @@ const load = (): DbState => {
     // Saved by earlier versions of the demo. They would use up the browser's storage.
     for (const key of OLD_KEYS) localStorage.removeItem(key);
     const saved = localStorage.getItem(KEY);
-    if (saved) return rollForward(readDrawings(unpackSeats(JSON.parse(saved))));
+    if (saved) {
+      const state = fromCompactJson(saved) as ReturnType<typeof packSeats>;
+      return rollForward(readDrawings(unpackSeats(state)));
+    }
   } catch {
     // Unreadable or blocked storage: start from the sample data.
   }
@@ -57,7 +61,7 @@ export class MockStore {
 
   private persist(): void {
     try {
-      localStorage.setItem(KEY, JSON.stringify(packSeats(this.state())));
+      localStorage.setItem(KEY, toCompactJson(packSeats(this.state())));
       this.saved.set(true);
     } catch {
       this.saved.set(false);

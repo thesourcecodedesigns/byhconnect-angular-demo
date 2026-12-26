@@ -146,8 +146,9 @@
               <app-icon name="circle-alert" /><span>{{ why }}</span>
             </p>
           }
-          <p class="muted small" i18n>
-            Every table booking takes a {{ hold() | inr }} hold. New options apply to new bookings.
+          <p class="muted small">
+            {{ hold() ? texts.takesHold(hold() | inr) : texts.takesNoHold }}
+            <ng-container i18n>New options apply to new bookings.</ng-container>
           </p>
           <div>
             <button type="submit" class="btn" [disabled]="!!optionsProblem()" i18n>

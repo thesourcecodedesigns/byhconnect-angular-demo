@@ -13,19 +13,23 @@ import { Router } from '@angular/router';
 
 import { addDays, daysBetween, today } from '../../core/dates';
 import type { Booking } from '../../core/models';
-import { type GuestEdit, GuestChangesService } from '../../core/services/guest-changes.service';
+import {
+  type GuestEdit,
+  GuestChangesService,
+  type LongerVisit,
+} from '../../core/services/guest-changes.service';
 import { ToastService } from '../../core/services/toast.service';
-import { inr } from '../../ui/inr.pipe';
+import { InrPipe, inr } from '../../ui/inr.pipe';
 
 type Mode = 'edit' | 'extend';
 
 /** Demo only: what the guest can do with this booking in the Book Your Hour app. */
 @Component({
   selector: 'app-guest-demo',
-  imports: [MatFormFieldModule, MatInputModule],
+  imports: [InrPipe, MatFormFieldModule, MatInputModule],
   template: `
     @let b = booking();
-    @if (canEdit() || canExtend()) {
+    @if (canEdit() || canExtend() || toPay()) {
       <section class="panel">
         <h2 i18n>Demo: act as the guest</h2>
         <div class="row">
@@ -49,6 +53,11 @@ type Mode = 'edit' | 'extend';
               i18n
             >
               Ask to stay longer
+            </button>
+          }
+          @if (toPay(); as amount) {
+            <button type="button" class="chip" (click)="pay()" i18n>
+              Pay {{ amount | inr }} for the longer visit
             </button>
           }
         </div>
@@ -106,16 +115,30 @@ type Mode = 'edit' | 'extend';
         @if (mode() === 'extend' && canExtend()) {
           <form class="stack" (submit)="$event.preventDefault(); ask()">
             @if (b.kind === 'stay') {
-              <mat-form-field>
-                <mat-label i18n>New check-out</mat-label>
-                <input
-                  matInput
-                  type="date"
-                  [min]="b.end"
-                  [value]="longer().end"
-                  (change)="longer.set({ end: $any($event.target).value, hours: b.hours })"
-                />
-              </mat-form-field>
+              @if (rules().extraNights.enabled) {
+                <mat-form-field>
+                  <mat-label i18n>New check-out</mat-label>
+                  <input
+                    matInput
+                    type="date"
+                    [min]="b.end"
+                    [value]="longer().end"
+                    (change)="setEnd($any($event.target).value)"
+                  />
+                </mat-form-field>
+              }
+              @if (rules().lateCheckOut.enabled && longer().end === b.end) {
+                <mat-form-field>
+                  <mat-label i18n>Hours after the usual check-out</mat-label>
+                  <input
+                    matInput
+                    type="number"
+                    [min]="(b.late?.hours ?? 0) + 1"
+                    [value]="longer().late?.hours"
+                    (input)="setLate(+$any($event.target).value)"
+                  />
+                </mat-form-field>
+              }
             } @else {
               <mat-form-field>
                 <mat-label i18n>Hours in all</mat-label>
@@ -179,11 +202,18 @@ export class GuestDemoComponent {
       : $localize`Nothing more to pay in the app.`;
   });
 
-  protected readonly longer = linkedSignal(() => {
+  protected readonly rules = computed(() => this.service.rules(this.booking()));
+  /** What the guest still has to pay for a longer visit that was accepted. */
+  protected readonly toPay = computed(() => {
+    const { extend } = this.booking();
+    return extend?.payBy ? extend.extra : 0;
+  });
+  protected readonly longer = linkedSignal<LongerVisit>(() => {
     const b = this.booking();
-    return b.kind === 'stay'
+    if (b.kind !== 'stay') return { end: b.end, hours: (b.hours ?? 0) + 1 };
+    return this.rules().extraNights.enabled
       ? { end: addDays(b.end, 1), hours: b.hours }
-      : { end: b.end, hours: (b.hours ?? 0) + 1 };
+      : this.laterBy((b.late?.hours ?? 0) + 1);
   });
   protected readonly extendProblem = computed(() =>
     this.service.extendProblem(this.booking(), this.longer()),
@@ -192,6 +222,29 @@ export class GuestDemoComponent {
     () =>
       $localize`Adds ${inr(this.service.extendPrice(this.booking(), this.longer()).extra)}:amount:.`,
   );
+
+  protected setEnd(end: string): void {
+    const b = this.booking();
+    this.longer.set(
+      end === b.end ? this.laterBy((b.late?.hours ?? 0) + 1) : { end, hours: b.hours },
+    );
+  }
+
+  protected setLate(hours: number): void {
+    this.longer.set(this.laterBy(hours));
+  }
+
+  private laterBy(hours: number): LongerVisit {
+    const b = this.booking();
+    return { end: b.end, hours: b.hours, late: { hours } };
+  }
+
+  protected pay(): void {
+    this.toast.show(
+      this.service.payLonger(this.booking().id) ??
+        $localize`Paid. The longer visit is now part of the booking.`,
+    );
+  }
 
   protected show(mode: Mode): void {
     this.mode.update((now) => (now === mode ? null : mode));

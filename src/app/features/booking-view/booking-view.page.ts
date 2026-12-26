@@ -22,6 +22,7 @@ import { bookedLayout } from '../../core/data/out-of-service';
 import type { TableFilter, UnitClosure, ViewOptions, ViewVersion } from '../../core/models';
 import { BookingViewService } from '../../core/services/booking-view.service';
 import { SessionService } from '../../core/services/session.service';
+import { tableHold } from '../../core/data/vendor-rules';
 import { SettingsService } from '../../core/services/settings.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../ui/confirm.service';
@@ -87,6 +88,8 @@ export class BookingViewPage {
   protected readonly texts = {
     drawYourSpacesGuests: $localize`Draw your spaces. Guests book each one on its own.`,
     drawYourFloorsAnd: $localize`Draw your floors and tables. Guests pick a table from this plan.`,
+    takesHold: (amount: unknown) => $localize`Every table booking takes a ${amount}:amount: hold.`,
+    takesNoHold: $localize`Guests book a table without paying.`,
     yourProperty: $localize`your property`,
     fixToPublish: (problemCount: unknown) =>
       $localize`Fix ${problemCount}:problemCount: to publish`,
@@ -110,7 +113,9 @@ export class BookingViewPage {
   protected readonly isLive = computed(() => this.property()?.status === 'live');
   protected readonly day = today();
   private readonly settings = inject(SettingsService);
-  protected readonly hold = computed(() => this.settings.all().tableHold);
+  protected readonly hold = computed(() =>
+    tableHold(this.settings.rules(this.property() ?? undefined)),
+  );
 
   private readonly propertyId = computed(() => this.property()?.id);
   /** Goes back to the first tab when another property is opened. */
